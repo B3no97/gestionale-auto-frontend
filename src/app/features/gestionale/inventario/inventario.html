@@ -1,0 +1,463 @@
+<!-- SEZIONE TABELLA CORRETTA PER inventario.html -->
+
+<div class="inventario-container">
+  <!-- Header statistiche con filtri cliccabili -->
+  <div nz-row [nzGutter]="16" class="stats-row">
+    <div nz-col [nzSpan]="9">
+      <div 
+        class="stat-card disponibile clickable" 
+        [class.active]="isFiltroAttivo('Disponibile')"
+        (click)="filtraPerStato('Disponibile')">
+        <div class="stat-label">Disponibili</div>
+        <div class="stat-value">{{ getCountByStato('Disponibile') }}</div>
+      </div>
+    </div>
+    <div nz-col [nzSpan]="9">
+      <div 
+        class="stat-card venduta clickable"
+        [class.active]="isFiltroAttivo('Venduta')"
+        (click)="filtraPerStato('Venduta')">
+        <div class="stat-label">Vendute</div>
+        <div class="stat-value">{{ getCountByStato('Venduta') }}</div>
+      </div>
+    </div>
+    <div nz-col [nzSpan]="6">
+      <div class="stat-card totale">
+        <div class="stat-label">Totale Inventario</div>
+        <div class="stat-value">€{{ getTotaleInventario() | number:'1.2-2':'it-IT' }}</div>
+      </div>
+    </div>
+  </div>
+
+<!-- Azioni -->
+<div class="actions-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; margin-top: 40px">
+  <div style="display: flex; gap: 8px;">
+    <button nz-button nzType="primary" (click)="showModal()">
+      Aggiungi Auto
+    </button>
+    <button 
+      *ngIf="filtroStatoAttivo || filtroGlobale" 
+      nz-button 
+      nzType="default" 
+      (click)="resetFiltri()">
+      Rimuovi Filtri
+    </button>
+  </div>
+  
+  <!-- Filtro Globale -->
+  <nz-input-group [nzPrefix]="prefixIconSearch" style="width: 300px;">
+    <input 
+      nz-input 
+      placeholder="Cerca per marca, modello o targa..." 
+      [(ngModel)]="filtroGlobale"
+      (ngModelChange)="applicaFiltroGlobale()" />
+  </nz-input-group>
+  <ng-template #prefixIconSearch>
+    <span nz-icon nzType="search"></span>
+  </ng-template>
+</div>
+
+
+<nz-table 
+  #autoTable 
+  [nzData]="autoListFiltrate" 
+  [nzLoading]="loading"
+  nzSize="middle"
+  [nzScroll]="{ x: '1200px' }">
+  <thead>
+    <tr>
+      <th 
+        nzWidth="120px"
+        nzColumnKey="marca"
+        [nzSortFn]="true"
+        (nzSortOrderChange)="sort('marca', $event)">
+        Marca
+      </th>
+      <th 
+        nzWidth="150px"
+        nzColumnKey="modello"
+        [nzSortFn]="true"
+        (nzSortOrderChange)="sort('modello', $event)">
+        Modello
+      </th>
+      <th nzWidth="120px">Targa</th>
+      <th 
+        nzWidth="120px"
+        nzColumnKey="dataAcquisto"
+        [nzSortFn]="true"
+        (nzSortOrderChange)="sort('dataAcquisto', $event)">
+        Data Acquisto
+      </th>
+      <th 
+        nzWidth="130px"
+        nzColumnKey="costoAcquisto"
+        nzAlign="right">
+        Costo Acquisto
+      </th>
+      <th nzWidth="120px" nzAlign="right">Costi Totali</th>
+      <th nzWidth="120px" nzAlign="center">Stato</th>
+      <th nzWidth="100px" nzAlign="center">Margine</th>
+      <th nzWidth="180px" nzAlign="center">Azioni</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let auto of autoTable.data">
+      <td>{{ auto.marca }}</td>
+      <td>{{ auto.modello }}</td>
+      <td>{{ auto.targa }}</td>
+      <td>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span>{{ auto.dataAcquisto | date:'dd/MM/yyyy' }}</span>
+          <span 
+            *ngIf="auto.stato === 'Disponibile' && getGiorniFerma(auto) > 90"
+            nz-icon 
+            nzType="exclamation-circle" 
+            nzTheme="fill"
+            style="color: #faad14; font-size: 14px; cursor: help;"
+            nz-tooltip
+            [nzTooltipTitle]="'⚠️ In stock da ' + getGiorniFerma(auto) + ' giorni'">
+          </span>
+        </div>
+      </td> 
+      <td nzAlign="right">
+        {{ getCostoAcquistoAuto(auto.id) | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
+      </td>
+      <td nzAlign="right">
+        <span [style.color]="'#ff4d4f'">
+          {{ getTotaleCostiAuto(auto.id) | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
+        </span>
+      </td>
+      <td nzAlign="center">
+        <nz-tag 
+          [nzColor]="auto.stato === 'Disponibile' ? 'green' : (auto.stato === 'Venduta' ? 'blue' : 'orange')">
+          {{ auto.stato }}
+        </nz-tag>
+      </td>
+      <td nzAlign="center">
+        <!-- ✅ CORREZIONE: Usa auto.id invece di auto.targa -->
+        <nz-tag 
+          *ngIf="auto.stato === 'Venduta'" 
+          [nzColor]="getMargineAuto(auto.id) >= 0 ? 'green' : 'red'">
+          {{ getMargineAuto(auto.id) >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.2-2':'it-IT' }}%
+        </nz-tag>
+        <span *ngIf="auto.stato !== 'Venduta'">-</span>
+      </td>
+      <td nzAlign="center">
+        <nz-space>
+          <!-- Dettaglio Movimenti -->
+          <button 
+            *nzSpaceItem 
+            nz-button 
+            nzSize="small" 
+            (click)="apriMovimenti(auto)"
+            nz-tooltip
+            nzTooltipTitle="Visualizza movimenti">
+            <span nz-icon nzType="file-text" nzTheme="outline"></span>
+          </button>
+          
+          <!-- ✅ CORREZIONE: Solo auto come parametro -->
+          <button 
+            *nzSpaceItem 
+            nz-button 
+            nzSize="small" 
+            (click)="showModal(auto)"
+            nz-tooltip
+            nzTooltipTitle="Modifica">
+            <span nz-icon nzType="edit" nzTheme="outline"></span>
+          </button>
+          
+          <!-- ✅ CORREZIONE: Usa auto come parametro e popconfirm -->
+          <button 
+            *nzSpaceItem
+            nz-button 
+            nzSize="small" 
+            nzDanger
+            nz-popconfirm
+            nzPopconfirmTitle="Sei sicuro di voler eliminare questa auto? Verranno eliminati anche tutti i movimenti associati."
+            (nzOnConfirm)="deleteAuto(auto)"
+            [nzLoading]="loading"
+            nz-tooltip
+            nzTooltipTitle="Elimina">
+            <span nz-icon nzType="delete" nzTheme="outline"></span>
+          </button>
+        </nz-space>
+      </td>
+    </tr>
+  </tbody>
+</nz-table>
+
+
+<!-- MODAL PER AGGIUNGERE/MODIFICARE AUTO (senza prezzoAcquisto) -->
+
+<nz-modal
+  [(nzVisible)]="isModalVisible"
+  [nzTitle]="editingAuto ? 'Modifica Auto' : 'Aggiungi Nuova Auto'"
+  (nzOnCancel)="handleCancel()"
+  (nzOnOk)="handleOk()"
+  [nzOkLoading]="loading"
+  nzWidth="600px">
+  
+  <ng-container *nzModalContent>
+    <form nz-form [formGroup]="form" nzLayout="vertical">
+      
+      <!-- Marca -->
+      <nz-form-item>
+        <nz-form-label nzRequired>Marca</nz-form-label>
+        <nz-form-control nzErrorTip="Seleziona una marca">
+          <nz-select
+            formControlName="marca"
+            nzShowSearch
+            nzPlaceHolder="Seleziona o cerca marca"
+            (nzOnSearch)="onSearch($event)">
+            <nz-option
+              *ngFor="let marca of filteredMarche"
+              [nzValue]="marca"
+              [nzLabel]="marca">
+            </nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- Modello -->
+      <nz-form-item>
+        <nz-form-label nzRequired>Modello</nz-form-label>
+        <nz-form-control nzErrorTip="Inserisci il modello">
+          <input nz-input formControlName="modello" placeholder="Es: 500, Golf, Clio" />
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- Targa -->
+      <nz-form-item>
+        <nz-form-label nzRequired>Targa</nz-form-label>
+        <nz-form-control nzErrorTip="Formato: AB123CD">
+          <input 
+            nz-input 
+            formControlName="targa" 
+            placeholder="AB123CD"
+            style="text-transform: uppercase;" />
+          <small style="color: #999;">Formato: 2 lettere, 3 numeri, 2 lettere</small>
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- Alimentazione -->
+      <nz-form-item>
+        <nz-form-label nzRequired>Tipo Alimentazione</nz-form-label>
+        <nz-form-control nzErrorTip="Seleziona una alimentazione valida">
+        <nz-select
+          formControlName="alimentazione"
+          nzShowSearch
+          nzPlaceHolder="Seleziona tipo alimentazione"
+          nzAllowClear
+          (nzOnSearch)="onSearchAlimentazione($event)">
+          <nz-option *ngFor="let tipo of alimentazioniAuto" [nzValue]="tipo" [nzLabel]="tipo">
+          </nz-option>
+        </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-form-item>
+        <nz-form-label nzRequired>Chilometraggio</nz-form-label>
+        <nz-form-control nzErrorTip="Inserisci il chilometraggio">
+          <input 
+            nz-input 
+            formControlName="chilometraggio" 
+            placeholder="Inserisci km"
+            appNumberFormat="decimal" [maxDecimals]="2"/>
+        </nz-form-control>
+      </nz-form-item>
+
+
+
+      <!-- Data Acquisto -->
+      <nz-form-item>
+        <nz-form-label nzRequired>Data Acquisto</nz-form-label>
+        <nz-form-control nzErrorTip="Seleziona la data di acquisto">
+          <nz-date-picker
+            formControlName="dataAcquisto"
+            nzFormat="dd/MM/yyyy"
+            nzPlaceHolder="Seleziona data"
+            style="width: 100%;">
+          </nz-date-picker>
+        </nz-form-control>
+      </nz-form-item>
+
+      <!-- Stato -->
+      <nz-form-item>
+        <nz-form-label nzRequired>Stato</nz-form-label>
+        <nz-form-control nzErrorTip="Seleziona uno stato">
+          <nz-select formControlName="stato" nzPlaceHolder="Seleziona stato">
+            <nz-option
+              *ngFor="let stato of statiDisponibili"
+              [nzValue]="stato"
+              [nzLabel]="stato">
+            </nz-option>
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+
+      
+      <nz-alert
+        *ngIf="!editingAuto"
+        nzType="info"
+        nzMessage="Costo di Acquisto"
+        nzDescription="Dopo aver creato l'auto, potrai aggiungere il costo di acquisto e altri movimenti dalla pagina di dettaglio."
+        nzShowIcon
+        style="margin-top: 16px;">
+      </nz-alert>
+
+    </form>
+  </ng-container>
+</nz-modal>
+
+
+<!-- MODAL PER MARGINE VENDITA (aggiornato con prezzoAcquisto) -->
+
+<nz-modal
+  [(nzVisible)]="isModalMargineVisible"
+  nzTitle="Registra Vendita Auto"
+  (nzOnCancel)="annullaVendita()"
+  [nzFooter]="null"
+  nzWidth="700px">
+  
+  <ng-container *nzModalContent>
+    <form nz-form [formGroup]="formMargine" (ngSubmit)="confermaVendita()">
+      
+      <!-- Info Auto -->
+      <nz-alert
+        *ngIf="autoInVendita"
+        nzType="info"
+        [nzMessage]="'Vendita: ' + autoInVendita.marca + ' ' + autoInVendita.modello"
+        [nzDescription]="'Targa: ' + autoInVendita.targa"
+        nzShowIcon
+        style="margin-bottom: 24px;">
+      </nz-alert>
+
+      <nz-row [nzGutter]="16">
+        <!-- Prezzo Acquisto (rinominato da costoAcquisto) -->
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Prezzo di Acquisto</nz-form-label>
+            <nz-form-control nzErrorTip="Inserisci il prezzo di acquisto">
+              <nz-input-number
+                formControlName="prezzoAcquisto"
+                [nzMin]="0"
+                [nzStep]="100"
+                nzPlaceHolder="0.00"
+                style="width: 100%;">
+              </nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+
+        <!-- Spese Aggiuntive -->
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Spese Aggiuntive</nz-form-label>
+            <nz-form-control>
+              <nz-input-number
+                formControlName="spese"
+                [nzMin]="0"
+                [nzStep]="10"
+                nzPlaceHolder="0.00"
+                style="width: 100%;">
+              </nz-input-number>
+              <small style="color: #999;">Riparazioni, bolli, ecc.</small>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+      <!-- Descrizione Spese -->
+      <nz-form-item>
+        <nz-form-label>Descrizione Spese</nz-form-label>
+        <nz-form-control>
+          <textarea
+            nz-input
+            formControlName="descrizioneSpese"
+            placeholder="Dettaglio delle spese sostenute (opzionale)"
+            [nzAutosize]="{ minRows: 2, maxRows: 4 }">
+          </textarea>
+        </nz-form-control>
+      </nz-form-item>
+
+      <nz-row [nzGutter]="16">
+        <!-- Prezzo Vendita -->
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Prezzo di Vendita</nz-form-label>
+            <nz-form-control nzErrorTip="Inserisci il prezzo di vendita">
+              <nz-input-number
+                formControlName="prezzoVendita"
+                [nzMin]="0"
+                [nzStep]="100"
+                nzPlaceHolder="0.00"
+                style="width: 100%;">
+              </nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+
+        <!-- Data Vendita -->
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Data Vendita</nz-form-label>
+            <nz-form-control nzErrorTip="Seleziona la data">
+              <nz-date-picker
+                formControlName="dataVendita"
+                nzFormat="dd/MM/yyyy"
+                style="width: 100%;">
+              </nz-date-picker>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+      <!-- Riepilogo Margine -->
+      <nz-card style="background: #f5f5f5; margin-bottom: 16px;">
+        <nz-row [nzGutter]="16">
+          <nz-col [nzSpan]="12">
+            <nz-statistic
+              nzTitle="Costi Totali"
+              [nzValue]="(formMargine.value.prezzoAcquisto || 0) + (formMargine.value.spese || 0)"
+              [nzValueStyle]="{ color: '#ff4d4f' }"
+              nzPrefix="€">
+            </nz-statistic>
+          </nz-col>
+          <nz-col [nzSpan]="12">
+            <nz-statistic
+              nzTitle="Margine Netto"
+              [nzValue]="getMargineNetto()"
+              [nzValueStyle]="{ color: getMargineNetto() >= 0 ? '#52c41a' : '#ff4d4f' }"
+              nzPrefix="€">
+            </nz-statistic>
+          </nz-col>
+        </nz-row>
+      </nz-card>
+
+      <!-- Pulsanti -->
+      <nz-form-item>
+        <nz-form-control>
+          <button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="loading"
+            [disabled]="!formMargine.valid || loading"
+            style="margin-right: 8px;">
+            <span nz-icon nzType="check" nzTheme="outline"></span>
+            Conferma Vendita
+          </button>
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            (click)="annullaVendita()"
+            [disabled]="loading">
+            Annulla
+          </button>
+        </nz-form-control>
+      </nz-form-item>
+
+    </form>
+  </ng-container>
+</nz-modal>

@@ -1,0 +1,221 @@
+<div class="container">
+  <!-- Header con info auto -->
+  <nz-page-header 
+    nzBackIcon 
+    (nzBack)="tornaIndietro()"
+    [nzTitle]="autoSelezionata ? autoSelezionata.marca + ' ' + autoSelezionata.modello : 'Caricamento...'"
+    [nzSubtitle]="autoSelezionata ? autoSelezionata.targa : ''">
+    <nz-page-header-extra>
+      <nz-tag *ngIf="autoSelezionata" [nzColor]="getStatoColor()">
+        {{ autoSelezionata.stato }}
+      </nz-tag>
+    </nz-page-header-extra>
+  </nz-page-header>
+
+  <!-- Statistiche principali -->
+  <div *ngIf="autoSelezionata" style="margin-top: 24px;">
+    <nz-row [nzGutter]="16">
+      <nz-col [nzSpan]="6">
+        <nz-card nzTitle="Costo Acquisto" [nzLoading]="loading">
+          <h2 style="margin: 0; color: #1890ff;">
+            {{ getCostoAcquisto() | currency:'EUR':'symbol':'1.2-2' }}
+          </h2>
+          <small>Investimento iniziale</small>
+        </nz-card>
+      </nz-col>
+      
+      <nz-col [nzSpan]="6">
+        <nz-card nzTitle="Costi Aggiuntivi" [nzLoading]="loading">
+          <h2 style="margin: 0; color: #ff4d4f;">
+            {{ getCostiAggiuntivi() | currency:'EUR':'symbol':'1.2-2' }}
+          </h2>
+          <small>{{ contaCosti() - 1 }} movimenti</small>
+        </nz-card>
+      </nz-col>
+      
+      <nz-col [nzSpan]="6">
+        <nz-card nzTitle="Totale Ricavi" [nzLoading]="loading">
+          <h2 style="margin: 0; color: #52c41a;">
+            {{ getTotaleRicavi() | currency:'EUR':'symbol':'1.2-2' }}
+          </h2>
+          <small>{{ contaRicavi() }} movimenti</small>
+        </nz-card>
+      </nz-col>
+      
+      <nz-col [nzSpan]="6">
+        <nz-card nzTitle="Margine" [nzLoading]="loading">
+          <h2 style="margin: 0;" [style.color]="getMargineNetto() >= 0 ? '#52c41a' : '#ff4d4f'">
+            {{ getMargineNetto() | currency:'EUR':'symbol':'1.2-2' }}
+          </h2>
+          <small>ROI: {{ calcolaROI() }}%</small>
+        </nz-card>
+      </nz-col>
+    </nz-row>
+  </div>
+
+  <!-- Tabs per Movimenti e Aggiungi -->
+  <nz-card style="margin-top: 24px;">
+    <nz-tabset [(nzSelectedIndex)]="selectedTab">
+      
+      <!-- Tab Lista Movimenti -->
+      <nz-tab nzTitle="Lista Movimenti">
+        <nz-table 
+          #movimentiTable 
+          [nzData]="movimenti" 
+          [nzLoading]="loading"
+          nzSize="middle">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Tipo</th>
+              <th>Categoria</th>
+              <th>Descrizione</th>
+              <th nzAlign="right">Importo</th>
+              <th nzWidth="80px" nzAlign="center">Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let movimento of movimentiTable.data">
+              <td>{{ formatDate(movimento.data) }}</td>
+              <td>
+                <nz-tag [nzColor]="getMovimentoColor(movimento.tipo)">
+                  {{ movimento.tipo }}
+                </nz-tag>
+              </td>
+              <td>{{ movimento.categoria }}</td>
+              <td>{{ movimento.descrizione || '-' }}</td>
+              <td nzAlign="right">
+                <strong [style.color]="movimento.tipo === 'Costo' ? '#ff4d4f' : '#52c41a'">
+                  {{ movimento.importo | currency:'EUR':'symbol':'1.2-2' }}
+                </strong>
+              </td>
+              <td nzAlign="center">
+                <button 
+                  nz-button 
+                  nzType="text" 
+                  nzDanger
+                  nz-popconfirm
+                  nzPopconfirmTitle="Sei sicuro di voler eliminare questo movimento?"
+                  (nzOnConfirm)="eliminaMovimento(movimento)"
+                  [disabled]="loading">
+                  <span nz-icon nzType="delete" nzTheme="outline"></span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </nz-table>
+
+        <div *ngIf="movimenti.length === 0 && !loading" style="text-align: center; padding: 40px;">
+          <span nz-icon nzType="file-text" nzTheme="outline" style="font-size: 48px; color: #ccc;"></span>
+          <p style="margin-top: 16px; color: #999;">Nessun movimento registrato</p>
+        </div>
+      </nz-tab>
+
+      <!-- Tab Aggiungi Movimento -->
+      <nz-tab nzTitle="Aggiungi Movimento">
+        <form nz-form [formGroup]="formMovimento" (ngSubmit)="aggiungiMovimento()">
+          <nz-row [nzGutter]="16">
+            <nz-col [nzSpan]="12">
+              <!-- Tipo Movimento -->
+              <nz-form-item>
+                <nz-form-label nzRequired>Tipo Movimento</nz-form-label>
+                <nz-form-control nzErrorTip="Seleziona il tipo">
+                  <nz-radio-group formControlName="tipo" (ngModelChange)="onTipoChange()">
+                    <label nz-radio nzValue="costo">Costo</label>
+                    <label nz-radio nzValue="ricavo">Ricavo</label>
+                  </nz-radio-group>
+                </nz-form-control>
+              </nz-form-item>
+            </nz-col>
+
+            <nz-col [nzSpan]="12">
+              <!-- Categoria -->
+              <nz-form-item>
+                <nz-form-label nzRequired>Categoria</nz-form-label>
+                <nz-form-control nzErrorTip="Seleziona una categoria">
+                  <nz-select 
+                    formControlName="categoria" 
+                    nzPlaceHolder="Seleziona categoria">
+                    <nz-option 
+                      *ngFor="let cat of getCategoriePerTipo()" 
+                      [nzValue]="cat" 
+                      [nzLabel]="cat">
+                    </nz-option>
+                  </nz-select>
+                </nz-form-control>
+              </nz-form-item>
+            </nz-col>
+          </nz-row>
+
+          <nz-row [nzGutter]="16">
+            <nz-col [nzSpan]="12">
+              <nz-form-item>
+                <nz-form-label nzRequired>Importo</nz-form-label>
+                <nz-form-control nzErrorTip="Inserisci un importo valido">
+                  <nz-input-number
+                    formControlName="importo"
+                    [nzMin]="0"
+                    [nzStep]="1"
+                    [nzFormatter]="formatterEuro"
+                    [nzParser]="parserEuro"
+                    nzPlaceHolder="0.0"
+                    style="width: 100%;">
+                  </nz-input-number>
+                </nz-form-control>
+              </nz-form-item>
+            </nz-col>
+
+            <nz-col [nzSpan]="12">
+              <nz-form-item>
+                <nz-form-label nzRequired>Data</nz-form-label>
+                <nz-form-control nzErrorTip="Seleziona una data">
+                  <nz-date-picker 
+                    formControlName="data" 
+                    nzFormat="dd/MM/yyyy"
+                    style="width: 100%;">
+                  </nz-date-picker>
+                </nz-form-control>
+              </nz-form-item>
+            </nz-col>
+          </nz-row>
+
+          <nz-form-item>
+            <nz-form-label>Descrizione</nz-form-label>
+            <nz-form-control>
+              <textarea 
+                nz-input 
+                formControlName="descrizione" 
+                placeholder="Dettagli aggiuntivi (facoltativo)"
+                [nzAutosize]="{ minRows: 3, maxRows: 6 }">
+              </textarea>
+            </nz-form-control>
+          </nz-form-item>
+
+          <nz-form-item>
+            <nz-form-control>
+              <button 
+                nz-button 
+                nzType="primary" 
+                type="submit"
+                [nzLoading]="loading"
+                [disabled]="!formMovimento.valid || loading">
+                <span nz-icon nzType="plus" nzTheme="outline"></span>
+                Aggiungi Movimento
+              </button>
+              <button 
+                nz-button 
+                nzType="default" 
+                type="button"
+                (click)="resetForm()"
+                [disabled]="loading"
+                style="margin-left: 8px;">
+                Reset
+              </button>
+            </nz-form-control>
+          </nz-form-item>
+        </form>
+      </nz-tab>
+
+    </nz-tabset>
+  </nz-card>
+</div>

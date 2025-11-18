@@ -1,0 +1,67 @@
+<!-- src/app/layouts/admin-layout.component.html -->
+<nz-layout class="app-layout">
+  <!-- Sidebar -->
+  <nz-sider 
+    class="menu-sidebar" 
+    nzWidth="256px" 
+    nzBreakpoint="lg"
+    [nzCollapsedWidth]="0"
+    [nzCollapsible]="true"
+    [(nzCollapsed)]="isCollapsed"
+    [nzTrigger]="null">
+    
+    <div class="sidebar-logo">
+      <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
+      <h1 *ngIf="!isCollapsed">Gestionale Auto</h1>
+    </div>
+    
+    <ul nz-menu nzTheme="dark" nzMode="inline" [nzInlineCollapsed]="isCollapsed">
+      <li nz-menu-item nzMatchRouter>
+        <a routerLink="/admin/inventario">
+          <span nz-icon nzType="car" nzTheme="outline"></span>
+          <span>Inventario</span>
+        </a>
+      </li>
+      <li nz-menu-item nzMatchRouter>
+        <a routerLink="/admin/marketing">
+          <span nz-icon nzType="rocket" nzTheme="outline"></span>
+          <span>Marketing</span>
+        </a>
+      </li>
+      <li nz-menu-item nzMatchRouter>
+        <a routerLink="/admin/report">
+          <span nz-icon nzType="bar-chart" nzTheme="outline"></span>
+          <span>Report</span>
+        </a>
+      </li>
+    </ul>
+  </nz-sider>
+
+  <!-- Main Content Area -->
+  <nz-layout>
+    <!-- Mobile Header con toggle -->
+    <nz-header class="mobile-header">
+      <button 
+        class="menu-toggle" 
+        (click)="isCollapsed = !isCollapsed"
+        *ngIf="isMobile">
+        <span nz-icon [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"></span>
+      </button>
+      <span class="mobile-title">Gestionale Auto</span>
+    </nz-header>
+
+    <!-- Content -->
+    <nz-content>
+      <div class="inner-content">
+        <router-outlet></router-outlet>
+      </div>
+    </nz-content>
+  </nz-layout>
+
+  <!-- Overlay per mobile quando menu è aperto -->
+  <div 
+    class="sidebar-overlay" 
+    *ngIf="!isCollapsed && isMobile"
+    (click)="isCollapsed = true">
+  </div>
+</nz-layout>

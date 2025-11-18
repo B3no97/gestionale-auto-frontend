@@ -1,0 +1,488 @@
+// ==========================================
+// INVENTARIO - RESPONSIVE STYLES
+// ==========================================
+
+.inventario-container {
+  padding: 24px;
+  
+  h2 {
+    margin-bottom: 24px;
+    color: #262626;
+    font-size: 28px;
+    font-weight: 600;
+  }
+}
+
+// ==========================================
+// STATS ROW - RESPONSIVE GRID
+// ==========================================
+.stats-row {
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s, box-shadow 0.2s;
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  
+  .stat-label {
+    font-size: 14px;
+    color: #8c8c8c;
+    margin-bottom: 8px;
+  }
+  
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+  }
+  
+  // Varianti colore
+  &.disponibile {
+    background: linear-gradient(135deg, #e6f7ff 0%, #bae7ff 100%);
+    border-left: 4px solid #1890ff;
+    .stat-value { color: #0050b3; }
+  }
+  
+  &.venduta {
+    background: linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%);
+    border-left: 4px solid #52c41a;
+    .stat-value { color: #389e0d; }
+  }
+  
+  &.riparazione {
+    background: linear-gradient(135deg, #fff7e6 0%, #ffd591 100%);
+    border-left: 4px solid #fa8c16;
+    .stat-value { color: #d46b08; }
+  }
+  
+  &.totale {
+    background: linear-gradient(135deg, #f9f0ff 0%, #d3adf7 100%);
+    border-left: 4px solid #722ed1;
+    .stat-value { color: #531dab; }
+  }
+  
+  // Card cliccabili (filtri)
+  &.clickable {
+    cursor: pointer;
+    position: relative;
+    
+    &::after {
+      content: '🔍';
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    &:hover::after {
+      opacity: 0.5;
+    }
+    
+    &.active {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      transform: translateY(-4px) scale(1.02);
+      
+      &::after {
+        content: '✓';
+        opacity: 1;
+        font-size: 18px;
+      }
+    }
+  }
+}
+
+// ==========================================
+// ACTIONS ROW - RESPONSIVE
+// ==========================================
+.actions-row {
+  margin-bottom: 16px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap; // Permette wrap su mobile
+  
+  > div:first-child {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  
+  nz-input-group {
+    flex: 1;
+    min-width: 200px;
+  }
+}
+
+// ==========================================
+// BADGE STATI
+// ==========================================
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  
+  &.badge-disponibile {
+    background-color: #e6f7ff;
+    color: #0050b3;
+    border: 1px solid #91d5ff;
+  }
+  
+  &.badge-venduta {
+    background-color: #f6ffed;
+    color: #389e0d;
+    border: 1px solid #b7eb8f;
+  }
+  
+  &.badge-in-riparazione {
+    background-color: #fff7e6;
+    color: #d46b08;
+    border: 1px solid #ffd591;
+  }
+  
+  &.badge-riservata {
+    background-color: #f9f0ff;
+    color: #531dab;
+    border: 1px solid #d3adf7;
+  }
+}
+
+// ==========================================
+// TABELLA
+// ==========================================
+nz-table {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  
+  thead {
+    background-color: #fafafa;
+    
+    th {
+      font-weight: 600;
+      color: #262626;
+    }
+  }
+  
+  tbody {
+    tr {
+      transition: background-color 0.2s;
+      
+      &:hover {
+        background-color: #fafafa;
+      }
+      
+      td {
+        strong {
+          color: #1890ff;
+          font-family: 'Courier New', monospace;
+        }
+      }
+    }
+  }
+}
+
+// ==========================================
+// MODAL FORM
+// ==========================================
+nz-modal {
+  ::ng-deep .ant-modal-body {
+    padding: 24px;
+  }
+  
+  nz-form-item {
+    margin-bottom: 20px;
+  }
+  
+  nz-form-label {
+    font-weight: 500;
+  }
+  
+  input[type="number"] {
+    text-align: right;
+  }
+  
+  small {
+    display: block;
+    margin-top: 4px;
+  }
+}
+
+// ==========================================
+// MOVIMENTI EXPANDED
+// ==========================================
+.expanded-content {
+  background: #fafafa;
+  padding: 12px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.movimenti-header,
+.movimento {
+  display: grid;
+  grid-template-columns: 100px 80px 120px 1fr 100px;
+  padding: 6px 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+.movimenti-header {
+  font-weight: 600;
+  background-color: #f0f0f0;
+}
+
+.movimento:nth-child(even) {
+  background-color: #f9f9f9;
+}
+
+.riepilogo-movimenti {
+  margin: 10px 0;
+}
+
+// ==========================================
+// RESPONSIVE BREAKPOINTS
+// ==========================================
+
+// TABLET (768px - 1024px)
+@media (max-width: 1024px) {
+  .inventario-container {
+    padding: 16px;
+    
+    h2 {
+      font-size: 24px;
+    }
+  }
+  
+  .stat-card {
+    padding: 16px;
+    
+    .stat-value {
+      font-size: 24px;
+    }
+  }
+  
+  // Tabella responsive
+  nz-table {
+    font-size: 13px;
+    
+    ::ng-deep {
+      th, td {
+        padding: 10px 8px !important;
+      }
+    }
+  }
+}
+
+// MOBILE LARGE (577px - 768px)
+@media (max-width: 768px) {
+  .inventario-container {
+    padding: 12px;
+    
+    h2 {
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+  }
+  
+  // Stats in colonna
+  .stats-row {
+    ::ng-deep {
+      .ant-col {
+        margin-bottom: 12px;
+      }
+    }
+  }
+  
+  .stat-card {
+    padding: 12px;
+    margin-bottom: 12px;
+    
+    .stat-label {
+      font-size: 12px;
+    }
+    
+    .stat-value {
+      font-size: 20px;
+    }
+  }
+  
+  // Actions stack verticalmente
+  .actions-row {
+    flex-direction: column;
+    align-items: stretch !important;
+    
+    > div:first-child {
+      width: 100%;
+    }
+    
+    nz-input-group {
+      width: 100% !important;
+    }
+    
+    button {
+      width: 100%;
+    }
+  }
+  
+  // Tabella scroll orizzontale
+  nz-table {
+    font-size: 12px;
+    
+    ::ng-deep {
+      .ant-table {
+        overflow-x: auto;
+      }
+      
+      th, td {
+        padding: 8px 6px !important;
+        white-space: nowrap;
+      }
+      
+      // Nascondi colonne meno importanti su mobile
+      th:nth-child(4), // Data acquisto
+      td:nth-child(4),
+      th:nth-child(6), // Costi totali
+      td:nth-child(6) {
+        display: none;
+      }
+    }
+  }
+  
+  // Movimenti responsive
+  .movimenti-header,
+  .movimento {
+    grid-template-columns: 80px 70px 1fr 90px;
+    font-size: 11px;
+    padding: 4px 6px;
+    
+    // Nascondi descrizione su mobile
+    > *:nth-child(4) {
+      display: none;
+    }
+  }
+  
+  // Modal full width su mobile
+  ::ng-deep {
+    .ant-modal {
+      max-width: calc(100vw - 32px) !important;
+      margin: 16px auto !important;
+    }
+    
+    .ant-modal-body {
+      padding: 16px !important;
+    }
+  }
+}
+
+// MOBILE SMALL (< 576px)
+@media (max-width: 576px) {
+  .inventario-container {
+    padding: 8px;
+  }
+  
+  .stat-card {
+    padding: 10px;
+    
+    .stat-label {
+      font-size: 11px;
+    }
+    
+    .stat-value {
+      font-size: 18px;
+    }
+  }
+  
+  // Pulsanti più piccoli
+  ::ng-deep {
+    .ant-btn {
+      font-size: 12px;
+      height: 32px;
+      padding: 0 12px;
+    }
+    
+    .ant-btn-sm {
+      height: 24px;
+      font-size: 11px;
+      padding: 0 8px;
+    }
+  }
+  
+  // Tabella ancora più compatta
+  nz-table {
+    font-size: 11px;
+    
+    ::ng-deep {
+      th, td {
+        padding: 6px 4px !important;
+      }
+      
+      // Mostra solo colonne essenziali
+      th:nth-child(n+5):not(:last-child),
+      td:nth-child(n+5):not(:last-child) {
+        display: none;
+      }
+    }
+  }
+  
+  // Modal occupa tutto lo schermo
+  ::ng-deep {
+    .ant-modal {
+      max-width: 100vw !important;
+      margin: 0 !important;
+      top: 0;
+      padding: 0;
+    }
+    
+    .ant-modal-content {
+      border-radius: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    
+    .ant-modal-body {
+      padding: 12px !important;
+    }
+    
+    // Form inputs più grandi per touch
+    .ant-input,
+    .ant-picker,
+    .ant-select-selector {
+      font-size: 16px !important; // Previene zoom su iOS
+      height: 40px !important;
+    }
+  }
+}
+
+// ==========================================
+// LANDSCAPE MODE (per tablet/mobile)
+// ==========================================
+@media (max-height: 600px) and (orientation: landscape) {
+  .inventario-container {
+    padding: 8px;
+  }
+  
+  .stat-card {
+    padding: 8px;
+    
+    .stat-value {
+      font-size: 16px;
+    }
+  }
+  
+  ::ng-deep {
+    .ant-modal {
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+  }
+}

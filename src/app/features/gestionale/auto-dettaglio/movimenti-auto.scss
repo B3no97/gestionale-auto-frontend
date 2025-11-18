@@ -1,0 +1,537 @@
+// ==========================================
+// MOVIMENTI AUTO - RESPONSIVE STYLES
+// ==========================================
+
+.container {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+// ==========================================
+// PAGE HEADER
+// ==========================================
+::ng-deep {
+  .ant-page-header {
+    padding: 16px 24px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    
+    .ant-page-header-heading-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #262626;
+    }
+    
+    .ant-page-header-heading-sub-title {
+      font-size: 14px;
+      color: #8c8c8c;
+      font-family: 'Courier New', monospace;
+    }
+  }
+}
+
+// ==========================================
+// STATISTICHE CARDS
+// ==========================================
+nz-card {
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+  
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  
+  h2 {
+    font-weight: 700;
+    font-size: 28px;
+  }
+  
+  small {
+    color: #8c8c8c;
+    font-size: 12px;
+  }
+  
+  ::ng-deep {
+    .ant-card-head {
+      font-weight: 600;
+      color: #595959;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .ant-card-body {
+      padding: 20px;
+    }
+  }
+}
+
+// ==========================================
+// TABS STYLING
+// ==========================================
+::ng-deep {
+  .ant-tabs {
+    .ant-tabs-nav {
+      margin-bottom: 24px;
+    }
+    
+    .ant-tabs-tab {
+      font-size: 15px;
+      font-weight: 500;
+      padding: 12px 20px;
+      
+      &:hover {
+        color: #1890ff;
+      }
+    }
+    
+    .ant-tabs-tab-active {
+      font-weight: 600;
+    }
+  }
+}
+
+// ==========================================
+// TABELLA MOVIMENTI
+// ==========================================
+nz-table {
+  ::ng-deep {
+    .ant-table {
+      font-size: 14px;
+      
+      thead {
+        th {
+          background: #fafafa;
+          font-weight: 600;
+          color: #262626;
+        }
+      }
+      
+      tbody {
+        tr {
+          transition: background-color 0.2s;
+          
+          &:hover {
+            background-color: #fafafa;
+          }
+        }
+        
+        td {
+          padding: 12px 16px;
+          
+          strong {
+            font-weight: 600;
+          }
+        }
+      }
+    }
+  }
+}
+
+// ==========================================
+// FORM MOVIMENTO
+// ==========================================
+form {
+  nz-form-item {
+    margin-bottom: 20px;
+  }
+  
+  nz-form-label {
+    font-weight: 500;
+    color: #262626;
+  }
+  
+  ::ng-deep {
+    .ant-input,
+    .ant-picker,
+    .ant-select-selector,
+    .ant-input-number {
+      border-radius: 6px;
+      
+      &:hover {
+        border-color: #40a9ff;
+      }
+      
+      &:focus,
+      &.ant-input-number-focused {
+        border-color: #40a9ff;
+        box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.1);
+      }
+    }
+    
+    textarea.ant-input {
+      resize: vertical;
+    }
+    
+    .ant-radio-group {
+      .ant-radio-button-wrapper {
+        padding: 8px 20px;
+        height: auto;
+        line-height: 1.5;
+        
+        &:first-child {
+          border-radius: 6px 0 0 6px;
+        }
+        
+        &:last-child {
+          border-radius: 0 6px 6px 0;
+        }
+      }
+    }
+  }
+}
+
+// Empty state
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  
+  span[nz-icon] {
+    font-size: 64px;
+    color: #d9d9d9;
+    margin-bottom: 16px;
+  }
+  
+  p {
+    color: #8c8c8c;
+    font-size: 14px;
+    margin: 16px 0 0 0;
+  }
+}
+
+// ==========================================
+// RESPONSIVE - TABLET (768px - 1024px)
+// ==========================================
+@media (max-width: 1024px) {
+  .container {
+    padding: 16px;
+  }
+  
+  nz-card {
+    h2 {
+      font-size: 24px;
+    }
+    
+    ::ng-deep .ant-card-body {
+      padding: 16px;
+    }
+  }
+  
+  // Stats in 2 colonne su tablet
+  nz-row[nzGutter="16"] {
+    ::ng-deep {
+      .ant-col-6 {
+        width: 50% !important;
+        margin-bottom: 16px;
+      }
+    }
+  }
+}
+
+// ==========================================
+// RESPONSIVE - MOBILE LARGE (577px - 768px)
+// ==========================================
+@media (max-width: 768px) {
+  .container {
+    padding: 12px;
+  }
+  
+  // Header più compatto
+  ::ng-deep {
+    .ant-page-header {
+      padding: 12px 16px;
+      
+      .ant-page-header-heading-title {
+        font-size: 18px;
+      }
+      
+      .ant-page-header-heading-sub-title {
+        font-size: 12px;
+      }
+      
+      .ant-page-header-back {
+        margin-right: 12px;
+      }
+    }
+  }
+  
+  // Stats in colonna singola
+  nz-row[nzGutter="16"] {
+    ::ng-deep {
+      .ant-col-6 {
+        width: 100% !important;
+        margin-bottom: 12px;
+      }
+    }
+  }
+  
+  nz-card {
+    margin-top: 16px !important;
+    
+    h2 {
+      font-size: 20px;
+    }
+    
+    small {
+      font-size: 11px;
+    }
+    
+    ::ng-deep {
+      .ant-card-head {
+        padding: 12px 16px;
+        font-size: 14px;
+      }
+      
+      .ant-card-body {
+        padding: 12px;
+      }
+    }
+  }
+  
+  // Tabs più compatti
+  ::ng-deep {
+    .ant-tabs-nav {
+      margin-bottom: 16px !important;
+    }
+    
+    .ant-tabs-tab {
+      font-size: 13px !important;
+      padding: 10px 16px !important;
+    }
+  }
+  
+  // Tabella scroll orizzontale
+  nz-table {
+    ::ng-deep {
+      .ant-table {
+        font-size: 12px;
+        overflow-x: auto;
+        
+        th, td {
+          padding: 8px 10px !important;
+          white-space: nowrap;
+        }
+        
+        // Nascondi colonna descrizione su mobile
+        th:nth-child(4),
+        td:nth-child(4) {
+          display: none;
+        }
+      }
+    }
+  }
+  
+  // Form in colonna singola
+  form {
+    nz-row[nzGutter="16"] {
+      ::ng-deep {
+        .ant-col-12 {
+          width: 100% !important;
+          margin-bottom: 12px;
+        }
+      }
+    }
+    
+    nz-form-item {
+      margin-bottom: 16px;
+    }
+    
+    ::ng-deep {
+      .ant-radio-group {
+        display: flex;
+        
+        .ant-radio-button-wrapper {
+          flex: 1;
+          text-align: center;
+        }
+      }
+    }
+    
+    button {
+      width: 100%;
+      margin: 8px 0 !important;
+    }
+  }
+}
+
+// ==========================================
+// RESPONSIVE - MOBILE SMALL (< 576px)
+// ==========================================
+@media (max-width: 576px) {
+  .container {
+    padding: 8px;
+  }
+  
+  // Header minimale
+  ::ng-deep {
+    .ant-page-header {
+      padding: 10px 12px;
+      
+      .ant-page-header-heading-title {
+        font-size: 16px;
+      }
+      
+      .ant-page-header-heading-sub-title {
+        font-size: 11px;
+      }
+      
+      .ant-page-header-back-button {
+        font-size: 18px;
+      }
+    }
+  }
+  
+  // Cards super compatte
+  nz-card {
+    h2 {
+      font-size: 18px;
+    }
+    
+    small {
+      font-size: 10px;
+    }
+    
+    ::ng-deep {
+      .ant-card-head {
+        padding: 10px 12px;
+        font-size: 13px;
+      }
+      
+      .ant-card-body {
+        padding: 10px;
+      }
+    }
+  }
+  
+  // Tabs ancora più compatti
+  ::ng-deep {
+    .ant-tabs-tab {
+      font-size: 12px !important;
+      padding: 8px 12px !important;
+    }
+  }
+  
+  // Tabella mini
+  nz-table {
+    ::ng-deep {
+      .ant-table {
+        font-size: 11px;
+        
+        th, td {
+          padding: 6px 8px !important;
+        }
+        
+        // Mostra solo essenziale
+        th:nth-child(3), // Categoria
+        td:nth-child(3),
+        th:nth-child(4), // Descrizione
+        td:nth-child(4) {
+          display: none;
+        }
+      }
+    }
+  }
+  
+  // Form input più grandi per touch
+  form {
+    ::ng-deep {
+      .ant-input,
+      .ant-picker,
+      .ant-select-selector,
+      .ant-input-number,
+      textarea.ant-input {
+        font-size: 16px !important; // Previene zoom su iOS
+        min-height: 40px !important;
+      }
+      
+      .ant-picker-input > input {
+        font-size: 16px !important;
+      }
+      
+      .ant-input-number-input {
+        height: 38px !important;
+        font-size: 16px !important;
+      }
+      
+      .ant-radio-button-wrapper {
+        font-size: 14px !important;
+        padding: 10px 16px !important;
+      }
+    }
+  }
+  
+  // Empty state più piccolo
+  .empty-state {
+    padding: 40px 20px;
+    
+    span[nz-icon] {
+      font-size: 48px;
+    }
+    
+    p {
+      font-size: 12px;
+    }
+  }
+}
+
+// ==========================================
+// LANDSCAPE MODE
+// ==========================================
+@media (max-height: 600px) and (orientation: landscape) {
+  .container {
+    padding: 8px;
+  }
+  
+  nz-card {
+    margin-top: 12px !important;
+    
+    h2 {
+      font-size: 18px;
+    }
+    
+    ::ng-deep .ant-card-body {
+      padding: 10px;
+    }
+  }
+  
+  // Stats in 2 righe su landscape
+  nz-row[nzGutter="16"] {
+    ::ng-deep {
+      .ant-col-6 {
+        width: 50% !important;
+      }
+    }
+  }
+  
+  form {
+    nz-form-item {
+      margin-bottom: 12px;
+    }
+  }
+}
+
+// ==========================================
+// PRINT STYLES
+// ==========================================
+@media print {
+  .container {
+    padding: 0;
+  }
+  
+  ::ng-deep {
+    .ant-page-header-back,
+    .ant-tabs-nav,
+    button,
+    .ant-card:has(form) {
+      display: none !important;
+    }
+    
+    nz-card {
+      page-break-inside: avoid;
+      box-shadow: none !important;
+      border: 1px solid #d9d9d9;
+    }
+  }
+}

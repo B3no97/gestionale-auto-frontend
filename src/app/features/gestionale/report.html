@@ -1,0 +1,31 @@
+  <!-- Seconda riga con margine totale -->
+  <!--
+  
+    
+  <div class="filtri" style="margin:16px 0;">
+    <nz-range-picker
+      [(ngModel)]="dateRange"
+      (ngModelChange)="onDateRangeChange($event)">
+    </nz-range-picker>
+  </div>
+
+  <div nz-row [nzGutter]="16" class="stats-row" style="margin-top: 16px;">
+    <div nz-col [nzSpan]="24">
+      <div class="stat-card" style="background: linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%); border-left: 4px solid #52c41a;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div class="stat-label">💎 Margine Totale Vendite</div>
+            <div class="stat-value" style="color: #389e0d;">
+              €{{ getMargineToaleVendite() | number:'1.2-2' }}
+            </div>
+          </div>
+          <div style="text-align: right; color: #8c8c8c; font-size: 13px;">
+            <div>Auto vendute: {{ getCountByStato('Venduta') }}</div>
+            <div *ngIf="getCountByStato('Venduta') > 0">
+              Media: €{{ (getMargineToaleVendite() / getCountByStato('Venduta')) | number:'1.2-2' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>-->
