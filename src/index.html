@@ -1,13 +1,98 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="utf-8">
-  <title>AutoPortal</title>
+  <title>M&C Auto - Gestionale e Vetrina</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  
+  <!-- Descrizione e SEO -->
+  <meta name="description" content="Gestionale vendita auto usate con vetrina pubblica - Arco (TN) e Mantova (MN)">
+  <meta name="keywords" content="auto usate, vendita auto, Arco, Mantova, gestionale auto, M&C Auto">
+  <meta name="author" content="M&C Auto">
+  
+  <!-- PWA Theme Color -->
+  <meta name="theme-color" content="#1890ff">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1890ff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1a1a">
+  
+  <!-- Favicon Standard -->
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-96x96.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/icon-72x72.png">
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.webmanifest">
+  
+  <!-- ========== iOS Meta Tags ========== -->
+  <link rel="apple-touch-icon" href="assets/icons/icon-180x180.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180x180.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="assets/icons/icon-167x167.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="assets/icons/icon-152x152.png">
+  <link rel="apple-touch-icon" sizes="120x120" href="assets/icons/icon-120x120.png">
+  
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="M&C Auto">
+  
+  <!-- ========== Windows/Microsoft Meta Tags ========== -->
+  <meta name="msapplication-TileColor" content="#1890ff">
+  <meta name="msapplication-TileImage" content="assets/icons/icon-144x144.png">
+  <meta name="msapplication-square70x70logo" content="assets/icons/icon-72x72.png">
+  <meta name="msapplication-square150x150logo" content="assets/icons/icon-150x150.png">
+  
+  <!-- ========== Android Meta Tags ========== -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="M&C Auto">
+  
+  <!-- ========== Open Graph / Social Media ========== -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="M&C Auto - Vendita Auto Usate">
+  <meta property="og:description" content="Scopri le nostre auto usate disponibili ad Arco (TN) e Mantova (MN)">
+  <meta property="og:image" content="assets/icons/icon-512x512.png">
+  <meta property="og:url" content="https://mcauto.it">
+  <meta property="og:site_name" content="M&C Auto">
+  
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="M&C Auto - Vendita Auto Usate">
+  <meta name="twitter:description" content="Scopri le nostre auto usate disponibili">
+  <meta name="twitter:image" content="assets/icons/icon-512x512.png">
 </head>
 <body>
   <app-root></app-root>
+  
+  <noscript>
+    <div style="
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f0f2f5;
+    ">
+      <div style="
+        background: white;
+        padding: 40px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        max-width: 400px;
+      ">
+        <h1 style="color: #1890ff; margin: 0 0 16px;">
+          JavaScript Richiesto
+        </h1>
+        <p style="color: #595959; margin: 0 0 24px;">
+          Abilita JavaScript nel tuo browser per utilizzare M&C Auto
+        </p>
+        <p style="color: #8c8c8c; font-size: 14px; margin: 0;">
+          Per assistenza contattaci al:<br>
+          <strong>+39 333 123 4567</strong>
+        </p>
+      </div>
+    </div>
+  </noscript>
 </body>
 </html>

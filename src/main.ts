@@ -10,12 +10,20 @@ import { registerLocaleData } from '@angular/common';
 import it from '@angular/common/locales/it';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideHttpClient } from '@angular/common/http';
+import { isDevMode } from '@angular/core';
+import { provideServiceWorker } from '@angular/service-worker';
 
 registerLocaleData(it);
 
 bootstrapApplication(AppComponent, {
   providers: [
     provideRouter(routes),
-    provideAnimations(), provideNzIcons(icons), provideNzI18n(it_IT), provideAnimationsAsync(), provideHttpClient()
+    provideAnimations(), provideNzIcons(icons), provideNzI18n(it_IT), provideAnimationsAsync(), provideHttpClient(), provideServiceWorker('ngsw-worker.js', {
+            enabled: !isDevMode(),
+            registrationStrategy: 'registerWhenStable:30000'
+          }), provideServiceWorker('ngsw-worker.js', {
+            enabled: !isDevMode(),
+            registrationStrategy: 'registerWhenStable:30000'
+          })
   ]
 }).catch(err => console.error(err));
