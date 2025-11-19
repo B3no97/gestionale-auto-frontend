@@ -186,6 +186,88 @@
   </tbody>
 </nz-table>
 
+<!-- ==========================================
+     CARD VIEW per MOBILE/TABLET
+     ========================================== -->
+<div class="auto-cards-container">
+  <div class="auto-card" *ngFor="let auto of autoListFiltrate">
+    
+    <!-- Header -->
+    <div class="auto-card-header">
+      <div class="auto-title">
+        <h3>{{ auto.marca }} {{ auto.modello }}</h3>
+        <div class="targa">{{ auto.targa }}</div>
+      </div>
+      <div class="auto-status">
+        <nz-tag [nzColor]="auto.stato === 'Disponibile' ? 'green' : (auto.stato === 'Venduta' ? 'blue' : 'orange')">
+          {{ auto.stato }}
+        </nz-tag>
+      </div>
+    </div>
+    
+    <!-- Warning Giorni Fermi -->
+    <div class="warning-banner" *ngIf="auto.stato === 'Disponibile' && getGiorniFerma(auto) > 90">
+      <span nz-icon nzType="exclamation-circle" nzTheme="fill"></span>
+      <span class="warning-text">⚠️ In stock da {{ getGiorniFerma(auto) }} giorni</span>
+    </div>
+    
+    <!-- Info Grid -->
+    <div class="auto-info-grid">
+      <div class="info-item">
+        <div class="info-label">Data Acquisto</div>
+        <div class="info-value">{{ auto.dataAcquisto | date:'dd/MM/yyyy' }}</div>
+      </div>
+      
+      <div class="info-item">
+        <div class="info-label">Costo Acquisto</div>
+        <div class="info-value highlight">
+          {{ getCostoAcquistoAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+        </div>
+      </div>
+      
+      <div class="info-item">
+        <div class="info-label">Costi Totali</div>
+        <div class="info-value danger">
+          {{ getTotaleCostiAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+        </div>
+      </div>
+      
+      <div class="info-item">
+        <div class="info-label">Margine</div>
+        <div class="info-value" [class.success]="auto.stato === 'Venduta' && getMargineAuto(auto.id) >= 0" [class.danger]="auto.stato === 'Venduta' && getMargineAuto(auto.id) < 0">
+          <ng-container *ngIf="auto.stato === 'Venduta'">
+            {{ getMargineAuto(auto.id) >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.2-2':'it-IT' }}%
+          </ng-container>
+          <ng-container *ngIf="auto.stato !== 'Venduta'">-</ng-container>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Azioni -->
+    <div class="auto-card-actions">
+      <button nz-button nzSize="small" (click)="apriMovimenti(auto)">
+        <span nz-icon nzType="file-text" nzTheme="outline"></span>
+        Movimenti
+      </button>
+      
+      <button nz-button nzSize="small" nzType="primary" (click)="showModal(auto)">
+        <span nz-icon nzType="edit" nzTheme="outline"></span>
+        Modifica
+      </button>
+      
+      <button 
+        nz-button 
+        nzSize="small" 
+        nzDanger
+        nz-popconfirm
+        nzPopconfirmTitle="Eliminare questa auto?"
+        (nzOnConfirm)="deleteAuto(auto)">
+        <span nz-icon nzType="delete" nzTheme="outline"></span>
+      </button>
+    </div>
+    
+  </div>
+</div>
 
 <!-- MODAL PER AGGIUNGERE/MODIFICARE AUTO (senza prezzoAcquisto) -->
 

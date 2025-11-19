@@ -105,7 +105,7 @@
   margin-bottom: 16px;
   display: flex;
   gap: 12px;
-  flex-wrap: wrap; // Permette wrap su mobile
+  flex-wrap: wrap;
   
   > div:first-child {
     display: flex;
@@ -156,7 +156,7 @@
 }
 
 // ==========================================
-// TABELLA
+// TABELLA DESKTOP
 // ==========================================
 nz-table {
   background: white;
@@ -185,6 +185,141 @@ nz-table {
           color: #1890ff;
           font-family: 'Courier New', monospace;
         }
+      }
+    }
+  }
+}
+
+// ==========================================
+// 🆕 CARD VIEW per MOBILE/TABLET
+// ==========================================
+.auto-cards-container {
+  display: none; // Nascosto su desktop
+  
+  .auto-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border-left: 4px solid #1890ff;
+    
+    &:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      transform: translateY(-2px);
+    }
+    
+    // Header card con marca/modello
+    .auto-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #f0f0f0;
+      
+      .auto-title {
+        flex: 1;
+        
+        h3 {
+          margin: 0 0 4px;
+          font-size: 18px;
+          font-weight: 700;
+          color: #262626;
+        }
+        
+        .targa {
+          font-size: 14px;
+          color: #1890ff;
+          font-weight: 600;
+          font-family: 'Courier New', monospace;
+        }
+      }
+      
+      .auto-status {
+        text-align: right;
+      }
+    }
+    
+    // Grid info dettagli
+    .auto-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+      
+      .info-item {
+        .info-label {
+          font-size: 11px;
+          color: #8c8c8c;
+          text-transform: uppercase;
+          font-weight: 600;
+          margin-bottom: 4px;
+          letter-spacing: 0.5px;
+        }
+        
+        .info-value {
+          font-size: 14px;
+          color: #262626;
+          font-weight: 500;
+          
+          &.highlight {
+            color: #1890ff;
+            font-weight: 600;
+          }
+          
+          &.danger {
+            color: #ff4d4f;
+            font-weight: 600;
+          }
+          
+          &.success {
+            color: #52c41a;
+            font-weight: 600;
+          }
+        }
+      }
+    }
+    
+    // Warning giorni fermi
+    .warning-banner {
+      background: #fff7e6;
+      border: 1px solid #ffd591;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      
+      span[nz-icon] {
+        color: #faad14;
+        font-size: 16px;
+      }
+      
+      .warning-text {
+        font-size: 12px;
+        color: #d46b08;
+        font-weight: 600;
+      }
+    }
+    
+    // Azioni
+    .auto-card-actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #f0f0f0;
+      
+      button {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 13px;
+        height: 36px;
       }
     }
   }
@@ -271,15 +406,13 @@ nz-modal {
     }
   }
   
-  // Tabella responsive
+  // 🆕 MOSTRA CARDS invece di TABELLA
   nz-table {
-    font-size: 13px;
-    
-    ::ng-deep {
-      th, td {
-        padding: 10px 8px !important;
-      }
-    }
+    display: none !important;
+  }
+  
+  .auto-cards-container {
+    display: block !important;
   }
 }
 
@@ -334,40 +467,44 @@ nz-modal {
     }
   }
   
-  // Tabella scroll orizzontale
-  nz-table {
-    font-size: 12px;
-    
-    ::ng-deep {
-      .ant-table {
-        overflow-x: auto;
+  // Cards più compatte
+  .auto-cards-container {
+    .auto-card {
+      padding: 12px;
+      
+      .auto-card-header {
+        .auto-title {
+          h3 {
+            font-size: 16px;
+          }
+          
+          .targa {
+            font-size: 13px;
+          }
+        }
       }
       
-      th, td {
-        padding: 8px 6px !important;
-        white-space: nowrap;
+      .auto-info-grid {
+        gap: 10px;
+        
+        .info-item {
+          .info-label {
+            font-size: 10px;
+          }
+          
+          .info-value {
+            font-size: 13px;
+          }
+        }
       }
       
-      // Nascondi colonne meno importanti su mobile
-      th:nth-child(4), // Data acquisto
-      td:nth-child(4),
-      th:nth-child(6), // Costi totali
-      td:nth-child(6) {
-        display: none;
+      .auto-card-actions {
+        button {
+          font-size: 12px;
+          height: 32px;
+          padding: 0 8px;
+        }
       }
-    }
-  }
-  
-  // Movimenti responsive
-  .movimenti-header,
-  .movimento {
-    grid-template-columns: 80px 70px 1fr 90px;
-    font-size: 11px;
-    padding: 4px 6px;
-    
-    // Nascondi descrizione su mobile
-    > *:nth-child(4) {
-      display: none;
     }
   }
   
@@ -402,6 +539,27 @@ nz-modal {
     }
   }
   
+  // Cards single column
+  .auto-cards-container {
+    .auto-card {
+      padding: 10px;
+      margin-bottom: 12px;
+      
+      .auto-card-header {
+        .auto-title {
+          h3 {
+            font-size: 15px;
+          }
+        }
+      }
+      
+      .auto-info-grid {
+        grid-template-columns: 1fr; // Stack verticale su mobile piccolo
+        gap: 8px;
+      }
+    }
+  }
+  
   // Pulsanti più piccoli
   ::ng-deep {
     .ant-btn {
@@ -414,23 +572,6 @@ nz-modal {
       height: 24px;
       font-size: 11px;
       padding: 0 8px;
-    }
-  }
-  
-  // Tabella ancora più compatta
-  nz-table {
-    font-size: 11px;
-    
-    ::ng-deep {
-      th, td {
-        padding: 6px 4px !important;
-      }
-      
-      // Mostra solo colonne essenziali
-      th:nth-child(n+5):not(:last-child),
-      td:nth-child(n+5):not(:last-child) {
-        display: none;
-      }
     }
   }
   
@@ -457,7 +598,7 @@ nz-modal {
     .ant-input,
     .ant-picker,
     .ant-select-selector {
-      font-size: 16px !important; // Previene zoom su iOS
+      font-size: 16px !important;
       height: 40px !important;
     }
   }
