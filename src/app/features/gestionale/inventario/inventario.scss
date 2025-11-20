@@ -1,157 +1,199 @@
 // ==========================================
-// INVENTARIO - RESPONSIVE STYLES
+// ACTIONS BAR - Minimale
 // ==========================================
-
-.inventario-container {
-  padding: 24px;
+.actions-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 16px;
   
-  h2 {
-    margin-bottom: 24px;
-    color: #262626;
-    font-size: 28px;
-    font-weight: 600;
-  }
-}
-
-// ==========================================
-// STATS ROW - RESPONSIVE GRID
-// ==========================================
-.stats-row {
-  margin-bottom: 24px;
-}
-
-.stat-card {
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  transition: transform 0.2s, box-shadow 0.2s;
-  
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  .actions-left {
+    display: flex;
+    gap: 8px;
   }
   
-  .stat-label {
-    font-size: 14px;
-    color: #8c8c8c;
-    margin-bottom: 8px;
-  }
-  
-  .stat-value {
-    font-size: 28px;
-    font-weight: 700;
-  }
-  
-  // Varianti colore
-  &.disponibile {
-    background: linear-gradient(135deg, #e6f7ff 0%, #bae7ff 100%);
-    border-left: 4px solid #1890ff;
-    .stat-value { color: #0050b3; }
-  }
-  
-  &.venduta {
-    background: linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%);
-    border-left: 4px solid #52c41a;
-    .stat-value { color: #389e0d; }
-  }
-  
-  &.riparazione {
-    background: linear-gradient(135deg, #fff7e6 0%, #ffd591 100%);
-    border-left: 4px solid #fa8c16;
-    .stat-value { color: #d46b08; }
-  }
-  
-  &.totale {
-    background: linear-gradient(135deg, #f9f0ff 0%, #d3adf7 100%);
-    border-left: 4px solid #722ed1;
-    .stat-value { color: #531dab; }
-  }
-  
-  // Card cliccabili (filtri)
-  &.clickable {
-    cursor: pointer;
-    position: relative;
+  .actions-right {
+    flex: 1;
+    max-width: 320px;
     
-    &::after {
-      content: '🔍';
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      opacity: 0;
-      transition: opacity 0.2s;
+    nz-input-group {
+      width: 100%;
     }
     
-    &:hover::after {
-      opacity: 0.5;
-    }
-    
-    &.active {
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-      transform: translateY(-4px) scale(1.02);
+    .clear-icon {
+      color: #bfbfbf;
+      cursor: pointer;
+      transition: color 0.2s;
       
-      &::after {
-        content: '✓';
-        opacity: 1;
-        font-size: 18px;
+      &:hover {
+        color: #8c8c8c;
       }
     }
   }
 }
 
 // ==========================================
-// ACTIONS ROW - RESPONSIVE
+// FILTERS// ==========================================
+// INVENTARIO - MINIMAL DESIGN
 // ==========================================
-.actions-row {
-  margin-bottom: 16px;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+
+.inventario-container {
+  padding: 24px;
+}
+
+// ==========================================
+// PAGE HEADER - Minimale
+// ==========================================
+.page-header {
+  margin-bottom: 24px;
   
-  > div:first-child {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  
-  nz-input-group {
-    flex: 1;
-    min-width: 200px;
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    color: #262626;
   }
 }
 
 // ==========================================
-// BADGE STATI
+// STATS SECTION - Clean Grid
 // ==========================================
-.badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
+.stats-section {
+  margin-bottom: 24px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
   
-  &.badge-disponibile {
-    background-color: #e6f7ff;
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  @media (max-width: 576px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat-card {
+  background: white;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  padding: 20px;
+  transition: all 0.2s ease;
+  
+  .stat-label {
+    font-size: 13px;
+    color: #8c8c8c;
+    margin-bottom: 8px;
+    font-weight: 400;
+  }
+  
+  .stat-value {
+    font-size: 28px;
+    font-weight: 600;
+    color: #262626;
+    line-height: 1.2;
+  }
+  
+  // Card cliccabili per filtri
+  &.clickable {
+    cursor: pointer;
+    position: relative;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: transparent;
+      transition: all 0.2s;
+    }
+    
+    &:hover {
+      border-color: #1890ff;
+      box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+      
+      &::after {
+        background: #e6f7ff;
+      }
+    }
+    
+    &.active {
+      border-color: #1890ff;
+      background: #f0f9ff;
+      
+      &::after {
+        background: #1890ff;
+      }
+      
+      .stat-value {
+        color: #1890ff;
+      }
+    }
+  }
+}
+
+// ==========================================
+// ACTIONS BAR
+// ==========================================
+.actions-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 24px 20px;
+  gap: 16px;
+  
+  .actions-left {
+    display: flex;
+    gap: 12px;
+  }
+  
+  .actions-right {
+    flex: 1;
+    max-width: 400px;
+    
+    nz-input-group {
+      width: 100%;
+    }
+    
+    .clear-icon {
+      color: #8c8c8c;
+      cursor: pointer;
+      
+      &:hover {
+        color: #ff4d4f;
+      }
+    }
+  }
+}
+
+// ==========================================
+// FILTERS INDICATOR
+// ==========================================
+.filters-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #e6f7ff;
+  border-left: 4px solid #1890ff;
+  margin: 0 24px 20px;
+  border-radius: 6px;
+  
+  span[nz-icon] {
+    color: #1890ff;
+    font-size: 16px;
+  }
+  
+  .indicator-text {
+    font-weight: 600;
     color: #0050b3;
-    border: 1px solid #91d5ff;
-  }
-  
-  &.badge-venduta {
-    background-color: #f6ffed;
-    color: #389e0d;
-    border: 1px solid #b7eb8f;
-  }
-  
-  &.badge-in-riparazione {
-    background-color: #fff7e6;
-    color: #d46b08;
-    border: 1px solid #ffd591;
-  }
-  
-  &.badge-riservata {
-    background-color: #f9f0ff;
-    color: #531dab;
-    border: 1px solid #d3adf7;
   }
 }
 
@@ -159,6 +201,7 @@
 // TABELLA DESKTOP
 // ==========================================
 nz-table {
+  margin: 0 24px;
   background: white;
   border-radius: 8px;
   overflow: hidden;
@@ -191,26 +234,24 @@ nz-table {
 }
 
 // ==========================================
-// 🆕 CARD VIEW per MOBILE/TABLET
+// CARD VIEW per MOBILE/TABLET
 // ==========================================
 .auto-cards-container {
-  display: none; // Nascosto su desktop
+  display: none;
   
   .auto-card {
     background: white;
-    border-radius: 12px;
+    border-radius: 8px;
     padding: 16px;
     margin-bottom: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    transition: all 0.3s ease;
-    border-left: 4px solid #1890ff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s ease;
+    border-left: 3px solid #1890ff;
     
     &:hover {
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-      transform: translateY(-2px);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
     }
     
-    // Header card con marca/modello
     .auto-card-header {
       display: flex;
       justify-content: space-between;
@@ -220,7 +261,9 @@ nz-table {
       border-bottom: 2px solid #f0f0f0;
       
       .auto-title {
-        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 10px;
         
         h3 {
           margin: 0 0 4px;
@@ -242,7 +285,6 @@ nz-table {
       }
     }
     
-    // Grid info dettagli
     .auto-info-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -250,30 +292,33 @@ nz-table {
       margin-bottom: 12px;
       
       .info-item {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+
         .info-label {
           font-size: 11px;
           color: #8c8c8c;
           text-transform: uppercase;
           font-weight: 600;
-          margin-bottom: 4px;
           letter-spacing: 0.5px;
         }
-        
+
         .info-value {
           font-size: 14px;
           color: #262626;
           font-weight: 500;
-          
+
           &.highlight {
             color: #1890ff;
             font-weight: 600;
           }
-          
+
           &.danger {
             color: #ff4d4f;
             font-weight: 600;
           }
-          
+
           &.success {
             color: #52c41a;
             font-weight: 600;
@@ -282,7 +327,6 @@ nz-table {
       }
     }
     
-    // Warning giorni fermi
     .warning-banner {
       background: #fff7e6;
       border: 1px solid #ffd591;
@@ -305,7 +349,6 @@ nz-table {
       }
     }
     
-    // Azioni
     .auto-card-actions {
       display: flex;
       gap: 8px;
@@ -352,61 +395,17 @@ nz-modal {
 }
 
 // ==========================================
-// MOVIMENTI EXPANDED
-// ==========================================
-.expanded-content {
-  background: #fafafa;
-  padding: 12px;
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.movimenti-header,
-.movimento {
-  display: grid;
-  grid-template-columns: 100px 80px 120px 1fr 100px;
-  padding: 6px 10px;
-  border-bottom: 1px solid #ddd;
-}
-
-.movimenti-header {
-  font-weight: 600;
-  background-color: #f0f0f0;
-}
-
-.movimento:nth-child(even) {
-  background-color: #f9f9f9;
-}
-
-.riepilogo-movimenti {
-  margin: 10px 0;
-}
-
-// ==========================================
 // RESPONSIVE BREAKPOINTS
 // ==========================================
 
-// TABLET (768px - 1024px)
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
   .inventario-container {
-    padding: 16px;
-    
-    h2 {
-      font-size: 24px;
-    }
+    padding: 20px;
   }
-  
-  .stat-card {
-    padding: 16px;
-    
-    .stat-value {
-      font-size: 24px;
-    }
-  }
-  
-  // 🆕 MOSTRA CARDS invece di TABELLA
+}
+
+// MOBILE/TABLET (< 1024px) - Mostra cards invece di tabella
+@media (max-width: 1024px) {
   nz-table {
     display: none !important;
   }
@@ -416,99 +415,49 @@ nz-modal {
   }
 }
 
-// MOBILE LARGE (577px - 768px)
+// MOBILE (< 768px)
 @media (max-width: 768px) {
   .inventario-container {
-    padding: 12px;
+    padding: 16px;
+  }
+  
+  .page-header {
+    margin-bottom: 20px;
     
     h2 {
-      font-size: 20px;
-      margin-bottom: 16px;
+      font-size: 22px;
     }
   }
   
-  // Stats in colonna
-  .stats-row {
-    ::ng-deep {
-      .ant-col {
-        margin-bottom: 12px;
-      }
-    }
-  }
-  
-  .stat-card {
-    padding: 12px;
-    margin-bottom: 12px;
-    
-    .stat-label {
-      font-size: 12px;
-    }
-    
-    .stat-value {
-      font-size: 20px;
-    }
-  }
-  
-  // Actions stack verticalmente
-  .actions-row {
+  // Actions bar diventa verticale
+  .actions-bar {
     flex-direction: column;
-    align-items: stretch !important;
+    align-items: stretch;
+    gap: 12px;
     
-    > div:first-child {
+    .actions-left {
       width: 100%;
-    }
-    
-    nz-input-group {
-      width: 100% !important;
-    }
-    
-    button {
-      width: 100%;
-    }
-  }
-  
-  // Cards più compatte
-  .auto-cards-container {
-    .auto-card {
-      padding: 12px;
       
-      .auto-card-header {
-        .auto-title {
-          h3 {
-            font-size: 16px;
-          }
-          
-          .targa {
-            font-size: 13px;
-          }
-        }
+      button {
+        flex: 1;
       }
       
-      .auto-info-grid {
-        gap: 10px;
+      nz-button-group {
+        width: 100%;
+        display: flex;
         
-        .info-item {
-          .info-label {
-            font-size: 10px;
-          }
-          
-          .info-value {
-            font-size: 13px;
-          }
-        }
-      }
-      
-      .auto-card-actions {
         button {
-          font-size: 12px;
-          height: 32px;
-          padding: 0 8px;
+          flex: 1;
         }
       }
     }
+    
+    .actions-right {
+      max-width: 100%;
+    }
   }
   
-  // Modal full width su mobile
+  // Modal full width
   ::ng-deep {
     .ant-modal {
       max-width: calc(100vw - 32px) !important;
@@ -524,58 +473,32 @@ nz-modal {
 // MOBILE SMALL (< 576px)
 @media (max-width: 576px) {
   .inventario-container {
-    padding: 8px;
+    padding: 12px;
   }
   
-  .stat-card {
-    padding: 10px;
-    
-    .stat-label {
-      font-size: 11px;
-    }
-    
-    .stat-value {
-      font-size: 18px;
+  .page-header {
+    h2 {
+      font-size: 20px;
     }
   }
   
-  // Cards single column
+  .actions-bar {
+    gap: 10px;
+  }
+  
   .auto-cards-container {
     .auto-card {
-      padding: 10px;
+      padding: 12px;
       margin-bottom: 12px;
       
-      .auto-card-header {
-        .auto-title {
-          h3 {
-            font-size: 15px;
-          }
-        }
-      }
-      
       .auto-info-grid {
-        grid-template-columns: 1fr; // Stack verticale su mobile piccolo
+        grid-template-columns: 1fr;
         gap: 8px;
       }
     }
   }
   
-  // Pulsanti più piccoli
-  ::ng-deep {
-    .ant-btn {
-      font-size: 12px;
-      height: 32px;
-      padding: 0 12px;
-    }
-    
-    .ant-btn-sm {
-      height: 24px;
-      font-size: 11px;
-      padding: 0 8px;
-    }
-  }
-  
-  // Modal occupa tutto lo schermo
+  // Modal full screen
   ::ng-deep {
     .ant-modal {
       max-width: 100vw !important;
@@ -594,7 +517,6 @@ nz-modal {
       padding: 12px !important;
     }
     
-    // Form inputs più grandi per touch
     .ant-input,
     .ant-picker,
     .ant-select-selector {
@@ -605,25 +527,78 @@ nz-modal {
 }
 
 // ==========================================
-// LANDSCAPE MODE (per tablet/mobile)
+// LANDSCAPE MODE
 // ==========================================
 @media (max-height: 600px) and (orientation: landscape) {
   .inventario-container {
-    padding: 8px;
+    padding: 12px;
   }
   
-  .stat-card {
-    padding: 8px;
-    
-    .stat-value {
-      font-size: 16px;
-    }
+  .page-header {
+    margin-bottom: 16px;
   }
   
   ::ng-deep {
     .ant-modal {
       max-height: 90vh;
       overflow-y: auto;
+    }
+  }
+}
+
+.status-filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  background: #fafafa;
+  border-radius: 8px;
+  margin-bottom: 16px;
+
+  .filter-label {
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.65);
+  }
+
+  nz-space {
+    flex: 1;
+  }
+}
+
+.filters-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #e6f7ff;
+  border: 1px solid #91d5ff;
+  border-radius: 6px;
+  margin-bottom: 16px;
+
+  .indicator-text {
+    font-weight: 500;
+    color: #0050b3;
+  }
+
+  span[nz-icon] {
+    color: #1890ff;
+    font-size: 16px;
+  }
+}
+
+// Responsive per mobile
+@media (max-width: 768px) {
+  .status-filters {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    nz-space {
+      width: 100%;
+      
+      button {
+        flex: 1;
+      }
     }
   }
 }

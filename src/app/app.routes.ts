@@ -1,25 +1,54 @@
 import { Routes } from '@angular/router';
 import { AdminLayoutComponent } from '../app/layouts/admin-layout';
 import { PublicLayoutComponent } from '../app/layouts/public-layout';
+import { authGuard, publicGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
+  // ========== ROTTE PUBBLICHE ==========
   {
     path: '',
     component: PublicLayoutComponent,
     children: [
       { path: '', redirectTo: 'vetrina', pathMatch: 'full' },
-      { path: 'vetrina', loadComponent: () => import('./vetrina/home-vetrina/home-vetrina').then(m => m.HomeVetrinaComponent)},
-      { path: 'vetrina/auto/:id', loadComponent: () => import('./vetrina/dettaglio-auto/dettaglio-auto').then(m => m.DettaglioAutoComponent)}
+      { 
+        path: 'vetrina', 
+        loadComponent: () => import('./vetrina/home-vetrina/home-vetrina').then(m => m.HomeVetrinaComponent)
+      },
+      { 
+        path: 'vetrina/auto/:id', 
+        loadComponent: () => import('./vetrina/dettaglio-auto/dettaglio-auto').then(m => m.DettaglioAutoComponent)
+      }
     ]
   },
+
+  // ========== LOGIN ==========
+  {
+    path: 'login',
+    canActivate: [publicGuard], // Previene accesso se già autenticato
+    loadComponent: () => import('./pages/login/login').then(m => m.LoginComponent)
+  },
+
+  // ========== PAGINA NON AUTORIZZATO ==========
+  {
+    path: 'unauthorized',
+    loadComponent: () => import('./pages/unauthorized/unauthorized').then(m => m.UnauthorizedComponent)
+  },
+
+  // ========== AREA ADMIN (PROTETTA) ==========
   { 
     path: 'admin',
     component: AdminLayoutComponent,
-    // canActivate: [authGuard], // Aggiungi guard quando pronto
+    canActivate: [authGuard], // Richiede autenticazione per tutte le rotte admin
     children: [
       { path: '', redirectTo: 'inventario', pathMatch: 'full' },
-      { path: 'inventario', loadComponent: () => import('./features/gestionale/inventario/inventario').then(m => m.InventarioComponent)},
-      { path: 'auto/:id/movimenti', loadComponent: () => import('./features/gestionale/auto-dettaglio/movimenti-auto').then(m => m.MovimentiAutoComponent)},
+      { 
+        path: 'inventario', 
+        loadComponent: () => import('./features/gestionale/inventario/inventario').then(m => m.InventarioComponent)
+      },
+      { 
+        path: 'auto/:id/movimenti', 
+        loadComponent: () => import('./features/gestionale/auto-dettaglio/movimenti-auto').then(m => m.MovimentiAutoComponent)
+      },
       /*{ 
         path: 'costi-ricavi', 
         loadComponent: () => import('./features/gestionale/movimenti').then(m => m.MovimentiComponent) 
@@ -38,5 +67,7 @@ export const routes: Routes = [
       }
     ]
   },
-  /*{ path: '**', redirectTo: 'vetrina' }*/
+
+  // ========== FALLBACK ==========
+  { path: '**', redirectTo: 'vetrina' }
 ];

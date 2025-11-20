@@ -1,39 +1,164 @@
 // src/app/layouts/admin-layout.component.ts
-import { Component } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink } from '@angular/router';
+import { trigger, state, style, transition, animate } from '@angular/animations';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzIconModule } from 'ng-zorro-antd/icon';
-import { CommonModule } from '@angular/common';
+import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
+import { NzAvatarModule } from 'ng-zorro-antd/avatar';
+import { NzDividerModule } from 'ng-zorro-antd/divider';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
   imports: [
     CommonModule,
-    RouterOutlet, 
-    RouterLink, 
-    NzLayoutModule, 
+    RouterOutlet,
+    RouterLink,
+    NzLayoutModule,
     NzMenuModule,
-    NzIconModule
+    NzButtonModule,
+    NzIconModule,
+    NzDropDownModule,
+    NzAvatarModule,
+    NzDividerModule
   ],
   templateUrl: './admin-layout.html',
-  styleUrls: ['./admin-layout.scss']
+  styleUrls: ['./admin-layout.scss'],
+  animations: [
+    trigger('fadeAnimation', [
+      transition(':enter', [
+        style({ opacity: 0 }),
+        animate('300ms ease-in', style({ opacity: 1 }))
+      ]),
+      transition(':leave', [
+        animate('300ms ease-out', style({ opacity: 0 }))
+      ])
+    ])
+  ]
 })
-export class AdminLayoutComponent {
+export class AdminLayoutComponent implements OnInit, OnDestroy {
+  // Inject AuthService
+  public authService = inject(AuthService);
+
   isCollapsed = false;
   isMobile = false;
+  mobileMenuOpen = false; // Separato da isCollapsed per mobile
+  private resizeTimeout: any;
 
-  constructor() {
-    // Rileva se è mobile
-    this.checkMobile();
-    window.addEventListener('resize', () => this.checkMobile());
+  ngOnInit(): void {
+    this.checkScreenSize();
+    
+    // Imposta lo stato iniziale della sidebar
+    if (this.isMobile) {
+      this.mobileMenuOpen = false;
+    } else {
+      this.isCollapsed = false;
+    }
   }
 
-  private checkMobile(): void {
-    this.isMobile = window.innerWidth < 768;
-    if (this.isMobile) {
-      this.isCollapsed = true;
+  ngOnDestroy(): void {
+    if (this.resizeTimeout) {
+      clearTimeout(this.resizeTimeout);
     }
+  }
+
+  @HostListener('window:resize', ['$event'])
+  onResize(event: any): void {
+    // Debounce per evitare troppi calcoli
+    clearTimeout(this.resizeTimeout);
+    this.resizeTimeout = setTimeout(() => {
+      const previousMobileState = this.isMobile;
+      this.checkScreenSize();
+      
+      // Se passiamo da mobile a desktop
+      if (previousMobileState && !this.isMobile) {
+        this.mobileMenuOpen = false;
+        this.isCollapsed = false;
+      }
+      
+      // Se passiamo da desktop a mobile
+      if (!previousMobileState && this.isMobile) {
+        this.mobileMenuOpen = false;
+      }
+    }, 200);
+  }
+
+  /**
+   * Controlla la dimensione dello schermo
+   */
+  checkScreenSize(): void {
+    this.isMobile = window.innerWidth <= 768;
+  }
+
+  /**
+   * Toggle per la sidebar desktop
+   */
+  toggleCollapse(): void {
+    if (!this.isMobile) {
+      this.isCollapsed = !this.isCollapsed;
+    }
+  }
+
+  /**
+   * Toggle per il menu mobile
+   */
+  toggleMobileMenu(): void {
+    if (this.isMobile) {
+      this.mobileMenuOpen = !this.mobileMenuOpen;
+    }
+  }
+
+  /**
+   * Chiude il menu mobile
+   */
+  closeMobileMenu(): void {
+    if (this.isMobile) {
+      this.mobileMenuOpen = false;
+    }
+  }
+
+  /**
+   * Effettua il logout
+   */
+  logout(): void {
+    this.authService.logout();
+  }
+
+  /**
+   * Ottiene le iniziali dell'utente per l'avatar
+   */
+  getUserInitials(): string {
+    const user = this.authService.currentUser();
+    if (!user) return '?';
+    return user.username.charAt(0).toUpperCase();
+  }
+
+  /**
+   * Ottiene il nome utente corrente
+   */
+  getUsername(): string {
+    const user = this.authService.currentUser();
+    return user?.username || 'Utente';
+  }
+
+  /**
+   * Ottiene l'email dell'utente corrente
+   */
+  getUserEmail(): string {
+    const user = this.authService.currentUser();
+    return user?.email || '';
+  }
+
+  /**
+   * Ottiene il ruolo dell'utente
+   */
+  getUserRole(): string {
+    const user = this.authService.currentUser();
+    return user?.role === 'admin' ? 'Amministratore' : 'Utente';
   }
 }

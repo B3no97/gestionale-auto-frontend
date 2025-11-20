@@ -6,6 +6,8 @@
   padding: 24px;
   max-width: 1400px;
   margin: 0 auto;
+  min-height: 100vh;
+  background: #f5f5f5;
 }
 
 // ==========================================
@@ -30,29 +32,47 @@
       color: #8c8c8c;
       font-family: 'Courier New', monospace;
     }
+    
+    .ant-page-header-back-button {
+      transition: all 0.3s;
+      
+      &:hover {
+        color: #1890ff;
+      }
+    }
   }
 }
 
 // ==========================================
 // STATISTICHE CARDS
 // ==========================================
+.stats-container {
+  margin-top: 24px;
+  margin-bottom: 24px;
+}
+
 nz-card {
   border-radius: 8px;
   transition: transform 0.2s, box-shadow 0.2s;
+  height: 100%;
   
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   }
   
-  h2 {
+  .stat-value {
+    margin: 0;
     font-weight: 700;
     font-size: 28px;
+    line-height: 1.2;
   }
   
-  small {
+  .stat-label {
     color: #8c8c8c;
     font-size: 12px;
+    display: block;
+    margin-top: 4px;
   }
   
   ::ng-deep {
@@ -60,6 +80,7 @@ nz-card {
       font-weight: 600;
       color: #595959;
       border-bottom: 1px solid #f0f0f0;
+      min-height: 48px;
     }
     
     .ant-card-body {
@@ -69,8 +90,12 @@ nz-card {
 }
 
 // ==========================================
-// TABS STYLING
+// MAIN CARD & TABS
 // ==========================================
+.main-card {
+  margin-top: 24px;
+}
+
 ::ng-deep {
   .ant-tabs {
     .ant-tabs-nav {
@@ -81,6 +106,7 @@ nz-card {
       font-size: 15px;
       font-weight: 500;
       padding: 12px 20px;
+      transition: all 0.3s;
       
       &:hover {
         color: #1890ff;
@@ -94,18 +120,29 @@ nz-card {
 }
 
 // ==========================================
-// TABELLA MOVIMENTI
+// VISTA DESKTOP - TABELLA
 // ==========================================
+.desktop-view {
+  display: block;
+}
+
+.mobile-view {
+  display: none;
+}
+
 nz-table {
   ::ng-deep {
     .ant-table {
       font-size: 14px;
+      border-radius: 8px;
+      overflow: hidden;
       
       thead {
         th {
           background: #fafafa;
           font-weight: 600;
           color: #262626;
+          padding: 12px 16px;
         }
       }
       
@@ -123,10 +160,95 @@ nz-table {
           
           strong {
             font-weight: 600;
+            font-size: 15px;
           }
         }
       }
     }
+  }
+}
+
+// ==========================================
+// VISTA MOBILE - CARDS
+// ==========================================
+.movimento-card {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: all 0.2s;
+  
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.movimento-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.movimento-card-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.movimento-card-data {
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.movimento-card-importo {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.movimento-card-body {
+  margin-bottom: 12px;
+}
+
+.movimento-card-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  
+  &:not(:last-child) {
+    border-bottom: 1px solid #fafafa;
+  }
+}
+
+.movimento-card-label {
+  font-size: 13px;
+  color: #8c8c8c;
+  font-weight: 500;
+}
+
+.movimento-card-value {
+  font-size: 13px;
+  color: #262626;
+  font-weight: 500;
+  text-align: right;
+  max-width: 60%;
+  word-wrap: break-word;
+}
+
+.movimento-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  
+  button {
+    font-size: 13px;
   }
 }
 
@@ -141,6 +263,7 @@ form {
   nz-form-label {
     font-weight: 500;
     color: #262626;
+    font-size: 14px;
   }
   
   ::ng-deep {
@@ -166,20 +289,37 @@ form {
     }
     
     .ant-radio-group {
-      .ant-radio-button-wrapper {
-        padding: 8px 20px;
-        height: auto;
-        line-height: 1.5;
-        
-        &:first-child {
-          border-radius: 6px 0 0 6px;
-        }
-        
-        &:last-child {
-          border-radius: 0 6px 6px 0;
+      display: flex;
+      width: 100%;
+      
+      &.full-width-radio {
+        .ant-radio-button-wrapper {
+          flex: 1;
+          text-align: center;
+          padding: 8px 20px;
+          height: auto;
+          line-height: 1.5;
+          
+          &:first-child {
+            border-radius: 6px 0 0 6px;
+          }
+          
+          &:last-child {
+            border-radius: 0 6px 6px 0;
+          }
         }
       }
     }
+  }
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  
+  .submit-btn,
+  .reset-btn {
+    flex: 1;
   }
 }
 
@@ -187,11 +327,14 @@ form {
 .empty-state {
   text-align: center;
   padding: 60px 20px;
+  background: #fafafa;
+  border-radius: 8px;
   
   span[nz-icon] {
     font-size: 64px;
     color: #d9d9d9;
     margin-bottom: 16px;
+    display: block;
   }
   
   p {
@@ -210,7 +353,7 @@ form {
   }
   
   nz-card {
-    h2 {
+    .stat-value {
       font-size: 24px;
     }
     
@@ -219,29 +362,26 @@ form {
     }
   }
   
-  // Stats in 2 colonne su tablet
-  nz-row[nzGutter="16"] {
-    ::ng-deep {
-      .ant-col-6 {
-        width: 50% !important;
-        margin-bottom: 16px;
-      }
-    }
+  // Nascondi descrizione in tabella
+  .hide-on-tablet {
+    display: none !important;
   }
 }
 
 // ==========================================
-// RESPONSIVE - MOBILE LARGE (577px - 768px)
+// RESPONSIVE - MOBILE (< 768px)
 // ==========================================
 @media (max-width: 768px) {
   .container {
     padding: 12px;
+    background: #fafafa;
   }
   
   // Header più compatto
   ::ng-deep {
     .ant-page-header {
       padding: 12px 16px;
+      margin-bottom: 16px;
       
       .ant-page-header-heading-title {
         font-size: 18px;
@@ -252,106 +392,127 @@ form {
       }
       
       .ant-page-header-back {
-        margin-right: 12px;
+        margin-right: 8px;
+      }
+      
+      .ant-page-header-heading-extra {
+        .ant-tag {
+          margin: 0;
+        }
       }
     }
   }
   
-  // Stats in colonna singola
-  nz-row[nzGutter="16"] {
-    ::ng-deep {
-      .ant-col-6 {
-        width: 100% !important;
-        margin-bottom: 12px;
-      }
-    }
+  // Stats container
+  .stats-container {
+    margin-top: 16px;
+    margin-bottom: 16px;
   }
   
+  // Stats cards compatte
   nz-card {
-    margin-top: 16px !important;
+    margin-bottom: 0;
     
-    h2 {
+    .stat-value {
       font-size: 20px;
     }
     
-    small {
+    .stat-label {
       font-size: 11px;
     }
     
     ::ng-deep {
       .ant-card-head {
         padding: 12px 16px;
-        font-size: 14px;
+        font-size: 13px;
+        min-height: auto;
       }
       
       .ant-card-body {
-        padding: 12px;
+        padding: 12px 16px;
       }
+    }
+  }
+  
+  // Main card
+  .main-card {
+    margin-top: 16px;
+    
+    ::ng-deep .ant-card-body {
+      padding: 12px;
     }
   }
   
   // Tabs più compatti
   ::ng-deep {
-    .ant-tabs-nav {
-      margin-bottom: 16px !important;
-    }
-    
-    .ant-tabs-tab {
-      font-size: 13px !important;
-      padding: 10px 16px !important;
-    }
-  }
-  
-  // Tabella scroll orizzontale
-  nz-table {
-    ::ng-deep {
-      .ant-table {
-        font-size: 12px;
-        overflow-x: auto;
-        
-        th, td {
-          padding: 8px 10px !important;
-          white-space: nowrap;
-        }
-        
-        // Nascondi colonna descrizione su mobile
-        th:nth-child(4),
-        td:nth-child(4) {
-          display: none;
-        }
+    .ant-tabs {
+      .ant-tabs-nav {
+        margin-bottom: 16px !important;
+      }
+      
+      .ant-tabs-tab {
+        font-size: 13px !important;
+        padding: 10px 16px !important;
       }
     }
   }
   
-  // Form in colonna singola
+  // Switch da tabella a cards
+  .desktop-view {
+    display: none;
+  }
+  
+  .mobile-view {
+    display: block;
+  }
+  
+  // Form compatto
   form {
-    nz-row[nzGutter="16"] {
-      ::ng-deep {
-        .ant-col-12 {
-          width: 100% !important;
-          margin-bottom: 12px;
-        }
-      }
-    }
-    
     nz-form-item {
       margin-bottom: 16px;
     }
     
     ::ng-deep {
-      .ant-radio-group {
-        display: flex;
+      .ant-form-item-label {
+        padding-bottom: 4px;
         
-        .ant-radio-button-wrapper {
-          flex: 1;
-          text-align: center;
+        > label {
+          font-size: 13px;
         }
       }
+      
+      .ant-input,
+      .ant-picker,
+      .ant-select-selector,
+      textarea.ant-input {
+        font-size: 14px;
+      }
+      
+      .ant-input-number-input {
+        font-size: 14px;
+      }
+    }
+  }
+  
+  .form-actions {
+    flex-direction: column;
+    
+    .submit-btn,
+    .reset-btn {
+      width: 100%;
+    }
+  }
+  
+  // Empty state più piccolo
+  .empty-state {
+    padding: 40px 20px;
+    
+    span[nz-icon] {
+      font-size: 48px;
     }
     
-    button {
-      width: 100%;
-      margin: 8px 0 !important;
+    p {
+      font-size: 13px;
     }
   }
 }
@@ -368,90 +529,148 @@ form {
   ::ng-deep {
     .ant-page-header {
       padding: 10px 12px;
+      margin-bottom: 12px;
+      
+      .ant-page-header-heading {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      
+      .ant-page-header-heading-left {
+        width: 100%;
+        margin-bottom: 8px;
+      }
       
       .ant-page-header-heading-title {
         font-size: 16px;
+        word-break: break-word;
       }
       
       .ant-page-header-heading-sub-title {
         font-size: 11px;
       }
       
-      .ant-page-header-back-button {
-        font-size: 18px;
+      .ant-page-header-heading-extra {
+        width: 100%;
+      }
+      
+      .ant-tag {
+        font-size: 11px;
       }
     }
   }
   
+  // Stats container
+  .stats-container {
+    margin-top: 12px;
+    margin-bottom: 12px;
+  }
+  
   // Cards super compatte
   nz-card {
-    h2 {
+    .stat-value {
       font-size: 18px;
     }
     
-    small {
+    .stat-label {
       font-size: 10px;
     }
     
     ::ng-deep {
       .ant-card-head {
         padding: 10px 12px;
-        font-size: 13px;
+        font-size: 12px;
       }
       
       .ant-card-body {
-        padding: 10px;
+        padding: 10px 12px;
       }
     }
   }
   
-  // Tabs ancora più compatti
+  // Main card
+  .main-card {
+    margin-top: 12px;
+    
+    ::ng-deep .ant-card-body {
+      padding: 8px;
+    }
+  }
+  
+  // Tabs
   ::ng-deep {
-    .ant-tabs-tab {
-      font-size: 12px !important;
-      padding: 8px 12px !important;
-    }
-  }
-  
-  // Tabella mini
-  nz-table {
-    ::ng-deep {
-      .ant-table {
-        font-size: 11px;
-        
-        th, td {
-          padding: 6px 8px !important;
-        }
-        
-        // Mostra solo essenziale
-        th:nth-child(3), // Categoria
-        td:nth-child(3),
-        th:nth-child(4), // Descrizione
-        td:nth-child(4) {
-          display: none;
-        }
+    .ant-tabs {
+      .ant-tabs-nav {
+        margin-bottom: 12px !important;
+      }
+      
+      .ant-tabs-tab {
+        font-size: 12px !important;
+        padding: 8px 12px !important;
       }
     }
   }
   
-  // Form input più grandi per touch
+  // Movimento cards compatte
+  .movimento-card {
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  
+  .movimento-card-header {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+  
+  .movimento-card-data {
+    font-size: 11px;
+  }
+  
+  .movimento-card-importo {
+    font-size: 18px;
+  }
+  
+  .movimento-card-label,
+  .movimento-card-value {
+    font-size: 12px;
+  }
+  
+  .movimento-card-footer {
+    button {
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+  }
+  
+  // Form con input touch-friendly
   form {
+    nz-form-item {
+      margin-bottom: 14px;
+    }
+    
     ::ng-deep {
+      .ant-form-item-label > label {
+        font-size: 12px;
+      }
+      
       .ant-input,
       .ant-picker,
       .ant-select-selector,
-      .ant-input-number,
       textarea.ant-input {
         font-size: 16px !important; // Previene zoom su iOS
-        min-height: 40px !important;
+        min-height: 42px;
       }
       
       .ant-picker-input > input {
         font-size: 16px !important;
       }
       
+      .ant-input-number {
+        width: 100%;
+      }
+      
       .ant-input-number-input {
-        height: 38px !important;
+        height: 40px !important;
         font-size: 16px !important;
       }
       
@@ -459,15 +678,20 @@ form {
         font-size: 14px !important;
         padding: 10px 16px !important;
       }
+      
+      .ant-btn {
+        height: 42px;
+        font-size: 14px;
+      }
     }
   }
   
-  // Empty state più piccolo
+  // Empty state
   .empty-state {
-    padding: 40px 20px;
+    padding: 30px 16px;
     
     span[nz-icon] {
-      font-size: 48px;
+      font-size: 40px;
     }
     
     p {
@@ -477,37 +701,94 @@ form {
 }
 
 // ==========================================
-// LANDSCAPE MODE
+// LANDSCAPE MODE (Mobile)
 // ==========================================
 @media (max-height: 600px) and (orientation: landscape) {
   .container {
     padding: 8px;
   }
   
+  ::ng-deep .ant-page-header {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+  
+  .stats-container {
+    margin-top: 8px;
+    margin-bottom: 8px;
+  }
+  
   nz-card {
-    margin-top: 12px !important;
-    
-    h2 {
+    .stat-value {
       font-size: 18px;
     }
     
-    ::ng-deep .ant-card-body {
-      padding: 10px;
+    .stat-label {
+      font-size: 10px;
     }
-  }
-  
-  // Stats in 2 righe su landscape
-  nz-row[nzGutter="16"] {
+    
     ::ng-deep {
-      .ant-col-6 {
-        width: 50% !important;
+      .ant-card-head {
+        padding: 8px 12px;
+      }
+      
+      .ant-card-body {
+        padding: 8px 12px;
       }
     }
   }
   
+  .movimento-card {
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  
   form {
     nz-form-item {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+    }
+    
+    ::ng-deep {
+      .ant-input,
+      .ant-picker,
+      .ant-select-selector,
+      .ant-input-number-input,
+      textarea.ant-input {
+        min-height: 36px;
+      }
+      
+      .ant-btn {
+        height: 36px;
+      }
+    }
+  }
+  
+  .empty-state {
+    padding: 20px 16px;
+    
+    span[nz-icon] {
+      font-size: 36px;
+    }
+  }
+}
+
+// ==========================================
+// DARK MODE SUPPORT (Optional)
+// ==========================================
+@media (prefers-color-scheme: dark) {
+  .container {
+    background: #141414;
+  }
+  
+  .movimento-card {
+    background: #1f1f1f;
+    
+    .movimento-card-label {
+      color: #bfbfbf;
+    }
+    
+    .movimento-card-value {
+      color: #d9d9d9;
     }
   }
 }
@@ -518,13 +799,23 @@ form {
 @media print {
   .container {
     padding: 0;
+    background: white;
+  }
+  
+  .mobile-view {
+    display: none !important;
+  }
+  
+  .desktop-view {
+    display: block !important;
   }
   
   ::ng-deep {
     .ant-page-header-back,
     .ant-tabs-nav,
     button,
-    .ant-card:has(form) {
+    .ant-card:has(form),
+    .movimento-card-footer {
       display: none !important;
     }
     
@@ -532,6 +823,13 @@ form {
       page-break-inside: avoid;
       box-shadow: none !important;
       border: 1px solid #d9d9d9;
+    }
+    
+    .ant-table {
+      th:last-child,
+      td:last-child {
+        display: none !important;
+      }
     }
   }
 }

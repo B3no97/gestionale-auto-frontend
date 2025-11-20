@@ -20,6 +20,7 @@ import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { FormsModule } from '@angular/forms';
 import { GestioneService, Auto, Movimento } from '../gestione.service';
 import { NzRadioModule } from 'ng-zorro-antd/radio'; // ← AGGIUNGI QUESTO
+import { NzSpinModule } from 'ng-zorro-antd/spin';
 
 @Component({
   selector: 'movimenti-auto',
@@ -42,7 +43,8 @@ import { NzRadioModule } from 'ng-zorro-antd/radio'; // ← AGGIUNGI QUESTO
     NzPageHeaderModule,
     NzSpaceModule,
     NzPopconfirmModule,
-    NzRadioModule
+    NzRadioModule,
+    NzSpinModule
   ],
   templateUrl: './movimenti-auto.html',
   styles: [`

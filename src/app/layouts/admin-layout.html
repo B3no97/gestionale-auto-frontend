@@ -1,14 +1,15 @@
 <!-- src/app/layouts/admin-layout.component.html -->
 <nz-layout class="app-layout">
-  <!-- Sidebar -->
+  
+  <!-- Sidebar Desktop/Tablet -->
   <nz-sider 
     class="menu-sidebar" 
-    nzWidth="256px" 
-    nzBreakpoint="lg"
-    [nzCollapsedWidth]="0"
-    [nzCollapsible]="true"
+    nzWidth="256"
+    [nzCollapsedWidth]="80"
+    [nzCollapsible]="false"
     [(nzCollapsed)]="isCollapsed"
-    [nzTrigger]="null">
+    [nzTrigger]="null"
+    *ngIf="!isMobile">
     
     <div class="sidebar-logo">
       <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
@@ -34,21 +35,155 @@
           <span>Report</span>
         </a>
       </li>
+      <li nz-menu-item nzMatchRouter>
+        <a routerLink="/admin/impostazioni">
+          <span nz-icon nzType="setting" nzTheme="outline"></span>
+          <span>Impostazioni</span>
+        </a>
+      </li>
     </ul>
+    
+    <!-- User info nella sidebar (quando NON collapsed) -->
+    <div class="sidebar-user" *ngIf="!isCollapsed">
+      <nz-divider style="margin: 16px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
+      <div class="user-info-sidebar">
+        <nz-avatar 
+          [nzText]="getUserInitials()"
+          nzSize="default"
+          style="background-color: #1890ff;">
+        </nz-avatar>
+        <div class="user-details">
+          <span class="username">{{ getUsername() }}</span>
+          <span class="user-role">{{ getUserRole() }}</span>
+        </div>
+      </div>
+      <button 
+        nz-button 
+        nzType="text" 
+        nzBlock 
+        (click)="logout()"
+        class="logout-btn">
+        <span nz-icon nzType="logout"></span>
+        <span>Esci</span>
+      </button>
+    </div>
+    
+    <!-- Toggle button per desktop -->
+    <div class="collapse-trigger" (click)="toggleCollapse()">
+      <span nz-icon [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"></span>
+    </div>
   </nz-sider>
+
+  <!-- Sidebar Mobile (Drawer) -->
+  <div class="mobile-sidebar" *ngIf="isMobile && mobileMenuOpen" [@fadeAnimation]>
+    <div class="sidebar-logo">
+      <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
+      <h1>Gestionale Auto</h1>
+    </div>
+
+    <!-- User info mobile -->
+    <div class="mobile-user-info">
+      <nz-avatar 
+        [nzText]="getUserInitials()"
+        nzSize="large"
+        style="background-color: #1890ff;">
+      </nz-avatar>
+      <div class="info">
+        <strong>{{ getUsername() }}</strong>
+        <small>{{ getUserEmail() }}</small>
+      </div>
+    </div>
+
+    <nz-divider style="margin: 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
+    
+    <ul nz-menu nzTheme="dark" nzMode="inline">
+      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+        <a routerLink="/admin/inventario">
+          <span nz-icon nzType="car" nzTheme="outline"></span>
+          <span>Inventario</span>
+        </a>
+      </li>
+      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+        <a routerLink="/admin/marketing">
+          <span nz-icon nzType="rocket" nzTheme="outline"></span>
+          <span>Marketing</span>
+        </a>
+      </li>
+      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+        <a routerLink="/admin/report">
+          <span nz-icon nzType="bar-chart" nzTheme="outline"></span>
+          <span>Report</span>
+        </a>
+      </li>
+      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+        <a routerLink="/admin/impostazioni">
+          <span nz-icon nzType="setting" nzTheme="outline"></span>
+          <span>Impostazioni</span>
+        </a>
+      </li>
+
+      <nz-divider style="margin: 8px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
+
+      <li nz-menu-item (click)="logout()" class="logout-menu-item">
+        <span nz-icon nzType="logout"></span>
+        <span>Esci</span>
+      </li>
+    </ul>
+  </div>
 
   <!-- Main Content Area -->
   <nz-layout>
-    <!-- Mobile Header con toggle -->
-    <nz-header class="mobile-header">
+    <!-- Mobile Header -->
+    <nz-header class="mobile-header" *ngIf="isMobile">
       <button 
         class="menu-toggle" 
-        (click)="isCollapsed = !isCollapsed"
-        *ngIf="isMobile">
-        <span nz-icon [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"></span>
+        (click)="toggleMobileMenu()"
+        aria-label="Toggle menu">
+        <span nz-icon nzType="menu"></span>
       </button>
       <span class="mobile-title">Gestionale Auto</span>
+      <div class="mobile-header-actions">
+        <!-- Avatar cliccabile per menu utente mobile -->
+        <div 
+          class="user-avatar-btn"
+          nz-dropdown 
+          [nzDropdownMenu]="mobileUserMenu" 
+          nzPlacement="bottomRight"
+          nzTrigger="click">
+          <nz-avatar 
+            [nzText]="getUserInitials()"
+            nzSize="small"
+            style="background-color: #1890ff; cursor: pointer;">
+          </nz-avatar>
+        </div>
+      </div>
     </nz-header>
+
+    <!-- Dropdown Menu Utente Mobile (Header) -->
+    <nz-dropdown-menu #mobileUserMenu="nzDropdownMenu">
+      <ul nz-menu class="user-dropdown-menu">
+        <li nz-menu-item disabled class="user-info-item">
+          <div class="dropdown-user-info">
+            <strong>{{ getUsername() }}</strong>
+            <small>{{ getUserEmail() }}</small>
+          </div>
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-item>
+          <span nz-icon nzType="user"></span>
+          Il mio Profilo
+        </li>
+        <li nz-menu-item>
+          <span nz-icon nzType="setting"></span>
+          Impostazioni
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-item (click)="logout()" class="logout-item">
+          <span nz-icon nzType="logout"></span>
+          <span>Esci</span>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
 
     <!-- Content -->
     <nz-content>
@@ -61,7 +196,9 @@
   <!-- Overlay per mobile quando menu è aperto -->
   <div 
     class="sidebar-overlay" 
-    *ngIf="!isCollapsed && isMobile"
-    (click)="isCollapsed = true">
+    *ngIf="mobileMenuOpen && isMobile"
+    (click)="closeMobileMenu()"
+    [@fadeAnimation]>
   </div>
+  
 </nz-layout>

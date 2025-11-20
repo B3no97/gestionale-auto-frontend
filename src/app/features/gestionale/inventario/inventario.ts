@@ -27,8 +27,6 @@ import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { NzPageHeaderModule } from 'ng-zorro-antd/page-header';
 import { NumberFormatDirective } from '../../../directives/number-format.directive';
 
-
-
 @Component({
   selector: 'app-inventario',
   standalone: true,
@@ -192,6 +190,7 @@ export class InventarioComponent implements OnInit {
         auto.targa.toLowerCase().includes(filtro)
       );
     }
+
 
     // Se c'è un ordinamento attivo, applica quello
     if (this.autoListOrdinata.length > 0) {
@@ -500,4 +499,17 @@ export class InventarioComponent implements OnInit {
       return 0;
     });
   }
+
+      // Aggiungi questi metodi nella classe InventarioComponent
+
+    rimuoviFiltroStato(): void {
+      this.filtroStatoAttivo = null;
+      this.autoListOrdinata = [];
+    }
+
+    rimuoviFiltroGlobale(): void {
+      this.filtroGlobale = '';
+      this.applicaFiltroGlobale();
+    }
+
 }

@@ -1,0 +1,82 @@
+<!-- src/app/pages/login/login.component.html -->
+<div class="login-container">
+  <div class="login-card-wrapper">
+    <nz-card class="login-card">
+      <div class="login-header">
+        <div class="logo">
+          <span nz-icon nzType="car" nzTheme="outline"></span>
+        </div>
+        <h1>Gestione Auto</h1>
+        <p>Accedi al tuo account</p>
+      </div>
+
+      <nz-alert
+        *ngIf="errorMessage"
+        nzType="error"
+        [nzMessage]="errorMessage"
+        nzShowIcon
+        nzCloseable
+        (nzOnClose)="errorMessage = ''"
+        style="margin-bottom: 24px;">
+      </nz-alert>
+
+      <form nz-form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+        <nz-form-item>
+          <nz-form-label nzRequired>Username</nz-form-label>
+          <nz-form-control nzErrorTip="Inserisci il tuo username">
+            <nz-input-group nzPrefixIcon="user">
+              <input
+                nz-input
+                type="text"
+                formControlName="username"
+                placeholder="Inserisci username"
+                autocomplete="username" />
+            </nz-input-group>
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label nzRequired>Password</nz-form-label>
+          <nz-form-control nzErrorTip="Inserisci la password (min. 6 caratteri)">
+            <nz-input-group nzPrefixIcon="lock" [nzSuffix]="suffixTemplate">
+              <input
+                nz-input
+                [type]="passwordVisible ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Inserisci password"
+                autocomplete="current-password" />
+            </nz-input-group>
+            <ng-template #suffixTemplate>
+              <span
+                nz-icon
+                [nzType]="passwordVisible ? 'eye-invisible' : 'eye'"
+                (click)="togglePasswordVisibility()"
+                style="cursor: pointer;">
+              </span>
+            </ng-template>
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-control>
+            <label nz-checkbox formControlName="remember">
+              Ricordami
+            </label>
+          </nz-form-control>
+        </nz-form-item>
+
+        <button
+          nz-button
+          nzType="primary"
+          nzBlock
+          nzSize="large"
+          type="submit"
+          [nzLoading]="loading"
+          [disabled]="loading">
+          <span nz-icon nzType="login"></span>
+          Accedi
+        </button>
+      </form>
+    </nz-card>
+  </div>
+</div>
