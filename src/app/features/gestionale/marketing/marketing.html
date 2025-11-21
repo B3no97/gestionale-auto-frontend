@@ -12,97 +12,169 @@
     </div>
 
     <!-- Tabella Auto Disponibili -->
-    <nz-table 
-      #autoTable 
-      [nzData]="autoList" 
-      [nzLoading]="loading"
-      nzSize="middle"
-      [nzScroll]="{ x: '1000px' }">
-      <thead>
-        <tr>
-          <th nzWidth="150px">Auto</th>
-          <th nzWidth="120px">Targa</th>
-          <th nzWidth="130px" nzAlign="right">Costi Totali</th>
-          <th nzWidth="130px" nzAlign="right">Prezzo Vetrina</th>
-          <th nzWidth="100px" nzAlign="center">Margine</th>
-          <th nzWidth="120px" nzAlign="center">Stato</th>
-          <th nzWidth="200px" nzAlign="center">Azioni</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let auto of autoTable.data">
-          <td>
-            <strong>{{ auto.marca }} {{ auto.modello }}</strong>
-          </td>
-          <td>{{ auto.targa }}</td>
-          <td nzAlign="right">
-            <span style="color: #ff4d4f;">
-              {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
-            </span>
-          </td>
-          <td nzAlign="right">
-            <span *ngIf="auto.hasVetrina" style="color: #52c41a;">
-              {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
-            </span>
-            <span *ngIf="!auto.hasVetrina" style="color: #d9d9d9;">-</span>
-          </td>
-          <td nzAlign="center">
-            <nz-tag *ngIf="auto.hasVetrina" [nzColor]="auto.marginePercentuale! >= 10 ? 'green' : 'orange'">
+<nz-table 
+  #autoTable 
+  [nzData]="autoList" 
+  [nzLoading]="loading"
+  nzSize="small"
+  [nzPageSize]="5"
+  [nzScroll]="{ x: '750px' }">
+  <thead>
+    <tr>
+      <th nzWidth="110px">Auto</th>
+      <th nzWidth="90px">Targa</th>
+      <th nzWidth="100px" nzAlign="right">Costi</th>
+      <th nzWidth="100px" nzAlign="right">Vetrina</th>
+      <th nzWidth="80px" nzAlign="center">Margine</th>
+      <th nzWidth="100px" nzAlign="center">Stato</th>
+      <th nzWidth="170px" nzAlign="center">Azioni</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let auto of autoTable.data">
+      <td>
+        <strong style="font-size: 13px;">{{ auto.marca }} {{ auto.modello }}</strong>
+      </td>
+      <td style="font-size: 13px;">{{ auto.targa }}</td>
+      <td nzAlign="right">
+        <span style="color: #ff4d4f; font-size: 13px;">
+          {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+        </span>
+      </td>
+      <td nzAlign="right">
+        <span *ngIf="auto.hasVetrina" style="color: #52c41a; font-size: 13px;">
+          {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+        </span>
+        <span *ngIf="!auto.hasVetrina" style="color: #d9d9d9;">-</span>
+      </td>
+      <td nzAlign="center">
+        <nz-tag 
+          *ngIf="auto.hasVetrina" 
+          [nzColor]="auto.marginePercentuale! >= 10 ? 'green' : 'orange'"
+          style="font-size: 12px;">
+          {{ auto.marginePercentuale | number:'1.0-0':'it-IT' }}%
+        </nz-tag>
+        <span *ngIf="!auto.hasVetrina" style="color: #d9d9d9;">-</span>
+      </td>
+      <td nzAlign="center">
+        <nz-tag [nzColor]="auto.hasVetrina ? 'blue' : 'default'">
+          {{ auto.hasVetrina ? 'Online' : 'Offline' }}
+        </nz-tag>
+      </td>
+      <td nzAlign="center">
+        <nz-space [nzSize]="4">
+          <!-- Pubblica/Modifica -->
+          <button 
+            *nzSpaceItem
+            nz-button 
+            nzType="primary"
+            nzSize="small" 
+            (click)="showModal(auto)"
+            nz-tooltip
+            [nzTooltipTitle]="auto.hasVetrina ? 'Modifica' : 'Pubblica'">
+            <span nz-icon [nzType]="auto.hasVetrina ? 'edit' : 'upload'" nzTheme="outline"></span>
+            <span style="font-size: 12px;">{{ auto.hasVetrina ? 'Modifica' : 'Pubblica' }}</span>
+          </button>
+          <!-- Anteprima & Elimina solo se hasVetrina -->
+          <ng-container *ngIf="auto.hasVetrina">
+            <!--<button 
+              *nzSpaceItem
+              nz-button 
+              nzSize="small" 
+              (click)="vediAnteprima(auto)"
+              nz-tooltip
+              nzTooltipTitle="Anteprima">
+              <span nz-icon nzType="eye" nzTheme="outline"></span>
+            </button>-->
+            <button 
+              *nzSpaceItem
+              nz-button 
+              nzSize="small" 
+              nzDanger
+              nz-popconfirm
+              nzPopconfirmTitle="Rimuovere dalla vetrina?"
+              nzPopconfirmPlacement="left"
+              (nzOnConfirm)="eliminaVetrina(auto)"
+              nz-tooltip
+              nzTooltipTitle="Rimuovi">
+              <span nz-icon nzType="delete" nzTheme="outline"></span>
+            </button>
+          </ng-container>
+        </nz-space>
+      </td>
+    </tr>
+  </tbody>
+</nz-table>
+
+    <!-- Aggiungi questa sezione dopo la tabella nel tuo HTML -->
+    <!-- Subito dopo </nz-table> aggiungi: -->
+
+    <!-- MOBILE CARD VIEW (sostituisce tabella su mobile) -->
+    <div class="mobile-auto-cards" *ngIf="!loading">
+      <div class="mobile-auto-card" *ngFor="let auto of autoList">
+        
+        <!-- Header Card -->
+        <div class="card-header">
+          <div class="auto-info">
+            <h3>{{ auto.marca }} {{ auto.modello }}</h3>
+            <div class="targa">{{ auto.targa }}</div>
+          </div>
+          <nz-tag [nzColor]="auto.hasVetrina ? 'blue' : 'default'">
+            {{ auto.hasVetrina ? 'Pubblicata' : 'Non Pubblicata' }}
+          </nz-tag>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="card-stats">
+          <div class="stat-item">
+            <div class="label">Costi Totali</div>
+            <div class="value cost">
+              {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <div class="label">Prezzo Vetrina</div>
+            <div class="value price" *ngIf="auto.hasVetrina">
+              {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </div>
+            <div class="value" style="color: #d9d9d9;" *ngIf="!auto.hasVetrina">-</div>
+          </div>
+
+          <div class="stat-item" *ngIf="auto.hasVetrina">
+            <div class="label">Margine</div>
+            <nz-tag [nzColor]="auto.marginePercentuale! >= 10 ? 'green' : 'orange'">
               {{ auto.marginePercentuale }}%
             </nz-tag>
-            <span *ngIf="!auto.hasVetrina" style="color: #d9d9d9;">-</span>
-          </td>
-          <td nzAlign="center">
-            <nz-tag [nzColor]="auto.hasVetrina ? 'blue' : 'default'">
-              {{ auto.hasVetrina ? 'Pubblicata' : 'Non Pubblicata' }}
-            </nz-tag>
-          </td>
-          <td nzAlign="center">
-            <nz-space>
-              <!-- Pubblica/Modifica -->
-              <button 
-                *nzSpaceItem
-                nz-button 
-                nzType="primary"
-                nzSize="small" 
-                (click)="showModal(auto)"
-                nz-tooltip
-                [nzTooltipTitle]="auto.hasVetrina ? 'Modifica' : 'Pubblica in Vetrina'">
-                <span nz-icon [nzType]="auto.hasVetrina ? 'edit' : 'upload'" nzTheme="outline"></span>
-                {{ auto.hasVetrina ? 'Modifica' : 'Pubblica' }}
-              </button>
+          </div>
+        </div>
 
-              <!-- Anteprima & Elimina solo se haVetrina -->
-              <ng-container *ngIf="auto.hasVetrina">
-                <!--<button 
-                  *nzSpaceItem
-                  nz-button 
-                  nzSize="small" 
-                  (click)="vediAnteprima(auto)"
-                  nz-tooltip
-                  nzTooltipTitle="Vedi anteprima pubblica">
-                  <span nz-icon nzType="eye" nzTheme="outline"></span>
-                </button>-->
+        <!-- Actions -->
+        <div class="card-actions">
+          <button 
+            nz-button 
+            nzType="primary"
+            nzSize="small"
+            nzBlock
+            (click)="showModal(auto)">
+            <span nz-icon [nzType]="auto.hasVetrina ? 'edit' : 'upload'" nzTheme="outline"></span>
+            {{ auto.hasVetrina ? 'Modifica' : 'Pubblica' }}
+          </button>
 
-                <button 
-                  *nzSpaceItem
-                  nz-button 
-                  nzSize="small" 
-                  nzDanger
-                  nz-popconfirm
-                  nzPopconfirmTitle="Rimuovere l'auto dalla vetrina?"
-                  (nzOnConfirm)="eliminaVetrina(auto)"
-                  nz-tooltip
-                  nzTooltipTitle="Rimuovi dalla vetrina">
-                  <span nz-icon nzType="delete" nzTheme="outline"></span>
-                </button>
-              </ng-container>
-            </nz-space>
-          </td>
+          <button 
+            *ngIf="auto.hasVetrina"
+            nz-button 
+            nzSize="small" 
+            nzDanger
+            nz-popconfirm
+            nzPopconfirmTitle="Rimuovere dalla vetrina?"
+            (nzOnConfirm)="eliminaVetrina(auto)">
+            <span nz-icon nzType="delete" nzTheme="outline"></span>
+          </button>
+        </div>
 
-        </tr>
-      </tbody>
-    </nz-table>
+      </div>
+    </div>
   </nz-card>
 </div>
 

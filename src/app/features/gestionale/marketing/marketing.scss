@@ -1,4 +1,8 @@
 // features/gestionale/marketing/marketing.component.scss
+
+// ==========================================
+// BASE STYLES
+// ==========================================
 .marketing-container {
   padding: 24px;
   background: #f0f2f5;
@@ -10,9 +14,24 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 24px;
+  gap: 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  p {
+    color: #8c8c8c;
+    margin-top: 8px;
+    font-size: 14px;
+  }
 }
 
-// Grid Preview Immagini
+// ==========================================
+// GRID PREVIEW IMMAGINI
+// ==========================================
 .image-preview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -63,6 +82,10 @@
   gap: 8px;
   opacity: 0;
   transition: opacity 0.3s ease;
+
+  button {
+    z-index: 1;
+  }
 }
 
 .badge-principale {
@@ -79,9 +102,12 @@
   align-items: center;
   gap: 4px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 2;
 }
 
-// Upload Area
+// ==========================================
+// UPLOAD AREA
+// ==========================================
 ::ng-deep .ant-upload.ant-upload-drag {
   border-color: #d9d9d9;
   transition: all 0.3s ease;
@@ -89,4 +115,502 @@
   &:hover {
     border-color: #1890ff;
   }
+
+  .ant-upload-drag-icon {
+    margin-bottom: 16px;
+  }
+
+  .ant-upload-text {
+    font-size: 16px;
+    color: #595959;
+    margin-bottom: 8px;
+  }
+
+  .ant-upload-hint {
+    font-size: 14px;
+    color: #8c8c8c;
+  }
+}
+
+// ==========================================
+// MARGINE CARD
+// ==========================================
+.margine-card {
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+// ==========================================
+// RESPONSIVE - TABLET (770px - 1024px)
+// ==========================================
+@media (max-width: 1024px) and (min-width: 780px) {
+  .marketing-container {
+    padding: 20px;
+  }
+
+  .header-section {
+    h2 {
+      font-size: 22px;
+    }
+
+    p {
+      font-size: 13px;
+    }
+  }
+
+  .image-preview-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 14px;
+  }
+
+  ::ng-deep {
+    // Rendi la tabella scrollabile
+    .ant-table-wrapper {
+      overflow-x: auto;
+    }
+
+    // Riduci padding modal
+    .ant-modal-body {
+      padding: 20px;
+    }
+
+    .ant-modal-header {
+      padding: 16px 20px;
+    }
+
+    .ant-modal-footer {
+      padding: 12px 20px;
+    }
+  }
+}
+
+// ==========================================
+// RESPONSIVE - MOBILE (< 768px)
+// ==========================================
+@media (max-width: 780px) {
+  .marketing-container {
+    padding: 16px;
+    padding-bottom: 80px; // Spazio per eventuali floating buttons
+  }
+
+  .header-section {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: 20px;
+
+    h2 {
+      font-size: 20px;
+    }
+
+    p {
+      font-size: 13px;
+      margin-top: 6px;
+    }
+  }
+
+  // Grid immagini più piccola su mobile
+  .image-preview-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+  }
+
+  .image-preview-item {
+    border-width: 2px;
+
+    &.principale {
+      border-width: 3px;
+    }
+
+    .image-overlay {
+      // Mostra sempre su mobile per facilitare interazione
+      opacity: 0.9;
+
+      button {
+        // Pulsanti più piccoli su mobile
+        width: 32px;
+        height: 32px;
+      }
+    }
+  }
+
+  .badge-principale {
+    top: 6px;
+    left: 6px;
+    padding: 3px 8px;
+    font-size: 10px;
+    gap: 3px;
+  }
+
+  // Upload area mobile
+  ::ng-deep .ant-upload.ant-upload-drag {
+    padding: 20px 12px;
+
+    .ant-upload-drag-icon {
+      margin-bottom: 12px;
+
+      span {
+        font-size: 36px !important;
+      }
+    }
+
+    .ant-upload-text {
+      font-size: 14px;
+    }
+
+    .ant-upload-hint {
+      font-size: 12px;
+    }
+  }
+
+  // Card responsive
+  ::ng-deep {
+    .ant-card {
+      border-radius: 8px;
+
+      .ant-card-body {
+        padding: 16px;
+      }
+    }
+  }
+
+  // Modal full width su mobile
+  ::ng-deep .ant-modal {
+    max-width: calc(100vw - 32px) !important;
+    margin: 16px auto !important;
+
+    .ant-modal-body {
+      padding: 16px;
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+    }
+
+    .ant-modal-header {
+      padding: 12px 16px;
+
+      .ant-modal-title {
+        font-size: 16px;
+      }
+    }
+
+    .ant-modal-footer {
+      padding: 10px 16px;
+
+      button {
+        padding: 0 12px;
+        font-size: 14px;
+      }
+    }
+
+    // Form elements
+    .ant-form-item {
+      margin-bottom: 20px;
+    }
+
+    .ant-form-item-label {
+      padding-bottom: 4px;
+
+      label {
+        font-size: 14px;
+      }
+    }
+
+    // Statistic card
+    nz-card {
+      .ant-card-body {
+        padding: 12px;
+      }
+
+      nz-statistic {
+        .ant-statistic-title {
+          font-size: 13px;
+        }
+
+        .ant-statistic-content {
+          font-size: 20px !important;
+        }
+      }
+    }
+
+    // Input number full width
+    nz-input-number {
+      width: 100% !important;
+
+      .ant-input-number {
+        width: 100%;
+      }
+    }
+
+    // Alert
+    nz-alert {
+      .ant-alert-message {
+        font-size: 13px;
+      }
+
+      .ant-alert-description {
+        font-size: 12px;
+      }
+    }
+  }
+}
+
+// ==========================================
+// RESPONSIVE - MOBILE SMALL (< 576px)
+// ==========================================
+@media (max-width: 576px) {
+  .marketing-container {
+    padding: 12px;
+  }
+
+  .header-section {
+    margin-bottom: 16px;
+
+    h2 {
+      font-size: 18px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  .image-preview-grid {
+    grid-template-columns: repeat(2, 1fr); // Sempre 2 colonne su mobile piccoli
+    gap: 10px;
+  }
+
+  .image-preview-item {
+    .image-overlay {
+      gap: 6px;
+
+      button {
+        width: 28px;
+        height: 28px;
+
+        span {
+          font-size: 12px;
+        }
+      }
+    }
+  }
+
+  .badge-principale {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  ::ng-deep {
+    .ant-modal {
+      max-width: calc(100vw - 16px) !important;
+      margin: 8px auto !important;
+
+      .ant-modal-body {
+        padding: 12px;
+      }
+
+      .ant-modal-header {
+        padding: 10px 12px;
+
+        .ant-modal-title {
+          font-size: 15px;
+          line-height: 1.4;
+        }
+      }
+
+      .ant-modal-footer {
+        padding: 8px 12px;
+        display: flex;
+        gap: 8px;
+
+        button {
+          flex: 1;
+          padding: 0 8px;
+          font-size: 13px;
+          height: 36px;
+        }
+      }
+
+      // Divider più sottile
+      nz-divider {
+        margin: 16px 0;
+      }
+
+      // Row/Col full width su mobile piccolo
+      nz-row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+
+        nz-col {
+          padding-left: 0 !important;
+          padding-right: 0 !important;
+        }
+      }
+    }
+
+    // Upload area compatta
+    .ant-upload.ant-upload-drag {
+      padding: 16px 10px;
+
+      .ant-upload-text {
+        font-size: 13px;
+      }
+
+      .ant-upload-hint {
+        font-size: 11px;
+      }
+    }
+  }
+}
+
+// ==========================================
+// MOBILE CARD VIEW (per sostituire tabella)
+// ==========================================
+// Nascondi le card su desktop/tablet (mostrale solo su mobile)
+.mobile-auto-cards {
+  display: none; // Nascoste di default
+}
+
+// Nascondi tabella su mobile, mostra card
+@media (max-width: 768px) {
+  // Nascondi completamente la tabella
+  ::ng-deep .ant-table-wrapper {
+    display: none !important;
+  }
+
+  // Mostra le card
+  .mobile-auto-cards {
+    display: flex !important;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mobile-auto-card {
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+
+      .auto-info {
+        flex: 1;
+
+        h3 {
+          margin: 0 0 4px 0;
+          font-size: 16px;
+          font-weight: 600;
+          color: #262626;
+        }
+
+        .targa {
+          font-size: 13px;
+          color: #8c8c8c;
+        }
+      }
+    }
+
+    .card-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+
+      .stat-item {
+        .label {
+          font-size: 12px;
+          color: #8c8c8c;
+          margin-bottom: 4px;
+        }
+
+        .value {
+          font-size: 15px;
+          font-weight: 500;
+          color: #262626;
+
+          &.cost {
+            color: #ff4d4f;
+          }
+
+          &.price {
+            color: #52c41a;
+          }
+        }
+      }
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #f0f0f0;
+
+      button {
+        flex: 1;
+        font-size: 13px;
+      }
+    }
+  }
+}
+
+// ==========================================
+// LANDSCAPE MODE (mobile)
+// ==========================================
+@media (max-height: 600px) and (orientation: landscape) and (max-width: 768px) {
+  ::ng-deep .ant-modal {
+    .ant-modal-body {
+      max-height: calc(100vh - 120px);
+    }
+  }
+
+  .image-preview-grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+  }
+}
+
+// ==========================================
+// PRINT STYLES
+// ==========================================
+@media print {
+  .marketing-container {
+    padding: 0;
+    background: white;
+  }
+
+  .header-section,
+  .card-actions,
+  .image-overlay {
+    display: none !important;
+  }
+}
+
+// ==========================================
+// ACCESSIBILITY
+// ==========================================
+button:focus-visible,
+.image-preview-item:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: 2px;
+}
+
+// ==========================================
+// ANIMATIONS
+// ==========================================
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mobile-auto-card {
+  animation: fadeIn 0.3s ease-out;
 }

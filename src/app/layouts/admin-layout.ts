@@ -2,7 +2,7 @@
 import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink } from '@angular/router';
-import { trigger, state, style, transition, animate } from '@angular/animations';
+import { trigger, transition, style, animate } from '@angular/animations';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -46,18 +46,19 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   public authService = inject(AuthService);
 
   isCollapsed = false;
-  isMobile = false;
-  mobileMenuOpen = false; // Separato da isCollapsed per mobile
+  isDesktop = false; // TRUE solo per desktop > 1024px
+  mobileMenuOpen = false; // Per hamburger menu (tablet + mobile)
   private resizeTimeout: any;
 
   ngOnInit(): void {
     this.checkScreenSize();
     
-    // Imposta lo stato iniziale della sidebar
-    if (this.isMobile) {
+    // Imposta lo stato iniziale
+    if (this.isDesktop) {
+      this.isCollapsed = false; // Desktop: sidebar espansa
       this.mobileMenuOpen = false;
     } else {
-      this.isCollapsed = false;
+      this.mobileMenuOpen = false; // Tablet/Mobile: menu chiuso
     }
   }
 
@@ -69,20 +70,20 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   @HostListener('window:resize', ['$event'])
   onResize(event: any): void {
-    // Debounce per evitare troppi calcoli
     clearTimeout(this.resizeTimeout);
     this.resizeTimeout = setTimeout(() => {
-      const previousMobileState = this.isMobile;
+      const previousDesktopState = this.isDesktop;
+      
       this.checkScreenSize();
       
-      // Se passiamo da mobile a desktop
-      if (previousMobileState && !this.isMobile) {
+      // Se passiamo da non-desktop a desktop
+      if (!previousDesktopState && this.isDesktop) {
         this.mobileMenuOpen = false;
         this.isCollapsed = false;
       }
       
-      // Se passiamo da desktop a mobile
-      if (!previousMobileState && this.isMobile) {
+      // Se passiamo da desktop a non-desktop
+      if (previousDesktopState && !this.isDesktop) {
         this.mobileMenuOpen = false;
       }
     }, 200);
@@ -90,34 +91,37 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   /**
    * Controlla la dimensione dello schermo
+   * Desktop: > 1024px (sidebar fissa)
+   * Tablet/Mobile: <= 1024px (hamburger menu)
    */
   checkScreenSize(): void {
-    this.isMobile = window.innerWidth <= 768;
+    const width = window.innerWidth;
+    this.isDesktop = width > 1366;
   }
 
   /**
    * Toggle per la sidebar desktop
    */
   toggleCollapse(): void {
-    if (!this.isMobile) {
+    if (this.isDesktop) {
       this.isCollapsed = !this.isCollapsed;
     }
   }
 
   /**
-   * Toggle per il menu mobile
+   * Toggle per il menu hamburger (tablet/mobile)
    */
   toggleMobileMenu(): void {
-    if (this.isMobile) {
+    if (!this.isDesktop) {
       this.mobileMenuOpen = !this.mobileMenuOpen;
     }
   }
 
   /**
-   * Chiude il menu mobile
+   * Chiude il menu hamburger
    */
   closeMobileMenu(): void {
-    if (this.isMobile) {
+    if (!this.isDesktop) {
       this.mobileMenuOpen = false;
     }
   }

@@ -21,6 +21,7 @@ import { FormsModule } from '@angular/forms';
 import { GestioneService, Auto, Movimento } from '../gestione.service';
 import { NzRadioModule } from 'ng-zorro-antd/radio'; // ← AGGIUNGI QUESTO
 import { NzSpinModule } from 'ng-zorro-antd/spin';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'movimenti-auto',

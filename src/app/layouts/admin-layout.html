@@ -1,7 +1,7 @@
-<!-- src/app/layouts/admin-layout.component.html -->
+<!-- src/app/layouts/admin-layout.html -->
 <nz-layout class="app-layout">
   
-  <!-- Sidebar Desktop/Tablet -->
+  <!-- SIDEBAR DESKTOP ONLY (> 1024px) -->
   <nz-sider 
     class="menu-sidebar" 
     nzWidth="256"
@@ -9,7 +9,7 @@
     [nzCollapsible]="false"
     [(nzCollapsed)]="isCollapsed"
     [nzTrigger]="null"
-    *ngIf="!isMobile">
+    *ngIf="isDesktop">
     
     <div class="sidebar-logo">
       <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
@@ -35,21 +35,21 @@
           <span>Report</span>
         </a>
       </li>
-      <li nz-menu-item nzMatchRouter>
+      <!--<li nz-menu-item nzMatchRouter>
         <a routerLink="/admin/impostazioni">
           <span nz-icon nzType="setting" nzTheme="outline"></span>
           <span>Impostazioni</span>
         </a>
-      </li>
+      </li>-->
     </ul>
     
-    <!-- User info nella sidebar (quando NON collapsed) -->
+    <!-- User info nella sidebar desktop -->
     <div class="sidebar-user" *ngIf="!isCollapsed">
-      <nz-divider style="margin: 16px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
+      <nz-divider style="margin: 12px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
       <div class="user-info-sidebar">
         <nz-avatar 
           [nzText]="getUserInitials()"
-          nzSize="default"
+          nzSize="small"
           style="background-color: #1890ff;">
         </nz-avatar>
         <div class="user-details">
@@ -68,20 +68,20 @@
       </button>
     </div>
     
-    <!-- Toggle button per desktop -->
+    <!-- Toggle button desktop -->
     <div class="collapse-trigger" (click)="toggleCollapse()">
       <span nz-icon [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"></span>
     </div>
   </nz-sider>
 
-  <!-- Sidebar Mobile (Drawer) -->
-  <div class="mobile-sidebar" *ngIf="isMobile && mobileMenuOpen" [@fadeAnimation]>
+  <!-- SIDEBAR HAMBURGER (Tablet + Mobile: <= 1024px) -->
+  <div class="mobile-sidebar" *ngIf="!isDesktop && mobileMenuOpen" [@fadeAnimation]>
     <div class="sidebar-logo">
       <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
       <h1>Gestionale Auto</h1>
     </div>
 
-    <!-- User info mobile -->
+    <!-- User info hamburger menu -->
     <div class="mobile-user-info">
       <nz-avatar 
         [nzText]="getUserInitials()"
@@ -115,12 +115,12 @@
           <span>Report</span>
         </a>
       </li>
-      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+      <!--<li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
         <a routerLink="/admin/impostazioni">
           <span nz-icon nzType="setting" nzTheme="outline"></span>
           <span>Impostazioni</span>
         </a>
-      </li>
+      </li>-->
 
       <nz-divider style="margin: 8px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
 
@@ -131,10 +131,11 @@
     </ul>
   </div>
 
-  <!-- Main Content Area -->
+  <!-- MAIN CONTENT -->
   <nz-layout>
-    <!-- Mobile Header -->
-    <nz-header class="mobile-header" *ngIf="isMobile">
+    
+    <!-- HEADER HAMBURGER (Tablet + Mobile) -->
+    <nz-header class="mobile-header" *ngIf="!isDesktop">
       <button 
         class="menu-toggle" 
         (click)="toggleMobileMenu()"
@@ -143,7 +144,7 @@
       </button>
       <span class="mobile-title">Gestionale Auto</span>
       <div class="mobile-header-actions">
-        <!-- Avatar cliccabile per menu utente mobile -->
+        <!-- Avatar dropdown -->
         <div 
           class="user-avatar-btn"
           nz-dropdown 
@@ -159,7 +160,7 @@
       </div>
     </nz-header>
 
-    <!-- Dropdown Menu Utente Mobile (Header) -->
+    <!-- Dropdown Menu Utente (Header Tablet/Mobile) -->
     <nz-dropdown-menu #mobileUserMenu="nzDropdownMenu">
       <ul nz-menu class="user-dropdown-menu">
         <li nz-menu-item disabled class="user-info-item">
@@ -173,10 +174,10 @@
           <span nz-icon nzType="user"></span>
           Il mio Profilo
         </li>
-        <li nz-menu-item>
+        <!--<li nz-menu-item>
           <span nz-icon nzType="setting"></span>
           Impostazioni
-        </li>
+        </li>-->
         <li nz-menu-divider></li>
         <li nz-menu-item (click)="logout()" class="logout-item">
           <span nz-icon nzType="logout"></span>
@@ -185,7 +186,7 @@
       </ul>
     </nz-dropdown-menu>
 
-    <!-- Content -->
+    <!-- CONTENT -->
     <nz-content>
       <div class="inner-content">
         <router-outlet></router-outlet>
@@ -193,10 +194,10 @@
     </nz-content>
   </nz-layout>
 
-  <!-- Overlay per mobile quando menu è aperto -->
+  <!-- OVERLAY quando hamburger menu è aperto -->
   <div 
     class="sidebar-overlay" 
-    *ngIf="mobileMenuOpen && isMobile"
+    *ngIf="!isDesktop && mobileMenuOpen"
     (click)="closeMobileMenu()"
     [@fadeAnimation]>
   </div>

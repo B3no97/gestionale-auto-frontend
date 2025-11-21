@@ -1,8 +1,21 @@
-// src/app/layouts/admin-layout.component.scss
+// ========================================
+// VARIABILI
+// ========================================
+$sidebar-bg: #001529;
+$sidebar-header-bg: #002140;
+$sidebar-width-desktop: 200px;
+$sidebar-width-collapsed: 80px;
+$sidebar-width-mobile: 280px;
+$header-height: 56px;
+$header-height-small: 48px;
+$breakpoint-desktop: 1367px; // Oltre questa dimensione = sidebar fissa desktop
+$breakpoint-tablet-landscape: 1366px; // Tablet landscape (es. iPad Pro)
+$breakpoint-tablet-portrait: 1024px; // Tablet portrait
+$breakpoint-mobile: 576px;
 
-// ==========================================
+// ========================================
 // BASE LAYOUT
-// ==========================================
+// ========================================
 :host {
   display: block;
   text-rendering: optimizeLegibility;
@@ -16,86 +29,125 @@
   flex-direction: row;
 }
 
-// ==========================================
-// SIDEBAR DESKTOP/TABLET
-// ==========================================
+// ========================================
+// SIDEBAR DESKTOP
+// ========================================
 .menu-sidebar {
   position: relative;
   z-index: 10;
   min-height: 100vh;
   box-shadow: 2px 0 6px rgba(0, 21, 41, 0.35);
   transition: all 0.2s ease-in-out;
-  background: #001529;
-  
-  ::ng-deep {
-    .ant-layout-sider-children {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow-y: auto;
-      overflow-x: hidden;
-      
-      // Scrollbar custom
-      &::-webkit-scrollbar {
-        width: 6px;
-      }
-      
-      &::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.05);
-      }
-      
-      &::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
-        
-        &:hover {
-          background: rgba(255, 255, 255, 0.3);
-        }
-      }
-    }
+  background: $sidebar-bg;
+
+  ::ng-deep .ant-layout-sider-children {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 }
 
+// Logo
 .sidebar-logo {
-  position: relative;
   height: 64px;
   padding: 0 24px;
-  overflow: hidden;
   line-height: 64px;
-  background: #002140;
-  transition: all 0.3s;
+  background: $sidebar-header-bg;
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-shrink: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  
+
   .logo-icon {
     font-size: 24px;
     color: #1890ff;
-    flex-shrink: 0;
   }
-  
+
   h1 {
     margin: 0;
     color: #fff;
     font-weight: 600;
     font-size: 16px;
-    font-family: Avenir, Helvetica Neue, Arial, Helvetica, sans-serif;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
 
-// Collapse trigger button (desktop)
+// User info in sidebar (desktop)
+.sidebar-user {
+  position: absolute;
+  bottom: 48px;
+  left: 0;
+  right: 0;
+  padding: 12px;
+  background: $sidebar-header-bg;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+
+  .user-info-sidebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding: 6px;
+    border-radius: 6px;
+    transition: all 0.3s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .user-details {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
+
+      .username {
+        color: rgba(255, 255, 255, 0.95);
+        font-weight: 500;
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .user-role {
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+  }
+
+  .logout-btn {
+    color: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    height: 32px;
+    font-size: 13px;
+    transition: all 0.3s;
+
+    &:hover {
+      color: #ff4d4f;
+      border-color: #ff4d4f;
+      background: rgba(255, 77, 79, 0.1);
+    }
+  }
+}
+
+// Collapse trigger (desktop)
 .collapse-trigger {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 48px;
-  background: #002140;
+  background: $sidebar-header-bg;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   display: flex;
   align-items: center;
@@ -103,63 +155,76 @@
   cursor: pointer;
   color: rgba(255, 255, 255, 0.65);
   transition: all 0.3s;
-  
+
   &:hover {
     color: #fff;
     background: rgba(255, 255, 255, 0.05);
   }
-  
-  span {
-    font-size: 18px;
-  }
 }
 
-// ==========================================
-// SIDEBAR MOBILE (Drawer style)
-// ==========================================
+// ========================================
+// MOBILE SIDEBAR (HAMBURGER)
+// ========================================
 .mobile-sidebar {
   position: fixed;
   top: 0;
   left: 0;
   bottom: 0;
-  width: 280px;
+  width: $sidebar-width-mobile;
   max-width: 85vw;
-  background: #001529;
+  background: $sidebar-bg;
   z-index: 1001;
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
-  animation: slideInLeft 0.3s ease-out;
   overflow-y: auto;
-  overflow-x: hidden;
-  
-  // Scrollbar custom
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-  
-  &::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
-  }
-  
-  &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 3px;
+  animation: slideInLeft 0.3s ease-out;
+}
+
+.mobile-user-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  background: $sidebar-header-bg;
+
+  .info {
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.95);
+      font-weight: 500;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    small {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.55);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }
 
-// ==========================================
-// MOBILE HEADER
-// ==========================================
+// ========================================
+// HEADER MOBILE
+// ========================================
 .mobile-header {
   display: none;
-  background: #001529;
+  background: $sidebar-bg;
   padding: 0 16px;
-  height: 56px;
-  line-height: 56px;
+  height: $header-height;
+  align-items: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   position: sticky;
   top: 0;
   z-index: 999;
-  
+
   .menu-toggle {
     background: transparent;
     border: none;
@@ -168,42 +233,47 @@
     cursor: pointer;
     padding: 8px;
     margin-right: 16px;
-    vertical-align: middle;
-    transition: all 0.2s;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     border-radius: 4px;
-    
+    transition: all 0.2s;
+
     &:hover {
       background: rgba(255, 255, 255, 0.1);
     }
-    
+
     &:active {
       transform: scale(0.95);
-      background: rgba(255, 255, 255, 0.15);
     }
   }
-  
+
   .mobile-title {
     color: #fff;
     font-size: 18px;
     font-weight: 600;
-    display: inline-block;
-    vertical-align: middle;
   }
-  
+
   .mobile-header-actions {
-    float: right;
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: 8px;
   }
 }
 
-// ==========================================
+// ========================================
+// OVERLAY
+// ========================================
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1000;
+  cursor: pointer;
+}
+
+// ========================================
 // CONTENT
-// ==========================================
+// ========================================
 ::ng-deep .ant-layout {
   background: #f0f2f5;
   flex: 1;
@@ -214,12 +284,9 @@ nz-content {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  overflow-y: auto;
   background: #f0f2f5;
-  
-  // Smooth scrolling
+  overflow-y: auto;
   scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
 }
 
 .inner-content {
@@ -227,107 +294,151 @@ nz-content {
   padding: 24px;
   background: #fff;
   min-height: calc(100vh - 48px);
-  box-sizing: border-box;
   border-radius: 8px;
 }
 
-// ==========================================
-// SIDEBAR OVERLAY (mobile)
-// ==========================================
-.sidebar-overlay {
-  display: none;
-}
-
-// ==========================================
+// ========================================
 // MENU STYLING
-// ==========================================
+// ========================================
 ::ng-deep {
   .ant-menu-dark.ant-menu-inline .ant-menu-item {
     margin: 4px 8px;
     border-radius: 6px;
     height: 48px;
     line-height: 48px;
-    transition: all 0.3s;
-    
+
     a {
       display: flex;
       align-items: center;
       gap: 12px;
       color: rgba(255, 255, 255, 0.85);
-      transition: all 0.2s;
       padding: 0 16px;
-      
+
       span[nz-icon] {
         font-size: 18px;
-        flex-shrink: 0;
       }
     }
-    
+
     &:hover:not(.ant-menu-item-selected) {
       background: rgba(255, 255, 255, 0.08);
-      
+    }
+
+    &.ant-menu-item-selected {
+      background: #1890ff !important;
+
       a {
         color: #fff;
       }
     }
-    
-    &.ant-menu-item-selected {
-      background: #1890ff !important;
-      
-      a {
-        color: #fff;
-      }
+  }
+
+  // Logout item styling
+  .logout-menu-item {
+    color: rgba(255, 77, 79, 0.85) !important;
+
+    &:hover {
+      background: rgba(255, 77, 79, 0.15) !important;
+      color: #ff4d4f !important;
     }
   }
 
   // Collapsed menu (desktop)
   .ant-menu-inline-collapsed {
-    width: 80px;
-    
+    width: $sidebar-width-collapsed;
+
     .ant-menu-item {
       padding: 0 !important;
       text-align: center;
-      
+
       a {
         justify-content: center;
         padding: 0;
       }
-      
+
       span:not([nz-icon]) {
         display: none;
       }
     }
   }
-
-  // Menu su mobile
-  .mobile-sidebar .ant-menu-item {
-    margin: 4px 12px;
-  }
 }
 
-// ==========================================
-// RESPONSIVE - TABLET (769px - 1024px)
-// ==========================================
-@media (max-width: 1024px) and (min-width: 769px) {
-  .inner-content {
-    margin: 20px;
-    padding: 20px;
-    min-height: calc(100vh - 40px);
+// ========================================
+// DROPDOWN MENU
+// ========================================
+.user-dropdown-menu {
+  min-width: 220px;
+
+  .user-info-item {
+    cursor: default;
+    padding: 8px 16px;
+
+    &:hover {
+      background-color: transparent !important;
+    }
+
+    .dropdown-user-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+
+      strong {
+        font-size: 14px;
+        color: #262626;
+        font-weight: 500;
+      }
+
+      small {
+        font-size: 12px;
+        color: #8c8c8c;
+      }
+    }
   }
-  
-  .sidebar-logo {
-    padding: 0 20px;
-    
-    h1 {
-      font-size: 15px;
+
+  li[nz-menu-item] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+  }
+
+  .logout-item {
+    color: #ff4d4f;
+
+    &:hover {
+      background-color: #fff1f0;
     }
   }
 }
 
-// ==========================================
-// RESPONSIVE - MOBILE (< 768px)
-// ==========================================
-@media (max-width: 768px) {
+// ========================================
+// SCROLLBAR CUSTOM
+// ========================================
+.menu-sidebar,
+.mobile-sidebar,
+nz-content {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+  }
+}
+
+// ========================================
+// RESPONSIVE - TABLET + MOBILE (<= 1366px)
+// Hamburger menu SEMPRE (portrait + landscape)
+// ========================================
+@media (max-width: $breakpoint-tablet-landscape) {
   .app-layout {
     flex-direction: column;
   }
@@ -337,53 +448,76 @@ nz-content {
     display: none !important;
   }
 
-  // Mostra header mobile
+  // Mostra header hamburger
   .mobile-header {
     display: flex !important;
-    align-items: center;
-  }
-
-  // Mostra overlay quando menu aperto
-  .sidebar-overlay {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.45);
-    z-index: 1000;
-    cursor: pointer;
   }
 
   nz-content {
-    min-height: calc(100vh - 56px);
+    min-height: calc(100vh - $header-height);
   }
 
   .inner-content {
-    margin: 12px;
-    padding: 16px;
-    min-height: calc(100vh - 80px);
-    border-radius: 6px;
+    margin: 16px;
+    padding: 20px;
+    min-height: calc(100vh - 88px);
   }
 }
 
-// ==========================================
-// RESPONSIVE - MOBILE SMALL (< 576px)
-// ==========================================
-@media (max-width: 576px) {
+// ========================================
+// RESPONSIVE - TABLET LANDSCAPE
+// (768px - 1366px in landscape)
+// ========================================
+@media (max-width: $breakpoint-tablet-landscape) and (min-width: 768px) and (orientation: landscape) {
+  // Sidebar hamburger più largo per landscape
+  .mobile-sidebar {
+    width: 320px;
+    max-width: 40vw; // Non occupare troppo spazio in landscape
+  }
+
   .mobile-header {
-    height: 48px;
-    line-height: 48px;
-    padding: 0 12px;
+    height: 64px;
     
+    .mobile-title {
+      font-size: 20px;
+    }
+  }
+
+  nz-content {
+    min-height: calc(100vh - 64px);
+  }
+
+  .inner-content {
+    margin: 20px;
+    padding: 24px;
+  }
+}
+
+// ========================================
+// RESPONSIVE - TABLET PORTRAIT
+// (768px - 1024px in portrait)
+// ========================================
+@media (max-width: $breakpoint-tablet-portrait) and (orientation: portrait) {
+  .mobile-sidebar {
+    width: 280px;
+    max-width: 75vw;
+  }
+}
+
+// ========================================
+// RESPONSIVE - MOBILE < 576px
+// ========================================
+@media (max-width: $breakpoint-mobile) {
+  .mobile-header {
+    height: $header-height-small;
+    padding: 0 12px;
+
     .mobile-title {
       font-size: 16px;
     }
-    
+
     .menu-toggle {
       font-size: 18px;
-      margin-right: 12px;
       padding: 6px;
     }
   }
@@ -394,73 +528,57 @@ nz-content {
   }
 
   nz-content {
-    min-height: calc(100vh - 48px);
+    min-height: calc(100vh - $header-height-small);
   }
 
   .inner-content {
-    margin: 8px;
-    padding: 12px;
-    min-height: calc(100vh - 64px);
-    border-radius: 4px;
+    margin: 12px;
+    padding: 16px;
+    min-height: calc(100vh - 72px);
+  }
+
+  .user-dropdown-menu {
+    min-width: 200px;
+
+    li[nz-menu-item] {
+      padding: 8px 12px;
+    }
+  }
+
+  .mobile-user-info {
+    padding: 16px 20px;
+
+    .info strong {
+      font-size: 15px;
+    }
+
+    .info small {
+      font-size: 12px;
+    }
   }
 }
 
-// ==========================================
-// LANDSCAPE MODE (mobile)
-// ==========================================
-@media (max-height: 600px) and (orientation: landscape) and (max-width: 768px) {
+// ========================================
+// DESKTOP (> 1366px)
+// Sidebar fissa sempre visibile
+// ========================================
+@media (min-width: $breakpoint-desktop) {
   .mobile-header {
-    height: 44px;
-    line-height: 44px;
-    
-    .mobile-title {
-      font-size: 15px;
-    }
+    display: none !important;
   }
   
   .mobile-sidebar {
-    .sidebar-logo {
-      height: 48px;
-      line-height: 48px;
-      
-      .logo-icon {
-        font-size: 20px;
-      }
-      
-      h1 {
-        font-size: 14px;
-      }
-    }
+    display: none !important;
   }
   
-  ::ng-deep {
-    .mobile-sidebar .ant-menu-item {
-      height: 40px !important;
-      line-height: 40px !important;
-      
-      a {
-        padding: 0 12px;
-        
-        span[nz-icon] {
-          font-size: 16px;
-        }
-      }
-    }
-  }
-
-  nz-content {
-    min-height: calc(100vh - 44px);
-  }
-
-  .inner-content {
-    margin: 8px;
-    padding: 12px;
+  .sidebar-overlay {
+    display: none !important;
   }
 }
 
-// ==========================================
-// ANIMAZIONI
-// ==========================================
+// ========================================
+// ANIMATIONS
+// ========================================
 @keyframes slideInLeft {
   from {
     transform: translateX(-100%);
@@ -472,389 +590,46 @@ nz-content {
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
+// ========================================
+// UTILITIES
+// ========================================
+nz-avatar {
+  transition: all 0.3s ease;
+  cursor: pointer;
+
+  &:hover {
+    transform: scale(1.05);
+    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.4);
   }
-  to {
-    opacity: 1;
+
+  &:active {
+    transform: scale(0.98);
   }
 }
 
-// ==========================================
-// SCROLLBAR CUSTOM (desktop)
-// ==========================================
-@media (min-width: 769px) {
-  nz-content {
-    &::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    
-    &::-webkit-scrollbar-track {
-      background: #f0f0f0;
-    }
-    
-    &::-webkit-scrollbar-thumb {
-      background: #bfbfbf;
-      border-radius: 4px;
-      
-      &:hover {
-        background: #999;
-      }
-    }
-  }
-}
-
-// ==========================================
-// GLOBAL NG-ZORRO OVERRIDES
-// ==========================================
-::ng-deep {
-  // Table responsive
-  .inner-content .ant-table-wrapper {
-    overflow-x: auto;
-  }
-  
-  // Card responsive
-  .inner-content .ant-card {
-    border-radius: 6px;
-  }
-  
-  // Modal responsive
-  .ant-modal {
-    @media (max-width: 768px) {
-      max-width: calc(100vw - 32px) !important;
-      margin: 16px auto !important;
-    }
-    
-    @media (max-width: 576px) {
-      max-width: calc(100vw - 16px) !important;
-      margin: 8px auto !important;
-    }
-  }
-  
-  // Drawer mobile
-  .ant-drawer-body {
-    padding: 16px;
-    
-    @media (max-width: 576px) {
-      padding: 12px;
-    }
-  }
-}
-
-// ==========================================
-// FOCUS VISIBLE (accessibilità)
-// ==========================================
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid #1890ff;
   outline-offset: 2px;
 }
 
-// ==========================================
-// PRINT STYLES
-// ==========================================
+// ========================================
+// PRINT
+// ========================================
 @media print {
   .menu-sidebar,
   .mobile-sidebar,
   .mobile-header,
   .sidebar-overlay,
-  .collapse-trigger {
+  .collapse-trigger,
+  .sidebar-user {
     display: none !important;
   }
-  
+
   .inner-content {
     margin: 0;
     padding: 0;
     box-shadow: none;
     border-radius: 0;
-  }
-  
-  nz-content {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-}
-
-// ==========================================
-// DARK MODE SUPPORT (opzionale)
-// ==========================================
-@media (prefers-color-scheme: dark) {
-  // Eventuale supporto tema scuro
-  // .inner-content { background: #1f1f1f; }
-}
-
-
-// ==========================================
-// AGGIUNGI QUESTI STILI AL TUO admin-layout.scss ESISTENTE
-// ==========================================
-
-// ==========================================
-// USER INFO NELLA SIDEBAR (Desktop)
-// ==========================================
-.sidebar-user {
-  position: absolute;
-  bottom: 48px; // Sopra il collapse trigger
-  left: 0;
-  right: 0;
-  padding: 16px;
-  background: #002140;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  
-  .user-info-sidebar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-    padding: 8px;
-    border-radius: 6px;
-    transition: all 0.3s;
-    
-    &:hover {
-      background: rgba(255, 255, 255, 0.05);
-    }
-    
-    .user-details {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      flex: 1;
-      min-width: 0;
-      
-      .username {
-        color: rgba(255, 255, 255, 0.95);
-        font-weight: 500;
-        font-size: 14px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      
-      .user-role {
-        color: rgba(255, 255, 255, 0.55);
-        font-size: 12px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-    }
-  }
-  
-  .logout-btn {
-    color: rgba(255, 255, 255, 0.75);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    height: 36px;
-    transition: all 0.3s;
-    
-    &:hover {
-      color: #ff4d4f;
-      border-color: #ff4d4f;
-      background: rgba(255, 77, 79, 0.1);
-    }
-    
-    span[nz-icon] {
-      margin-right: 8px;
-    }
-  }
-}
-
-// ==========================================
-// MOBILE USER INFO (nella sidebar mobile)
-// ==========================================
-.mobile-user-info {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 24px;
-  background: #002140;
-  
-  .info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1;
-    min-width: 0;
-    
-    strong {
-      font-size: 16px;
-      color: rgba(255, 255, 255, 0.95);
-      font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    
-    small {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.55);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
-}
-
-// ==========================================
-// MOBILE HEADER USER AVATAR
-// ==========================================
-.mobile-header-actions {
-  .user-avatar-btn {
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 50%;
-    transition: all 0.2s;
-    
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-    
-    &:active {
-      transform: scale(0.95);
-    }
-  }
-}
-
-// ==========================================
-// USER DROPDOWN MENU
-// ==========================================
-.user-dropdown-menu {
-  min-width: 220px;
-  
-  .user-info-item {
-    cursor: default;
-    padding: 8px 16px;
-    
-    &:hover {
-      background-color: transparent !important;
-    }
-    
-    .dropdown-user-info {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      
-      strong {
-        font-size: 14px;
-        color: #262626;
-        font-weight: 500;
-      }
-      
-      small {
-        font-size: 12px;
-        color: #8c8c8c;
-      }
-    }
-  }
-  
-  li[nz-menu-item] {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    
-    span[nz-icon] {
-      font-size: 16px;
-    }
-  }
-  
-  .logout-item {
-    color: #ff4d4f;
-    
-    span[nz-icon] {
-      color: #ff4d4f;
-    }
-    
-    &:hover {
-      background-color: #fff1f0;
-    }
-  }
-}
-
-// ==========================================
-// LOGOUT MENU ITEM (mobile sidebar)
-// ==========================================
-.logout-menu-item {
-  color: rgba(255, 77, 79, 0.85) !important;
-  
-  a, span {
-    color: rgba(255, 77, 79, 0.85) !important;
-  }
-  
-  &:hover {
-    background: rgba(255, 77, 79, 0.15) !important;
-    color: #ff4d4f !important;
-    
-    a, span {
-      color: #ff4d4f !important;
-    }
-  }
-}
-
-// ==========================================
-// RESPONSIVE ADJUSTMENTS
-// ==========================================
-@media (max-width: 768px) {
-  .mobile-header-actions {
-    display: flex;
-    align-items: center;
-    height: 100%;
-  }
-}
-
-@media (max-width: 576px) {
-  .user-dropdown-menu {
-    min-width: 200px;
-    
-    li[nz-menu-item] {
-      padding: 8px 12px;
-    }
-  }
-  
-  .mobile-user-info {
-    padding: 16px 20px;
-    
-    .info {
-      strong {
-        font-size: 15px;
-      }
-      
-      small {
-        font-size: 12px;
-      }
-    }
-  }
-}
-
-// ==========================================
-// ANIMAZIONI AVATAR
-// ==========================================
-nz-avatar {
-  transition: all 0.3s ease;
-  cursor: pointer;
-  
-  &:hover {
-    transform: scale(1.05);
-    box-shadow: 0 2px 8px rgba(24, 144, 255, 0.4);
-  }
-  
-  &:active {
-    transform: scale(0.98);
-  }
-}
-
-// ==========================================
-// NG-ZORRO DROPDOWN OVERRIDE
-// ==========================================
-::ng-deep {
-  .ant-dropdown {
-    z-index: 1050;
-  }
-  
-  .ant-dropdown-menu {
-    border-radius: 6px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
   }
 }

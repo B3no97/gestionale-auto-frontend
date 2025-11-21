@@ -96,42 +96,43 @@
   #autoTable 
   [nzData]="autoListFiltrate" 
   [nzLoading]="loading"
-  nzSize="middle"
-  [nzScroll]="{ x: '1200px' }">
+  nzSize="small"
+  [nzPageSize]="6"
+  [nzScroll]="{ x: '900px' }">
   <thead>
     <tr>
       <th 
-        nzWidth="120px"
+        nzWidth="90px"
         nzColumnKey="marca"
         [nzSortFn]="true"
         (nzSortOrderChange)="sort('marca', $event)">
         Marca
       </th>
       <th 
-        nzWidth="150px"
+        nzWidth="110px"
         nzColumnKey="modello"
         [nzSortFn]="true"
         (nzSortOrderChange)="sort('modello', $event)">
         Modello
       </th>
-      <th nzWidth="120px">Targa</th>
+      <th nzWidth="90px">Targa</th>
       <th 
-        nzWidth="120px"
+        nzWidth="100px"
         nzColumnKey="dataAcquisto"
         [nzSortFn]="true"
         (nzSortOrderChange)="sort('dataAcquisto', $event)">
         Data Acquisto
       </th>
-      <th 
-        nzWidth="130px"
+      <!--<th 
+        nzWidth="110px"
         nzColumnKey="costoAcquisto"
         nzAlign="right">
         Costo Acquisto
       </th>
-      <th nzWidth="120px" nzAlign="right">Costi Totali</th>
-      <th nzWidth="120px" nzAlign="center">Stato</th>
-      <th nzWidth="100px" nzAlign="center">Margine</th>
-      <th nzWidth="180px" nzAlign="center">Azioni</th>
+      <th nzWidth="100px" nzAlign="right">Costi Totali</th>-->
+      <th nzWidth="90px" nzAlign="center">Stato</th>
+      <th nzWidth="80px" nzAlign="center">Margine</th>
+      <th nzWidth="140px" nzAlign="center">Azioni</th>
     </tr>
   </thead>
   <tbody>
@@ -140,27 +141,27 @@
       <td>{{ auto.modello }}</td>
       <td>{{ auto.targa }}</td>
       <td>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span>{{ auto.dataAcquisto | date:'dd/MM/yyyy' }}</span>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 13px;">{{ auto.dataAcquisto | date:'dd/MM/yy' }}</span>
           <span 
             *ngIf="auto.stato === 'Disponibile' && getGiorniFerma(auto) > 90"
             nz-icon 
             nzType="exclamation-circle" 
             nzTheme="fill"
-            style="color: #faad14; font-size: 14px; cursor: help;"
+            style="color: #faad14; font-size: 13px; cursor: help;"
             nz-tooltip
             [nzTooltipTitle]="'⚠️ In stock da ' + getGiorniFerma(auto) + ' giorni'">
           </span>
         </div>
       </td> 
-      <td nzAlign="right">
+      <!--<td nzAlign="right">
         {{ getCostoAcquistoAuto(auto.id) | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
       </td>
       <td nzAlign="right">
         <span [style.color]="'#ff4d4f'">
           {{ getTotaleCostiAuto(auto.id) | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
         </span>
-      </td>
+      </td>-->
       <td nzAlign="center">
         <nz-tag 
           [nzColor]="auto.stato === 'Disponibile' ? 'green' : (auto.stato === 'Venduta' ? 'blue' : 'orange')">
@@ -170,20 +171,21 @@
       <td nzAlign="center">
         <nz-tag 
           *ngIf="auto.stato === 'Venduta'" 
-          [nzColor]="getMargineAuto(auto.id) >= 0 ? 'green' : 'red'">
-          {{ getMargineAuto(auto.id) >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.2-2':'it-IT' }}%
+          [nzColor]="getMargineAuto(auto.id) >= 0 ? 'green' : 'red'"
+          style="font-size: 12px;">
+          {{ getMargineAuto(auto.id) >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.0-1':'it-IT' }}%
         </nz-tag>
         <span *ngIf="auto.stato !== 'Venduta'">-</span>
       </td>
       <td nzAlign="center">
-        <nz-space>
+        <nz-space [nzSize]="4">
           <button 
             *nzSpaceItem 
             nz-button 
             nzSize="small" 
             (click)="apriMovimenti(auto)"
             nz-tooltip
-            nzTooltipTitle="Visualizza movimenti">
+            nzTooltipTitle="Movimenti">
             <span nz-icon nzType="file-text" nzTheme="outline"></span>
           </button>
           
@@ -203,7 +205,8 @@
             nzSize="small" 
             nzDanger
             nz-popconfirm
-            nzPopconfirmTitle="Sei sicuro di voler eliminare questa auto? Verranno eliminati anche tutti i movimenti associati."
+            nzPopconfirmTitle="Eliminare questa auto e tutti i movimenti associati?"
+            nzPopconfirmPlacement="left"
             (nzOnConfirm)="deleteAuto(auto)"
             [nzLoading]="loading"
             nz-tooltip
@@ -231,16 +234,21 @@
         </nz-tag>
       </div>
     </div>
-    
-    <div class="warning-banner" *ngIf="auto.stato === 'Disponibile' && getGiorniFerma(auto) > 90">
-      <span nz-icon nzType="exclamation-circle" nzTheme="fill"></span>
-      <span class="warning-text">⚠️ In stock da {{ getGiorniFerma(auto) }} giorni</span>
-    </div>
-    
+
     <div class="auto-info-grid">
       <div class="info-item">
-        <div class="info-label">Data Acquisto</div>
-        <div class="info-value">{{ auto.dataAcquisto | date:'dd/MM/yyyy' }}</div>
+        <div class="info-label">Data Acquisto</div>       
+        <div class="info-value">{{ auto.dataAcquisto | date:'dd/MM/yyyy' }}
+          <span 
+            *ngIf="auto.stato === 'Disponibile' && getGiorniFerma(auto) > 90"
+            nz-icon 
+            nzType="exclamation-circle" 
+            nzTheme="fill"
+            style="color: #faad14; font-size: 14px; cursor: help;"
+            nz-tooltip
+            [nzTooltipTitle]="'⚠️ In stock da ' + getGiorniFerma(auto) + ' giorni'">
+          </span>
+        </div>
       </div>
       
       <div class="info-item">
