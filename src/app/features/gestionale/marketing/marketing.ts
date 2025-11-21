@@ -1,4 +1,4 @@
-// marketing.component.ts - VERSIONE CORRETTA CON FIX
+// marketing.component.ts - VERSIONE COMPLETA CORRETTA
 
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -27,7 +27,8 @@ import { GestioneService, Auto } from '../gestione.service';
 interface AutoConVetrina extends Auto {
   hasVetrina: boolean;
   prezzoVendita?: number;
-  marginePercentuale?: number;
+  marginePercentuale?: number | null;
+  margineEuro?: number | null;
 }
 
 @Component({
@@ -76,10 +77,10 @@ export class MarketingComponent implements OnInit {
   uploading = false;
   immaginePrincipale: string | null = null;
 
-  // Calcoli
+  // Calcoli - Supportano null
   totaleCosti = 0;
-  marginePercentuale = 0;
-  margineEuro = 0;
+  marginePercentuale: number | null = null;
+  margineEuro: number | null = null;
 
   constructor() {
     this.initForm();
@@ -112,16 +113,27 @@ export class MarketingComponent implements OnInit {
           
           if (vetrina) {
             const totaleCosti = this.gestioneService.getTotaleCostiByAuto(a.id);
+            
+            // ✅ Se uno dei prezzi è 0 o mancante, margine = null
+            if (!totaleCosti || totaleCosti <= 0 || !vetrina.prezzoVendita || vetrina.prezzoVendita <= 0) {
+              return {
+                ...a,
+                hasVetrina: true,
+                prezzoVendita: vetrina.prezzoVendita,
+                marginePercentuale: null,
+                margineEuro: null
+              };
+            }
+
             const margineEuro = vetrina.prezzoVendita - totaleCosti;
-            const marginePerc = totaleCosti > 0 
-              ? Math.round((margineEuro / totaleCosti) * 100 * 100) / 100 
-              : 0;
+            const marginePerc = Math.round((margineEuro / totaleCosti) * 100 * 100) / 100;
 
             return {
               ...a,
               hasVetrina: true,
               prezzoVendita: vetrina.prezzoVendita,
-              marginePercentuale: marginePerc
+              marginePercentuale: marginePerc,
+              margineEuro: margineEuro
             };
           }
 
@@ -129,7 +141,8 @@ export class MarketingComponent implements OnInit {
             ...a,
             hasVetrina: false,
             prezzoVendita: 0,
-            marginePercentuale: 0
+            marginePercentuale: null,
+            margineEuro: null
           };
         })
       );
@@ -151,20 +164,19 @@ export class MarketingComponent implements OnInit {
     const vetrina = await this.gestioneService.loadVetrinaByAuto(auto.id);
     
     if (vetrina) {
-      // MODIFICA - Carica dati esistenti
+      // Modifica - Carica dati esistenti
       this.marketingForm.patchValue({
         descrizione: vetrina.descrizione,
         prezzoVendita: vetrina.prezzoVendita
       });
 
-      // Carica immagini esistenti con metadati corretti
+      // Carica immagini esistenti
       this.fileList = vetrina.immagini.map((img: any, index: number) => ({
         uid: `existing-${index}`,
         name: img.nome_file || `immagine_${index}`,
         status: 'done',
         url: img.url_immagine,
         thumbUrl: img.url_immagine,
-        // NON aggiungiamo originFileObj perché non è necessario
       }));
 
       // Trova l'immagine principale
@@ -177,7 +189,7 @@ export class MarketingComponent implements OnInit {
         : (this.fileList.length > 0 ? this.fileList[0].uid : null);
 
     } else {
-      // NUOVA PUBBLICAZIONE
+      // Nuova pubblicazione
       this.marketingForm.reset({
         descrizione: '',
         prezzoVendita: 0
@@ -186,8 +198,8 @@ export class MarketingComponent implements OnInit {
       this.immaginePrincipale = null;
     }
 
-    this.marginePercentuale = 0;
-    this.margineEuro = 0;
+    this.marginePercentuale = null;
+    this.margineEuro = null;
     this.calcolaMargine(this.marketingForm.get('prezzoVendita')?.value || 0);
 
     this.isModalVisible = true;
@@ -198,12 +210,15 @@ export class MarketingComponent implements OnInit {
     this.editingAuto = null;
     this.fileList = [];
     this.immaginePrincipale = null;
+    this.marginePercentuale = null;
+    this.margineEuro = null;
   }
 
+  // ✅ Calcola margine - restituisce null se dati non validi
   calcolaMargine(prezzoVendita: number): void {
     if (!prezzoVendita || prezzoVendita <= 0 || !this.totaleCosti || this.totaleCosti <= 0) {
-      this.marginePercentuale = 0;
-      this.margineEuro = 0;
+      this.marginePercentuale = null;
+      this.margineEuro = null;
       return;
     }
 
@@ -211,27 +226,40 @@ export class MarketingComponent implements OnInit {
     this.marginePercentuale = Math.round((this.margineEuro / this.totaleCosti) * 100 * 100) / 100;
   }
 
+  // ✅ Colore margine (gestisce null)
   getMargineColor(): string {
+    if (this.marginePercentuale === null || this.marginePercentuale === undefined) {
+      return '#d9d9d9';
+    }
     if (this.marginePercentuale >= 20) return '#52c41a';
     if (this.marginePercentuale >= 10) return '#faad14';
     return '#ff4d4f';
   }
 
+  // ✅ Status margine (gestisce null)
   getMargineStatus(): string {
+    if (this.marginePercentuale === null || this.marginePercentuale === undefined) {
+      return 'N/D';
+    }
     if (this.marginePercentuale >= 20) return 'Ottimo';
     if (this.marginePercentuale >= 10) return 'Buono';
     if (this.marginePercentuale >= 0) return 'Basso';
     return 'In perdita';
   }
 
-  // ========== UPLOAD IMMAGINI ==========
+  // ✅ Helper per formattare valori nella UI
+  formatMargine(valore: number | null | undefined): string {
+    return valore === null || valore === undefined ? '-' : valore.toFixed(2);
+  }
+
+  formatMarginePercentuale(valore: number | null | undefined): string {
+    return valore === null || valore === undefined ? '-' : `${valore.toFixed(2)}%`;
+  }
+
+  // ========== UPLOAD IMMAGINI CON COMPRESSIONE ==========
 
   handleUploadChange = (event: any): void => {
     console.log('🔄 Upload change event:', event);
-    console.log('   - File:', event.file);
-    console.log('   - FileList length:', event.fileList?.length);
-    
-    // Assicurati che fileList sia aggiornato
     if (event.fileList) {
       this.fileList = event.fileList;
     }
@@ -246,38 +274,113 @@ export class MarketingComponent implements OnInit {
       return false;
     }
 
-    const isLt5M = file.size! / 1024 / 1024 < 5;
-    if (!isLt5M) {
-      this.message.error('L\'immagine deve essere inferiore a 5MB!');
+    const isLt20M = file.size! / 1024 / 1024 < 20;
+    if (!isLt20M) {
+      this.message.error('L\'immagine deve essere inferiore a 20MB!');
       return false;
     }
 
-    // ✅ Genera preview Base64 in modo sincrono
+    // ✅ Genera preview compressa
     if (file.originFileObj) {
-      this.getBase64(file.originFileObj).then((base64: string) => {
-        file.thumbUrl = base64;
-        file.url = base64;
-        file.status = 'done'; // ✅ Imposta status done
-        
-        console.log('✅ Immagine caricata:', file.name, 'UID:', file.uid);
+      this.compressImage(file.originFileObj, 800).then((compressed: Blob) => {
+        // Genera preview dalla versione compressa
+        this.getBase64FromBlob(compressed).then((base64: string) => {
+          file.thumbUrl = base64;
+          file.url = base64;
+          file.status = 'done';
+          
+          // ✅ Salva il Blob compresso per l'upload successivo
+          file['compressedBlob'] = compressed;
+          
+          console.log('✅ Immagine compressa:', file.name, 
+            'Originale:', (file.size! / 1024).toFixed(0) + 'KB',
+            'Compressa:', (compressed.size / 1024).toFixed(0) + 'KB');
+        });
       }).catch(error => {
-        console.error('❌ Errore generazione preview:', error);
+        console.error('❌ Errore compressione:', error);
+        this.message.error('Errore durante la compressione dell\'immagine');
       });
     }
 
-    // ✅ Aggiungi alla lista SUBITO
     this.fileList = [...this.fileList, file];
-    
     console.log('📸 File aggiunto. Totale:', this.fileList.length);
 
-    // ✅ Imposta come principale se è la prima
     if (this.fileList.length === 1) {
       this.immaginePrincipale = file.uid;
       console.log('⭐ Prima immagine impostata come principale');
     }
 
-    return false; // Blocca upload automatico (gestiamo noi)
+    return false;
   };
+
+  /**
+   * Comprimi immagine mantenendo aspect ratio
+   * @param file File da comprimere
+   * @param maxWidth Larghezza massima in pixel (default 1920)
+   * @param quality Qualità JPEG 0-1 (default 0.85)
+   */
+  private compressImage(file: File, maxWidth: number = 1920, quality: number = 0.85): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      
+      reader.onload = (e: any) => {
+        const img = new Image();
+        
+        img.onload = () => {
+          // Calcola nuove dimensioni mantenendo aspect ratio
+          let width = img.width;
+          let height = img.height;
+          
+          if (width > maxWidth) {
+            height = (height * maxWidth) / width;
+            width = maxWidth;
+          }
+          
+          // Crea canvas per ridimensionare
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          
+          const ctx = canvas.getContext('2d')!;
+          
+          // Migliora la qualità del ridimensionamento
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          
+          // Disegna immagine ridimensionata
+          ctx.drawImage(img, 0, 0, width, height);
+          
+          // Converti in Blob
+          canvas.toBlob(
+            (blob) => {
+              if (blob) {
+                resolve(blob);
+              } else {
+                reject(new Error('Errore conversione canvas to blob'));
+              }
+            },
+            'image/jpeg',
+            quality
+          );
+        };
+        
+        img.onerror = () => reject(new Error('Errore caricamento immagine'));
+        img.src = e.target.result;
+      };
+      
+      reader.onerror = () => reject(new Error('Errore lettura file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  private getBase64FromBlob(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(blob);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  }
 
   handleRemove = (file: NzUploadFile): boolean => {
     this.fileList = this.fileList.filter(f => f.uid !== file.uid);
@@ -317,12 +420,10 @@ export class MarketingComponent implements OnInit {
     return this.immaginePrincipale === file.uid;
   }
 
-  // ========== SALVA - VERSIONE CORRETTA ==========
+  // ========== SALVA ==========
 
   async handleOk(): Promise<void> {
     console.log('🚀 Inizio pubblicazione...');
-    console.log('📋 File list completa:', this.fileList);
-    console.log('⭐ Immagine principale UID:', this.immaginePrincipale);
     
     if (!this.editingAuto) return;
 
@@ -337,13 +438,11 @@ export class MarketingComponent implements OnInit {
     }
 
     if (this.fileList.length === 0) {
-      console.error('❌ FileList vuota!');
       this.message.warning('Carica almeno un\'immagine');
       return;
     }
 
     if (!this.immaginePrincipale) {
-      console.error('❌ Nessuna immagine principale selezionata!');
       this.message.warning('Seleziona un\'immagine principale');
       return;
     }
@@ -353,22 +452,12 @@ export class MarketingComponent implements OnInit {
     try {
       const formValue = this.marketingForm.value;
 
-      // 🔹 SEPARA immagini NUOVE da ESISTENTI
-      // ✅ FIX: Controlla ANCHE se è un File nativo (quando nz-upload crea oggetti File)
+      // Separa immagini nuove da esistenti
       const nuoveImmagini = this.fileList.filter(f => {
         const isExisting = f.uid.startsWith('existing-');
         const hasOriginFileObj = !!f.originFileObj;
         const isNativeFile = f instanceof File;
         
-        console.log(`🔍 Analisi file ${f.name || f.uid}:`, {
-          isExisting,
-          hasOriginFileObj,
-          isNativeFile,
-          type: typeof f,
-          keys: Object.keys(f)
-        });
-        
-        // ✅ È nuova se: NON è existing E (ha originFileObj OPPURE è File nativo)
         return !isExisting && (hasOriginFileObj || isNativeFile);
       });
       
@@ -376,59 +465,55 @@ export class MarketingComponent implements OnInit {
         f => f.uid.startsWith('existing-')
       );
 
-      console.log('📊 Statistiche upload:');
-      console.log('  - Nuove immagini:', nuoveImmagini.length);
-      console.log('  - Immagini esistenti:', immaginiEsistenti.length);
-      console.log('  - Dettaglio nuove:', nuoveImmagini.map(f => ({
-        uid: f.uid,
-        name: f.name,
-        hasOriginFileObj: !!f.originFileObj,
-        isFile: f instanceof File
-      })));
+      console.log('📊 Nuove:', nuoveImmagini.length, 'Esistenti:', immaginiEsistenti.length);
 
-      // 🔹 UPLOAD solo delle NUOVE immagini
+      // ✅ Upload solo nuove immagini (versioni compresse)
       const nuoviUrl: string[] = [];
       
       for (let i = 0; i < nuoveImmagini.length; i++) {
         const file = nuoveImmagini[i];
         
-        console.log(`📤 Upload ${i + 1}/${nuoveImmagini.length}:`, file.name);
+        let fileToUpload: File | Blob;
         
-        // ✅ FIX: Ottieni il File da caricare
-        let fileToUpload: File;
-        
-        if (file.originFileObj) {
-          fileToUpload = file.originFileObj;
+        // ✅ PRIORITÀ: usa il Blob compresso se disponibile
+        if (file['compressedBlob']) {
+          fileToUpload = new File([file['compressedBlob']], file.name, { type: 'image/jpeg' });
+          console.log(`📤 Upload ${i + 1}/${nuoveImmagini.length}: ${file.name} (COMPRESSA)`);
+        } else if (file.originFileObj) {
+          // Fallback: comprimi al volo se non già fatto
+          console.log(`⚠️ Immagine non compressa, compressione al volo...`);
+          const compressed = await this.compressImage(file.originFileObj);
+          fileToUpload = new File([compressed], file.name, { type: 'image/jpeg' });
         } else if (file instanceof File) {
-          fileToUpload = file;
+          console.log(`⚠️ File nativo, compressione al volo...`);
+          const compressed = await this.compressImage(file);
+          fileToUpload = new File([compressed], file.name, { type: 'image/jpeg' });
         } else {
           console.error('❌ File non valido:', file);
           continue;
         }
         
-        const url = await this.gestioneService.uploadImmagineAuto(
+        /*const url = await this.gestioneService.uploadImmagineAuto(
           this.editingAuto.id,
           fileToUpload,
           i
         );
-        
+
         if (url) {
           nuoviUrl.push(url);
           console.log(`✅ Caricato: ${url}`);
-        }
+        }*/
       }
 
-      // 🔹 COMBINA URL esistenti + nuovi
+      // Combina URL esistenti + nuovi
       const urlEsistenti = immaginiEsistenti.map(f => f.url!);
       const tutteLeImmagini = [...urlEsistenti, ...nuoviUrl];
-
-      console.log('📋 Immagini totali:', tutteLeImmagini.length);
 
       if (tutteLeImmagini.length === 0) {
         throw new Error('Nessuna immagine disponibile');
       }
 
-      // 🔹 DETERMINA URL immagine principale
+      // Determina URL immagine principale
       const filePrincipale = this.fileList.find(f => f.uid === this.immaginePrincipale);
       
       if (!filePrincipale) {
@@ -438,12 +523,8 @@ export class MarketingComponent implements OnInit {
       let urlPrincipale: string;
 
       if (filePrincipale.uid.startsWith('existing-')) {
-        // ✅ Immagine ESISTENTE - usa URL diretto
         urlPrincipale = filePrincipale.url!;
-        console.log('⭐ Principale: esistente', urlPrincipale);
-        
       } else {
-        // ✅ Immagine NUOVA - trova URL nell'array nuoviUrl
         const indexNellaLista = nuoveImmagini.findIndex(f => f.uid === this.immaginePrincipale);
         
         if (indexNellaLista === -1 || !nuoviUrl[indexNellaLista]) {
@@ -451,12 +532,9 @@ export class MarketingComponent implements OnInit {
         }
         
         urlPrincipale = nuoviUrl[indexNellaLista];
-        console.log('⭐ Principale: nuova', urlPrincipale);
       }
 
-      console.log('💾 Salvataggio dati vetrina...');
-
-      // 🔹 SALVA dati vetrina (UPSERT)
+      // Salva dati vetrina
       await this.gestioneService.saveAutoVetrina({
         autoId: this.editingAuto.id,
         descrizione: formValue.descrizione,
@@ -464,15 +542,11 @@ export class MarketingComponent implements OnInit {
         immaginePrincipale: urlPrincipale
       });
 
-      console.log('🖼️ Salvataggio galleria...');
-
-      // 🔹 SALVA galleria (il backend elimina le vecchie e inserisce le nuove)
+      // Salva galleria
       await this.gestioneService.saveGalleriaImmagini(
         this.editingAuto.id,
         tutteLeImmagini
       );
-
-      console.log('✅ Pubblicazione completata!');
 
       this.message.success('Auto pubblicata in vetrina con successo!');
       this.handleCancel();
@@ -501,4 +575,16 @@ export class MarketingComponent implements OnInit {
       this.loading = false;
     }
   }
+
+  // Formatter: trasforma il numero in stringa con simbolo €
+formattaEuro(value: number | null): string {
+  return value != null ? `€ ${value}` : '€ 0';
+}
+
+// Parser: trasforma la stringa dell'input in numero
+parseEuro(value: string | null): number {
+  if (!value) return 0;
+  // Rimuove eventuali spazi e simbolo €
+  return parseFloat(value.replace(/\s*€\s*/g, '')) || 0;
+}
 }

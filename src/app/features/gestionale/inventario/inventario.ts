@@ -110,7 +110,7 @@ export class InventarioComponent implements OnInit {
     this.form = this.fb.group({
       marca: [null, Validators.required],
       modello: [null, Validators.required],
-      targa: [null, [Validators.required, Validators.pattern(/^[A-Z]{2}\d{3}[A-Z]{2}$/)]],
+      targa: [null, [Validators.required]], //Validators.pattern(/^[A-Z]{2}\d{3}[A-Z]{2}$/)]],
       alimentazione: [null, Validators.required],
       chilometraggio: [null, [Validators.required, Validators.pattern(/^\d{1,7}$/)]],
       stato: ['Disponibile', Validators.required],
@@ -287,8 +287,10 @@ export class InventarioComponent implements OnInit {
         this.message.success('Auto aggiornata con successo');
       } else {
         // Aggiungi nuova auto
-        await this.gestione.addAuto(formValue);
+        const nuovaAuto = await this.gestione.addAuto(formValue);
         this.message.success('Auto aggiunta con successo');
+        // Routing verso MovimentiAuto con il tab "Aggiungi Movimento"
+        this.router.navigate([`/admin/auto/${nuovaAuto.id}/movimenti`], { queryParams: { tab: 'aggiungi' } });
       }
       this.handleCancel();
     } catch (error) {
@@ -511,5 +513,6 @@ export class InventarioComponent implements OnInit {
       this.filtroGlobale = '';
       this.applicaFiltroGlobale();
     }
+
 
 }

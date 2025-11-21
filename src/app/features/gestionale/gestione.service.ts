@@ -164,7 +164,7 @@ export class GestioneService {
       );
       this.movimenti.update(list => [...list, newMovimento]);
 
-      if (movimento.categoria.toLowerCase() === 'vendita' && movimento.tipo === 'Ricavo') {
+      if (movimento.categoria.toLowerCase() === 'vendita') {
         const auto = this.autoList().find(a => a.id === movimento.veicoloId);
         if (auto) {
           await this.updateAuto({ ...auto, stato: 'Venduta' });
@@ -502,4 +502,19 @@ export class GestioneService {
       return null;
     }
   }
+
+  formatterEuro = (value: number | null): string => {
+  if (value == null) return '€ 0,00';
+  // Converte in stringa italiana con 2 decimali
+  return '€ ' + value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+parserEuro = (value: string | null): number => {
+  if (!value) return 0;
+  // Rimuove simboli e spazi, trasforma virgola in punto
+  const parsed = value.replace(/[€\s]/g, '').replace(',', '.');
+  const num = parseFloat(parsed);
+  return isNaN(num) ? 0 : num;
+};
+
 }

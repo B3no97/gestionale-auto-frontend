@@ -14,40 +14,40 @@
 
   <!-- Statistiche principali -->
   <div *ngIf="autoSelezionata" class="stats-container">
-    <nz-row [nzGutter]="[16, 16]">
-      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="12" [nzLg]="6">
-        <nz-card nzTitle="Costo Acquisto" [nzLoading]="loading">
+    <nz-row [nzGutter]="[12, 12]">
+      <!--<nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
+        <nz-card nzTitle="Costo Acquisto" [nzLoading]="loading" nzSize="small">
           <h2 class="stat-value" style="color: #1890ff;">
-            {{ getCostoAcquisto() | currency:'EUR':'symbol':'1.2-2' }}
+            {{ getCostoAcquisto() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
           </h2>
           <small class="stat-label">Investimento iniziale</small>
         </nz-card>
-      </nz-col>
+      </nz-col>-->
       
-      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="12" [nzLg]="6">
-        <nz-card nzTitle="Costi Aggiuntivi" [nzLoading]="loading">
+      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
+        <nz-card nzTitle="Totale Costi" [nzLoading]="loading" nzSize="small">
           <h2 class="stat-value" style="color: #ff4d4f;">
-            {{ getCostiAggiuntivi() | currency:'EUR':'symbol':'1.2-2' }}
+            {{ getTotaleCostiAuto(autoId) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
           </h2>
-          <small class="stat-label">{{ contaCosti() - 1 }} movimenti</small>
+          <small class="stat-label">{{ contaCosti() }} movimenti</small>
         </nz-card>
       </nz-col>
       
-      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="12" [nzLg]="6">
-        <nz-card nzTitle="Totale Ricavi" [nzLoading]="loading">
+      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
+        <nz-card nzTitle="Totale Ricavi" [nzLoading]="loading" nzSize="small">
           <h2 class="stat-value" style="color: #52c41a;">
-            {{ getTotaleRicavi() | currency:'EUR':'symbol':'1.2-2' }}
+            {{ getTotaleRicavi() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
           </h2>
           <small class="stat-label">{{ contaRicavi() }} movimenti</small>
         </nz-card>
       </nz-col>
       
-      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="12" [nzLg]="6">
-        <nz-card nzTitle="Margine" [nzLoading]="loading">
+      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
+        <nz-card nzTitle="Margine" [nzLoading]="loading" nzSize="small">
           <h2 class="stat-value" [style.color]="getMargineNetto() >= 0 ? '#52c41a' : '#ff4d4f'">
-            {{ getMargineNetto() | currency:'EUR':'symbol':'1.2-2' }}
+            {{ getMargineNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
           </h2>
-          <small class="stat-label">ROI: {{ calcolaROI() }}%</small>
+          <small class="stat-label">ROI: {{ calcolaROI() | number:'1.0-1':'it-IT' }}%</small>
         </nz-card>
       </nz-col>
     </nz-row>
@@ -60,98 +60,62 @@
       <!-- Tab Lista Movimenti -->
       <nz-tab nzTitle="Lista Movimenti">
         
-        <!-- Vista Desktop/Tablet - Tabella -->
-        <div class="desktop-view">
-          <nz-table 
-            #movimentiTable 
-            [nzData]="movimenti" 
-            [nzLoading]="loading"
-            nzSize="middle">
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Tipo</th>
-                <th>Categoria</th>
-                <th class="hide-on-tablet">Descrizione</th>
-                <th nzAlign="right">Importo</th>
-                <th nzWidth="80px" nzAlign="center">Azioni</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let movimento of movimentiTable.data">
-                <td>{{ formatDate(movimento.data) }}</td>
-                <td>
-                  <nz-tag [nzColor]="getMovimentoColor(movimento.tipo)">
-                    {{ movimento.tipo }}
-                  </nz-tag>
-                </td>
-                <td>{{ movimento.categoria }}</td>
-                <td class="hide-on-tablet">{{ movimento.descrizione || '-' }}</td>
-                <td nzAlign="right">
-                  <strong [style.color]="movimento.tipo === 'Costo' ? '#ff4d4f' : '#52c41a'">
-                    {{ movimento.importo | currency:'EUR':'symbol':'1.2-2' }}
-                  </strong>
-                </td>
-                <td nzAlign="center">
-                  <button 
-                    nz-button 
-                    nzType="text" 
-                    nzDanger
-                    nz-popconfirm
-                    nzPopconfirmTitle="Eliminare?"
-                    (nzOnConfirm)="eliminaMovimento(movimento)"
-                    [disabled]="loading">
-                    <span nz-icon nzType="delete" nzTheme="outline"></span>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </nz-table>
-        </div>
-
-        <!-- Vista Mobile - Cards -->
-        <!--<div class="mobile-view">
-          <nz-spin [nzSpinning]="loading">
-            <div class="movimento-card" *ngFor="let movimento of movimenti">
-              <div class="movimento-card-header">
-                <div class="movimento-card-tipo">
-                  <nz-tag [nzColor]="getMovimentoColor(movimento.tipo)">
-                    {{ movimento.tipo }}
-                  </nz-tag>
-                  <span class="movimento-card-data">{{ formatDate(movimento.data) }}</span>
-                </div>
-                <div class="movimento-card-importo" [style.color]="movimento.tipo === 'Costo' ? '#ff4d4f' : '#52c41a'">
-                  {{ movimento.importo | currency:'EUR':'symbol':'1.2-2' }}
-                </div>
-              </div>
-              
-              <div class="movimento-card-body">
-                <div class="movimento-card-row">
-                  <span class="movimento-card-label">Categoria:</span>
-                  <span class="movimento-card-value">{{ movimento.categoria }}</span>
-                </div>
-                <div class="movimento-card-row" *ngIf="movimento.descrizione">
-                  <span class="movimento-card-label">Descrizione:</span>
-                  <span class="movimento-card-value">{{ movimento.descrizione }}</span>
-                </div>
-              </div>
-              
-              <div class="movimento-card-footer">
+        <!-- Tabella Responsive -->
+        <nz-table 
+          #movimentiTable 
+          [nzData]="movimenti" 
+          [nzLoading]="loading"
+          nzSize="small"
+          [nzPageSize]="10"
+          [nzScroll]="{ x: '700px' }">
+          <thead>
+            <tr>
+              <th nzWidth="100px">Data</th>
+              <th nzWidth="90px">Tipo</th>
+              <th nzWidth="120px">Categoria</th>
+              <th nzWidth="200px">Descrizione</th>
+              <th nzWidth="110px" nzAlign="right">Importo</th>
+              <th nzWidth="80px" nzAlign="center">Azioni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let movimento of movimentiTable.data">
+              <td style="font-size: 13px;">{{ formatDate(movimento.data) }}</td>
+              <td>
+                <nz-tag [nzColor]="getMovimentoColor(movimento.tipo)">
+                  {{ movimento.tipo }}
+                </nz-tag>
+              </td>
+              <td style="font-size: 13px;">{{ movimento.categoria }}</td>
+              <td style="font-size: 13px;">
+                <span class="text-ellipsis">{{ movimento.descrizione || '-' }}</span>
+              </td>
+              <td nzAlign="right">
+                <strong 
+                  [style.color]="movimento.tipo === 'Costo' ? '#ff4d4f' : '#52c41a'"
+                  style="font-size: 13px;">
+                  {{ movimento.importo | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
+                </strong>
+              </td>
+              <td nzAlign="center">
                 <button 
                   nz-button 
                   nzType="text" 
+                  nzSize="small"
                   nzDanger
                   nz-popconfirm
-                  nzPopconfirmTitle="Sei sicuro di voler eliminare questo movimento?"
+                  nzPopconfirmTitle="Eliminare?"
+                  nzPopconfirmPlacement="left"
                   (nzOnConfirm)="eliminaMovimento(movimento)"
-                  [disabled]="loading">
+                  [disabled]="loading"
+                  nz-tooltip
+                  nzTooltipTitle="Elimina">
                   <span nz-icon nzType="delete" nzTheme="outline"></span>
-                  Elimina
                 </button>
-              </div>
-            </div>
-          </nz-spin>
-        </div>-->
+              </td>
+            </tr>
+          </tbody>
+        </nz-table>
 
         <!-- Empty State -->
         <div *ngIf="movimenti.length === 0 && !loading" class="empty-state">
@@ -204,12 +168,12 @@
                   <nz-input-number
                     formControlName="importo"
                     [nzMin]="0"
-                    [nzStep]="1"
-                    [nzFormatter]="formatterEuro"
+                    [nzStep]="0.01"
+                    nzPlaceHolder="0,00"
                     [nzParser]="parserEuro"
-                    nzPlaceHolder="0.00"
                     style="width: 100%;">
                   </nz-input-number>
+
                 </nz-form-control>
               </nz-form-item>
             </nz-col>

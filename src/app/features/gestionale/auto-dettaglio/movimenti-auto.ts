@@ -101,10 +101,14 @@ export class MovimentiAutoComponent implements OnInit {
       return this.TUTTE_CATEGORIE;
     }
 
+    // Converte la stringa dell'input in numero (es. "1.234,56" => 1234.56)
+    parserEuro = (value: string): number => {
+      if (!value) return 0; // restituisce 0 se l'input è vuoto
+      const normalized = value.replace(/\./g, '').replace(',', '.');
+      const parsed = parseFloat(normalized);
+      return isNaN(parsed) ? 0 : parsed; // restituisce 0 se non è un numero
+    };
 
-  // Formatter per input number
-  formatterEuro = (value: number): string => `€ ${value}`;
-  parserEuro = (value: string): number => parseFloat(value.replace(/€\s?/g, '')) || 0;
 
   constructor() {
     // Inizializza formMovimento
@@ -121,16 +125,26 @@ export class MovimentiAutoComponent implements OnInit {
     this.location.back();
   }
 
-  ngOnInit() {
-    // Recupera l'ID dell'auto dalla route
-    this.route.paramMap.subscribe(params => {
-      const id = params.get('id');
-      if (id) {
-        this.autoId = parseInt(id, 10);
-        this.caricaAutoEMovimenti();
-      }
-    });
-  }
+ngOnInit() {
+  // Recupera l'ID dell'auto dalla route
+  this.route.paramMap.subscribe(params => {
+    const id = params.get('id');
+    if (id) {
+      this.autoId = parseInt(id, 10);
+      this.caricaAutoEMovimenti();
+    }
+  });
+
+  // Legge query param per selezionare il tab
+  this.route.queryParamMap.subscribe(params => {
+    const tab = params.get('tab');
+    if (tab === 'aggiungi') {
+      // Imposta selectedTab sull’indice del tab “Aggiungi Movimento”
+      this.selectedTab = 1; // 0 = Lista Movimenti, 1 = Aggiungi Movimento
+    }
+  });
+}
+
 
   async caricaAutoEMovimenti() {
     this.loading = true;
@@ -291,5 +305,9 @@ export class MovimentiAutoComponent implements OnInit {
 
   getMovimentoColor(tipo: string): string {
     return tipo === 'Costo' ? 'red' : 'green';
+  }
+
+  getTotaleCostiAuto(veicoloId: number): number {
+    return this.gestioneService.getTotaleCostiByAuto(veicoloId);
   }
 }

@@ -543,16 +543,18 @@
     }
 
     .card-actions {
+      justify-content: flex-start;
       display: flex;
       gap: 8px;
       padding-top: 12px;
       border-top: 1px solid #f0f0f0;
 
       button {
-        flex: 1;
+        flex: 0;        // 🚀 i pulsanti occupano solo lo spazio necessario
         font-size: 13px;
       }
     }
+
   }
 }
 
@@ -613,4 +615,54 @@ button:focus-visible,
 
 .mobile-auto-card {
   animation: fadeIn 0.3s ease-out;
+}
+
+// ==========================================
+// FIX COLONNA AZIONI
+// ==========================================
+::ng-deep {
+  .ant-table {
+    // Allineamento colonna azioni
+    td[nzAlign="center"] {
+      vertical-align: middle;
+      
+      > div {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: nowrap;
+        min-height: 32px;
+      }
+    }
+    
+    // Previeni wrapping dei bottoni
+    button {
+      white-space: nowrap;
+      
+      span:not([nz-icon]) {
+        display: inline-block;
+      }
+    }
+  }
+}
+
+// Responsive - ridimensiona bottoni su schermi piccoli
+@media (max-width: 1024px) {
+  ::ng-deep .ant-table {
+    td[nzAlign="center"] {
+      > div {
+        gap: 3px;
+      }
+    }
+    
+    button {
+      padding: 0 8px;
+      font-size: 12px;
+      
+      span:not([nz-icon]) {
+        font-size: 11px;
+      }
+    }
+  }
 }
