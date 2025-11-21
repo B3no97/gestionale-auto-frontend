@@ -15,16 +15,12 @@
   <!-- Statistiche principali -->
   <div *ngIf="autoSelezionata" class="stats-container">
     <nz-row [nzGutter]="[12, 12]">
-      <!--<nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
-        <nz-card nzTitle="Costo Acquisto" [nzLoading]="loading" nzSize="small">
-          <h2 class="stat-value" style="color: #1890ff;">
-            {{ getCostoAcquisto() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-          </h2>
-          <small class="stat-label">Investimento iniziale</small>
-        </nz-card>
-      </nz-col>-->
-      
-      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
+      <!-- Totale Costi - dimensioni dinamiche -->
+      <nz-col 
+        [nzXs]="24" 
+        [nzSm]="hasVenditaMovimento() ? 12 : 24" 
+        [nzMd]="hasVenditaMovimento() ? 8 : 12" 
+        [nzLg]="hasVenditaMovimento() ? 8 : 12">
         <nz-card nzTitle="Totale Costi" [nzLoading]="loading" nzSize="small">
           <h2 class="stat-value" style="color: #ff4d4f;">
             {{ getTotaleCostiAuto(autoId) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
@@ -33,7 +29,12 @@
         </nz-card>
       </nz-col>
       
-      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
+      <!-- Totale Ricavi - dimensioni dinamiche -->
+      <nz-col 
+        [nzXs]="24" 
+        [nzSm]="hasVenditaMovimento() ? 12 : 24" 
+        [nzMd]="hasVenditaMovimento() ? 8 : 12" 
+        [nzLg]="hasVenditaMovimento() ? 8 : 12">
         <nz-card nzTitle="Totale Ricavi" [nzLoading]="loading" nzSize="small">
           <h2 class="stat-value" style="color: #52c41a;">
             {{ getTotaleRicavi() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
@@ -42,7 +43,13 @@
         </nz-card>
       </nz-col>
       
-      <nz-col [nzXs]="24" [nzSm]="12" [nzMd]="8" [nzLg]="8">
+      <!-- Margine - visibile solo con vendita -->
+      <nz-col 
+        [nzXs]="24" 
+        [nzSm]="12" 
+        [nzMd]="8" 
+        [nzLg]="8" 
+        *ngIf="hasVenditaMovimento()">
         <nz-card nzTitle="Margine" [nzLoading]="loading" nzSize="small">
           <h2 class="stat-value" [style.color]="getMargineNetto() >= 0 ? '#52c41a' : '#ff4d4f'">
             {{ getMargineNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}

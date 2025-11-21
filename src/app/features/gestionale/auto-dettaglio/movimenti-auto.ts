@@ -310,4 +310,9 @@ ngOnInit() {
   getTotaleCostiAuto(veicoloId: number): number {
     return this.gestioneService.getTotaleCostiByAuto(veicoloId);
   }
+
+  
+  hasVenditaMovimento(): boolean {
+    return this.movimenti.some(movimento => movimento.categoria === 'Vendita');
+  }
 }
