@@ -1,0 +1,480 @@
+// report.component.scss - RESPONSIVE COMPLETO
+
+.report-container {
+  padding: 24px;
+  background: #f0f2f5;
+  min-height: 100vh;
+}
+
+// ==========================================
+// HEADER
+// ==========================================
+.header-card {
+  margin-bottom: 24px;
+}
+
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  p {
+    color: #8c8c8c;
+    margin-top: 8px;
+    font-size: 14px;
+  }
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+// ==========================================
+// KPI GRID
+// ==========================================
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  transition: all 0.3s ease;
+  border-radius: 8px;
+  border: 1px solid #e8e8e8;
+  background: #ffffff;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  }
+
+  &.warning {
+    border-left: 4px solid #faad14;
+  }
+
+  &.alert {
+    border-left: 4px solid #ff4d4f;
+    animation: pulse 2s infinite;
+  }
+
+  &.clickable-card {
+    cursor: pointer;
+    position: relative;
+
+    &:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      border-color: #1890ff;
+    }
+
+    &:active {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 77, 79, 0);
+  }
+}
+
+// ==========================================
+// CHARTS - COMPLETAMENTE RESPONSIVE
+// ==========================================
+.charts-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+  width: 100%;      // aggiungi questa riga
+  
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-card {
+  border-radius: 8px;
+  
+  ::ng-deep .ant-card-head {
+    background: #fafafa;
+    border-bottom: 2px solid #f0f0f0;
+  }
+}
+
+.chart-container {
+  width: 100%;
+  height: 400px;
+  position: relative;
+  
+  ::ng-deep {
+    ngx-charts-bar-vertical,
+    ngx-charts-line-chart,
+    ngx-charts-pie-chart {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+      
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    }
+    
+    // Stili per testi responsive
+    .ngx-charts {
+      text {
+        font-size: 12px;
+      }
+    }
+    
+    .tick text {
+      font-size: 11px;
+    }
+    
+    .legend-label {
+      font-size: 12px;
+    }
+  }
+}
+
+// Responsive chart heights
+@media (max-width: 1200px) {
+  .chart-container {
+    height: 350px;
+  }
+}
+
+@media (max-width: 768px) {
+  .chart-container {
+    height: 300px;
+    
+    ::ng-deep {
+      .ngx-charts {
+        text {
+          font-size: 10px !important;
+        }
+      }
+      
+      .tick text {
+        font-size: 9px !important;
+      }
+    }
+  }
+}
+
+@media (max-width: 576px) {
+  .chart-container {
+    height: 250px;
+    
+    ::ng-deep {
+      .ngx-charts {
+        text {
+          font-size: 9px !important;
+        }
+      }
+      
+      .tick text {
+        font-size: 8px !important;
+      }
+      
+      // Riduci padding su mobile molto piccolo
+      .x-axis {
+        .tick text {
+          transform: rotate(-45deg);
+          text-anchor: end !important;
+        }
+      }
+    }
+  }
+}
+
+// ==========================================
+// TABLES
+// ==========================================
+.tables-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.table-card {
+  border-radius: 8px;
+  margin-bottom: 24px;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.auto-info {
+  white-space: nowrap;
+  
+  strong {
+    display: block;
+    font-size: 14px;
+  }
+  
+  .auto-targa {
+    font-size: 12px;
+    color: #8c8c8c;
+    margin-top: 2px;
+  }
+}
+
+.alert-card {
+  border-radius: 8px;
+  margin-bottom: 24px;
+  
+  ::ng-deep .ant-card-head {
+    background: #fff7e6;
+    border-bottom: 2px solid #ffd591;
+  }
+}
+
+// ==========================================
+// RESPONSIVE - TABLET
+// ==========================================
+@media (max-width: 1024px) {
+  .report-container {
+    padding: 20px;
+  }
+
+  .header-section {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .charts-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .tables-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+// ==========================================
+// RESPONSIVE - MOBILE
+// ==========================================
+@media (max-width: 768px) {
+  .report-container {
+    padding: 16px;
+  }
+
+  .header-section {
+    h2 {
+      font-size: 20px;
+    }
+
+    p {
+      font-size: 13px;
+    }
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-direction: column;
+
+    nz-segmented,
+    button {
+      width: 100%;
+    }
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .kpi-card {
+    ::ng-deep {
+      .ant-card-body {
+        padding: 12px;
+      }
+
+      .ant-statistic-title {
+        font-size: 12px;
+      }
+
+      .ant-statistic-content {
+        font-size: 20px !important;
+      }
+    }
+  }
+
+  .charts-row,
+  .tables-row {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-card {
+    ::ng-deep .ant-card-body {
+      padding: 12px;
+    }
+  }
+
+  // Tabelle responsive
+  ::ng-deep {
+    .ant-table {
+      font-size: 12px;
+
+      .ant-table-thead > tr > th {
+        padding: 8px 4px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+
+      .ant-table-tbody > tr > td {
+        padding: 8px 4px;
+        font-size: 12px;
+      }
+    }
+  }
+
+  .auto-info {
+    strong {
+      font-size: 12px;
+    }
+    
+    .auto-targa {
+      font-size: 11px;
+    }
+  }
+}
+
+// ==========================================
+// RESPONSIVE - MOBILE SMALL
+// ==========================================
+@media (max-width: 576px) {
+  .report-container {
+    padding: 12px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .kpi-card {
+    &.highlight {
+      ::ng-deep .ant-statistic-content {
+        font-size: 24px !important;
+      }
+    }
+  }
+
+  // Grafici più compatti
+  .chart-card {
+    ::ng-deep {
+      .ant-card-head-title {
+        font-size: 14px;
+      }
+    }
+  }
+
+  // Alert compatto
+  .alert-card {
+    ::ng-deep {
+      .ant-alert {
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+    }
+  }
+}
+
+// ==========================================
+// ANIMATIONS
+// ==========================================
+.kpi-card,
+.chart-card,
+.table-card {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Stagger animation per cards
+.kpi-grid > .kpi-card {
+  @for $i from 1 through 6 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{$i * 0.1}s;
+    }
+  }
+}
+
+// ==========================================
+// PRINT STYLES
+// ==========================================
+@media print {
+  .report-container {
+    padding: 0;
+    background: white;
+  }
+
+  .header-actions,
+  .kpi-card:hover {
+    display: none !important;
+  }
+
+  .kpi-card {
+    break-inside: avoid;
+  }
+
+  .chart-card {
+    page-break-inside: avoid;
+  }
+}
+
+// ==========================================
+// DARK MODE SUPPORT (opzionale)
+// ==========================================
+// Decommentare per abilitare il dark mode
+/*
+@media (prefers-color-scheme: dark) {
+  .report-container {
+    background: #141414;
+  }
+
+  .kpi-card,
+  .chart-card,
+  .table-card,
+  .alert-card {
+    background: #1f1f1f;
+    border-color: #434343;
+  }
+}
+*/

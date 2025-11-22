@@ -1,32 +1,201 @@
-<h2>Work in Progress!!</h2>  
-  <!-- Seconda riga con margine totale -->
-  <!--
+<!-- report.component.html - CON NGX-CHARTS DINAMICI -->
+<div class="report-container">
   
-    
-  <div class="filtri" style="margin:16px 0;">
-    <nz-range-picker
-      [(ngModel)]="dateRange"
-      (ngModelChange)="onDateRangeChange($event)">
-    </nz-range-picker>
-  </div>
-
-  <div nz-row [nzGutter]="16" class="stats-row" style="margin-top: 16px;">
-    <div nz-col [nzSpan]="24">
-      <div class="stat-card" style="background: linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%); border-left: 4px solid #52c41a;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <div>
-            <div class="stat-label">💎 Margine Totale Vendite</div>
-            <div class="stat-value" style="color: #389e0d;">
-              €{{ getMargineToaleVendite() | number:'1.2-2' }}
-            </div>
-          </div>
-          <div style="text-align: right; color: #8c8c8c; font-size: 13px;">
-            <div>Auto vendute: {{ getCountByStato('Venduta') }}</div>
-            <div *ngIf="getCountByStato('Venduta') > 0">
-              Media: €{{ (getMargineToaleVendite() / getCountByStato('Venduta')) | number:'1.2-2' }}
-            </div>
-          </div>
-        </div>
+  <!-- Header -->
+  <nz-card class="header-card">
+    <div class="header-section">
+      <div>
+        <h2 style="margin: 0;">📊 Dashboard & Report</h2>
+        <p style="color: #8c8c8c; margin-top: 8px;">
+          Analisi performance e KPI
+        </p>
+      </div>
+      <div class="header-actions">
+        <nz-segmented 
+          [(ngModel)]="periodoSelezionato"
+          [nzOptions]="periodoOptions"
+          (nzValueChange)="onPeriodoChange($event)">
+        </nz-segmented>
+        <button nz-button nzType="default" (click)="esportaDati()">
+          <span nz-icon nzType="download"></span>
+          Esporta
+        </button>
       </div>
     </div>
-  </div>-->
+  </nz-card>
+
+  <nz-spin [nzSpinning]="loading">
+    
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      
+      <!-- Margine -->
+      <nz-card class="kpi-card">
+        <nz-statistic
+          [nzTitle]="titoloMargine"
+          [nzValue]="kpi.marginePeriodo"
+          [nzValueTemplate]="marginePeriodoTemplate"
+          [nzValueStyle]="{ color: getKPIColor(kpi.marginePeriodo), fontSize: '28px', fontWeight: '600' }">
+          <ng-template #marginePeriodoTemplate>
+            <span>€ {{ kpi.marginePeriodo | number:'1.0-0':'it-IT' }}</span>
+          </ng-template>
+        </nz-statistic>
+      </nz-card>
+
+      <!-- Auto Vendute -->
+      <nz-card class="kpi-card">
+        <nz-statistic
+          [nzTitle]="titoloAutoVendute"
+          [nzValue]="kpi.autoVendutePeriodo"
+          [nzValueTemplate]="autoVendutePeriodoTemplate"
+          [nzValueStyle]="{ fontSize: '28px', fontWeight: '600' }">
+          <ng-template #autoVendutePeriodoTemplate>
+            <span nz-icon nzType="car" style="color: #1890ff; margin-right: 8px;"></span>
+            <span>{{ kpi.autoVendutePeriodo | number:'1.0-0':'it-IT' }}</span>
+          </ng-template>
+        </nz-statistic>
+      </nz-card>
+
+      <!-- Margine % Medio -->
+      <nz-card class="kpi-card">
+        <nz-statistic
+          [nzTitle]="'Margine % Medio ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
+          [nzValue]="kpi.marginePercentualeMedio"
+          [nzValueTemplate]="marginePercMedioTemplate"
+          [nzValueStyle]="{ 
+            fontSize: '28px', 
+            fontWeight: '600',
+            color: getMargineColor(kpi.marginePercentualeMedio)
+          }">
+          <ng-template #marginePercMedioTemplate>
+            <span>{{ kpi.marginePercentualeMedio | number:'1.2-2':'it-IT' }}%</span>
+          </ng-template>
+        </nz-statistic>
+      </nz-card>
+
+      <!-- Valore Stock -->
+      <nz-card class="kpi-card">
+        <nz-statistic
+          nzTitle="Valore Totale Magazzino"
+          [nzValue]="kpi.valoreStock"
+          [nzValueTemplate]="valoreStockTemplate"
+          [nzValueStyle]="{ fontSize: '24px', fontWeight: '600', color: '#722ed1' }">
+          <ng-template #valoreStockTemplate>
+            <span>€ {{ kpi.valoreStock | number:'1.0-0':'it-IT' }}</span>
+          </ng-template>
+        </nz-statistic>
+        <div style="margin-top: 8px; font-size: 13px; color: #8c8c8c;">
+          {{ kpi.autoInStock }} auto in stock
+        </div>
+      </nz-card>
+
+      <!-- Alert Auto Ferme - CLICCABILE -->
+      <nz-card 
+        class="kpi-card clickable-card" 
+        [class.alert]="kpi.autoFerme60 > 0"
+        (click)="navigaAutoFerme()"
+        nz-tooltip="Clicca per vedere le auto ferme in inventario">
+        <nz-statistic
+          nzTitle="Auto Ferme > 60gg"
+          [nzValue]="kpi.autoFerme60"
+          [nzValueTemplate]="autoFermeTemplate"
+          [nzValueStyle]="{ 
+            fontSize: '28px', 
+            fontWeight: '600',
+            color: kpi.autoFerme60 > 0 ? '#ff4d4f' : '#52c41a'
+          }">
+          <ng-template #autoFermeTemplate>
+            <span nz-icon nzType="warning" *ngIf="kpi.autoFerme60 > 0" style="margin-right: 8px;"></span>
+            <span>{{ kpi.autoFerme60 | number:'1.0-0':'it-IT' }}</span>
+          </ng-template>
+        </nz-statistic>
+        <div *ngIf="kpi.autoFerme60 > 0" style="margin-top: 8px; font-size: 12px; color: #ff4d4f;">
+          <span nz-icon nzType="arrow-right"></span> Vai a inventario
+        </div>
+      </nz-card>
+
+    </div>
+
+    <!-- Grafici Performance -->
+    <div class="charts-row">
+      
+      <!-- Grafico Margine (DINAMICO) -->
+      <nz-card class="chart-card" [nzTitle]="titoloGraficoMargine">
+        <div class="chart-container">
+          <ngx-charts-bar-vertical
+            [scheme]="colorScheme"
+            [results]="datiMargineChart[0]?.series || []"
+            [gradient]="gradient"
+            [xAxis]="showXAxis"
+            [yAxis]="showYAxis"
+            [legend]="showLegend"
+            [showXAxisLabel]="showXAxisLabel"
+            [showYAxisLabel]="showYAxisLabel"
+            [xAxisLabel]="labelAsseX"
+            [yAxisLabel]="yAxisLabelMargine">
+          </ngx-charts-bar-vertical>
+        </div>
+      </nz-card>
+
+    </div>
+
+    <!-- Tabella Vendite Dettagliate -->
+    <nz-card class="table-card" nzTitle="📋 Dettaglio Vendite">
+      <div class="table-responsive">
+        <nz-table 
+          #venditaTable 
+          [nzData]="vendite" 
+          [nzPageSize]="10"
+          nzSize="middle"
+          [nzScroll]="{ x: '800px' }">
+          <thead>
+            <tr>
+              <th nzLeft>Auto</th>
+              <th>Data Vendita</th>
+              <th nzAlign="right">Prezzo</th>
+              <th nzAlign="right">Costo</th>
+              <th nzAlign="right">Margine</th>
+              <th nzAlign="center">Margine %</th>
+              <th nzAlign="center">Giorni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of venditaTable.data">
+              <td nzLeft>
+                <div class="auto-info">
+                  <strong>{{ item.auto.marca }} {{ item.auto.modello }}</strong>
+                  <div class="auto-targa">{{ item.auto.targa }}</div>
+                </div>
+              </td>
+              <td>{{ item.movimento.data | date:'dd/MM/yyyy' }}</td>
+              <td nzAlign="right">
+                <strong>{{ item.movimento.importo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</strong>
+              </td>
+              <td nzAlign="right">
+                {{ item.costoTotale | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+              </td>
+              <td nzAlign="right">
+                <strong [style.color]="item.margine >= 0 ? '#52c41a' : '#ff4d4f'">
+                  {{ item.margine | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+                </strong>
+              </td>
+              <td nzAlign="center">
+                <nz-tag [nzColor]="getMargineColor(item.marginePercentuale)">
+                  {{ item.marginePercentuale | number:'1.1-1':'it-IT' }}%
+                </nz-tag>
+              </td>
+              <td nzAlign="center">
+                <nz-tag [nzColor]="getGiacenzaColor(item.giorniVendita)">
+                  {{ item.giorniVendita }}gg
+                </nz-tag>
+              </td>
+            </tr>
+          </tbody>
+        </nz-table>
+      </div>
+      <nz-empty *ngIf="vendite.length === 0" nzNotFoundContent="Nessuna vendita registrata"></nz-empty>
+    </nz-card>
+
+  </nz-spin>
+
+</div>
