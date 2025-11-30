@@ -1,4 +1,4 @@
-<!-- marketing.component.html - CON FIX MARGINE -->
+<!-- marketing.component.html - VERSIONE CORRETTA -->
 <div class="marketing-container">
   
   <nz-card>
@@ -166,10 +166,10 @@
   </nz-card>
 </div>
 
-<!-- ✅ MODAL PUBBLICAZIONE - MIGLIORATO -->
+<!-- ✅ MODAL PUBBLICAZIONE -->
 <nz-modal
   [(nzVisible)]="isModalVisible"
-  [nzTitle]="'Pubblica in Vetrina: ' + (editingAuto?.marca || '') + ' ' + (editingAuto?.modello || '')"
+  [nzTitle]="(isEditMode ? 'Modifica Vetrina: ' : 'Pubblica in Vetrina: ') + (editingAuto?.marca || '') + ' ' + (editingAuto?.modello || '')"
   (nzOnCancel)="handleCancel()"
   [nzFooter]="modalFooter"
   [nzWidth]="900"
@@ -179,12 +179,12 @@
   <ng-container *nzModalContent>
     <nz-spin [nzSpinning]="uploading" nzTip="Caricamento in corso...">
       
-      <!-- Alert Info Costi -->
+      <!-- Alert Info -->
       <nz-alert
-        nzType="info"
+        [nzType]="isEditMode ? 'warning' : 'info'"
         nzShowIcon
         [nzMessage]="'Costi Totali: ' + (totaleCosti | currency:'EUR':'symbol':'1.2-2':'it-IT')"
-        [nzDescription]="totaleCosti > 0 ? 'Imposta un prezzo di vendita per calcolare il margine' : 'Attenzione: nessun costo registrato'"
+        [nzDescription]="isEditMode ? 'Stai modificando una vetrina esistente' : (totaleCosti > 0 ? 'Imposta un prezzo di vendita per calcolare il margine' : 'Attenzione: nessun costo registrato')"
         style="margin-bottom: 24px;">
       </nz-alert>
 
@@ -210,7 +210,7 @@
             </nz-form-item>
           </nz-col>
 
-          <!-- ✅ Riquadro Margine - FIX con gestione null -->
+          <!-- Riquadro Margine -->
           <nz-col [nzSpan]="12" [nzXs]="24" [nzSm]="24" [nzMd]="12">
             <nz-card [nzBodyStyle]="{ padding: '16px', background: '#fafafa', height: '100%' }">
               <div style="display: flex; flex-direction: column; justify-content: center; height: 100%;">
@@ -218,7 +218,6 @@
                   Margine Previsto
                 </div>
                 
-                <!-- Mostra valore o '-' -->
                 <div style="font-size: 28px; font-weight: 600; margin-bottom: 8px;"
                      [style.color]="getMargineColor()">
                   {{ formatMarginePercentuale(marginePercentuale) }}
@@ -279,7 +278,7 @@
               </p>
             </nz-upload>
 
-            <!-- Preview Immagini Caricate -->
+            <!-- Preview Immagini -->
             <div *ngIf="fileList.length > 0" style="margin-top: 16px;">
               <nz-alert
                 nzType="success"
@@ -353,8 +352,8 @@
       (click)="handleOk()"
       [nzLoading]="uploading"
       [disabled]="!marketingForm.valid || fileList.length === 0 || !immaginePrincipale">
-      <span nz-icon nzType="check" nzTheme="outline"></span>
-      Pubblica in Vetrina
+      <span nz-icon [nzType]="isEditMode ? 'save' : 'check'" nzTheme="outline"></span>
+      {{ isEditMode ? 'Salva Modifiche' : 'Pubblica in Vetrina' }}
     </button>
   </ng-template>
 </nz-modal>

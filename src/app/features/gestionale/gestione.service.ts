@@ -29,29 +29,29 @@ export interface Movimento {
 }
 
 export interface AutoVetrina {
-  autoId: number;              // ✅ camelCase
+  autoId: number;
   descrizione: string;
-  prezzoVendita: number;       // ✅ camelCase
-  immaginePrincipale: string;  // ✅ camelCase
+  prezzoVendita: number;
+  immaginePrincipale: string;
 }
 
 export interface AutoVetrinaImmagine {
   id?: number;
-  autoId: number;              // ✅ camelCase (non auto_id)
-  urlImmagine: string;         // ✅ camelCase (non url_immagine)
+  autoId: number;
+  urlImmagine: string;
   ordine: number;
-  nomeFile?: string;           // ✅ camelCase (non nome_file)
-  dimensioneBytes?: number;    // ✅ camelCase (non dimensione_bytes)
+  nomeFile?: string;
+  dimensioneBytes?: number;
 }
 
 export interface VetrinaCompleta {
-  autoId: number;              // ✅ camelCase
+  autoId: number;
   descrizione: string;
-  prezzoVendita: number;       // ✅ camelCase
-  immaginePrincipale: string;  // ✅ camelCase
-  dataPubblicazione: string;   // ✅ camelCase
-  dataModifica: string;        // ✅ camelCase
-  pubblicata: boolean;         // ✅ boolean, non number
+  prezzoVendita: number;
+  immaginePrincipale: string;
+  dataPubblicazione: string;
+  dataModifica: string;
+  pubblicata: boolean;
   immagini: AutoVetrinaImmagine[];
 }
 
@@ -298,63 +298,60 @@ export class GestioneService {
       }, 0);
   }
 
-  // ========== METODI VETRINA ==========
-  // Tabelle su Aiven (MySQL) - Storage immagini su Supabase
+  // ========== METODI VETRINA - STORAGE IMMAGINI ==========
 
   /**
    * Upload immagine su Supabase Storage
    * @param autoId ID dell'auto
    * @param file File da caricare
-   * @param index Indice dell'immagine
+   * @param ordine Ordine dell'immagine nella galleria
    * @returns URL pubblico dell'immagine
    */
-
-async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<string> {
-  try {
-    // Verifica che il file sia valido
-    if (!file) {
-      throw new Error('File non valido o undefined');
+  async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<string> {
+    try {
+      if (!file) {
+        throw new Error('File non valido o undefined');
+      }
+      
+      console.log('📤 Upload file:', file.name, 'Size:', file.size, 'Type:', file.type);
+      
+      // Genera nome file univoco
+      const timestamp = Date.now();
+      const fileExt = file.name.split('.').pop() || 'jpg';
+      const fileName = `${autoId}_${timestamp}_${ordine}.${fileExt}`;
+      const filePath = `auto-vetrina/${autoId}/${fileName}`;
+      
+      console.log('📁 Path Supabase:', filePath);
+      
+      // Upload su Supabase Storage
+      const { data, error } = await this.supabase.storage
+        .from('auto-images')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+      
+      if (error) {
+        console.error('❌ Errore upload Supabase:', error);
+        throw new Error(`Upload fallito: ${error.message}`);
+      }
+      
+      console.log('✅ Upload completato:', data);
+      
+      // Ottieni URL pubblico
+      const { data: { publicUrl } } = this.supabase.storage
+        .from('auto-images')
+        .getPublicUrl(filePath);
+      
+      console.log('🔗 URL pubblico:', publicUrl);
+      
+      return publicUrl;
+      
+    } catch (error) {
+      console.error('💥 Errore uploadImmagineAuto:', error);
+      throw error;
     }
-    
-    console.log('📤 Upload file:', file.name, 'Size:', file.size, 'Type:', file.type);
-    
-    // Genera nome file univoco
-    const timestamp = Date.now();
-    const fileExt = file.name.split('.').pop() || 'jpg';
-    const fileName = `${autoId}_${timestamp}_${ordine}.${fileExt}`;
-    const filePath = `auto-vetrina/${autoId}/${fileName}`;
-    
-    console.log('📁 Path Supabase:', filePath);
-    
-    // Upload su Supabase Storage
-    const { data, error } = await this.supabase.storage
-      .from('auto-images')
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        upsert: false
-      });
-    
-    if (error) {
-      console.error('❌ Errore upload Supabase:', error);
-      throw new Error(`Upload fallito: ${error.message}`);
-    }
-    
-    console.log('✅ Upload completato:', data);
-    
-    // Ottieni URL pubblico
-    const { data: { publicUrl } } = this.supabase.storage
-      .from('auto-images')
-      .getPublicUrl(filePath);
-    
-    console.log('🔗 URL pubblico:', publicUrl);
-    
-    return publicUrl;
-    
-  } catch (error) {
-    console.error('💥 Errore uploadImmagineAuto:', error);
-    throw error;
   }
-}
 
   /**
    * Elimina immagini dallo storage Supabase
@@ -363,7 +360,6 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
   private async deleteImmaginiStorage(urls: string[]): Promise<void> {
     try {
       const filePaths = urls.map(url => {
-        // Estrai il path dall'URL pubblico
         const urlObj = new URL(url);
         const pathParts = urlObj.pathname.split('/');
         const bucketIndex = pathParts.findIndex(p => p === 'auto-images');
@@ -382,14 +378,21 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
     }
   }
 
+  // ========== METODI VETRINA - DATABASE AIVEN ==========
+
   /**
-   * Salva o aggiorna i dati dell'auto nella tabella auto_vetrina (Aiven)
+   * Salva i dati base della vetrina nel database (senza immagini)
+   * @param data Dati della vetrina
+   * @returns L'autoId (che è la chiave primaria di auto_vetrina)
    */
-  async saveAutoVetrina(data: AutoVetrina): Promise<void> {
+  async saveAutoVetrina(data: AutoVetrina): Promise<number> {
     try {
       await firstValueFrom(
         this.http.post<void>(`${this.apiUrl}/vetrina`, data)
       );
+      // La tabella auto_vetrina usa auto_id come PK (non auto-increment)
+      // quindi restituiamo l'ID passato
+      return data.autoId;
     } catch (error) {
       console.error('Errore salvataggio vetrina:', error);
       throw error;
@@ -397,16 +400,18 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
   }
 
   /**
-   * Salva la galleria immagini nella tabella auto_vetrina_immagini (Aiven)
+   * Salva la galleria immagini nella tabella auto_vetrina_immagini
+   * @param autoId ID dell'auto
+   * @param urlImmagini Array di URL delle immagini
    */
   async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void> {
     try {
       const immagini = urlImmagini.map((url, index) => ({
-        autoId: autoId,                    // ✅ camelCase
-        urlImmagine: url,                  // ✅ camelCase
+        autoId: autoId,
+        urlImmagine: url,
         ordine: index + 1,
-        nomeFile: url.split('/').pop() || `immagine_${index}`,  // ✅ camelCase
-        dimensioneBytes: 0                 // ✅ camelCase
+        nomeFile: url.split('/').pop() || `immagine_${index}`,
+        dimensioneBytes: 0
       }));
 
       await firstValueFrom(
@@ -419,7 +424,119 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
   }
 
   /**
-   * Carica i dati della vetrina per una specifica auto (Aiven)
+   * METODO PRINCIPALE: Salva auto in vetrina con tutte le immagini
+   * Questo è il metodo da usare per pubblicare un'auto in vetrina
+   * 
+   * @param autoId ID dell'auto dalla tabella 'auto'
+   * @param descrizione Descrizione dell'auto per la vetrina
+   * @param prezzoVendita Prezzo di vendita
+   * @param files Array di file immagini da caricare
+   * @returns L'ID della vetrina (stesso dell'autoId)
+   */
+  async salvaAutoVetrinaCompleta(
+    autoId: number,
+    descrizione: string,
+    prezzoVendita: number,
+    files: File[]
+  ): Promise<number> {
+    try {
+      console.log('🚀 Inizio salvataggio vetrina per auto:', autoId);
+      
+      // Validazione
+      if (!files || files.length === 0) {
+        throw new Error('Nessuna immagine selezionata');
+      }
+      
+      if (!descrizione || descrizione.trim() === '') {
+        throw new Error('La descrizione è obbligatoria');
+      }
+      
+      if (!prezzoVendita || prezzoVendita <= 0) {
+        throw new Error('Il prezzo di vendita deve essere maggiore di zero');
+      }
+      
+      // 1️⃣ Upload delle immagini su Supabase Storage
+      console.log('📤 Upload di', files.length, 'immagini...');
+      const urlImmagini: string[] = [];
+      
+      for (let i = 0; i < files.length; i++) {
+        console.log(`📤 Caricamento immagine ${i + 1}/${files.length}...`);
+        const url = await this.uploadImmagineAuto(autoId, files[i], i);
+        urlImmagini.push(url);
+        console.log(`✅ Immagine ${i + 1}/${files.length} caricata`);
+      }
+      
+      console.log('✅ Tutte le immagini caricate con successo');
+      
+      // 2️⃣ Salva i dati della vetrina (con immagine principale)
+      console.log('💾 Salvataggio dati vetrina...');
+      const vetrinaData: AutoVetrina = {
+        autoId: autoId,
+        descrizione: descrizione.trim(),
+        prezzoVendita: prezzoVendita,
+        immaginePrincipale: urlImmagini[0] // Prima immagine come principale
+      };
+      
+      const vetrinaId = await this.saveAutoVetrina(vetrinaData);
+      console.log('✅ Dati vetrina salvati (ID:', vetrinaId, ')');
+      
+      // 3️⃣ Salva la galleria immagini
+      console.log('🖼️ Salvataggio galleria immagini...');
+      await this.saveGalleriaImmagini(autoId, urlImmagini);
+      console.log('✅ Galleria immagini salvata');
+      
+      console.log('🎉 Pubblicazione completata con successo!');
+      return vetrinaId;
+      
+    } catch (error) {
+      console.error('💥 Errore salvataggio vetrina completa:', error);
+      
+      // In caso di errore, potresti voler fare rollback delle immagini
+      // ma è meglio lasciarle e riprovarci, piuttosto che eliminarle
+      
+      throw error;
+    }
+  }
+
+  /**
+   * Aggiorna solo i dati della vetrina (senza modificare le immagini)
+   * @param autoId ID dell'auto
+   * @param descrizione Nuova descrizione
+   * @param prezzoVendita Nuovo prezzo
+   */
+  async aggiornaVetrina(
+    autoId: number,
+    descrizione: string,
+    prezzoVendita: number
+  ): Promise<void> {
+    try {
+      // Carica la vetrina esistente per mantenere l'immagine principale
+      const vetrinaEsistente = await this.loadVetrinaByAuto(autoId);
+      
+      if (!vetrinaEsistente) {
+        throw new Error('Vetrina non trovata');
+      }
+      
+      const vetrinaData: AutoVetrina = {
+        autoId: autoId,
+        descrizione: descrizione.trim(),
+        prezzoVendita: prezzoVendita,
+        immaginePrincipale: vetrinaEsistente.immaginePrincipale
+      };
+      
+      await this.saveAutoVetrina(vetrinaData);
+      console.log('✅ Vetrina aggiornata');
+      
+    } catch (error) {
+      console.error('Errore aggiornamento vetrina:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Carica i dati della vetrina per una specifica auto
+   * @param autoId ID dell'auto
+   * @returns Dati completi della vetrina o null se non esiste
    */
   async loadVetrinaByAuto(autoId: number): Promise<VetrinaCompleta | null> {
     try {
@@ -438,7 +555,8 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
   }
 
   /**
-   * Carica tutte le auto pubblicate in vetrina (Aiven)
+   * Carica tutte le auto pubblicate in vetrina
+   * @returns Array di auto in vetrina
    */
   async loadAutoInVetrina(): Promise<VetrinaCompleta[]> {
     try {
@@ -453,23 +571,32 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
   }
 
   /**
-   * Elimina l'auto dalla vetrina (Aiven) e rimuove immagini da Supabase Storage
+   * Elimina l'auto dalla vetrina e rimuove tutte le immagini
+   * @param autoId ID dell'auto
    */
   async deleteAutoVetrina(autoId: number): Promise<void> {
     try {
+      console.log('🗑️ Eliminazione vetrina per auto:', autoId);
+      
       // 1. Ottieni le immagini prima di eliminarle dal DB
       const vetrina = await this.loadVetrinaByAuto(autoId);
       
       if (vetrina && vetrina.immagini && vetrina.immagini.length > 0) {
+        console.log('🗑️ Eliminazione', vetrina.immagini.length, 'immagini...');
+        
         // 2. Elimina immagini dallo storage Supabase
         const urls = vetrina.immagini.map(img => img.urlImmagine);
         await this.deleteImmaginiStorage(urls);
+        
+        console.log('✅ Immagini eliminate dallo storage');
       }
 
       // 3. Elimina dal database (backend gestisce sia auto_vetrina che auto_vetrina_immagini)
       await firstValueFrom(
         this.http.delete<void>(`${this.apiUrl}/vetrina/${autoId}`)
       );
+      
+      console.log('✅ Vetrina eliminata dal database');
 
     } catch (error) {
       console.error('Errore eliminazione vetrina:', error);
@@ -478,7 +605,9 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
   }
 
   /**
-   * Verifica se un'auto è pubblicata in vetrina (Aiven)
+   * Verifica se un'auto è pubblicata in vetrina
+   * @param autoId ID dell'auto
+   * @returns true se l'auto è in vetrina
    */
   async checkHasVetrina(autoId: number): Promise<boolean> {
     try {
@@ -493,6 +622,8 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
 
   /**
    * Ottiene l'URL dell'immagine principale di un'auto in vetrina
+   * @param autoId ID dell'auto
+   * @returns URL dell'immagine o null
    */
   async getImmaginePrincipale(autoId: number): Promise<string | null> {
     try {
@@ -504,18 +635,20 @@ async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<st
     }
   }
 
+  // ========== FORMATTER & PARSER ==========
+
   formatterEuro = (value: number | null): string => {
-  if (value == null) return '€ 0,00';
-  // Converte in stringa italiana con 2 decimali
-  return '€ ' + value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-};
+    if (value == null) return '€ 0,00';
+    return '€ ' + value.toLocaleString('it-IT', { 
+      minimumFractionDigits: 2, 
+      maximumFractionDigits: 2 
+    });
+  };
 
-parserEuro = (value: string | null): number => {
-  if (!value) return 0;
-  // Rimuove simboli e spazi, trasforma virgola in punto
-  const parsed = value.replace(/[€\s]/g, '').replace(',', '.');
-  const num = parseFloat(parsed);
-  return isNaN(num) ? 0 : num;
-};
-
+  parserEuro = (value: string | null): number => {
+    if (!value) return 0;
+    const parsed = value.replace(/[€\s]/g, '').replace(',', '.');
+    const num = parseFloat(parsed);
+    return isNaN(num) ? 0 : num;
+  };
 }
