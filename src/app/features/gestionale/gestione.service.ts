@@ -308,52 +308,53 @@ export class GestioneService {
    * @param index Indice dell'immagine
    * @returns URL pubblico dell'immagine
    */
-  async uploadImmagineAuto(autoId: number, file: File, index: number): Promise<string> {
-    try {
-      // Verifica che il file sia valido
-      if (!file) {
-        throw new Error('File non valido o undefined');
-      }
 
-      console.log('📤 Upload file:', file.name, 'Size:', file.size, 'Type:', file.type);
-
-      // Genera nome file univoco
-      const timestamp = Date.now();
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${autoId}_${timestamp}_${index}.${fileExt}`;
-      const filePath = `auto-vetrina/${autoId}/${fileName}`;
-
-      console.log('📁 Path Supabase:', filePath);
-
-      // Upload su Supabase Storage
-      const { data, error } = await this.supabase.storage
-        .from('auto-images')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false
-        });
-
-      if (error) {
-        console.error('❌ Errore upload Supabase:', error);
-        throw new Error(`Upload fallito: ${error.message}`);
-      }
-
-      console.log('✅ Upload completato:', data);
-
-      // Ottieni URL pubblico
-      const { data: { publicUrl } } = this.supabase.storage
-        .from('auto-images')
-        .getPublicUrl(filePath);
-
-      console.log('🔗 URL pubblico:', publicUrl);
-
-      return publicUrl;
-
-    } catch (error) {
-      console.error('💥 Errore uploadImmagineAuto:', error);
-      throw error;
+async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<string> {
+  try {
+    // Verifica che il file sia valido
+    if (!file) {
+      throw new Error('File non valido o undefined');
     }
+    
+    console.log('📤 Upload file:', file.name, 'Size:', file.size, 'Type:', file.type);
+    
+    // Genera nome file univoco
+    const timestamp = Date.now();
+    const fileExt = file.name.split('.').pop() || 'jpg';
+    const fileName = `${autoId}_${timestamp}_${ordine}.${fileExt}`;
+    const filePath = `auto-vetrina/${autoId}/${fileName}`;
+    
+    console.log('📁 Path Supabase:', filePath);
+    
+    // Upload su Supabase Storage
+    const { data, error } = await this.supabase.storage
+      .from('auto-images')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
+    
+    if (error) {
+      console.error('❌ Errore upload Supabase:', error);
+      throw new Error(`Upload fallito: ${error.message}`);
+    }
+    
+    console.log('✅ Upload completato:', data);
+    
+    // Ottieni URL pubblico
+    const { data: { publicUrl } } = this.supabase.storage
+      .from('auto-images')
+      .getPublicUrl(filePath);
+    
+    console.log('🔗 URL pubblico:', publicUrl);
+    
+    return publicUrl;
+    
+  } catch (error) {
+    console.error('💥 Errore uploadImmagineAuto:', error);
+    throw error;
   }
+}
 
   /**
    * Elimina immagini dallo storage Supabase
