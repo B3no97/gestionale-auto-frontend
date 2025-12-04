@@ -385,43 +385,93 @@ export class GestioneService {
    * @param data Dati della vetrina
    * @returns L'autoId (che è la chiave primaria di auto_vetrina)
    */
-  async saveAutoVetrina(data: AutoVetrina): Promise<number> {
-    try {
-      await firstValueFrom(
-        this.http.post<void>(`${this.apiUrl}/vetrina`, data)
-      );
-      // La tabella auto_vetrina usa auto_id come PK (non auto-increment)
-      // quindi restituiamo l'ID passato
-      return data.autoId;
-    } catch (error) {
-      console.error('Errore salvataggio vetrina:', error);
-      throw error;
+/**
+ * ✅ DEBUG VERSION - Salva i dati base della vetrina nel database
+ */
+async saveAutoVetrina(data: AutoVetrina): Promise<number> {
+  try {
+    console.log('🔍 DEBUG - Dati originali:', data);
+    console.log('🔍 DEBUG - Tipo di data:', typeof data);
+    console.log('🔍 DEBUG - API URL:', `${this.apiUrl}/vetrina`);
+    
+    // Crea un oggetto pulito con i campi corretti
+    const payload = {
+      autoId: data.autoId,
+      descrizione: data.descrizione,
+      prezzoVendita: data.prezzoVendita,
+      immaginePrincipale: data.immaginePrincipale
+    };
+    
+    console.log('📦 DEBUG - Payload da inviare:', payload);
+    console.log('📦 DEBUG - Payload JSON:', JSON.stringify(payload, null, 2));
+    
+    // Effettua la richiesta con headers espliciti
+    const response = await firstValueFrom(
+      this.http.post<void>(
+        `${this.apiUrl}/vetrina`,
+        payload,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          observe: 'response'  // Per vedere la risposta completa
+        }
+      )
+    );
+    
+    console.log('✅ DEBUG - Risposta ricevuta:', response);
+    return data.autoId;
+    
+  } catch (error: any) {
+    console.error('❌ DEBUG - Errore completo:', error);
+    console.error('❌ DEBUG - Status:', error.status);
+    console.error('❌ DEBUG - Headers inviati:', error.headers);
+    
+    // Log della richiesta effettiva
+    if (error.url) {
+      console.error('❌ DEBUG - URL chiamato:', error.url);
     }
+    
+    throw error;
   }
+}
 
-  /**
-   * Salva la galleria immagini nella tabella auto_vetrina_immagini
-   * @param autoId ID dell'auto
-   * @param urlImmagini Array di URL delle immagini
-   */
-  async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void> {
-    try {
-      const immagini = urlImmagini.map((url, index) => ({
-        autoId: autoId,
-        urlImmagine: url,
-        ordine: index + 1,
-        nomeFile: url.split('/').pop() || `immagine_${index}`,
-        dimensioneBytes: 0
-      }));
+/*
+ * ✅ DEBUG VERSION - Salva galleria immagini
+ */
+async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void> {
+  try {
+    const immagini = urlImmagini.map((url, index) => ({
+      autoId: autoId,
+      urlImmagine: url,
+      ordine: index + 1,
+      nomeFile: url.split('/').pop() || `immagine_${index}`,
+      dimensioneBytes: 0
+    }));
 
-      await firstValueFrom(
-        this.http.post<void>(`${this.apiUrl}/vetrina/${autoId}/immagini`, immagini)
-      );
-    } catch (error) {
-      console.error('Errore salvataggio galleria:', error);
-      throw error;
-    }
+    console.log('🔍 DEBUG - Galleria payload:', immagini);
+    console.log('📦 DEBUG - Galleria JSON:', JSON.stringify(immagini, null, 2));
+
+    await firstValueFrom(
+      this.http.post<void>(
+        `${this.apiUrl}/vetrina/${autoId}/immagini`,
+        immagini,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          }
+        }
+      )
+    );
+    
+    console.log('✅ DEBUG - Galleria salvata');
+  } catch (error) {
+    console.error('❌ DEBUG - Errore galleria:', error);
+    throw error;
   }
+}
 
   /**
    * METODO PRINCIPALE: Salva auto in vetrina con tutte le immagini
