@@ -347,119 +347,7 @@ export class MovimentiAutoComponent implements OnInit {
       this.formAutoPermuta.patchValue({ modello: null }, { emitEvent: false });
     }
   }
-
-  /*
-  async aggiungiMovimento() {
-    if (!this.formMovimento.valid || !this.autoSelezionata?.id) {
-      this.message.warning('Compila tutti i campi obbligatori');
-      return;
-    }
-
-    // CONTROLLO: Se auto venduta, non permettere ricavi
-    if (this.autoSelezionata.stato === 'Venduta' && this.formMovimento.get('tipo')?.value === 'ricavo') {
-      this.message.error('Non puoi aggiungere ricavi per un\'auto già venduta');
-      return;
-    }
-
-    this.loading = true;
-    try {
-      const formValue = this.formMovimento.value;
-      
-      let dataISO: string;
-      if (formValue.data instanceof Date) {
-        dataISO = formValue.data.toISOString().split('T')[0];
-      } else if (typeof formValue.data === 'string') {
-        dataISO = formValue.data;
-      } else {
-        dataISO = new Date().toISOString().split('T')[0];
-      }
-
-      let descrizione = formValue.descrizione || '';
-      
-      // ========== GESTIONE VENDITA CON PERMUTA ==========
-      if (formValue.categoria === 'Vendita con Permuta') {
-        if (!this.autoPermutaAggiunta?.id) {
-          this.message.error('Devi prima aggiungere l\'auto ricevuta in permuta');
-          this.loading = false;
-          return;
-        }
-
-        const prezzoVendita = formValue.importo; // Es: €15.000
-        const valorePermuta = formValue.valoreAutoPermuta; // Es: €6.000
-        const differenzaContanti = prezzoVendita - valorePermuta; // Es: €9.000
-
-        // Validazioni
-        if (!valorePermuta || valorePermuta <= 0) {
-          this.message.error('Inserisci il valore dell\'auto ricevuta in permuta');
-          this.loading = false;
-          return;
-        }
-
-        if (valorePermuta > prezzoVendita) {
-          this.message.error('Il valore della permuta non può superare il prezzo di vendita');
-          this.loading = false;
-          return;
-        }
-
-        // 1. MOVIMENTO ACQUISTO AUTO IN PERMUTA (Costo con valore concordato)
-        const movimentoAcquistoPermuta: Omit<Movimento, 'id'> = {
-          veicoloId: this.autoPermutaAggiunta.id,
-          veicoloTarga: this.autoPermutaAggiunta.targa,
-          tipo: 'Costo',
-          categoria: 'Acquisto',
-          descrizione: `Acquisto tramite permuta con ${this.autoSelezionata.marca} ${this.autoSelezionata.modello} (${this.autoSelezionata.targa})\nPrezzo vendita auto ceduta: €${prezzoVendita.toFixed(2)}\nValore permuta concordato: €${valorePermuta.toFixed(2)}\nDifferenza in contanti: €${differenzaContanti.toFixed(2)}\nID Auto Venduta: ${this.autoId}`,
-          data: dataISO,
-          importo: valorePermuta // ✅ VALORE CONCORDATO DELLA PERMUTA
-        };
-        await this.gestioneService.addMovimento(movimentoAcquistoPermuta);
-
-        // 2. Costruisci descrizione completa per la VENDITA
-        const dettagliPermuta = [
-          `Auto ricevuta in permuta: ${this.autoPermutaAggiunta.marca} ${this.autoPermutaAggiunta.modello} (${this.autoPermutaAggiunta.targa}) - ID: ${this.autoPermutaAggiunta.id}`,
-          `Valore permuta concordato: €${valorePermuta.toFixed(2)}`,
-          `Differenza in contanti: €${differenzaContanti.toFixed(2)}`,
-          formValue.noteAggiuntive ? `Note: ${formValue.noteAggiuntive}` : ''
-        ].filter(Boolean).join('\n');
-        
-        descrizione = descrizione 
-          ? `${descrizione}\n\n${dettagliPermuta}`
-          : dettagliPermuta;
-      }
-
-      // Crea movimento principale (vendita o altro)
-      const nuovoMovimento: Omit<Movimento, 'id'> = {
-        veicoloId: this.autoId,
-        veicoloTarga: this.autoSelezionata.targa,
-        tipo: formValue.tipo === 'ricavo' ? 'Ricavo' : 'Costo',
-        categoria: formValue.categoria,
-        descrizione: descrizione,
-        data: dataISO,
-        importo: formValue.importo
-      };
-
-      await this.gestioneService.addMovimento(nuovoMovimento);
-
-      // Se è una vendita (normale o con permuta), aggiorna stato auto
-      if (formValue.categoria === 'Vendita' || formValue.categoria === 'Vendita con Permuta') {
-        await this.gestioneService.updateAuto({
-          ...this.autoSelezionata,
-          stato: 'Venduta'
-        });
-      }
-      
-      this.message.success('Movimento aggiunto con successo');
-      this.resetForm();
-      this.selectedTab = 0;
-      
-      await this.caricaAutoEMovimenti();
-    } catch (error) {
-      console.error('Errore aggiunta movimento:', error);
-      this.message.error('Errore durante l\'aggiunta del movimento');
-    } finally {
-      this.loading = false;
-    }
-  }*/
-
+  
   async eliminaMovimento(movimento: Movimento) {
     if (!movimento.id) return;
 
@@ -600,120 +488,118 @@ export class MovimentiAutoComponent implements OnInit {
   // Aggiungi questo metodo al MovimentiAutoComponent
 
   async aggiungiMovimento() {
-    if (!this.formMovimento.valid || !this.autoSelezionata?.id) {
-      this.message.warning('Compila tutti i campi obbligatori');
-      return;
+  if (!this.formMovimento.valid || !this.autoSelezionata?.id) {
+    this.message.warning('Compila tutti i campi obbligatori');
+    return;
+  }
+
+  if (this.autoSelezionata.stato === 'Venduta' && this.formMovimento.get('tipo')?.value === 'ricavo') {
+    this.message.error('Non puoi aggiungere ricavi per un\'auto già venduta');
+    return;
+  }
+
+  this.loading = true;
+  try {
+    const formValue = this.formMovimento.value;
+    
+    let dataISO: string;
+    if (formValue.data instanceof Date) {
+      dataISO = formValue.data.toISOString().split('T')[0];
+    } else if (typeof formValue.data === 'string') {
+      dataISO = formValue.data;
+    } else {
+      dataISO = new Date().toISOString().split('T')[0];
     }
 
-    if (this.autoSelezionata.stato === 'Venduta' && this.formMovimento.get('tipo')?.value === 'ricavo') {
-      this.message.error('Non puoi aggiungere ricavi per un\'auto già venduta');
-      return;
-    }
-
-    this.loading = true;
-    try {
-      const formValue = this.formMovimento.value;
-      
-      let dataISO: string;
-      if (formValue.data instanceof Date) {
-        dataISO = formValue.data.toISOString().split('T')[0];
-      } else if (typeof formValue.data === 'string') {
-        dataISO = formValue.data;
-      } else {
-        dataISO = new Date().toISOString().split('T')[0];
-      }
-
-      let descrizione = formValue.descrizione || '';
-      
-      // ========== GESTIONE VENDITA CON PERMUTA ==========
-      if (formValue.categoria === 'Vendita con Permuta') {
-        if (!this.autoPermutaAggiunta?.id) {
-          this.message.error('Devi prima aggiungere l\'auto ricevuta in permuta');
-          this.loading = false;
-          return;
-        }
-
-        const prezzoVendita = formValue.importo;
-
-        // 2. MOVIMENTO VENDITA AUTO CEDUTA
-        const dettagliPermuta = [
-          `Auto ricevuta in permuta: ${this.autoPermutaAggiunta.marca} ${this.autoPermutaAggiunta.modello} (${this.autoPermutaAggiunta.targa}) - ID: ${this.autoPermutaAggiunta.id}`,
-          formValue.noteAggiuntive ? `Note: ${formValue.noteAggiuntive}` : ''
-        ].filter(Boolean).join('\n');
-        
-        descrizione = descrizione 
-          ? `${descrizione}\n\n${dettagliPermuta}`
-          : dettagliPermuta;
-
-        const nuovoMovimentoVendita: Omit<Movimento, 'id'> = {
-          veicoloId: this.autoId,
-          veicoloTarga: this.autoSelezionata.targa,
-          tipo: 'Ricavo',
-          categoria: 'Vendita con Permuta',
-          descrizione: descrizione,
-          data: dataISO,
-          importo: prezzoVendita
-        };
-
-        const movVenditaCreato = await this.gestioneService.addMovimento(nuovoMovimentoVendita);
-
-        // 3. CREA TRANSAZIONE PERMUTA
-        await this.gestioneService.addTransazionePermuta({
-          autoVendutaId: this.autoId,
-          autoRicevutaId: this.autoPermutaAggiunta.id,
-          movimentoVenditaId: movVenditaCreato.id!,
-          dataTransazione: dataISO,
-          prezzoVendita: prezzoVendita,
-        });
-
-        // 4. AGGIORNA STATO AUTO VENDUTA
-        await this.gestioneService.updateAuto({
-          ...this.autoSelezionata,
-          stato: 'Venduta'
-        });
-        
-        this.message.success('Transazione di permuta registrata con successo');
-        this.resetForm();
-        
-        // NAVIGA ALLA VISTA CONDIVISA DELLA PERMUTA
-        const transazione = this.gestioneService.getTransazioneByAutoVenduta(this.autoId);
-        if (transazione) {
-          await this.router.navigate(['/admin/permute', transazione.id]);
-        }
-        
+    let descrizione = formValue.descrizione || '';
+    
+    // ========== GESTIONE VENDITA CON PERMUTA ==========
+    if (formValue.categoria === 'Vendita con Permuta') {
+      if (!this.autoPermutaAggiunta?.id) {
+        this.message.error('Devi prima aggiungere l\'auto ricevuta in permuta');
+        this.loading = false;
         return;
       }
 
-      // ========== MOVIMENTI NORMALI ==========
-      const nuovoMovimento: Omit<Movimento, 'id'> = {
+      const prezzoVendita = formValue.importo;
+
+      // 1. MOVIMENTO VENDITA AUTO CEDUTA
+      const dettagliPermuta = [
+        `Auto ricevuta in permuta: ${this.autoPermutaAggiunta.marca} ${this.autoPermutaAggiunta.modello} (${this.autoPermutaAggiunta.targa}) - ID: ${this.autoPermutaAggiunta.id}`,
+        formValue.noteAggiuntive ? `Note: ${formValue.noteAggiuntive}` : ''
+      ].filter(Boolean).join('\n');
+      
+      descrizione = descrizione 
+        ? `${descrizione}\n\n${dettagliPermuta}`
+        : dettagliPermuta;
+
+      const nuovoMovimentoVendita: Omit<Movimento, 'id'> = {
         veicoloId: this.autoId,
         veicoloTarga: this.autoSelezionata.targa,
-        tipo: formValue.tipo === 'ricavo' ? 'Ricavo' : 'Costo',
-        categoria: formValue.categoria,
+        tipo: 'Ricavo',
+        categoria: 'Vendita con Permuta',
         descrizione: descrizione,
         data: dataISO,
-        importo: formValue.importo
+        importo: prezzoVendita
       };
 
-      await this.gestioneService.addMovimento(nuovoMovimento);
+      const movVenditaCreato = await this.gestioneService.addMovimento(nuovoMovimentoVendita);
 
-      if (formValue.categoria === 'Vendita') {
-        await this.gestioneService.updateAuto({
-          ...this.autoSelezionata,
-          stato: 'Venduta'
-        });
-      }
+      // 2. CREA TRANSAZIONE PERMUTA (restituisce la transazione con ID)
+      const transazioneCreata = await this.gestioneService.addTransazionePermuta({
+        autoVendutaId: this.autoId,
+        autoRicevutaId: this.autoPermutaAggiunta.id,
+        movimentoVenditaId: movVenditaCreato.id!,
+        dataTransazione: dataISO,
+        prezzoVendita: prezzoVendita,
+      });
+
+      // 3. AGGIORNA STATO AUTO VENDUTA
+      await this.gestioneService.updateAuto({
+        ...this.autoSelezionata,
+        stato: 'Venduta'
+      });
       
-      this.message.success('Movimento aggiunto con successo');
+      this.message.success('Transazione di permuta registrata con successo');
       this.resetForm();
-      this.selectedTab = 0;
       
-      await this.caricaAutoEMovimenti();
-    } catch (error) {
-      console.error('Errore aggiunta movimento:', error);
-      this.message.error('Errore durante l\'aggiunta del movimento');
-    } finally {
-      this.loading = false;
+      // 4. NAVIGA ALLA VISTA CONDIVISA DELLA PERMUTA usando l'ID appena creato
+      // ✅ USA L'ID DELLA TRANSAZIONE APPENA CREATA, non fare un'altra chiamata API
+      await this.router.navigate(['/admin/permute', transazioneCreata.id]);
+      
+      return;
     }
+
+    // ========== MOVIMENTI NORMALI ==========
+    const nuovoMovimento: Omit<Movimento, 'id'> = {
+      veicoloId: this.autoId,
+      veicoloTarga: this.autoSelezionata.targa,
+      tipo: formValue.tipo === 'ricavo' ? 'Ricavo' : 'Costo',
+      categoria: formValue.categoria,
+      descrizione: descrizione,
+      data: dataISO,
+      importo: formValue.importo
+    };
+
+    await this.gestioneService.addMovimento(nuovoMovimento);
+
+    if (formValue.categoria === 'Vendita') {
+      await this.gestioneService.updateAuto({
+        ...this.autoSelezionata,
+        stato: 'Venduta'
+      });
+    }
+    
+    this.message.success('Movimento aggiunto con successo');
+    this.resetForm();
+    this.selectedTab = 0;
+    
+    await this.caricaAutoEMovimenti();
+  } catch (error) {
+    console.error('Errore aggiunta movimento:', error);
+    this.message.error('Errore durante l\'aggiunta del movimento');
+  } finally {
+    this.loading = false;
   }
+}
 }

@@ -79,8 +79,6 @@ export class GestioneService {
 
   private transazioniPermutaSignal = signal<TransazionePermuta[]>([]);
   transazioniPermuta = this.transazioniPermutaSignal.asReadonly();
-  
-  private readonly PERMUTE_KEY = 'transazioni_permuta';
 
   constructor() {
     // Inizializza Supabase solo per Storage (disabilita auth)
@@ -98,6 +96,7 @@ export class GestioneService {
     
     this.loadAuto();
     this.loadMovimenti();
+    this.loadTransazioniPermuta(); 
   }
 
   // ========== METODI API AUTO (AIVEN) ==========
@@ -718,79 +717,148 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
     return isNaN(num) ? 0 : num;
   };
 
-// ========== GESTIONE PERMUTE ==========
-  
-  async loadTransazioniPermuta(): Promise<void> {
-    try {
-      const stored = localStorage.getItem(this.PERMUTE_KEY);
-      const permute = stored ? JSON.parse(stored) : [];
-      this.transazioniPermutaSignal.set(permute);
-    } catch (error) {
-      console.error('Errore caricamento permute:', error);
-      this.transazioniPermutaSignal.set([]);
-    }
+// ========== GESTIONE PERMUTE CON DATABASE ==========
+
+/**
+ * Carica tutte le transazioni permuta dal database
+ */
+async loadTransazioniPermuta(): Promise<void> {
+  try {
+    const permute = await firstValueFrom(
+      this.http.get<TransazionePermuta[]>(`${this.apiUrl}/permute`)
+    );
+    this.transazioniPermutaSignal.set(permute);
+  } catch (error) {
+    console.error('Errore caricamento permute:', error);
+    this.transazioniPermutaSignal.set([]);
   }
-  
-  private saveTransazioniPermuta(): void {
-    try {
-      localStorage.setItem(
-        this.PERMUTE_KEY, 
-        JSON.stringify(this.transazioniPermutaSignal())
-      );
-    } catch (error) {
-      console.error('Errore salvataggio permute:', error);
-    }
-  }
-  
-  async addTransazionePermuta(
-    transazione: Omit<TransazionePermuta, 'id'>
-  ): Promise<TransazionePermuta> {
-    const id = Date.now();
-    const nuovaTransazione: TransazionePermuta = { ...transazione, id };
+}
+
+/**
+ * Crea una nuova transazione permuta
+ */
+async addTransazionePermuta(
+  transazione: Omit<TransazionePermuta, 'id'>
+): Promise<TransazionePermuta> {
+  try {
+    const nuovaTransazione = await firstValueFrom(
+      this.http.post<TransazionePermuta>(
+        `${this.apiUrl}/permute`,
+        transazione
+      )
+    );
     
     this.transazioniPermutaSignal.update(lista => [...lista, nuovaTransazione]);
-    this.saveTransazioniPermuta();
-    
     return nuovaTransazione;
+    
+  } catch (error) {
+    console.error('Errore creazione permuta:', error);
+    throw error;
   }
-  
-  async deleteTransazionePermuta(id: number): Promise<void> {
+}
+
+/**
+ * Elimina una transazione permuta
+ */
+async deleteTransazionePermuta(id: number): Promise<void> {
+  try {
+    await firstValueFrom(
+      this.http.delete(`${this.apiUrl}/permute/${id}`)
+    );
+    
     this.transazioniPermutaSignal.update(lista => 
       lista.filter(t => t.id !== id)
     );
-    this.saveTransazioniPermuta();
-  }
-  
-  getTransazioneByAutoVenduta(autoId: number): TransazionePermuta | null {
-    return this.transazioniPermutaSignal().find(
-      t => t.autoVendutaId === autoId
-    ) || null;
-  }
-  
-  getTransazioneByAutoRicevuta(autoId: number): TransazionePermuta | null {
-    return this.transazioniPermutaSignal().find(
-      t => t.autoRicevutaId === autoId
-    ) || null;
-  }
-  
-  // Verifica se un'auto è coinvolta in una permuta
-  isAutoInPermuta(autoId: number): boolean {
-    return this.transazioniPermutaSignal().some(
-      t => t.autoVendutaId === autoId || t.autoRicevutaId === autoId
-    );
-  }
-  
-  // Ottieni l'altra auto coinvolta nella permuta
-  getAltraAutoPermuta(autoId: number): number | null {
-    const transazione = this.transazioniPermutaSignal().find(
-      t => t.autoVendutaId === autoId || t.autoRicevutaId === autoId
-    );
     
-    if (!transazione) return null;
+    // Ricarica auto e movimenti per aggiornare lo stato
+    await this.loadAuto();
+    await this.loadMovimenti();
     
-    return transazione.autoVendutaId === autoId 
-      ? transazione.autoRicevutaId 
-      : transazione.autoVendutaId;
+  } catch (error) {
+    console.error('Errore eliminazione permuta:', error);
+    throw error;
   }
+}
+
+/**
+ * Ottiene transazione per auto venduta (da API)
+ */
+async getTransazioneByAutoVendutaAPI(autoId: number): Promise<TransazionePermuta | null> {
+  try {
+    const transazione = await firstValueFrom(
+      this.http.get<TransazionePermuta>(`${this.apiUrl}/permute/auto-venduta/${autoId}`)
+    );
+    return transazione;
+  } catch (error) {
+    if ((error as any)?.status === 404) {
+      return null;
+    }
+    console.error('Errore recupero transazione per auto venduta:', error);
+    return null;
+  }
+}
+
+/**
+ * Ottiene transazione per auto ricevuta (da API)
+ */
+async getTransazioneByAutoRicevutaAPI(autoId: number): Promise<TransazionePermuta | null> {
+  try {
+    const transazione = await firstValueFrom(
+      this.http.get<TransazionePermuta>(`${this.apiUrl}/permute/auto-ricevuta/${autoId}`)
+    );
+    return transazione;
+  } catch (error) {
+    if ((error as any)?.status === 404) {
+      return null;
+    }
+    console.error('Errore recupero transazione per auto ricevuta:', error);
+    return null;
+  }
+}
+
+/**
+ * Ottiene transazione per auto venduta (dal signal locale - più veloce)
+ * Usa questo per operazioni sincrone dopo aver caricato i dati
+ */
+getTransazioneByAutoVenduta(autoId: number): TransazionePermuta | null {
+  return this.transazioniPermutaSignal().find(
+    t => t.autoVendutaId === autoId
+  ) || null;
+}
+
+/**
+ * Ottiene transazione per auto ricevuta (dal signal locale - più veloce)
+ * Usa questo per operazioni sincrone dopo aver caricato i dati
+ */
+getTransazioneByAutoRicevuta(autoId: number): TransazionePermuta | null {
+  return this.transazioniPermutaSignal().find(
+    t => t.autoRicevutaId === autoId
+  ) || null;
+}
+
+/**
+ * Verifica se un'auto è coinvolta in una permuta (sincrono)
+ */
+isAutoInPermuta(autoId: number): boolean {
+  return this.transazioniPermutaSignal().some(
+    t => t.autoVendutaId === autoId || t.autoRicevutaId === autoId
+  );
+}
+
+/**
+ * Ottieni l'altra auto coinvolta nella permuta
+ */
+getAltraAutoPermuta(autoId: number): number | null {
+  const transazione = this.transazioniPermutaSignal().find(
+    t => t.autoVendutaId === autoId || t.autoRicevutaId === autoId
+  );
+  
+  if (!transazione) return null;
+  
+  return transazione.autoVendutaId === autoId 
+    ? transazione.autoRicevutaId 
+    : transazione.autoVendutaId;
+}
+
 
 }

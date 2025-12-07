@@ -631,11 +631,20 @@ export class MovimentiPermutaComponent implements OnInit {
   async caricaDati() {
     this.loading = true;
     try {
-      await this.gestioneService.loadTransazioniPermuta();
-      
-      this.transazione = this.gestioneService.transazioniPermuta().find(
+        await this.gestioneService.loadTransazioniPermuta();
+
+        // Usa il metodo del service per trovare la transazione
+        const transazioneFromSignal = this.gestioneService.transazioniPermuta().find(
         t => t.id === this.transazioneId
-      ) || null;
+        );
+
+        if (transazioneFromSignal) {
+        this.transazione = transazioneFromSignal;
+        } else {
+        this.message.error('Transazione non trovata');
+        await this.router.navigate(['/admin/auto']);
+        return;
+        }
       
       if (!this.transazione) {
         this.message.error('Transazione non trovata');
@@ -670,42 +679,38 @@ export class MovimentiPermutaComponent implements OnInit {
     }
   }
 
-  async eliminaTransazionePermuta() {
-    if (!this.transazione || !this.autoRicevuta || !this.autoVenduta) return;
+// MOVIMENTI-PERMUTA.COMPONENT.TS
+// Sostituisci il metodo eliminaTransazionePermuta() con questa versione corretta
+
+    async eliminaTransazionePermuta() {
+    if (!this.transazione || !this.autoVenduta) {
+        this.message.error('Dati transazione mancanti');
+        return;
+    }
 
     this.loading = true;
     try {
-      // 1. Elimina l'auto ricevuta in permuta (e tutti i suoi movimenti)
-      await this.gestioneService.deleteAuto(this.autoRicevuta.id);
+        // ✅ CORRETTO: Elimina la transazione permuta tramite API dedicata
+        // Il backend si occuperà di:
+        // 1. Eliminare la transazione
+        // 2. Eliminare il movimento vendita
+        // 3. Ripristinare stato auto venduta a "Disponibile"
+        // 4. Eliminare auto ricevuta (CASCADE elimina anche i suoi movimenti)
+        
+        await this.gestioneService.deleteTransazionePermuta(this.transazione.id);
 
-      // 2. Ripristina lo stato dell'auto venduta a "Disponibile"
-      await this.gestioneService.updateAuto({
-        ...this.autoVenduta,
-        stato: 'Disponibile'
-      });
-
-      // 3. Elimina la transazione di permuta
-      await this.gestioneService.deleteTransazionePermuta(this.transazione.id);
-
-      // 4. Elimina i movimenti della vendita con permuta dall'auto venduta
-      const movimentoVendita = this.movimentiAutoVenduta.find(
-        m => m.id === this.transazione!.movimentoVenditaId
-      );
-      if (movimentoVendita?.id) {
-        await this.gestioneService.deleteMovimento(movimentoVendita.id);
-      }
-
-      this.message.success('Transazione eliminata. Auto venduta ripristinata a "Disponibile".');
-      
-      // Naviga ai movimenti standard dell'auto venduta
-      await this.router.navigate(['/admin/auto', this.autoVenduta.id, 'movimenti']);
+        this.message.success('Transazione eliminata. Auto venduta ripristinata a "Disponibile".');
+        
+        // Naviga ai movimenti standard dell'auto venduta
+        await this.router.navigate(['/admin/auto', this.autoVenduta.id, 'movimenti']);
+        
     } catch (error) {
-      console.error('Errore eliminazione transazione:', error);
-      this.message.error('Errore durante l\'eliminazione della transazione');
+        console.error('❌ Errore eliminazione transazione:', error);
+        this.message.error('Errore durante l\'eliminazione della transazione');
     } finally {
-      this.loading = false;
+        this.loading = false;
     }
-  }
+    }
 
   gestisciMovimentiAutoRicevuta() {
     if (this.autoRicevuta) {
