@@ -12,6 +12,17 @@
     </nz-page-header-extra>
   </nz-page-header>
 
+  <!-- Alert se auto è venduta -->
+  <nz-alert
+    *ngIf="autoSelezionata?.stato === 'Venduta'"
+    nzType="warning"
+    nzMessage="Auto Venduta"
+    nzDescription="Questa auto è stata venduta. Puoi aggiungere solo costi aggiuntivi, non nuovi ricavi."
+    nzShowIcon
+    [nzCloseable]="false"
+    style="margin-bottom: 16px;">
+  </nz-alert>
+
   <!-- Statistiche principali -->
   <div *ngIf="autoSelezionata" class="stats-container">
     <nz-row [nzGutter]="[12, 12]">
@@ -79,10 +90,10 @@
             <tr>
               <th nzWidth="100px">Data</th>
               <th nzWidth="90px">Tipo</th>
-              <th nzWidth="120px">Categoria</th>
+              <th nzWidth="150px">Categoria</th>
               <th nzWidth="200px">Descrizione</th>
               <th nzWidth="110px" nzAlign="right">Importo</th>
-              <th nzWidth="80px" nzAlign="center">Azioni</th>
+              <th nzWidth="120px" nzAlign="center">Azioni</th>
             </tr>
           </thead>
           <tbody>
@@ -93,7 +104,18 @@
                   {{ movimento.tipo }}
                 </nz-tag>
               </td>
-              <td style="font-size: 13px;">{{ movimento.categoria }}</td>
+              <td style="font-size: 13px;">
+                {{ movimento.categoria }}
+                <span 
+                  *ngIf="movimento.categoria === 'Vendita con Permuta'" 
+                  nz-icon 
+                  nzType="swap" 
+                  nzTheme="outline"
+                  style="margin-left: 4px; color: #1890ff;"
+                  nz-tooltip
+                  nzTooltipTitle="Vendita con permuta">
+                </span>
+              </td>
               <td style="font-size: 13px;">
                 <span class="text-ellipsis">{{ movimento.descrizione || '-' }}</span>
               </td>
@@ -105,30 +127,44 @@
                 </strong>
               </td>
               <td nzAlign="center">
-                <button 
-                  nz-button 
-                  nzType="text" 
-                  nzSize="small"
-                  nzDanger
-                  nz-popconfirm
-                  nzPopconfirmTitle="Eliminare?"
-                  nzPopconfirmPlacement="left"
-                  (nzOnConfirm)="eliminaMovimento(movimento)"
-                  [disabled]="loading"
-                  nz-tooltip
-                  nzTooltipTitle="Elimina">
-                  <span nz-icon nzType="delete" nzTheme="outline"></span>
-                </button>
+                <nz-space [nzSize]="4">
+                  <!-- Pulsante per vedere auto in permuta -->
+                  <ng-container *ngIf="movimento.categoria === 'Vendita con Permuta' && getAutoPermutaIdDaMovimento(movimento)">
+                    <button 
+                      *nzSpaceItem
+                      nz-button 
+                      nzType="link"
+                      nzSize="small"
+                      (click)="vaiAdAutoPermuta(movimento)"
+                      nz-tooltip
+                      nzTooltipTitle="Vedi auto ricevuta in permuta">
+                      <span nz-icon nzType="link" nzTheme="outline"></span>
+                    </button>
+                  </ng-container>
+
+                  <!-- Pulsante elimina -->
+                  <button 
+                    *nzSpaceItem
+                    nz-button 
+                    nzType="text" 
+                    nzSize="small"
+                    nzDanger
+                    nz-popconfirm
+                    [nzPopconfirmTitle]="(movimento.categoria === 'Vendita' || movimento.categoria === 'Vendita con Permuta') 
+                      ? 'Eliminare questa vendita? L\'auto tornerà in stato Disponibile.' 
+                      : 'Eliminare questo movimento?'"
+                    nzPopconfirmPlacement="left"
+                    (nzOnConfirm)="eliminaMovimento(movimento)"
+                    [disabled]="loading"
+                    nz-tooltip
+                    nzTooltipTitle="Elimina">
+                    <span nz-icon nzType="delete" nzTheme="outline"></span>
+                  </button>
+                </nz-space>
               </td>
             </tr>
           </tbody>
         </nz-table>
-
-        <!-- Empty State -->
-        <div *ngIf="movimenti.length === 0 && !loading" class="empty-state">
-          <span nz-icon nzType="file-text" nzTheme="outline"></span>
-          <p>Nessun movimento registrato</p>
-        </div>
       </nz-tab>
 
       <!-- Tab Aggiungi Movimento -->
@@ -142,7 +178,18 @@
                 <nz-form-control nzErrorTip="Seleziona il tipo">
                   <nz-radio-group formControlName="tipo" (ngModelChange)="onTipoChange()" class="full-width-radio">
                     <label nz-radio-button nzValue="costo">Costo</label>
-                    <label nz-radio-button nzValue="ricavo">Ricavo</label>
+                    <label 
+                      nz-radio-button 
+                      nzValue="ricavo" 
+                      [nzDisabled]="!isPuoSelezionareRicavo()">
+                      Ricavo
+                      <span 
+                        *ngIf="!isPuoSelezionareRicavo()" 
+                        nz-tooltip 
+                        nzTooltipTitle="Non puoi aggiungere ricavi per un'auto già venduta">
+                        <span nz-icon nzType="info-circle" style="margin-left: 4px;"></span>
+                      </span>
+                    </label>
                   </nz-radio-group>
                 </nz-form-control>
               </nz-form-item>
@@ -167,27 +214,102 @@
             </nz-col>
           </nz-row>
 
+          <!-- Sezione Vendita con Permuta -->
+          <div *ngIf="isVenditaConPermuta()" class="permuta-section">
+            <nz-alert
+              nzType="info"
+              nzMessage="Vendita con Permuta"
+              nzShowIcon
+              [nzCloseable]="false"
+              style="margin-bottom: 16px;">
+            </nz-alert>
+
+            <!-- Info auto in permuta (readonly) -->
+            <nz-form-item *ngIf="autoPermutaAggiunta">
+              <nz-form-label nzRequired>Auto Ricevuta in Permuta</nz-form-label>
+              <nz-form-control>
+                <div class="auto-permuta-info">
+                  <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                      <strong>{{ autoPermutaAggiunta.marca }} {{ autoPermutaAggiunta.modello }}</strong>
+                      <br>
+                      <small>Targa: {{ autoPermutaAggiunta.targa }} | Anno: {{ autoPermutaAggiunta.annoImmatricolazione }}</small>
+                      <br>
+                      <small style="color: #1890ff;">ID Auto: {{ autoPermutaAggiunta.id }}</small>
+                    </div>
+                    <button 
+                      nz-button 
+                      nzType="link" 
+                      nzSize="small"
+                      type="button"
+                      (click)="vaiAdAutoPermutaAggiunta()"
+                      nz-tooltip
+                      nzTooltipTitle="Vai all'auto in permuta">
+                      <span nz-icon nzType="arrow-right"></span>
+                    </button>
+                  </div>
+                </div>
+              </nz-form-control>
+            </nz-form-item>
+
+            <!-- Pulsante per aggiungere auto in permuta -->
+            <nz-form-item *ngIf="!autoPermutaAggiunta">
+              <nz-form-label nzRequired>Auto in Permuta</nz-form-label>
+              <nz-form-control nzErrorTip="Devi aggiungere l'auto ricevuta in permuta">
+                <button 
+                  nz-button 
+                  nzType="dashed" 
+                  type="button"
+                  (click)="showModalAutoPermuta()"
+                  style="width: 100%;">
+                  <span nz-icon nzType="plus"></span>
+                  Aggiungi Auto Ricevuta in Permuta all'Inventario
+                </button>
+                <small style="color: #999; display: block; margin-top: 4px;">
+                  Prima aggiungi l'auto ricevuta all'inventario, poi completa la transazione
+                </small>
+              </nz-form-control>
+            </nz-form-item>
+
+            <!-- Riepilogo transazione -->
+            <nz-alert
+              *ngIf="formMovimento.get('importo')?.value > 0 && formMovimento.get('valoreAutoPermuta')?.value > 0"
+              nzType="success"
+              nzShowIcon
+              style="margin-top: 12px;">
+              <span *nzAlertDescription>
+                <strong>📊 Riepilogo Transazione:</strong><br>
+                Prezzo vendita: <strong>{{ formMovimento.get('importo')?.value | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong><br>
+              </span>
+            </nz-alert>
+          </div>
+
+          <!-- Importo e Data -->
           <nz-row [nzGutter]="[16, 16]">
             <nz-col [nzXs]="24" [nzSm]="24" [nzMd]="12">
               <nz-form-item>
-                <nz-form-label nzRequired>Importo</nz-form-label>
+                <nz-form-label nzRequired>
+                  {{ isVenditaConPermuta() ? 'Prezzo di vendita' : 'Importo' }}
+                </nz-form-label>
                 <nz-form-control nzErrorTip="Inserisci un importo valido">
                   <nz-input-number
                     formControlName="importo"
                     [nzMin]="0"
-                    [nzStep]="0.01"
+                    [nzStep]="100"
                     nzPlaceHolder="0,00"
                     [nzParser]="parserEuro"
                     style="width: 100%;">
                   </nz-input-number>
-
+                  <small *ngIf="isVenditaConPermuta()" style="color: #999; display: block; margin-top: 4px;">
+                    Il prezzo totale per cui vendi questa auto (es: €15.000)
+                  </small>
                 </nz-form-control>
               </nz-form-item>
             </nz-col>
 
             <nz-col [nzXs]="24" [nzSm]="24" [nzMd]="12">
               <nz-form-item>
-                <nz-form-label nzRequired>Data</nz-form-label>
+                <nz-form-label nzRequired>Data {{ isVenditaConPermuta() ? 'Transazione' : '' }}</nz-form-label>
                 <nz-form-control nzErrorTip="Seleziona una data">
                   <nz-date-picker 
                     formControlName="data" 
@@ -199,6 +321,7 @@
             </nz-col>
           </nz-row>
 
+          <!-- Descrizione generale -->
           <nz-form-item>
             <nz-form-label>Descrizione</nz-form-label>
             <nz-form-control>
@@ -242,3 +365,160 @@
     </nz-tabset>
   </nz-card>
 </div>
+
+<!-- MODAL PER AGGIUNGERE AUTO IN PERMUTA -->
+<nz-modal
+  [(nzVisible)]="isModalAutoPermutaVisible"
+  nzTitle="Aggiungi Auto Ricevuta in Permuta"
+  (nzOnCancel)="handleCancelAutoPermuta()"
+  (nzOnOk)="handleOkAutoPermuta()"
+  [nzOkLoading]="loading"
+  [nzOkText]="'Aggiungi Auto'"
+  [nzCancelText]="'Annulla'"
+  nzWidth="750px">
+
+  <ng-container *nzModalContent>
+    <form nz-form [formGroup]="formAutoPermuta" nzLayout="vertical">
+
+      <nz-alert
+        nzType="info"
+        nzMessage="Auto ricevuta in permuta"
+        nzDescription="Inserisci i dati dell'auto ricevuta tramite la permuta. L'auto verrà aggiunta all'inventario con stato 'Disponibile'."
+        nzShowIcon
+        style="margin-bottom: 16px;">
+      </nz-alert>
+
+      <!-- Sezione 1: Dati Veicolo -->
+      <nz-row [nzGutter]="16">
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Marca</nz-form-label>
+            <nz-form-control nzErrorTip="Seleziona una marca">
+              <nz-select
+                formControlName="marca"
+                nzShowSearch
+                nzAllowClear
+                nzPlaceHolder="Seleziona la marca">
+                <nz-option *ngFor="let marca of marche" [nzValue]="marca" [nzLabel]="marca"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Modello</nz-form-label>
+            <nz-form-control nzErrorTip="Inserisci il modello">
+              <nz-select
+                formControlName="modello"
+                nzShowSearch
+                nzAllowClear
+                [nzDisabled]="!formAutoPermuta.get('marca')?.value || modelli.length === 0"
+                [nzPlaceHolder]="formAutoPermuta.get('marca')?.value ? 'Seleziona il modello' : 'Prima seleziona la marca'">
+                <nz-option *ngFor="let modello of modelli" [nzValue]="modello" [nzLabel]="modello"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+      <nz-row [nzGutter]="16">
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Targa</nz-form-label>
+            <nz-form-control nzErrorTip="Formato non valido (AB123CD)">
+              <input nz-input formControlName="targa" placeholder="AB123CD" style="text-transform: uppercase;" />
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Anno Immatricolazione</nz-form-label>
+            <nz-form-control nzErrorTip="Seleziona l'anno di immatricolazione">
+              <nz-select 
+                formControlName="annoImmatricolazione" 
+                placeholder="Seleziona un anno"
+                nzShowSearch
+                style="width: 100%;">
+                <nz-option 
+                  *ngFor="let anno of anni" 
+                  [nzValue]="anno" 
+                  [nzLabel]="anno">
+                </nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+      <!-- Sezione 2: Specifiche Tecniche -->
+      <nz-divider nzText="Specifiche"></nz-divider>
+
+      <nz-row [nzGutter]="16">
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Tipo Alimentazione</nz-form-label>
+            <nz-form-control nzErrorTip="Seleziona una alimentazione valida">
+              <nz-select formControlName="alimentazione" nzPlaceHolder="Seleziona tipo alimentazione">
+                <nz-option *ngFor="let tipo of alimentazioniAuto" [nzValue]="tipo" [nzLabel]="tipo"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Chilometraggio</nz-form-label>
+            <nz-form-control nzErrorTip="Inserisci il chilometraggio">
+              <nz-input-number formControlName="chilometraggio" [nzMin]="0" [nzStep]="1000" style="width: 100%;" />
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+      <nz-row [nzGutter]="16">  
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Potenza (kW)</nz-form-label>
+            <nz-form-control>
+              <nz-input-number formControlName="potenzaKw" [nzMin]="1" [nzStep]="1" style="width: 100%;" />
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Cilindrata (cc)</nz-form-label>
+            <nz-form-control>
+              <nz-input-number formControlName="cilindrataCc" [nzMin]="50" [nzStep]="50" style="width: 100%;" />
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+      <nz-row [nzGutter]="16">
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Cambio</nz-form-label>
+            <nz-form-control>
+              <nz-select formControlName="cambio" nzPlaceHolder="Seleziona cambio">
+                <nz-option *ngFor="let tipo of cambio" [nzValue]="tipo" [nzLabel]="tipo"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+
+        <nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Data Acquisto</nz-form-label>
+            <nz-form-control nzErrorTip="Seleziona la data">
+              <nz-date-picker formControlName="dataAcquisto" nzFormat="dd/MM/yyyy" style="width: 100%;"></nz-date-picker>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+    </form>
+  </ng-container>
+</nz-modal>

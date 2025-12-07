@@ -10,9 +10,11 @@ export interface Auto {
   modello: string;
   targa: string;
   annoImmatricolazione: number;
-  alimentazione: string;
+  carburante: string;
   chilometraggio: number;
-  tipoCambio: string;
+  potenzaKw: number;  
+  cilindrataCc: number;
+  cambio: string;
   dataAcquisto: string;
   stato: 'Disponibile' | 'Venduta';
 }
@@ -55,6 +57,15 @@ export interface VetrinaCompleta {
   immagini: AutoVetrinaImmagine[];
 }
 
+export interface TransazionePermuta {
+  id: number;
+  autoVendutaId: number;
+  autoRicevutaId: number;
+  movimentoVenditaId: number;
+  dataTransazione: string;
+  prezzoVendita: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class GestioneService {
   private http = inject(HttpClient);
@@ -65,6 +76,11 @@ export class GestioneService {
 
   autoList = signal<Auto[]>([]);
   movimenti = signal<Movimento[]>([]);
+
+  private transazioniPermutaSignal = signal<TransazionePermuta[]>([]);
+  transazioniPermuta = this.transazioniPermutaSignal.asReadonly();
+  
+  private readonly PERMUTE_KEY = 'transazioni_permuta';
 
   constructor() {
     // Inizializza Supabase solo per Storage (disabilita auth)
@@ -701,4 +717,80 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
     const num = parseFloat(parsed);
     return isNaN(num) ? 0 : num;
   };
+
+// ========== GESTIONE PERMUTE ==========
+  
+  async loadTransazioniPermuta(): Promise<void> {
+    try {
+      const stored = localStorage.getItem(this.PERMUTE_KEY);
+      const permute = stored ? JSON.parse(stored) : [];
+      this.transazioniPermutaSignal.set(permute);
+    } catch (error) {
+      console.error('Errore caricamento permute:', error);
+      this.transazioniPermutaSignal.set([]);
+    }
+  }
+  
+  private saveTransazioniPermuta(): void {
+    try {
+      localStorage.setItem(
+        this.PERMUTE_KEY, 
+        JSON.stringify(this.transazioniPermutaSignal())
+      );
+    } catch (error) {
+      console.error('Errore salvataggio permute:', error);
+    }
+  }
+  
+  async addTransazionePermuta(
+    transazione: Omit<TransazionePermuta, 'id'>
+  ): Promise<TransazionePermuta> {
+    const id = Date.now();
+    const nuovaTransazione: TransazionePermuta = { ...transazione, id };
+    
+    this.transazioniPermutaSignal.update(lista => [...lista, nuovaTransazione]);
+    this.saveTransazioniPermuta();
+    
+    return nuovaTransazione;
+  }
+  
+  async deleteTransazionePermuta(id: number): Promise<void> {
+    this.transazioniPermutaSignal.update(lista => 
+      lista.filter(t => t.id !== id)
+    );
+    this.saveTransazioniPermuta();
+  }
+  
+  getTransazioneByAutoVenduta(autoId: number): TransazionePermuta | null {
+    return this.transazioniPermutaSignal().find(
+      t => t.autoVendutaId === autoId
+    ) || null;
+  }
+  
+  getTransazioneByAutoRicevuta(autoId: number): TransazionePermuta | null {
+    return this.transazioniPermutaSignal().find(
+      t => t.autoRicevutaId === autoId
+    ) || null;
+  }
+  
+  // Verifica se un'auto è coinvolta in una permuta
+  isAutoInPermuta(autoId: number): boolean {
+    return this.transazioniPermutaSignal().some(
+      t => t.autoVendutaId === autoId || t.autoRicevutaId === autoId
+    );
+  }
+  
+  // Ottieni l'altra auto coinvolta nella permuta
+  getAltraAutoPermuta(autoId: number): number | null {
+    const transazione = this.transazioniPermutaSignal().find(
+      t => t.autoVendutaId === autoId || t.autoRicevutaId === autoId
+    );
+    
+    if (!transazione) return null;
+    
+    return transazione.autoVendutaId === autoId 
+      ? transazione.autoRicevutaId 
+      : transazione.autoVendutaId;
+  }
+
 }

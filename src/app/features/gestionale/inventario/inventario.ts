@@ -4,6 +4,8 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { GestioneService, Auto, Movimento } from '../gestione.service';
 import { Router } from '@angular/router';
 
+import marcheData from '../../../../assets/car-list.json';
+
 // NG-ZORRO
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -26,6 +28,7 @@ import { NzStatisticModule } from 'ng-zorro-antd/statistic';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { NzPageHeaderModule } from 'ng-zorro-antd/page-header';
 import { NumberFormatDirective } from '../../../directives/number-format.directive';
+import { NzDividerModule } from 'ng-zorro-antd/divider';
 
 @Component({
   selector: 'app-inventario',
@@ -53,7 +56,8 @@ import { NumberFormatDirective } from '../../../directives/number-format.directi
     NzStatisticModule,
     NzSpaceModule,
     NzPageHeaderModule,
-    NumberFormatDirective
+    NumberFormatDirective,
+    NzDividerModule
   ],
   templateUrl: './inventario.html',
   styleUrls: ['./inventario.scss']
@@ -63,7 +67,8 @@ export class InventarioComponent implements OnInit {
   public gestione = inject(GestioneService);
   private router = inject(Router);
   private message = inject(NzMessageService);
-
+  
+  anni: number[] = [];
   form: FormGroup;
   formMargine: FormGroup;
   
@@ -82,18 +87,15 @@ export class InventarioComponent implements OnInit {
   filtroStatoAttivo: string | null = null;
   filtroGlobale: string = '';
 
-  marche = [
-    'Fiat', 'Volkswagen', 'Renault', 'Peugeot', 'Ford', 'BMW',
-    'Mercedes-Benz', 'Audi', 'Toyota', 'Hyundai', 'Kia', 'Tesla',
-    'Opel', 'Citroën', 'Nissan', 'Mazda', 'Alfa Romeo', 'Jeep',
-    'Dacia', 'Škoda', 'Volvo', 'Mini', 'Land Rover', 'Porsche',
-    'Honda', 'Suzuki', 'Seat', 'Smart', 'Mitsubishi', 'Lexus'
-  ];
-  filteredMarche: string[] = [...this.marche];
+  marche: string[] = [];
+  modelli: string[] = [];
+  carListData: Array<{ brand: string; models: string[] }> = marcheData;
+  
+  filteredMarche: string[] = [];
   statiDisponibili = ['Disponibile', 'Venduta'];
 
   // Tipologie di alimentazione disponibili
-  alimentazioniAuto: string[] = [
+  carburantiAuto: string[] = [
     'Benzina',
     'Diesel',
     'GPL',
@@ -102,19 +104,35 @@ export class InventarioComponent implements OnInit {
     'Elettrica'
   ];
 
+  // Tipologie di Cambio
+  cambio: string[] = [
+    'Manuale',
+    'Automatico',
+    'Sequenziale',
+    'Altro'
+  ];
+
   sortDate: string | null = null;
   autoListOrdinata: Auto[] = [];
 
   constructor() {
+    // Inizializza marche dal JSON
+    this.marche = this.carListData.map(m => m.brand).sort((a, b) => a.localeCompare(b));
+    this.filteredMarche = [...this.marche];
+
     // Form per aggiungere/modificare auto
     this.form = this.fb.group({
       marca: [null, Validators.required],
       modello: [null, Validators.required],
-      targa: [null, [Validators.required]], //Validators.pattern(/^[A-Z]{2}\d{3}[A-Z]{2}$/)]],
-      alimentazione: [null, Validators.required],
+      targa: [null, Validators.required],
+      annoImmatricolazione: [null, Validators.required],
+      carburante: [null, Validators.required],
       chilometraggio: [null, [Validators.required, Validators.pattern(/^\d{1,7}$/)]],
       stato: ['Disponibile', Validators.required],
-      dataAcquisto: [new Date().toISOString().split('T')[0], Validators.required]
+      dataAcquisto: [new Date().toISOString().split('T')[0], Validators.required],
+      potenzaKw: [null, Validators.min(1)],
+      cilindrataCc: [null],
+      cambio: [null]
     });
 
     // Form per gestire vendita con margine
@@ -127,8 +145,25 @@ export class InventarioComponent implements OnInit {
     });
   }
 
-  ngOnInit() {
-    // I dati vengono caricati automaticamente dal service nel constructor
+  // Aggiungi anche un metodo helper per mostrare un badge nelle auto in permuta:
+  isAutoInPermuta(autoId: number): boolean {
+    const result = this.gestione.isAutoInPermuta(autoId);
+    return result;
+  }
+
+  async ngOnInit() {
+    
+    await this.gestione.loadTransazioniPermuta();
+
+    const currentYear = new Date().getFullYear();
+    for (let i = currentYear; i >= 1930; i--) {
+      this.anni.push(i);
+    }
+
+    // Aggiorna i modelli quando cambia la marca
+    this.form.get('marca')?.valueChanges.subscribe((marca: string) => {
+      this.onMarcaChange(marca);
+    });
   }
 
   // ========== GESTIONE FILTRI ==========
@@ -191,7 +226,6 @@ export class InventarioComponent implements OnInit {
       );
     }
 
-
     // Se c'è un ordinamento attivo, applica quello
     if (this.autoListOrdinata.length > 0) {
       return this.autoListOrdinata;
@@ -202,35 +236,62 @@ export class InventarioComponent implements OnInit {
 
   // ========== GESTIONE MODAL AUTO ==========
 
+  onMarcaChange(marca: string): void {
+    if (!marca) {
+      this.modelli = [];
+      this.form.patchValue({ modello: null }, { emitEvent: false });
+      return;
+    }
+
+    // Trova i modelli per la marca selezionata
+    const carBrand = this.carListData.find(c => c.brand === marca);
+    if (carBrand && carBrand.models) {
+      this.modelli = [...carBrand.models].sort((a, b) => a.localeCompare(b));
+      console.log(`Marca selezionata: ${marca}, Modelli caricati:`, this.modelli);
+    } else {
+      this.modelli = [];
+      console.log(`Nessun modello trovato per la marca: ${marca}`);
+    }
+    
+    // Reset del modello quando cambia la marca
+    const currentModello = this.form.get('modello')?.value;
+    if (currentModello && !this.modelli.includes(currentModello)) {
+      this.form.patchValue({ modello: null }, { emitEvent: false });
+    }
+  }
+
   onSearch(value: string): void {
     this.filteredMarche = !value
       ? [...this.marche]
       : this.marche.filter(m => m.toLowerCase().includes(value.toLowerCase()));
   }
 
-  filteredAlimentazioni = [...this.alimentazioniAuto];
-  onSearchAlimentazione(value: string): void {
-    this.filteredAlimentazioni = this.alimentazioniAuto.filter(a =>
-      a.toLowerCase().includes(value.toLowerCase())
-    );
-  }
-
-
   showModal(auto?: Auto): void {
     if (auto) {
       this.editingAuto = auto;
-      this.form.patchValue({
-        marca: auto.marca,
-        modello: auto.modello,
-        targa: auto.targa,
-        annoImmatricolazione: auto.annoImmatricolazione,
-        alimentazione: auto.alimentazione,
-        chilometraggio: auto.chilometraggio,
-        stato: auto.stato,
-        dataAcquisto: auto.dataAcquisto
-      });
+      
+      // Prima carica i modelli per la marca dell'auto
+      this.onMarcaChange(auto.marca);
+      
+      // Poi fai il patch di tutti i valori (con un piccolo delay per permettere il caricamento dei modelli)
+      setTimeout(() => {
+        this.form.patchValue({
+          marca: auto.marca,
+          modello: auto.modello,
+          targa: auto.targa,
+          annoImmatricolazione: auto.annoImmatricolazione,
+          carburante: auto.carburante,
+          chilometraggio: auto.chilometraggio,
+          stato: auto.stato,
+          dataAcquisto: auto.dataAcquisto,
+          potenzaKw: auto.potenzaKw,
+          cilindrataCc: auto.cilindrataCc,
+          cambio: auto.cambio
+        });
+      }, 0);
     } else {
       this.editingAuto = null;
+      this.modelli = [];
       this.form.reset({ 
         stato: 'Disponibile',
         dataAcquisto: new Date().toISOString().split('T')[0]
@@ -303,6 +364,7 @@ export class InventarioComponent implements OnInit {
 
   handleCancel(): void {
     this.isModalVisible = false;
+    this.modelli = [];
     this.form.reset({ 
       stato: 'Disponibile',
       dataAcquisto: new Date().toISOString().split('T')[0]
@@ -459,10 +521,21 @@ export class InventarioComponent implements OnInit {
 
   // ========== NAVIGAZIONE ==========
 
-  apriMovimenti(auto: Auto): void {
-    this.router.navigate(['/admin/auto', auto.id, 'movimenti']);
+  async apriMovimenti(auto: Auto): Promise<void> {
+    // Verifica se l'auto è coinvolta in una permuta
+    const transazioneVenduta = this.gestione.getTransazioneByAutoVenduta(auto.id);
+    const transazioneRicevuta = this.gestione.getTransazioneByAutoRicevuta(auto.id);
+    
+    const transazione = transazioneVenduta || transazioneRicevuta;
+    
+    if (transazione) {
+      // Naviga alla vista condivisa della permuta
+      await this.router.navigate(['/admin/permute', transazione.id]);
+    } else {
+      // Naviga ai movimenti standard
+      await this.router.navigate(['/admin/auto', auto.id, 'movimenti']);
+    }
   }
-
 
   // ========== ORDINAMENTO ==========
 
@@ -502,17 +575,15 @@ export class InventarioComponent implements OnInit {
     });
   }
 
-      // Aggiungi questi metodi nella classe InventarioComponent
+  // ========== RIMOZIONE FILTRI ==========
 
-    rimuoviFiltroStato(): void {
-      this.filtroStatoAttivo = null;
-      this.autoListOrdinata = [];
-    }
+  rimuoviFiltroStato(): void {
+    this.filtroStatoAttivo = null;
+    this.autoListOrdinata = [];
+  }
 
-    rimuoviFiltroGlobale(): void {
-      this.filtroGlobale = '';
-      this.applicaFiltroGlobale();
-    }
-
-
+  rimuoviFiltroGlobale(): void {
+    this.filtroGlobale = '';
+    this.applicaFiltroGlobale();
+  }
 }

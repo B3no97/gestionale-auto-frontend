@@ -59,6 +59,10 @@ export const routes: Routes = [
         path: 'auto/:id/movimenti', 
         loadComponent: () => import('./features/gestionale/auto-dettaglio/movimenti-auto').then(m => m.MovimentiAutoComponent)
       },
+      { 
+        path: 'permute/:id', 
+        loadComponent: () => import('./features/gestionale/auto-dettaglio/movimenti-permuta').then(m => m.MovimentiPermutaComponent)
+      },
       /*
       { 
         path: 'costi-ricavi', 
