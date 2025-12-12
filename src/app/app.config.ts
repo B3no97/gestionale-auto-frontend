@@ -1,14 +1,12 @@
 // src/app/app.config.ts
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { jwtInterceptor } from './interceptors/jwt.interceptor';
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 
+/**
+ * ✅ Configurazione minimale
+ * Tutti i provider sono nel main.ts per evitare duplicazioni
+ */
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideBrowserGlobalErrorListeners(),
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideHttpClient(
-      withInterceptors([jwtInterceptor]) // ✅ Registra JWT Interceptor
-    ),
+    provideZoneChangeDetection({ eventCoalescing: true })
   ]
 };
