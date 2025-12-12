@@ -163,6 +163,15 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
    */
   getUserRole(): string {
     const user = this.authService.currentUser();
-    return user?.role === 'admin' ? 'Amministratore' : 'Utente';
+    if (!user) return 'Ospite';
+    
+    switch (user.role) {
+      case 'admin':
+        return 'Amministratore';
+      case 'user':
+        return 'Utente';
+      default:
+        return 'Utente'; // Default se role è undefined
+    }
   }
 }

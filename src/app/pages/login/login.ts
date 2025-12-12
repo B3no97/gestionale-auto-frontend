@@ -41,7 +41,7 @@ export class LoginComponent {
   loading = false;
   errorMessage = '';
   passwordVisible = false;
-  returnUrl: string = '/admin/dashboard';
+  returnUrl: string = '/admin/inventario';
 
   constructor() {
     this.loginForm = this.fb.group({
@@ -55,6 +55,7 @@ export class LoginComponent {
   }
 
   async onSubmit(): Promise<void> {
+    // Validazione form
     if (this.loginForm.invalid) {
       Object.values(this.loginForm.controls).forEach(control => {
         control.markAsDirty();
@@ -69,18 +70,19 @@ export class LoginComponent {
     const { username, password } = this.loginForm.value;
 
     try {
+      // Chiama il backend tramite AuthService
       const success = await this.authService.login(username, password);
       
       if (success) {
-        // Login riuscito
+        console.log('✅ Login riuscito, redirect a:', this.returnUrl);
+        // Login riuscito, naviga alla pagina richiesta
         this.router.navigateByUrl(this.returnUrl);
-      } else {
-        // Credenziali errate
-        this.errorMessage = 'Username o password non corretti';
       }
-    } catch (error) {
-      console.error('Errore durante il login:', error);
-      this.errorMessage = 'Si è verificato un errore. Riprova più tardi.';
+    } catch (error: any) {
+      console.error('❌ Errore login:', error);
+      
+      // Mostra il messaggio di errore ricevuto dal backend
+      this.errorMessage = error.message || 'Errore durante il login. Riprova.';
     } finally {
       this.loading = false;
     }

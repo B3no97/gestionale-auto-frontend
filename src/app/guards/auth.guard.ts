@@ -10,14 +10,18 @@ export const authGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
+  // Verifica se l'utente è autenticato controllando il signal
   if (authService.isAuthenticated()) {
     return true;
   }
 
+  console.warn('⚠️ Accesso negato, redirect al login');
+  
   // Salva l'URL richiesto per il redirect dopo il login
   router.navigate(['/login'], { 
     queryParams: { returnUrl: state.url } 
   });
+  
   return false;
 };
 
@@ -28,20 +32,22 @@ export const adminGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  if (authService.isAuthenticated() && authService.isAdmin()) {
-    return true;
-  }
-
-  // Se è autenticato ma non è admin
-  if (authService.isAuthenticated()) {
-    router.navigate(['/unauthorized']);
+  // Verifica autenticazione
+  if (!authService.isAuthenticated()) {
+    console.warn('⚠️ Non autenticato, redirect al login');
+    router.navigate(['/login'], { 
+      queryParams: { returnUrl: state.url } 
+    });
     return false;
   }
 
-  // Se non è autenticato
-  router.navigate(['/login'], { 
-    queryParams: { returnUrl: state.url } 
-  });
+  // Verifica ruolo admin
+  if (authService.isAdmin()) {
+    return true;
+  }
+
+  console.warn('⚠️ Accesso admin negato');
+  router.navigate(['/unauthorized']);
   return false;
 };
 
@@ -54,7 +60,8 @@ export const publicGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (authService.isAuthenticated()) {
-    router.navigate(['/admin/dashboard']);
+    console.log('✅ Già autenticato, redirect alla dashboard');
+    router.navigate(['/admin/inventario']);
     return false;
   }
 
