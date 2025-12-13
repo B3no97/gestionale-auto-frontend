@@ -34,11 +34,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then(m => m.LoginComponent)
   },
 
-  {
+  /*{
   path: 'register',
   canActivate: [publicGuard],
   loadComponent: () => import('./pages/register/register').then(m => m.RegisterComponent)
-  },
+  },*/
 
   // ==========================================
   // PAGINA NON AUTORIZZATO
