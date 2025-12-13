@@ -4,19 +4,17 @@
   <!-- SIDEBAR DESKTOP ONLY (> 1024px) -->
   <nz-sider 
     class="menu-sidebar" 
-    nzWidth="256"
-    [nzCollapsedWidth]="80"
+    nzWidth="64"
     [nzCollapsible]="false"
-    [(nzCollapsed)]="isCollapsed"
     [nzTrigger]="null"
     *ngIf="isDesktop">
     
     <div class="sidebar-logo">
       <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
-      <h1 *ngIf="!isCollapsed">Gestionale Auto</h1>
+      <h1>Gestionale Auto</h1>
     </div>
     
-    <ul nz-menu nzTheme="dark" nzMode="inline" [nzInlineCollapsed]="isCollapsed">
+    <ul nz-menu nzTheme="dark" nzMode="inline">
       <li nz-menu-item nzMatchRouter>
         <a routerLink="/admin/inventario">
           <span nz-icon nzType="car" nzTheme="outline"></span>
@@ -35,16 +33,10 @@
           <span>Report</span>
         </a>
       </li>
-      <!--<li nz-menu-item nzMatchRouter>
-        <a routerLink="/admin/impostazioni">
-          <span nz-icon nzType="setting" nzTheme="outline"></span>
-          <span>Impostazioni</span>
-        </a>
-      </li>-->
     </ul>
     
     <!-- User info nella sidebar desktop -->
-    <div class="sidebar-user" *ngIf="!isCollapsed">
+    <div class="sidebar-user">
       <nz-divider style="margin: 12px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
       <div class="user-info-sidebar">
         <nz-avatar 
@@ -68,10 +60,7 @@
       </button>
     </div>
     
-    <!-- Toggle button desktop -->
-    <div class="collapse-trigger" (click)="toggleCollapse()">
-      <span nz-icon [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"></span>
-    </div>
+    <!-- ❌ RIMOSSO: Collapse trigger -->
   </nz-sider>
 
   <!-- SIDEBAR HAMBURGER (Tablet + Mobile: <= 1024px) -->

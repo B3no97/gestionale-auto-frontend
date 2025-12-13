@@ -1,7 +1,8 @@
-// src/app/layouts/admin-layout.component.ts
+// src/app/layouts/admin-layout.ts - TOP NAVIGATION VERSION
+
 import { Component, OnInit, OnDestroy, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, RouterLink } from '@angular/router';
+import { RouterOutlet, RouterLink, Router } from '@angular/router';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { NzLayoutModule } from 'ng-zorro-antd/layout';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
@@ -10,6 +11,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
+import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { AuthService } from '../services/auth.service';
 
 @Component({
@@ -25,9 +27,204 @@ import { AuthService } from '../services/auth.service';
     NzIconModule,
     NzDropDownModule,
     NzAvatarModule,
-    NzDividerModule
+    NzDividerModule,
+    NzBadgeModule
   ],
-  templateUrl: './admin-layout.html',
+  template: `
+    <nz-layout class="app-layout">
+      
+      <!-- TOP NAVIGATION - DESKTOP ONLY (> 1366px) -->
+      <nz-header class="top-header" *ngIf="isDesktop">
+        <div class="header-container">
+          <!-- Logo & Brand -->
+          <div class="brand">
+            <span nz-icon nzType="car" nzTheme="outline" class="brand-icon"></span>
+            <h1 class="brand-title">Gestionale Auto</h1>
+          </div>
+
+          <!-- Navigation Menu -->
+          <ul nz-menu nzTheme="light" nzMode="horizontal" class="nav-menu">
+            <li nz-menu-item nzMatchRouter>
+              <a routerLink="/admin/inventario">
+                <span nz-icon nzType="car" nzTheme="outline"></span>
+                <span>Inventario</span>
+              </a>
+            </li>
+            <li nz-menu-item nzMatchRouter>
+              <a routerLink="/admin/marketing">
+                <span nz-icon nzType="rocket" nzTheme="outline"></span>
+                <span>Marketing</span>
+              </a>
+            </li>
+            <li nz-menu-item nzMatchRouter>
+              <a routerLink="/admin/report">
+                <span nz-icon nzType="bar-chart" nzTheme="outline"></span>
+                <span>Report</span>
+              </a>
+            </li>
+          </ul>
+
+          <!-- User Actions -->
+          <div class="header-actions">
+            <div 
+              class="user-dropdown"
+              nz-dropdown 
+              [nzDropdownMenu]="userMenu" 
+              nzPlacement="bottomRight"
+              nzTrigger="click">
+              <div class="user-info">
+                <div class="user-details">
+                  <span class="username">{{ getUsername() }}</span>
+                  <span class="user-role">{{ getUserRole() }}</span>
+                </div>
+                <nz-avatar 
+                  [nzText]="getUserInitials()"
+                  nzSize="default"
+                  style="background-color: #1890ff;">
+                </nz-avatar>
+              </div>
+            </div>
+          </div>
+        </div>
+      </nz-header>
+
+      <!-- MOBILE HEADER (≤ 1366px) -->
+      <nz-header class="mobile-header" *ngIf="!isDesktop">
+        <button 
+          class="menu-toggle" 
+          (click)="toggleMobileMenu()"
+          aria-label="Toggle menu">
+          <span nz-icon nzType="menu"></span>
+        </button>
+        <span class="mobile-title">Gestionale Auto</span>
+        <div class="mobile-header-actions">
+          <div 
+            class="user-avatar-btn"
+            nz-dropdown 
+            [nzDropdownMenu]="mobileUserMenu" 
+            nzPlacement="bottomRight"
+            nzTrigger="click">
+            <nz-avatar 
+              [nzText]="getUserInitials()"
+              nzSize="small"
+              style="background-color: #1890ff; cursor: pointer;">
+            </nz-avatar>
+          </div>
+        </div>
+      </nz-header>
+
+      <!-- MOBILE SIDEBAR (≤ 1366px) -->
+      <div class="mobile-sidebar" *ngIf="!isDesktop && mobileMenuOpen" [@fadeAnimation]>
+        <div class="sidebar-logo">
+          <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
+          <h1>Gestionale Auto</h1>
+        </div>
+
+        <div class="mobile-user-info">
+          <nz-avatar 
+            [nzText]="getUserInitials()"
+            nzSize="large"
+            style="background-color: #1890ff;">
+          </nz-avatar>
+          <div class="info">
+            <strong>{{ getUsername() }}</strong>
+            <small>{{ getUserEmail() }}</small>
+          </div>
+        </div>
+
+        <nz-divider style="margin: 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
+        
+        <ul nz-menu nzTheme="dark" nzMode="inline">
+          <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+            <a routerLink="/admin/inventario">
+              <span nz-icon nzType="car" nzTheme="outline"></span>
+              <span>Inventario</span>
+            </a>
+          </li>
+          <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+            <a routerLink="/admin/marketing">
+              <span nz-icon nzType="rocket" nzTheme="outline"></span>
+              <span>Marketing</span>
+            </a>
+          </li>
+          <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+            <a routerLink="/admin/report">
+              <span nz-icon nzType="bar-chart" nzTheme="outline"></span>
+              <span>Report</span>
+            </a>
+          </li>
+
+          <nz-divider style="margin: 8px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
+
+          <li nz-menu-item (click)="logout()" class="logout-menu-item">
+            <span nz-icon nzType="logout"></span>
+            <span>Esci</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- MAIN CONTENT -->
+      <nz-layout>
+        <nz-content>
+          <div class="inner-content">
+            <router-outlet></router-outlet>
+          </div>
+        </nz-content>
+      </nz-layout>
+
+      <!-- OVERLAY -->
+      <div 
+        class="sidebar-overlay" 
+        *ngIf="!isDesktop && mobileMenuOpen"
+        (click)="closeMobileMenu()"
+        [@fadeAnimation]>
+      </div>
+    </nz-layout>
+
+    <!-- USER DROPDOWN MENU (Desktop) -->
+    <nz-dropdown-menu #userMenu="nzDropdownMenu">
+      <ul nz-menu class="user-dropdown-menu">
+        <li nz-menu-item disabled class="user-info-item">
+          <div class="dropdown-user-info">
+            <strong>{{ getUsername() }}</strong>
+            <small>{{ getUserEmail() }}</small>
+          </div>
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-item>
+          <span nz-icon nzType="user"></span>
+          Il mio Profilo
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-item (click)="logout()" class="logout-item">
+          <span nz-icon nzType="logout"></span>
+          <span>Esci</span>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
+
+    <!-- USER DROPDOWN (Mobile) -->
+    <nz-dropdown-menu #mobileUserMenu="nzDropdownMenu">
+      <ul nz-menu class="user-dropdown-menu">
+        <li nz-menu-item disabled class="user-info-item">
+          <div class="dropdown-user-info">
+            <strong>{{ getUsername() }}</strong>
+            <small>{{ getUserEmail() }}</small>
+          </div>
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-item>
+          <span nz-icon nzType="user"></span>
+          Il mio Profilo
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-item (click)="logout()" class="logout-item">
+          <span nz-icon nzType="logout"></span>
+          <span>Esci</span>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
+  `,
   styleUrls: ['./admin-layout.scss'],
   animations: [
     trigger('fadeAnimation', [
@@ -42,24 +239,15 @@ import { AuthService } from '../services/auth.service';
   ]
 })
 export class AdminLayoutComponent implements OnInit, OnDestroy {
-  // Inject AuthService
   public authService = inject(AuthService);
+  private router = inject(Router);
 
-  isCollapsed = false;
-  isDesktop = false; // TRUE solo per desktop > 1024px
-  mobileMenuOpen = false; // Per hamburger menu (tablet + mobile)
+  isDesktop = false;
+  mobileMenuOpen = false;
   private resizeTimeout: any;
 
   ngOnInit(): void {
     this.checkScreenSize();
-    
-    // Imposta lo stato iniziale
-    if (this.isDesktop) {
-      this.isCollapsed = false; // Desktop: sidebar espansa
-      this.mobileMenuOpen = false;
-    } else {
-      this.mobileMenuOpen = false; // Tablet/Mobile: menu chiuso
-    }
   }
 
   ngOnDestroy(): void {
@@ -73,94 +261,54 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     clearTimeout(this.resizeTimeout);
     this.resizeTimeout = setTimeout(() => {
       const previousDesktopState = this.isDesktop;
-      
       this.checkScreenSize();
       
-      // Se passiamo da non-desktop a desktop
       if (!previousDesktopState && this.isDesktop) {
         this.mobileMenuOpen = false;
-        this.isCollapsed = false;
       }
       
-      // Se passiamo da desktop a non-desktop
       if (previousDesktopState && !this.isDesktop) {
         this.mobileMenuOpen = false;
       }
     }, 200);
   }
 
-  /**
-   * Controlla la dimensione dello schermo
-   * Desktop: > 1024px (sidebar fissa)
-   * Tablet/Mobile: <= 1024px (hamburger menu)
-   */
   checkScreenSize(): void {
-    const width = window.innerWidth;
-    this.isDesktop = width > 1366;
+    this.isDesktop = window.innerWidth > 1366;
   }
 
-  /**
-   * Toggle per la sidebar desktop
-   */
-  toggleCollapse(): void {
-    if (this.isDesktop) {
-      this.isCollapsed = !this.isCollapsed;
-    }
-  }
-
-  /**
-   * Toggle per il menu hamburger (tablet/mobile)
-   */
   toggleMobileMenu(): void {
     if (!this.isDesktop) {
       this.mobileMenuOpen = !this.mobileMenuOpen;
     }
   }
 
-  /**
-   * Chiude il menu hamburger
-   */
   closeMobileMenu(): void {
     if (!this.isDesktop) {
       this.mobileMenuOpen = false;
     }
   }
 
-  /**
-   * Effettua il logout
-   */
   logout(): void {
     this.authService.logout();
   }
 
-  /**
-   * Ottiene le iniziali dell'utente per l'avatar
-   */
   getUserInitials(): string {
     const user = this.authService.currentUser();
     if (!user) return '?';
     return user.username.charAt(0).toUpperCase();
   }
 
-  /**
-   * Ottiene il nome utente corrente
-   */
   getUsername(): string {
     const user = this.authService.currentUser();
     return user?.username || 'Utente';
   }
 
-  /**
-   * Ottiene l'email dell'utente corrente
-   */
   getUserEmail(): string {
     const user = this.authService.currentUser();
     return user?.email || '';
   }
 
-  /**
-   * Ottiene il ruolo dell'utente
-   */
   getUserRole(): string {
     const user = this.authService.currentUser();
     if (!user) return 'Ospite';
@@ -171,7 +319,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       case 'user':
         return 'Utente';
       default:
-        return 'Utente'; // Default se role è undefined
+        return 'Utente';
     }
   }
 }
