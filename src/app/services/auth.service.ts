@@ -1,4 +1,5 @@
-// src/app/services/auth.service.ts - VERSIONE SEMPLIFICATA
+// src/app/services/auth.service.ts - LOGOUT CORRETTO
+
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -20,7 +21,7 @@ export interface AuthResponse {
   username: string;
   email: string;
   nomeCompleto: string;
-  expiresIn: number; // Millisecondi
+  expiresIn: number;
 }
 
 export interface LoginRequest {
@@ -45,19 +46,14 @@ export class AuthService {
   private readonly TOKEN_KEY = 'auth_token';
   private readonly USER_KEY = 'auth_user';
   
-  // Signals per gestire lo stato di autenticazione
   currentUser = signal<User | null>(null);
   isAuthenticated = signal<boolean>(false);
   isLoading = signal<boolean>(false);
 
   constructor() {
-    // Carica l'utente dal localStorage all'avvio
     this.loadUserFromStorage();
   }
 
-  /**
-   * ✅ Carica l'utente salvato nel localStorage
-   */
   private loadUserFromStorage(): void {
     const token = localStorage.getItem(this.TOKEN_KEY);
     const userJson = localStorage.getItem(this.USER_KEY);
@@ -66,7 +62,6 @@ export class AuthService {
       try {
         const user = JSON.parse(userJson);
         
-        // ✅ Verifica se il token è scaduto
         if (this.isTokenExpired(token)) {
           console.warn('⚠️ Token scaduto, eseguo logout');
           this.logout();
@@ -84,9 +79,6 @@ export class AuthService {
     }
   }
 
-  /**
-   * ✅ Verifica se il token è scaduto
-   */
   private isTokenExpired(token: string): boolean {
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
@@ -96,13 +88,10 @@ export class AuthService {
       return now >= expirationDate;
     } catch (error) {
       console.error('❌ Errore verifica scadenza token:', error);
-      return true; // Se c'è errore, consideriamo il token scaduto
+      return true;
     }
   }
 
-  /**
-   * ✅ Effettua il login
-   */
   login(username: string, password: string): Promise<boolean> {
     this.isLoading.set(true);
     
@@ -127,9 +116,6 @@ export class AuthService {
     });
   }
 
-  /**
-   * ✅ Effettua la registrazione
-   */
   register(request: RegisterRequest): Promise<boolean> {
     this.isLoading.set(true);
     
@@ -152,26 +138,19 @@ export class AuthService {
     });
   }
 
-  /**
-   * ✅ Gestisce la risposta di autenticazione
-   */
   private handleAuthResponse(response: AuthResponse): void {
-    // Salva token
     localStorage.setItem(this.TOKEN_KEY, response.token);
     
-    // Crea oggetto user
     const user: User = {
       id: response.id,
       username: response.username,
       email: response.email,
       nomeCompleto: response.nomeCompleto,
-      role: 'admin' // Per ora tutti sono admin
+      role: 'admin'
     };
     
-    // Salva user
     localStorage.setItem(this.USER_KEY, JSON.stringify(user));
     
-    // Aggiorna signals
     this.currentUser.set(user);
     this.isAuthenticated.set(true);
     
@@ -179,17 +158,11 @@ export class AuthService {
     console.log('🕒 Token scadrà tra:', this.formatExpirationTime(response.expiresIn));
   }
 
-  /**
-   * ✅ Formatta tempo di scadenza token
-   */
   private formatExpirationTime(expiresInMs: number): string {
     const hours = Math.floor(expiresInMs / (1000 * 60 * 60));
     return `${hours} ore`;
   }
 
-  /**
-   * ✅ Gestisce gli errori di autenticazione
-   */
   private handleAuthError(error: HttpErrorResponse) {
     let errorMessage = 'Si è verificato un errore durante l\'autenticazione';
     
@@ -208,40 +181,50 @@ export class AuthService {
   }
 
   /**
-   * ✅ Effettua il logout
+   * ✅ LOGOUT CORRETTO - NON chiama backend se token scaduto
    */
   logout(): void {
-    // Chiama l'endpoint di logout (opzionale)
-    this.http.post(`${environment.apiUrl}/auth/logout`, {})
-      .subscribe({
-        next: () => console.log('✅ Logout effettuato sul server'),
-        error: (err) => console.error('⚠️ Errore logout:', err)
-      });
+    const token = this.getToken();
     
-    // Pulisci lo storage locale
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
+    // ✅ Chiama backend SOLO se il token è valido
+    if (token && !this.isTokenExpired(token)) {
+      console.log('📤 Chiamata logout al backend...');
+      
+      this.http.post(`${environment.apiUrl}/auth/logout`, {})
+        .subscribe({
+          next: () => console.log('✅ Logout effettuato sul server'),
+          error: (err) => {
+            // ⚠️ Ignora errori - procediamo comunque con il logout locale
+            console.warn('⚠️ Errore logout backend (ignorato):', err.status);
+          }
+        });
+    } else {
+      console.log('⏭️ Token scaduto/assente, skip chiamata backend');
+    }
     
-    // Resetta signals
-    this.currentUser.set(null);
-    this.isAuthenticated.set(false);
-    
-    console.log('🚪 Logout completato');
-    
-    // Naviga al login
-    this.router.navigate(['/login']);
+    // ✅ Pulisci SEMPRE lo storage locale (indipendentemente dal backend)
+    this.clearLocalStorage();
   }
 
   /**
-   * ✅ Ottiene il token corrente
+   * ✅ Pulisce lo storage e resetta lo stato
    */
+  private clearLocalStorage(): void {
+    localStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.USER_KEY);
+    
+    this.currentUser.set(null);
+    this.isAuthenticated.set(false);
+    
+    console.log('🚪 Logout completato (storage pulito)');
+    
+    this.router.navigate(['/login']);
+  }
+
   getToken(): string | null {
     return localStorage.getItem(this.TOKEN_KEY);
   }
 
-  /**
-   * ✅ Verifica se l'utente è admin
-   */
   isAdmin(): boolean {
     const user = this.currentUser();
     return user?.role === 'admin' || !user?.role;

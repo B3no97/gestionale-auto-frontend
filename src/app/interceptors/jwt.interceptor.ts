@@ -1,4 +1,4 @@
-// src/app/interceptors/jwt.interceptor.ts - VERSIONE CORRETTA CON LOGOUT SU 403
+// src/app/interceptors/jwt.interceptor.ts - VERSIONE FINALE CORRETTA
 import { HttpInterceptorFn, HttpErrorResponse, HttpEvent } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
@@ -10,13 +10,14 @@ import { catchError, Observable, throwError } from 'rxjs';
 export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<unknown>> => {
   const authService = inject(AuthService);
   
-  // ✅ Skip per richieste di autenticazione
+  // ✅ Skip per richieste di autenticazione (NON aggiungere token)
   if (req.url.includes('/auth/login') || 
-      req.url.includes('/auth/register') ||
-      req.url.includes('/auth/logout')) {
+      req.url.includes('/auth/register')) {
     console.log('🔓 Skip JWT per:', req.url);
     return next(req);
   }
+  
+  // ✅ Per /auth/logout, continua con il token (ma gestiremo l'errore)
   
   // ✅ Ottieni il token
   const token = authService.getToken();
@@ -43,19 +44,23 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
       // ⚠️ 401 Unauthorized - Token scaduto o non valido
       if (error.status === 401) {
         console.error('❌ 401 Unauthorized - Token scaduto o non valido');
-        console.log('🚪 Eseguo logout automatico...');
         
-        // ✅ Logout automatico
-        authService.logout();
+        // Se NON è la chiamata di logout, fai logout automatico
+        if (!req.url.includes('/auth/logout')) {
+          console.log('🚪 Eseguo logout automatico...');
+          authService.logout();
+        }
       }
       
       // ⚠️ 403 Forbidden - Token scaduto o permessi insufficienti
       if (error.status === 403) {
         console.error('❌ 403 Forbidden - Token scaduto o permessi insufficienti');
-        console.log('🚪 Eseguo logout automatico...');
         
-        // ✅ Logout automatico anche per 403
-        authService.logout();
+        // Se NON è la chiamata di logout, fai logout automatico
+        if (!req.url.includes('/auth/logout')) {
+          console.log('🚪 Eseguo logout automatico...');
+          authService.logout();
+        }
       }
       
       return throwError(() => error);
