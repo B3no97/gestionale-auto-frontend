@@ -1,25 +1,24 @@
-// src/app/interceptors/jwt.interceptor.ts
+// src/app/interceptors/jwt.interceptor.ts - VERSIONE SEMPLIFICATA
 import { HttpInterceptorFn, HttpErrorResponse, HttpEvent } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { catchError, Observable, throwError } from 'rxjs';
 
 /**
- * ✅ FIX: Interceptor che aggiunge automaticamente il token JWT 
- * a tutte le richieste HTTP verso l'API
+ * ✅ Interceptor JWT - Aggiunge token alle richieste e gestisce logout automatico
  */
 export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<unknown>> => {
   const authService = inject(AuthService);
   
-  // Skip per richieste di autenticazione
+  // ✅ Skip per richieste di autenticazione
   if (req.url.includes('/auth/login') || 
       req.url.includes('/auth/register') ||
-      req.url.includes('/auth/refresh')) {
+      req.url.includes('/auth/logout')) {
     console.log('🔓 Skip JWT per:', req.url);
     return next(req);
   }
   
-  // Ottieni il token
+  // ✅ Ottieni il token
   const token = authService.getToken();
   
   // Se non c'è token, procedi senza modificare la richiesta
@@ -28,26 +27,31 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
     return next(req);
   }
   
-  // ✅ LOG: Verifica che il token venga aggiunto
   console.log('🔐 Aggiunto token JWT per:', req.url);
   
-  // Clona la richiesta e aggiungi il token
+  // ✅ Clona la richiesta e aggiungi il token
   const clonedReq = req.clone({
     setHeaders: {
       Authorization: `Bearer ${token}`
     }
   });
   
-  // Gestisci errori 401 (token scaduto)
+  // ✅ Gestisci errori (specialmente 401 - token scaduto)
   return next(clonedReq).pipe(
     catchError((error: HttpErrorResponse) => {
+      
+      // ⚠️ 401 Unauthorized - Token scaduto o non valido
       if (error.status === 401) {
-        console.warn('⚠️ Token scaduto o non valido');
+        console.error('❌ 401 Unauthorized - Token scaduto o non valido');
+        console.log('🚪 Eseguo logout automatico...');
+        
+        // ✅ Logout automatico
         authService.logout();
       }
       
+      // ⚠️ 403 Forbidden - Permessi insufficienti
       if (error.status === 403) {
-        console.error('❌ 403 Forbidden - Token non valido o permessi insufficienti');
+        console.error('❌ 403 Forbidden - Permessi insufficienti');
       }
       
       return throwError(() => error);
