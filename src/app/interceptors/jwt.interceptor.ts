@@ -1,4 +1,4 @@
-// src/app/interceptors/jwt.interceptor.ts - VERSIONE SEMPLIFICATA
+// src/app/interceptors/jwt.interceptor.ts - VERSIONE CORRETTA CON LOGOUT SU 403
 import { HttpInterceptorFn, HttpErrorResponse, HttpEvent } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
@@ -36,7 +36,7 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
     }
   });
   
-  // ✅ Gestisci errori (specialmente 401 - token scaduto)
+  // ✅ Gestisci errori (401 e 403 - token scaduto/non valido)
   return next(clonedReq).pipe(
     catchError((error: HttpErrorResponse) => {
       
@@ -49,9 +49,13 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
         authService.logout();
       }
       
-      // ⚠️ 403 Forbidden - Permessi insufficienti
+      // ⚠️ 403 Forbidden - Token scaduto o permessi insufficienti
       if (error.status === 403) {
-        console.error('❌ 403 Forbidden - Permessi insufficienti');
+        console.error('❌ 403 Forbidden - Token scaduto o permessi insufficienti');
+        console.log('🚪 Eseguo logout automatico...');
+        
+        // ✅ Logout automatico anche per 403
+        authService.logout();
       }
       
       return throwError(() => error);
