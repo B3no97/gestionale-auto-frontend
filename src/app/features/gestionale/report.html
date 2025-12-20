@@ -143,28 +143,6 @@
 <!-- 📱 VISTA MOBILE ALTERNATIVA (visibile solo <= 768px) -->
 <div class="mobile-chart-alternative">
   <nz-card [nzTitle]="titoloGraficoMargine">
-    
-    <!-- Riepilogo sempre visibile -->
-    <div class="mobile-summary-always-visible">
-      <div class="summary-item">
-        <span class="label">Totale:</span>
-        <strong [style.color]="kpi.marginePeriodo >= 0 ? '#52c41a' : '#ff4d4f'">
-          {{ kpi.marginePeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-        </strong>
-      </div>
-      <div class="summary-item">
-        <span class="label">Media:</span>
-        <strong>
-          {{ calcolaMediaMargine() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-        </strong>
-      </div>
-      <div class="summary-item">
-        <span class="label">Auto:</span>
-        <strong style="color: #1890ff;">
-          {{ kpi.autoVendutePeriodo }}
-        </strong>
-      </div>
-    </div>
 
     <!-- ============================================ -->
     <!-- CASO 1: PERIODO = MESE (con collapse)       -->
