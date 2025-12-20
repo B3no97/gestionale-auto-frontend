@@ -1,4 +1,4 @@
-// report.component.scss - RESPONSIVE COMPLETO
+// report.component.scss - RESPONSIVE COMPLETO CON MOBILE CHARTS
 
 .report-container {
   padding: 24px;
@@ -94,18 +94,13 @@
 }
 
 // ==========================================
-// CHARTS - COMPLETAMENTE RESPONSIVE
+// CHARTS DESKTOP - VISIBILI SOLO > 768px
 // ==========================================
-.charts-row {
+.charts-row.desktop-charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
   margin-bottom: 24px;
-  width: 100%;      // aggiungi questa riga
-  
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-  }
 }
 
 .chart-card {
@@ -136,7 +131,6 @@
       }
     }
     
-    // Stili per testi responsive
     .ngx-charts {
       text {
         font-size: 12px;
@@ -153,53 +147,89 @@
   }
 }
 
-// Responsive chart heights
-@media (max-width: 1200px) {
-  .chart-container {
-    height: 350px;
-  }
+// ==========================================
+// MOBILE CHART ALTERNATIVE - NASCOSTA SU DESKTOP
+// ==========================================
+.mobile-chart-alternative {
+  display: none; // Nascosta di default (mostrata solo su mobile)
+  margin-bottom: 24px;
 }
 
-@media (max-width: 768px) {
-  .chart-container {
-    height: 300px;
-    
-    ::ng-deep {
-      .ngx-charts {
-        text {
-          font-size: 10px !important;
-        }
-      }
-      
-      .tick text {
-        font-size: 9px !important;
-      }
+.mobile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mobile-stat-item {
+  background: #fafafa;
+  border-radius: 8px;
+  padding: 12px;
+  border: 2px solid #f0f0f0;
+  transition: all 0.3s;
+
+  &.positive {
+    border-color: #b7eb8f;
+    background: #f6ffed;
+  }
+
+  &.negative {
+    border-color: #ffccc7;
+    background: #fff1f0;
+  }
+
+  .stat-period {
+    font-size: 13px;
+    font-weight: 600;
+    color: #595959;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .stat-bar {
+    height: 6px;
+    background: #f0f0f0;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+
+    .stat-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.5s ease;
     }
   }
 }
 
-@media (max-width: 576px) {
-  .chart-container {
-    height: 250px;
-    
-    ::ng-deep {
-      .ngx-charts {
-        text {
-          font-size: 9px !important;
-        }
-      }
-      
-      .tick text {
-        font-size: 8px !important;
-      }
-      
-      // Riduci padding su mobile molto piccolo
-      .x-axis {
-        .tick text {
-          transform: rotate(-45deg);
-          text-anchor: end !important;
-        }
-      }
+.mobile-summary {
+  display: flex;
+  justify-content: space-around;
+  padding: 16px 0;
+  background: #fafafa;
+  border-radius: 8px;
+
+  .summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+
+    .label {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    strong {
+      font-size: 18px;
+      font-weight: 600;
     }
   }
 }
@@ -207,13 +237,6 @@
 // ==========================================
 // TABLES
 // ==========================================
-.tables-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
 .table-card {
   border-radius: 8px;
   margin-bottom: 24px;
@@ -238,27 +261,12 @@
   }
 }
 
-.alert-card {
-  border-radius: 8px;
-  margin-bottom: 24px;
-  
-  ::ng-deep .ant-card-head {
-    background: #fff7e6;
-    border-bottom: 2px solid #ffd591;
-  }
-}
-
 // ==========================================
-// RESPONSIVE - TABLET
+// RESPONSIVE - TABLET (769px - 1024px)
 // ==========================================
-@media (max-width: 1024px) {
+@media (max-width: 1024px) and (min-width: 769px) {
   .report-container {
     padding: 20px;
-  }
-
-  .header-section {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .kpi-grid {
@@ -266,19 +274,13 @@
     gap: 12px;
   }
 
-  .charts-row {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .tables-row {
-    grid-template-columns: 1fr;
-    gap: 12px;
+  .chart-container {
+    height: 350px;
   }
 }
 
 // ==========================================
-// RESPONSIVE - MOBILE
+// RESPONSIVE - MOBILE (<= 768px)
 // ==========================================
 @media (max-width: 768px) {
   .report-container {
@@ -286,6 +288,9 @@
   }
 
   .header-section {
+    flex-direction: column;
+    align-items: flex-start;
+
     h2 {
       font-size: 20px;
     }
@@ -326,15 +331,14 @@
     }
   }
 
-  .charts-row,
-  .tables-row {
-    grid-template-columns: 1fr;
+  // ✅ NASCONDE I GRAFICI DESKTOP SU MOBILE
+  .charts-row.desktop-charts {
+    display: none !important;
   }
 
-  .chart-card {
-    ::ng-deep .ant-card-body {
-      padding: 12px;
-    }
+  // ✅ MOSTRA LA VISTA MOBILE ALTERNATIVA
+  .mobile-chart-alternative {
+    display: block !important;
   }
 
   // Tabelle responsive
@@ -367,7 +371,7 @@
 }
 
 // ==========================================
-// RESPONSIVE - MOBILE SMALL
+// RESPONSIVE - MOBILE SMALL (<= 576px)
 // ==========================================
 @media (max-width: 576px) {
   .report-container {
@@ -379,30 +383,25 @@
     gap: 8px;
   }
 
-  .kpi-card {
-    &.highlight {
-      ::ng-deep .ant-statistic-content {
-        font-size: 24px !important;
-      }
+  .mobile-stats-grid {
+    grid-template-columns: 1fr; // 1 colonna su mobile piccolo
+  }
+
+  .mobile-stat-item {
+    .stat-value {
+      font-size: 16px;
     }
   }
 
-  // Grafici più compatti
-  .chart-card {
-    ::ng-deep {
-      .ant-card-head-title {
-        font-size: 14px;
-      }
-    }
-  }
+  .mobile-summary {
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
 
-  // Alert compatto
-  .alert-card {
-    ::ng-deep {
-      .ant-alert {
-        padding: 8px 12px;
-        font-size: 12px;
-      }
+    .summary-item {
+      flex-direction: row;
+      justify-content: space-between;
+      width: 100%;
     }
   }
 }
@@ -412,7 +411,8 @@
 // ==========================================
 .kpi-card,
 .chart-card,
-.table-card {
+.table-card,
+.mobile-chart-alternative {
   animation: fadeInUp 0.5s ease-out;
 }
 
@@ -427,15 +427,6 @@
   }
 }
 
-// Stagger animation per cards
-.kpi-grid > .kpi-card {
-  @for $i from 1 through 6 {
-    &:nth-child(#{$i}) {
-      animation-delay: #{$i * 0.1}s;
-    }
-  }
-}
-
 // ==========================================
 // PRINT STYLES
 // ==========================================
@@ -446,8 +437,13 @@
   }
 
   .header-actions,
-  .kpi-card:hover {
+  .kpi-card:hover,
+  .mobile-chart-alternative {
     display: none !important;
+  }
+
+  .desktop-charts {
+    display: block !important;
   }
 
   .kpi-card {
@@ -458,23 +454,3 @@
     page-break-inside: avoid;
   }
 }
-
-// ==========================================
-// DARK MODE SUPPORT (opzionale)
-// ==========================================
-// Decommentare per abilitare il dark mode
-/*
-@media (prefers-color-scheme: dark) {
-  .report-container {
-    background: #141414;
-  }
-
-  .kpi-card,
-  .chart-card,
-  .table-card,
-  .alert-card {
-    background: #1f1f1f;
-    border-color: #434343;
-  }
-}
-*/

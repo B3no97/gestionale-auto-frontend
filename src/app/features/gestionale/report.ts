@@ -553,4 +553,27 @@ export class ReportComponent implements OnInit {
       }
     });
   }
+
+  /**
+   * Calcola la larghezza della barra in percentuale (0-100%)
+   * Normalizza rispetto al valore massimo
+   */
+  getBarWidth(value: number): number {
+    const datiPeriodo = this.calcolaDatiPerPeriodo();
+    const valori = datiPeriodo.map(d => Math.abs(d.margine));
+    const maxValore = Math.max(...valori, 1); // Evita divisione per 0
+    
+    return (Math.abs(value) / maxValore) * 100;
+  }
+
+  /**
+   * Calcola la media del margine per il periodo selezionato
+   */
+  calcolaMediaMargine(): number {
+    const dati = this.datiMargineChart[0]?.series || [];
+    if (dati.length === 0) return 0;
+    
+    const totale = dati.reduce((sum: number, d: any) => sum + d.value, 0);
+    return Math.round(totale / dati.length);
+  }
 }

@@ -1,4 +1,4 @@
-<!-- report.component.html - CON NGX-CHARTS DINAMICI -->
+<!-- report.component.html - VERSIONE MOBILE-OPTIMIZED -->
 <div class="report-container">
   
   <!-- Header -->
@@ -116,8 +116,8 @@
 
     </div>
 
-    <!-- Grafici Performance -->
-    <div class="charts-row">
+    <!-- 📊 GRAFICI DESKTOP (nascosti su mobile <= 768px) -->
+    <div class="charts-row desktop-charts">
       
       <!-- Grafico Margine (DINAMICO) -->
       <nz-card class="chart-card" [nzTitle]="titoloGraficoMargine">
@@ -137,6 +137,61 @@
         </div>
       </nz-card>
 
+    </div>
+
+    <!-- 📱 VISTA MOBILE ALTERNATIVA (visibile solo <= 768px) -->
+    <div class="mobile-chart-alternative">
+      <nz-card [nzTitle]="titoloGraficoMargine">
+        
+        <nz-alert
+          nzType="info"
+          nzMessage="Andamento Margine"
+          [nzDescription]="'Visualizzazione semplificata per ' + periodoSelezionato"
+          nzShowIcon
+          style="margin-bottom: 16px;">
+        </nz-alert>
+
+        <!-- Mini Card per ogni periodo -->
+        <div class="mobile-stats-grid">
+          <div 
+            class="mobile-stat-item" 
+            *ngFor="let dato of datiMargineChart[0]?.series || []"
+            [class.positive]="dato.value >= 0"
+            [class.negative]="dato.value < 0">
+            <div class="stat-period">{{ dato.name }}</div>
+            <div class="stat-value">
+              <span [style.color]="dato.value >= 0 ? '#52c41a' : '#ff4d4f'">
+                {{ dato.value | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+              </span>
+            </div>
+            <div class="stat-bar">
+              <div 
+                class="stat-bar-fill" 
+                [style.width]="getBarWidth(dato.value) + '%'"
+                [style.background-color]="dato.value >= 0 ? '#52c41a' : '#ff4d4f'">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Riepilogo totale -->
+        <nz-divider></nz-divider>
+        <div class="mobile-summary">
+          <div class="summary-item">
+            <span class="label">Totale Periodo:</span>
+            <strong [style.color]="kpi.marginePeriodo >= 0 ? '#52c41a' : '#ff4d4f'">
+              {{ kpi.marginePeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </strong>
+          </div>
+          <div class="summary-item">
+            <span class="label">Media:</span>
+            <strong>
+              {{ calcolaMediaMargine() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </strong>
+          </div>
+        </div>
+
+      </nz-card>
     </div>
 
     <!-- Tabella Vendite Dettagliate -->
