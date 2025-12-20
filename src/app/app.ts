@@ -1,21 +1,16 @@
-import { Component, inject } from '@angular/core';  // ✅ Aggiungi inject
+// src/app/app.ts - VERSIONE SENZA PWA
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { PwaInstallPromptComponent } from './pwa-install-prompt';
-import { SwUpdateService } from './services/sw-update.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, PwaInstallPromptComponent],
+  imports: [RouterOutlet],
   template: '<router-outlet></router-outlet>',
   styles: []
 })
 export class AppComponent {
-  // ✅ Il service viene inizializzato automaticamente tramite inject
-  private swUpdate = inject(SwUpdateService);
-  
-  // ✅ Opzionale: log per confermare inizializzazione
   constructor() {
-    console.log('✅ PWA Update Service initialized (Gestionale)');
+    console.log('✅ App inizializzata (NO PWA)');
   }
 }

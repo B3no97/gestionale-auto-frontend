@@ -2,66 +2,75 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
   <title>🚗 MotorHub</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   
-  <!-- Descrizione e SEO -->
-  <!--<meta name="description" content="Gestionale vendita auto usate con vetrina pubblica - Arco (TN) e Mantova (MN)">
-  <meta name="keywords" content="auto usate, vendita auto, Arco, Mantova, gestionale auto, M&C Auto">
-  <meta name="author" content="M&C Auto">-->
-  
-  <!-- PWA Theme Color -->
-  <meta name="theme-color" content="#1890ff">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1890ff">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1a1a">
-  
   <!-- Favicon Standard -->
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-96x96.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/icon-72x72.png">
   
-  <!-- PWA Manifest -->
-  <link rel="manifest" href="manifest.webmanifest">
-  
-  <!-- ========== iOS Meta Tags ========== -->
+  <!-- ========== iOS Meta Tags (Opzionali - per bookmark homescreen) ========== -->
   <link rel="apple-touch-icon" href="assets/icons/icon-180x180.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180x180.png">
-  <link rel="apple-touch-icon" sizes="167x167" href="assets/icons/icon-167x167.png">
-  <link rel="apple-touch-icon" sizes="152x152" href="assets/icons/icon-152x152.png">
-  <link rel="apple-touch-icon" sizes="120x120" href="assets/icons/icon-120x120.png">
+  <meta name="apple-mobile-web-app-title" content="MotorHub">
   
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="M&C Auto">
-  
-  <!-- ========== Windows/Microsoft Meta Tags ========== -->
-  <meta name="msapplication-TileColor" content="#1890ff">
-  <meta name="msapplication-TileImage" content="assets/icons/icon-144x144.png">
-  <meta name="msapplication-square70x70logo" content="assets/icons/icon-72x72.png">
-  <meta name="msapplication-square150x150logo" content="assets/icons/icon-150x150.png">
-  
-  <!-- ========== Android Meta Tags ========== -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="application-name" content="MotorHub">
-  
-  <!-- ========== Open Graph / Social Media ========== -->
-  <!--<meta property="og:type" content="website">
-  <meta property="og:title" content="M&C Auto - Vendita Auto Usate">
-  <meta property="og:description" content="Scopri le nostre auto usate disponibili ad Arco (TN) e Mantova (MN)">
-  <meta property="og:image" content="assets/icons/icon-512x512.png">
-  <meta property="og:url" content="https://mcauto.it">
-  <meta property="og:site_name" content="M&C Auto">-->
-  
-  <!-- Twitter Card -->
-  <!--<meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="MotorHub">
-  <meta name="twitter:description" content="">
-  <meta name="twitter:image" content="">-->
 </head>
 <body>
   <app-root></app-root>
+  
+  <!-- ⚠️ SCRIPT TEMPORANEO: Rimuovi Service Worker e Cache esistenti -->
+  <!-- 🗑️ ELIMINA QUESTO SCRIPT DOPO 2 SETTIMANE DAL DEPLOY -->
+  <script>
+    console.log('🧹 Pulizia Service Worker e Cache...');
+    
+    // 1. Rimuovi tutti i Service Worker registrati
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        if (registrations.length > 0) {
+          for (let registration of registrations) {
+            registration.unregister().then(function(success) {
+              if (success) {
+                console.log('✅ Service Worker rimosso:', registration.scope);
+              }
+            });
+          }
+        } else {
+          console.log('ℹ️ Nessun Service Worker da rimuovere');
+        }
+      });
+    }
+    
+    // 2. Elimina tutte le cache
+    if ('caches' in window) {
+      caches.keys().then(function(cacheNames) {
+        if (cacheNames.length > 0) {
+          return Promise.all(
+            cacheNames.map(function(cacheName) {
+              console.log('🗑️ Eliminazione cache:', cacheName);
+              return caches.delete(cacheName);
+            })
+          );
+        } else {
+          console.log('ℹ️ Nessuna cache da eliminare');
+        }
+      }).then(function() {
+        console.log('✅ Tutte le cache eliminate');
+      });
+    }
+    
+    // 3. Forza reload se necessario (solo la prima volta)
+    const hasReloaded = sessionStorage.getItem('sw-cleanup-done');
+    if (!hasReloaded && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        if (regs.length > 0) {
+          sessionStorage.setItem('sw-cleanup-done', 'true');
+          setTimeout(function() {
+            console.log('🔄 Ricaricamento pagina per completare pulizia...');
+            window.location.reload();
+          }, 1000);
+        }
+      });
+    }
+  </script>
   
   <noscript>
     <div style="
@@ -86,11 +95,10 @@
           JavaScript Richiesto
         </h1>
         <p style="color: #595959; margin: 0 0 24px;">
-          Abilita JavaScript nel tuo browser per utilizzare M&C Auto
+          Abilita JavaScript nel tuo browser per utilizzare MotorHub
         </p>
         <p style="color: #8c8c8c; font-size: 14px; margin: 0;">
-          Per assistenza contattaci al:<br>
-          <strong>+39 333 123 4567</strong>
+          Per assistenza contattaci
         </p>
       </div>
     </div>
