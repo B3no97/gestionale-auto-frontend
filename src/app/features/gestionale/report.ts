@@ -19,6 +19,7 @@ import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { GestioneService, Auto, Movimento } from './gestione.service';
 import { NgxChartsModule, LegendPosition } from '@swimlane/ngx-charts';
+import { NzCollapseModule } from 'ng-zorro-antd/collapse'; // ✅ NUOVO
 import * as XLSX from 'xlsx';
 
 interface KPI {
@@ -87,7 +88,8 @@ interface VenditaCompleta {
     NzEmptyModule,
     NzToolTipModule,
     NzButtonModule,
-    NgxChartsModule
+    NgxChartsModule,
+    NzCollapseModule
   ],
   templateUrl: './report.html',
   styleUrls: ['./report.scss']
@@ -554,26 +556,45 @@ export class ReportComponent implements OnInit {
     });
   }
 
-  /**
-   * Calcola la larghezza della barra in percentuale (0-100%)
-   * Normalizza rispetto al valore massimo
-   */
-  getBarWidth(value: number): number {
-    const datiPeriodo = this.calcolaDatiPerPeriodo();
-    const valori = datiPeriodo.map(d => Math.abs(d.margine));
-    const maxValore = Math.max(...valori, 1); // Evita divisione per 0
-    
-    return (Math.abs(value) / maxValore) * 100;
-  }
 
   /**
-   * Calcola la media del margine per il periodo selezionato
-   */
-  calcolaMediaMargine(): number {
-    const dati = this.datiMargineChart[0]?.series || [];
-    if (dati.length === 0) return 0;
-    
-    const totale = dati.reduce((sum: number, d: any) => sum + d.value, 0);
-    return Math.round(totale / dati.length);
-  }
+ * Ottiene gli ultimi N mesi dalla lista
+ */
+getUltimiNMesi(n: number): any[] {
+  const dati = this.datiMargineChart[0]?.series || [];
+  // Prendi gli ultimi N elementi (mesi più recenti)
+  return dati.slice(-n);
+}
+
+/**
+ * Ottiene i mesi precedenti (esclusi gli ultimi 3)
+ */
+getMesiPrecedenti(): any[] {
+  const dati = this.datiMargineChart[0]?.series || [];
+  // Prendi tutti tranne gli ultimi 3
+  return dati.slice(0, -3);
+}
+
+/**
+ * Calcola la larghezza della barra in percentuale (0-100%)
+ */
+getBarWidth(value: number): number {
+  const datiPeriodo = this.calcolaDatiPerPeriodo();
+  const valori = datiPeriodo.map(d => Math.abs(d.margine));
+  const maxValore = Math.max(...valori, 1);
+  
+  return (Math.abs(value) / maxValore) * 100;
+}
+
+/**
+ * Calcola la media del margine per il periodo selezionato
+ */
+calcolaMediaMargine(): number {
+  const dati = this.datiMargineChart[0]?.series || [];
+  if (dati.length === 0) return 0;
+  
+  const totale = dati.reduce((sum: number, d: any) => sum + d.value, 0);
+  return Math.round(totale / dati.length);
+}
+  
 }
