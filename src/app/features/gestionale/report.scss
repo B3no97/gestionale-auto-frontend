@@ -1,140 +1,12 @@
 // ==========================================
-// BASE
-// ==========================================
-.report-container {
-  padding: 24px;
-  background: #f0f2f5;
-  min-height: 100vh;
-}
-
-// ==========================================
-// HEADER
-// ==========================================
-.header-card {
-  margin-bottom: 24px;
-}
-
-.header-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-
-  h2 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 600;
-  }
-
-  p {
-    color: #8c8c8c;
-    margin-top: 8px;
-    font-size: 14px;
-  }
-}
-
-.header-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-// ==========================================
-// KPI
-// ==========================================
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.kpi-card {
-  transition: all 0.3s ease;
-  border-radius: 8px;
-  border: 1px solid #e8e8e8;
-  background: #fff;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-  }
-
-  &.warning {
-    border-left: 4px solid #faad14;
-  }
-
-  &.alert {
-    border-left: 4px solid #ff4d4f;
-    animation: pulse 2s infinite;
-  }
-
-  &.clickable-card {
-    cursor: pointer;
-
-    &:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-      border-color: #1890ff;
-    }
-
-    &:active {
-      transform: translateY(-2px);
-    }
-  }
-}
-
-@keyframes pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4); }
-  50% { box-shadow: 0 0 0 10px rgba(255, 77, 79, 0); }
-}
-
-// ==========================================
-// CHARTS DESKTOP
-// ==========================================
-.charts-row.desktop-charts {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.chart-card {
-  border-radius: 8px;
-
-  ::ng-deep .ant-card-head {
-    background: #fafafa;
-    border-bottom: 2px solid #f0f0f0;
-  }
-}
-
-.chart-container {
-  width: 100%;
-  height: 400px;
-  position: relative;
-
-  ::ng-deep {
-    ngx-charts-bar-vertical,
-    ngx-charts-line-chart,
-    ngx-charts-pie-chart {
-      width: 100% !important;
-      height: 100% !important;
-    }
-
-    text {
-      font-size: 12px;
-    }
-  }
-}
-
-// ==========================================
-// MOBILE CHARTS
+// MOBILE CHART ALTERNATIVE
 // ==========================================
 .mobile-chart-alternative {
   display: none;
   margin-bottom: 24px;
 }
 
+// Riepilogo sempre visibile
 .mobile-summary-always-visible {
   display: flex;
   flex-wrap: wrap;
@@ -143,99 +15,260 @@
   background: linear-gradient(135deg, #e6f7ff 0%, #f0f5ff 100%);
   border-radius: 8px;
   margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  .summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px;
+    min-width: 100px;
+
+    .label {
+      font-size: 11px;
+      color: #595959;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    strong {
+      font-size: 20px;
+      font-weight: 700;
+    }
+  }
+}
+
+// Header sezione (Ultimi 3 Mesi, Trimestrale, ecc.)
+.mobile-section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #595959;
+  padding: 12px 0 8px 0;
+  border-bottom: 2px solid #f0f0f0;
+  margin-bottom: 12px;
+
+  span[nz-icon] {
+    color: #1890ff;
+    font-size: 16px;
+  }
+}
+
+// Collapse personalizzato
+.mobile-collapse {
+  background: transparent !important;
+  border: none !important;
+  margin-top: 12px;
+
+  ::ng-deep {
+    .ant-collapse-item {
+      border: 1px solid #e8e8e8 !important;
+      border-radius: 8px !important;
+      overflow: hidden;
+      margin-bottom: 0 !important;
+
+      &:last-child {
+        border-radius: 8px !important;
+      }
+    }
+
+    .ant-collapse-header {
+      padding: 12px 16px !important;
+      background: #fafafa !important;
+      font-weight: 500;
+      font-size: 13px;
+      color: #1890ff !important;
+      
+      &:hover {
+        background: #f0f5ff !important;
+      }
+
+      .ant-collapse-arrow {
+        font-size: 12px;
+      }
+    }
+
+    .ant-collapse-content {
+      border-top: 1px solid #f0f0f0 !important;
+      background: white;
+    }
+
+    .ant-collapse-content-box {
+      padding: 16px 12px !important;
+    }
+  }
+}
+
+// Grid dei dati periodo
+.mobile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+
+  // Variante per anni (card più grandi)
+  &.mobile-stats-grid-large {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.mobile-stat-item {
+  background: #fafafa;
+  border-radius: 6px;
+  padding: 10px;
+  border: 2px solid #f0f0f0;
+  transition: all 0.3s;
+
+  &.positive {
+    border-color: #b7eb8f;
+    background: #f6ffed;
+  }
+
+  &.negative {
+    border-color: #ffccc7;
+    background: #fff1f0;
+  }
+
+  .stat-period {
+    font-size: 12px;
+    font-weight: 600;
+    color: #595959;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .stat-bar {
+    height: 5px;
+    background: #f0f0f0;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+
+    .stat-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+  }
+
+  // Variante per anni (più grande)
+  &.mobile-stat-item-large {
+    padding: 16px;
+
+    .stat-period {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+
+    .stat-bar {
+      height: 8px;
+    }
+  }
 }
 
 // ==========================================
-// TABLE
-// ==========================================
-.table-card {
-  border-radius: 8px;
-  margin-bottom: 24px;
-}
-
-.table-responsive {
-  overflow-x: auto;
-}
-
-// ==========================================
-// RESPONSIVE — TABLET
-// ==========================================
-@media (max-width: 1024px) {
-  .report-container { padding: 20px; }
-  .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-  .chart-container { height: 350px; }
-}
-
-// ==========================================
-// RESPONSIVE — MOBILE
+// RESPONSIVE - MOBILE (<= 768px)
 // ==========================================
 @media (max-width: 768px) {
-  .report-container { padding: 16px; }
-
-  .header-section {
-    flex-direction: column;
-    align-items: flex-start;
-
-    h2 { font-size: 20px; }
-    p { font-size: 13px; }
-  }
-
-  .header-actions {
-    width: 100%;
-    flex-direction: column;
-
-    nz-segmented,
-    button { width: 100%; }
-  }
-
-  .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
-  .charts-row.desktop-charts { display: none !important; }
-  .mobile-chart-alternative { display: block !important; }
-}
-
-// ==========================================
-// RESPONSIVE — MOBILE SMALL
-// ==========================================
-@media (max-width: 576px) {
-  .report-container { padding: 12px; }
-
-  .kpi-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .chart-container { height: 280px; }
-}
-
-// ==========================================
-// ANIMATIONS
-// ==========================================
-.kpi-card,
-.chart-card,
-.table-card,
-.mobile-chart-alternative {
-  animation: fadeInUp 0.4s ease-out;
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-// ==========================================
-// PRINT
-// ==========================================
-@media print {
-  .header-actions,
-  .mobile-chart-alternative {
+  .charts-row.desktop-charts {
     display: none !important;
   }
 
-  .desktop-charts {
+  .mobile-chart-alternative {
     display: block !important;
+  }
+}
+
+// ==========================================
+// RESPONSIVE - MOBILE SMALL (<= 576px)
+// ==========================================
+@media (max-width: 576px) {
+  .mobile-summary-always-visible {
+    padding: 12px 8px;
+
+    .summary-item {
+      min-width: 90px;
+      padding: 6px;
+
+      .label {
+        font-size: 10px;
+      }
+
+      strong {
+        font-size: 18px;
+      }
+    }
+  }
+
+  .mobile-stats-grid {
+    grid-template-columns: 1fr; // 1 colonna su mobile molto piccolo
+    gap: 8px;
+
+    &.mobile-stats-grid-large {
+      gap: 10px;
+    }
+  }
+
+  .mobile-stat-item {
+    padding: 8px;
+
+    .stat-period {
+      font-size: 11px;
+    }
+
+    .stat-value {
+      font-size: 14px;
+    }
+
+    &.mobile-stat-item-large {
+      padding: 12px;
+
+      .stat-period {
+        font-size: 13px;
+      }
+
+      .stat-value {
+        font-size: 18px;
+      }
+    }
+  }
+
+  .mobile-section-header {
+    font-size: 12px;
+    padding: 10px 0 6px 0;
+
+    span[nz-icon] {
+      font-size: 14px;
+    }
+  }
+
+  .mobile-collapse {
+    ::ng-deep {
+      .ant-collapse-header {
+        font-size: 12px;
+        padding: 10px 12px !important;
+      }
+
+      .ant-collapse-content-box {
+        padding: 12px 8px !important;
+      }
+    }
   }
 }
