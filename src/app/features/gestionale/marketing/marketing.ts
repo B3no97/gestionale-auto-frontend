@@ -1,4 +1,4 @@
-// marketing.component.ts - FIX ERRORE "Nessuna immagine disponibile"
+// marketing.component.ts - VERSIONE COMPLETA CORRETTA
 
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -265,8 +265,8 @@ export class MarketingComponent implements OnInit {
     }
   };
 
-  // ✅ FIX: beforeUpload ritorna false e comprime in modo sincrono
-  beforeUpload = async (file: NzUploadFile): Promise<boolean> => {
+  // ✅ FIX DEFINITIVO: Comprimi e aggiorna l'array correttamente
+  beforeUpload = (file: NzUploadFile): boolean => {
     const isJpgOrPng = file.type === 'image/jpeg' || 
                        file.type === 'image/png' || 
                        file.type === 'image/webp';
@@ -281,37 +281,45 @@ export class MarketingComponent implements OnInit {
       return false;
     }
 
-    // ✅ FIX: Comprimi SUBITO e attendi il risultato
+    // ✅ Comprimi SUBITO in modo asincrono ma NON bloccare l'aggiunta
     if (file.originFileObj) {
-      try {
-        const compressed = await this.compressImage(file.originFileObj, 1920);
-        const base64 = await this.getBase64FromBlob(compressed);
-        
-        // ✅ Salva tutto PRIMA di aggiungere alla lista
-        file['compressedBlob'] = compressed;
-        file.thumbUrl = base64;
-        file.url = base64;
-        file.status = 'done';
-        
-        console.log('✅ Immagine compressa:', file.name, 
-          'Originale:', (file.size! / 1024).toFixed(0) + 'KB',
-          'Compressa:', (compressed.size / 1024).toFixed(0) + 'KB');
-        
-      } catch (error) {
-        console.error('❌ Errore compressione:', error);
-        this.message.error('Errore durante la compressione dell\'immagine');
-        return false;
-      }
+      file.status = 'uploading';
+      
+      this.compressImage(file.originFileObj, 1920)
+        .then(compressed => {
+          file['compressedBlob'] = compressed;
+          return this.getBase64FromBlob(compressed);
+        })
+        .then(base64 => {
+          // ✅ Trova il file nell'array e aggiornalo
+          const index = this.fileList.findIndex(f => f.uid === file.uid);
+          if (index !== -1) {
+            this.fileList[index].thumbUrl = base64;
+            this.fileList[index].url = base64;
+            this.fileList[index].status = 'done';
+            
+            // ✅ Forza il change detection
+            this.fileList = [...this.fileList];
+            
+            console.log('✅ Immagine compressa:', file.name, 
+              'Originale:', (file.size! / 1024).toFixed(0) + 'KB',
+              'Compressa:', (file['compressedBlob'].size / 1024).toFixed(0) + 'KB');
+          }
+        })
+        .catch(error => {
+          console.error('❌ Errore compressione:', error);
+          this.message.error('Errore durante la compressione');
+          // Rimuovi il file se fallisce
+          this.fileList = this.fileList.filter(f => f.uid !== file.uid);
+        });
     }
 
-    // ✅ Ora aggiungi alla lista con compressedBlob già pronto
-    this.fileList = [...this.fileList, file];
-
-    if (this.fileList.length === 1) {
+    // ✅ Imposta la prima come principale
+    if (this.fileList.length === 0) {
       this.immaginePrincipale = file.uid;
     }
 
-    return false;
+    return false; // Blocca l'upload automatico
   };
 
   private compressImage(file: File, maxWidth: number = 1920, quality: number = 0.85): Promise<Blob> {
@@ -400,15 +408,54 @@ export class MarketingComponent implements OnInit {
   }
 
   impostaComePrincipale(file: NzUploadFile): void {
-    this.immaginePrincipale = file.uid;
-    this.message.success('Immagine principale impostata');
+    const index = this.fileList.indexOf(file);
+    if (index === -1) return;
+    
+    // ✅ Sposta l'immagine in prima posizione
+    const updatedList = [...this.fileList];
+    const [removed] = updatedList.splice(index, 1);
+    updatedList.unshift(removed);
+    
+    this.fileList = updatedList;
+    this.immaginePrincipale = this.fileList[0].uid;
+    
+    this.message.success(`"${file.name}" impostata come immagine principale`);
   }
 
-  isPrincipale(file: NzUploadFile): boolean {
-    return this.immaginePrincipale === file.uid;
+  // ========== DRAG & DROP ==========
+
+  /**
+   * ✅ DRAG & DROP OTTIMIZZATO - Riordina le immagini
+   */
+  onDrop(event: CdkDragDrop<NzUploadFile[]>): void {
+    if (event.previousIndex === event.currentIndex) {
+      return; // Nessun movimento
+    }
+
+    // ✅ Clona l'array per evitare mutazioni
+    const updatedList = [...this.fileList];
+    moveItemInArray(updatedList, event.previousIndex, event.currentIndex);
+    this.fileList = updatedList;
+    
+    // ✅ Aggiorna automaticamente l'immagine principale se necessario
+    if (event.currentIndex === 0 || event.previousIndex === 0) {
+      this.immaginePrincipale = this.fileList[0].uid;
+      this.message.info(`Immagine principale aggiornata: ${this.fileList[0].name}`);
+    } else {
+      this.message.info('Ordine aggiornato');
+    }
+    
+    console.log('📦 Immagine spostata da', event.previousIndex, 'a', event.currentIndex);
   }
 
-  // ========== SALVA - VERSIONE CORRETTA CON LOGGING ==========
+  /**
+   * Ottiene il numero d'ordine di un file
+   */
+  getFileIndex(file: NzUploadFile): number {
+    return this.fileList.indexOf(file) + 1;
+  }
+
+  // ========== SALVA ==========
 
   async handleOk(): Promise<void> {
     console.log('🚀 Inizio pubblicazione...');
@@ -514,7 +561,6 @@ export class MarketingComponent implements OnInit {
           throw new Error('Nessun file valido da caricare');
         }
 
-        // ✅ USA IL METODO COMPLETO
         console.log('🚀 Chiamata salvaAutoVetrinaCompleta...');
         await this.gestioneService.salvaAutoVetrinaCompleta(
           this.editingAuto.id,
@@ -591,19 +637,14 @@ export class MarketingComponent implements OnInit {
           throw new Error('Nessuna immagine disponibile dopo l\'elaborazione');
         }
 
-        const filePrincipale = this.fileList.find(f => f.uid === this.immaginePrincipale);
-        
-        if (!filePrincipale) {
-          throw new Error('Immagine principale non trovata');
-        }
-
+        const filePrincipale = this.fileList[0];
         let urlPrincipale: string;
 
         if (filePrincipale.uid.startsWith('existing-')) {
           urlPrincipale = filePrincipale.url!;
           console.log('⭐ Immagine principale: esistente');
         } else {
-          const indexNellaLista = nuoveImmagini.findIndex(f => f.uid === this.immaginePrincipale);
+          const indexNellaLista = nuoveImmagini.findIndex(f => f.uid === filePrincipale.uid);
           
           if (indexNellaLista === -1 || !nuoviUrl[indexNellaLista]) {
             throw new Error('URL immagine principale non trovato');
@@ -667,23 +708,5 @@ export class MarketingComponent implements OnInit {
   parseEuro(value: string | null): number {
     if (!value) return 0;
     return parseFloat(value.replace(/\s*€\s*/g, '')) || 0;
-  }
-
-
-  /**
-   * ✅ DRAG & DROP - Riordina le immagini
-   */
-  onDrop(event: CdkDragDrop<NzUploadFile[]>): void {
-    moveItemInArray(this.fileList, event.previousIndex, event.currentIndex);
-    
-    console.log('📦 Immagine spostata da', event.previousIndex, 'a', event.currentIndex);
-    this.message.info('Ordine aggiornato');
-  }
-
-  /**
-   * Ottiene il numero d'ordine di un file
-   */
-  getFileIndex(file: NzUploadFile): number {
-    return this.fileList.indexOf(file) + 1;
   }
 }

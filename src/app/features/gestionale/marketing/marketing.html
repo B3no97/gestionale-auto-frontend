@@ -1,4 +1,4 @@
-<!-- marketing.component.html - VERSIONE CORRETTA -->
+<!-- marketing.component.html - VERSIONE COMPLETA -->
 <div class="marketing-container">
   
   <nz-card>
@@ -48,7 +48,6 @@
             <span *ngIf="!auto.hasVetrina" style="color: #d9d9d9;">-</span>
           </td>
           <td nzAlign="center">
-            <!-- ✅ FIX: Mostra '-' se margine è null -->
             <nz-tag 
               *ngIf="auto.hasVetrina && auto.marginePercentuale !== null" 
               [nzColor]="auto.marginePercentuale! >= 10 ? 'green' : 'orange'"
@@ -126,7 +125,6 @@
             <div class="value" style="color: #d9d9d9;" *ngIf="!auto.hasVetrina">-</div>
           </div>
 
-          <!-- ✅ FIX: Margine con gestione null -->
           <div class="stat-item" *ngIf="auto.hasVetrina">
             <div class="label">Margine</div>
             <nz-tag 
@@ -295,18 +293,20 @@
                 </span>
               </nz-alert>
 
-              <!-- Grid con Drag & Drop -->
+              <!-- Grid con Drag & Drop OTTIMIZZATO -->
               <div 
                 class="image-preview-grid" 
                 cdkDropList
+                cdkDropListOrientation="horizontal"
                 [cdkDropListData]="fileList"
                 (cdkDropListDropped)="onDrop($event)">
                 
                 <div 
                   *ngFor="let file of fileList; let i = index" 
                   class="image-preview-item"
-                  [class.principale]="isPrincipale(file)"
-                  cdkDrag>
+                  [class.principale]="i === 0"
+                  cdkDrag
+                  [cdkDragData]="file">
                   
                   <!-- Badge Numero Ordine -->
                   <div class="badge-ordine">
@@ -315,10 +315,20 @@
                   </div>
                   
                   <!-- Immagine -->
-                  <img 
-                    [src]="file.thumbUrl || file.url" 
-                    [alt]="file.name"
-                    (click)="handlePreview(file)" />
+                  <div class="image-wrapper">
+                    <img 
+                      *ngIf="file.thumbUrl || file.url"
+                      [src]="file.thumbUrl || file.url" 
+                      [alt]="file.name"
+                      (click)="handlePreview(file)" />
+                    
+                    <!-- Loading placeholder -->
+                    <div *ngIf="!file.thumbUrl && !file.url && file.status === 'uploading'" 
+                         class="image-loading">
+                      <span nz-icon nzType="loading" nzTheme="outline"></span>
+                      <small>Compressione...</small>
+                    </div>
+                  </div>
                   
                   <!-- Overlay Azioni -->
                   <div class="image-overlay">
@@ -328,10 +338,10 @@
                       nzSize="small"
                       nzShape="circle"
                       (click)="impostaComePrincipale(file)"
-                      [disabled]="isPrincipale(file)"
+                      [disabled]="i === 0"
                       nz-tooltip
                       nzTooltipTitle="Imposta come principale">
-                      <span nz-icon nzType="star" [nzTheme]="isPrincipale(file) ? 'fill' : 'outline'"></span>
+                      <span nz-icon nzType="star" [nzTheme]="i === 0 ? 'fill' : 'outline'"></span>
                     </button>
                     
                     <button 
@@ -347,7 +357,7 @@
                   </div>
 
                   <!-- Badge Principale -->
-                  <div *ngIf="isPrincipale(file)" class="badge-principale">
+                  <div *ngIf="i === 0" class="badge-principale">
                     <span nz-icon nzType="star" nzTheme="fill"></span>
                     Principale
                   </div>

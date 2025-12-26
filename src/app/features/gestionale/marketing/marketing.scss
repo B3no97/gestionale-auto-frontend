@@ -1,4 +1,4 @@
-// features/gestionale/marketing/marketing.component.scss
+// marketing.component.scss - VERSIONE COMPLETA CON DRAG & DROP
 
 // ==========================================
 // BASE STYLES
@@ -30,12 +30,13 @@
 }
 
 // ==========================================
-// GRID PREVIEW IMMAGINI
+// GRID PREVIEW IMMAGINI CON DRAG & DROP
 // ==========================================
 .image-preview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 16px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .image-preview-item {
@@ -44,31 +45,90 @@
   border-radius: 8px;
   overflow: hidden;
   border: 2px solid #d9d9d9;
-  transition: all 0.3s ease;
-  cursor: pointer;
+  background: white;
+  cursor: grab;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:active {
+    cursor: grabbing;
+  }
 
   &:hover {
     border-color: #1890ff;
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 4px 12px rgba(24, 144, 255, 0.15);
 
     .image-overlay {
       opacity: 1;
+    }
+
+    .badge-ordine {
+      background: rgba(24, 144, 255, 0.9);
+      transform: scale(1.05);
     }
   }
 
   &.principale {
     border-color: #faad14;
     border-width: 3px;
+    box-shadow: 0 0 0 3px rgba(250, 173, 20, 0.1);
   }
 
+  // ✅ Durante il drag
+  &.cdk-drag-preview {
+    opacity: 0.9;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    cursor: grabbing;
+    transform: rotate(3deg);
+    border-color: #1890ff;
+  }
+
+  &.cdk-drag-animating {
+    transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+// ✅ Wrapper immagine
+.image-wrapper {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fafafa;
+  
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    transition: transform 0.3s;
+    cursor: pointer;
+    
+    &:hover {
+      transform: scale(1.05);
+    }
   }
 }
 
+// ✅ Loading stato
+.image-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #8c8c8c;
+  
+  span[nz-icon] {
+    font-size: 24px;
+  }
+  
+  small {
+    font-size: 12px;
+  }
+}
+
+// Overlay azioni
 .image-overlay {
   position: absolute;
   top: 0;
@@ -81,28 +141,85 @@
   justify-content: center;
   gap: 8px;
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.2s;
+  z-index: 2;
 
   button {
-    z-index: 1;
+    transform: scale(0.9);
+    transition: transform 0.2s;
   }
 }
 
-.badge-principale {
+.image-preview-item:hover .image-overlay {
+  opacity: 1;
+  
+  button {
+    transform: scale(1);
+  }
+}
+
+// Badge Numero Ordine
+.badge-ordine {
   position: absolute;
   top: 8px;
   left: 8px;
-  background: #faad14;
+  background: rgba(0, 0, 0, 0.75);
   color: white;
-  padding: 4px 12px;
+  padding: 4px 10px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  z-index: 2;
+  z-index: 3;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
+
+  span[nz-icon] {
+    font-size: 10px;
+    opacity: 0.8;
+  }
+}
+
+// Badge principale
+.badge-principale {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: linear-gradient(135deg, #faad14 0%, #fa8c16 100%);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(250, 173, 20, 0.3);
+  z-index: 5;
+
+  span[nz-icon] {
+    font-size: 14px;
+  }
+}
+
+// ✅ PLACEHOLDER DRAG OTTIMIZZATO
+.drag-placeholder {
+  background: rgba(24, 144, 255, 0.1);
+  border: 2px dashed #1890ff;
+  border-radius: 8px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+// ✅ Stili durante il drag
+.cdk-drop-list-dragging .image-preview-item:not(.cdk-drag-placeholder) {
+  transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 // ==========================================
@@ -111,6 +228,7 @@
 ::ng-deep .ant-upload.ant-upload-drag {
   border-color: #d9d9d9;
   transition: all 0.3s ease;
+  border-radius: 8px;
 
   &:hover {
     border-color: #1890ff;
@@ -142,6 +260,130 @@
 }
 
 // ==========================================
+// FIX COLONNA AZIONI
+// ==========================================
+::ng-deep {
+  .ant-table {
+    // Allineamento colonna azioni
+    td[nzAlign="center"] {
+      vertical-align: middle;
+      
+      > div {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: nowrap;
+        min-height: 32px;
+      }
+    }
+    
+    // Previeni wrapping dei bottoni
+    button {
+      white-space: nowrap;
+      
+      span:not([nz-icon]) {
+        display: inline-block;
+      }
+    }
+  }
+}
+
+// ==========================================
+// MOBILE CARD VIEW (per sostituire tabella)
+// ==========================================
+.mobile-auto-cards {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  // Nascondi completamente la tabella
+  ::ng-deep .ant-table-wrapper {
+    display: none !important;
+  }
+
+  // Mostra le card
+  .mobile-auto-cards {
+    display: flex !important;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mobile-auto-card {
+    background: white;
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    animation: fadeIn 0.3s ease-out;
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+
+      .auto-info {
+        flex: 1;
+
+        h3 {
+          margin: 0 0 4px 0;
+          font-size: 16px;
+          font-weight: 600;
+          color: #262626;
+        }
+
+        .targa {
+          font-size: 13px;
+          color: #8c8c8c;
+        }
+      }
+    }
+
+    .card-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+
+      .stat-item {
+        .label {
+          font-size: 12px;
+          color: #8c8c8c;
+          margin-bottom: 4px;
+        }
+
+        .value {
+          font-size: 15px;
+          font-weight: 500;
+          color: #262626;
+
+          &.cost {
+            color: #ff4d4f;
+          }
+
+          &.price {
+            color: #52c41a;
+          }
+        }
+      }
+    }
+
+    .card-actions {
+      justify-content: flex-start;
+      display: flex;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #f0f0f0;
+
+      button {
+        flex: 0;
+        font-size: 13px;
+      }
+    }
+  }
+}
+
+// ==========================================
 // RESPONSIVE - TABLET (770px - 1024px)
 // ==========================================
 @media (max-width: 1024px) and (min-width: 780px) {
@@ -165,12 +407,10 @@
   }
 
   ::ng-deep {
-    // Rendi la tabella scrollabile
     .ant-table-wrapper {
       overflow-x: auto;
     }
 
-    // Riduci padding modal
     .ant-modal-body {
       padding: 20px;
     }
@@ -182,16 +422,33 @@
     .ant-modal-footer {
       padding: 12px 20px;
     }
+
+    .ant-table {
+      td[nzAlign="center"] {
+        > div {
+          gap: 3px;
+        }
+      }
+      
+      button {
+        padding: 0 8px;
+        font-size: 12px;
+        
+        span:not([nz-icon]) {
+          font-size: 11px;
+        }
+      }
+    }
   }
 }
 
 // ==========================================
-// RESPONSIVE - MOBILE (< 768px)
+// RESPONSIVE - MOBILE (< 780px)
 // ==========================================
 @media (max-width: 780px) {
   .marketing-container {
     padding: 16px;
-    padding-bottom: 80px; // Spazio per eventuali floating buttons
+    padding-bottom: 80px;
   }
 
   .header-section {
@@ -223,11 +480,10 @@
     }
 
     .image-overlay {
-      // Mostra sempre su mobile per facilitare interazione
+      // Mostra sempre su mobile
       opacity: 0.9;
 
       button {
-        // Pulsanti più piccoli su mobile
         width: 32px;
         height: 32px;
       }
@@ -240,6 +496,13 @@
     padding: 3px 8px;
     font-size: 10px;
     gap: 3px;
+  }
+
+  .badge-ordine {
+    top: 6px;
+    left: 6px;
+    padding: 3px 8px;
+    font-size: 10px;
   }
 
   // Upload area mobile
@@ -302,7 +565,6 @@
       }
     }
 
-    // Form elements
     .ant-form-item {
       margin-bottom: 20px;
     }
@@ -315,7 +577,6 @@
       }
     }
 
-    // Statistic card
     nz-card {
       .ant-card-body {
         padding: 12px;
@@ -332,7 +593,6 @@
       }
     }
 
-    // Input number full width
     nz-input-number {
       width: 100% !important;
 
@@ -341,7 +601,6 @@
       }
     }
 
-    // Alert
     nz-alert {
       .ant-alert-message {
         font-size: 13px;
@@ -375,7 +634,7 @@
   }
 
   .image-preview-grid {
-    grid-template-columns: repeat(2, 1fr); // Sempre 2 colonne su mobile piccoli
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
 
@@ -395,6 +654,11 @@
   }
 
   .badge-principale {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+
+  .badge-ordine {
     font-size: 9px;
     padding: 2px 6px;
   }
@@ -430,12 +694,10 @@
         }
       }
 
-      // Divider più sottile
       nz-divider {
         margin: 16px 0;
       }
 
-      // Row/Col full width su mobile piccolo
       nz-row {
         margin-left: 0 !important;
         margin-right: 0 !important;
@@ -447,7 +709,6 @@
       }
     }
 
-    // Upload area compatta
     .ant-upload.ant-upload-drag {
       padding: 16px 10px;
 
@@ -459,102 +720,6 @@
         font-size: 11px;
       }
     }
-  }
-}
-
-// ==========================================
-// MOBILE CARD VIEW (per sostituire tabella)
-// ==========================================
-// Nascondi le card su desktop/tablet (mostrale solo su mobile)
-.mobile-auto-cards {
-  display: none; // Nascoste di default
-}
-
-// Nascondi tabella su mobile, mostra card
-@media (max-width: 768px) {
-  // Nascondi completamente la tabella
-  ::ng-deep .ant-table-wrapper {
-    display: none !important;
-  }
-
-  // Mostra le card
-  .mobile-auto-cards {
-    display: flex !important;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .mobile-auto-card {
-    background: white;
-    border-radius: 8px;
-    padding: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 12px;
-
-      .auto-info {
-        flex: 1;
-
-        h3 {
-          margin: 0 0 4px 0;
-          font-size: 16px;
-          font-weight: 600;
-          color: #262626;
-        }
-
-        .targa {
-          font-size: 13px;
-          color: #8c8c8c;
-        }
-      }
-    }
-
-    .card-stats {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-bottom: 12px;
-
-      .stat-item {
-        .label {
-          font-size: 12px;
-          color: #8c8c8c;
-          margin-bottom: 4px;
-        }
-
-        .value {
-          font-size: 15px;
-          font-weight: 500;
-          color: #262626;
-
-          &.cost {
-            color: #ff4d4f;
-          }
-
-          &.price {
-            color: #52c41a;
-          }
-        }
-      }
-    }
-
-    .card-actions {
-      justify-content: flex-start;
-      display: flex;
-      gap: 8px;
-      padding-top: 12px;
-      border-top: 1px solid #f0f0f0;
-
-      button {
-        flex: 0;        // 🚀 i pulsanti occupano solo lo spazio necessario
-        font-size: 13px;
-      }
-    }
-
   }
 }
 
@@ -611,158 +776,4 @@ button:focus-visible,
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.mobile-auto-card {
-  animation: fadeIn 0.3s ease-out;
-}
-
-// ==========================================
-// FIX COLONNA AZIONI
-// ==========================================
-::ng-deep {
-  .ant-table {
-    // Allineamento colonna azioni
-    td[nzAlign="center"] {
-      vertical-align: middle;
-      
-      > div {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 4px;
-        flex-wrap: nowrap;
-        min-height: 32px;
-      }
-    }
-    
-    // Previeni wrapping dei bottoni
-    button {
-      white-space: nowrap;
-      
-      span:not([nz-icon]) {
-        display: inline-block;
-      }
-    }
-  }
-}
-
-// Responsive - ridimensiona bottoni su schermi piccoli
-@media (max-width: 1024px) {
-  ::ng-deep .ant-table {
-    td[nzAlign="center"] {
-      > div {
-        gap: 3px;
-      }
-    }
-    
-    button {
-      padding: 0 8px;
-      font-size: 12px;
-      
-      span:not([nz-icon]) {
-        font-size: 11px;
-      }
-    }
-  }
-}
-
-// ==========================================
-// GRID PREVIEW IMMAGINI CON DRAG & DROP
-// ==========================================
-.image-preview-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 16px;
-}
-
-.image-preview-item {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 2px solid #d9d9d9;
-  transition: all 0.3s ease;
-  cursor: grab;
-  background: white;
-
-  &:active {
-    cursor: grabbing;
-  }
-
-  &:hover {
-    border-color: #1890ff;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-
-    .image-overlay {
-      opacity: 1;
-    }
-  }
-
-  &.principale {
-    border-color: #faad14;
-    border-width: 3px;
-  }
-
-  &.cdk-drag-preview {
-    opacity: 0.8;
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
-    cursor: grabbing;
-    transform: rotate(3deg);
-  }
-
-  &.cdk-drag-animating {
-    transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-  }
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-// Badge Numero Ordine
-.badge-ordine {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  background: rgba(0, 0, 0, 0.75);
-  color: white;
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  z-index: 3;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  transition: all 0.2s ease;
-
-  span[nz-icon] {
-    font-size: 10px;
-    opacity: 0.8;
-  }
-
-  .image-preview-item:hover & {
-    background: rgba(24, 144, 255, 0.9);
-    transform: scale(1.05);
-  }
-}
-
-// Placeholder durante il drag
-.drag-placeholder {
-  background: #e6f7ff;
-  border: 2px dashed #1890ff;
-  border-radius: 8px;
-  min-height: 100%;
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-// Animazione per il drop list
-.cdk-drop-list-dragging .image-preview-item:not(.cdk-drag-placeholder) {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
