@@ -1,4 +1,4 @@
-// marketing.component.ts - VERSIONE COMPLETA CORRETTA
+// marketing.component.ts - VERSIONE CORRETTA CON ANTEPRIME FUNZIONANTI
 
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -257,15 +257,24 @@ export class MarketingComponent implements OnInit {
     return valore === null || valore === undefined ? '-' : `${valore.toFixed(2)}%`;
   }
 
-  // ========== UPLOAD IMMAGINI - VERSIONE CORRETTA ==========
+  // ========== UPLOAD IMMAGINI - VERSIONE CORRETTA CON ANTEPRIME ==========
+  
   handleUploadChange = (event: any): void => {
     if (event.fileList) {
+      // Per ogni file, genera l'anteprima se non esiste
+      event.fileList.forEach((file: NzUploadFile) => {
+        if (!file.thumbUrl && !file.url && file.originFileObj) {
+          this.getBase64(file.originFileObj as File).then(base64 => {
+            file.thumbUrl = base64;
+            this.fileList = [...this.fileList];
+          });
+        }
+      });
       this.fileList = [...event.fileList];
     }
   };
 
-
-// ✅ FIX DEFINITIVO: Genera anteprima e aggiorna l'array correttamente
+  // ✅ FIX: Genera anteprima e valida il file
   beforeUpload = (file: NzUploadFile): boolean => {
     const type = file.type ?? '';
     const isJpgOrPng = ['image/jpeg', 'image/png', 'image/webp'].includes(type);
@@ -283,27 +292,22 @@ export class MarketingComponent implements OnInit {
 
     // Genera l'anteprima Base64 per visualizzazione immediata
     if (file.originFileObj) {
-      const reader = new FileReader();
-      reader.onload = (e: any) => {
-        file.thumbUrl = e.target.result;
-        // Forza il change detection
+      this.getBase64(file.originFileObj as File).then(base64 => {
+        file.thumbUrl = base64;
+        // Forza il change detection aggiornando l'array
         this.fileList = [...this.fileList];
-      };
-      reader.readAsDataURL(file.originFileObj as File);
+      }).catch(err => {
+        console.error('Errore generazione anteprima:', err);
+      });
     }
 
-    // Aggiunge direttamente alla fileList
-    this.fileList = [...this.fileList, file];
-
     // Imposta la prima come principale se non ce n'è una
-    if (!this.immaginePrincipale) {
+    if (!this.immaginePrincipale && this.fileList.length === 0) {
       this.immaginePrincipale = file.uid;
     }
 
     return false; // blocca l'upload automatico, gestiamo manualmente in handleOk
   };
-
-
 
   private compressImage(file: File, maxWidth: number = 1920, quality: number = 0.85): Promise<Blob> {
     return new Promise((resolve, reject) => {
@@ -372,11 +376,13 @@ export class MarketingComponent implements OnInit {
   };
 
   handlePreview = async (file: NzUploadFile): Promise<void> => {
-    const src = file.url || (file.originFileObj ? await this.getBase64(file.originFileObj) : '');
-    const image = new Image();
-    image.src = src;
-    const imgWindow = window.open(src);
-    imgWindow?.document.write(image.outerHTML);
+    const src = file.url || file.thumbUrl || (file.originFileObj ? await this.getBase64(file.originFileObj) : '');
+    if (src) {
+      const image = new Image();
+      image.src = src;
+      const imgWindow = window.open(src);
+      imgWindow?.document.write(image.outerHTML);
+    }
   };
 
   private getBase64(file: File): Promise<string> {
@@ -387,7 +393,6 @@ export class MarketingComponent implements OnInit {
       reader.onerror = error => reject(error);
     });
   }
-
 
   impostaComePrincipale(file: NzUploadFile): void {
     const index = this.fileList.indexOf(file);
@@ -520,7 +525,6 @@ export class MarketingComponent implements OnInit {
       this.uploading = false;
     }
   }
-
 
   // ========== ELIMINA ==========
 
