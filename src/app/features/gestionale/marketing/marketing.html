@@ -278,26 +278,49 @@
               </p>
             </nz-upload>
 
-            <!-- Preview Immagini -->
+            <!-- Preview Immagini con Drag & Drop -->
             <div *ngIf="fileList.length > 0" style="margin-top: 16px;">
               <nz-alert
                 nzType="success"
-                [nzMessage]="'Immagini caricate: ' + fileList.length"
                 nzShowIcon
                 style="margin-bottom: 16px;">
+                <span *nzAlertMessage>
+                  <strong>{{ fileList.length }}</strong> {{ fileList.length === 1 ? 'immagine caricata' : 'immagini caricate' }}
+                </span>
+                <span *nzAlertDescription>
+                  <span nz-icon nzType="drag" nzTheme="outline" style="margin-right: 4px;"></span>
+                  <strong>Trascina le immagini per riordinarle</strong> • 
+                  <span nz-icon nzType="star" nzTheme="outline" style="margin: 0 4px;"></span>
+                  La prima immagine sarà quella principale
+                </span>
               </nz-alert>
 
-              <div class="image-preview-grid">
+              <!-- Grid con Drag & Drop -->
+              <div 
+                class="image-preview-grid" 
+                cdkDropList
+                [cdkDropListData]="fileList"
+                (cdkDropListDropped)="onDrop($event)">
+                
                 <div 
-                  *ngFor="let file of fileList" 
+                  *ngFor="let file of fileList; let i = index" 
                   class="image-preview-item"
-                  [class.principale]="isPrincipale(file)">
+                  [class.principale]="isPrincipale(file)"
+                  cdkDrag>
                   
+                  <!-- Badge Numero Ordine -->
+                  <div class="badge-ordine">
+                    <span nz-icon nzType="menu" nzTheme="outline"></span>
+                    {{ i + 1 }}
+                  </div>
+                  
+                  <!-- Immagine -->
                   <img 
                     [src]="file.thumbUrl || file.url" 
                     [alt]="file.name"
                     (click)="handlePreview(file)" />
                   
+                  <!-- Overlay Azioni -->
                   <div class="image-overlay">
                     <button 
                       nz-button 
@@ -323,10 +346,14 @@
                     </button>
                   </div>
 
+                  <!-- Badge Principale -->
                   <div *ngIf="isPrincipale(file)" class="badge-principale">
                     <span nz-icon nzType="star" nzTheme="fill"></span>
                     Principale
                   </div>
+
+                  <!-- Placeholder Drag -->
+                  <div class="drag-placeholder" *cdkDragPlaceholder></div>
                 </div>
               </div>
             </div>

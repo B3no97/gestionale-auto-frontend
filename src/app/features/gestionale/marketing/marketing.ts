@@ -23,6 +23,9 @@ import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { GestioneService, Auto } from '../gestione.service';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { DragDropModule } from '@angular/cdk/drag-drop';
+
 
 interface AutoConVetrina extends Auto {
   hasVetrina: boolean;
@@ -53,7 +56,8 @@ interface AutoConVetrina extends Auto {
     NzAlertModule,
     NzDividerModule,
     NzSpaceModule,
-    NzToolTipModule
+    NzToolTipModule,
+    DragDropModule
   ],
   templateUrl: './marketing.html',
   styleUrls: ['./marketing.scss']
@@ -663,5 +667,23 @@ export class MarketingComponent implements OnInit {
   parseEuro(value: string | null): number {
     if (!value) return 0;
     return parseFloat(value.replace(/\s*€\s*/g, '')) || 0;
+  }
+
+
+  /**
+   * ✅ DRAG & DROP - Riordina le immagini
+   */
+  onDrop(event: CdkDragDrop<NzUploadFile[]>): void {
+    moveItemInArray(this.fileList, event.previousIndex, event.currentIndex);
+    
+    console.log('📦 Immagine spostata da', event.previousIndex, 'a', event.currentIndex);
+    this.message.info('Ordine aggiornato');
+  }
+
+  /**
+   * Ottiene il numero d'ordine di un file
+   */
+  getFileIndex(file: NzUploadFile): number {
+    return this.fileList.indexOf(file) + 1;
   }
 }
