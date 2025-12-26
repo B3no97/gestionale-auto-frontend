@@ -259,22 +259,29 @@ export class MarketingComponent implements OnInit {
 
   // ========== UPLOAD IMMAGINI - VERSIONE CORRETTA CON ANTEPRIME ==========
   
-  handleUploadChange = (event: any): void => {
-    if (event.fileList) {
-      // Per ogni file, genera l'anteprima se non esiste
-      event.fileList.forEach((file: NzUploadFile) => {
-        if (!file.thumbUrl && !file.url && file.originFileObj) {
-          this.getBase64(file.originFileObj as File).then(base64 => {
-            file.thumbUrl = base64;
-            this.fileList = [...this.fileList];
-          });
+  handleUploadChange = async (info: any): Promise<void> => {
+    let fileList = [...info.fileList];
+    
+    // Genera anteprime per i nuovi file
+    for (const file of fileList) {
+      if (!file.thumbUrl && !file.url && file.originFileObj) {
+        try {
+          file.thumbUrl = await this.getBase64(file.originFileObj as File);
+        } catch (error) {
+          console.error('Errore generazione anteprima:', error);
         }
-      });
-      this.fileList = [...event.fileList];
+      }
+    }
+    
+    this.fileList = fileList;
+    
+    // Imposta la prima immagine come principale se non c'è
+    if (this.fileList.length > 0 && !this.immaginePrincipale) {
+      this.immaginePrincipale = this.fileList[0].uid;
     }
   };
 
-  // ✅ FIX: Genera anteprima e valida il file
+  // ✅ FIX: Valida il file prima dell'upload
   beforeUpload = (file: NzUploadFile): boolean => {
     const type = file.type ?? '';
     const isJpgOrPng = ['image/jpeg', 'image/png', 'image/webp'].includes(type);
@@ -288,22 +295,6 @@ export class MarketingComponent implements OnInit {
     if (!isLt20M) {
       this.message.error('L\'immagine deve essere inferiore a 20MB!');
       return false;
-    }
-
-    // Genera l'anteprima Base64 per visualizzazione immediata
-    if (file.originFileObj) {
-      this.getBase64(file.originFileObj as File).then(base64 => {
-        file.thumbUrl = base64;
-        // Forza il change detection aggiornando l'array
-        this.fileList = [...this.fileList];
-      }).catch(err => {
-        console.error('Errore generazione anteprima:', err);
-      });
-    }
-
-    // Imposta la prima come principale se non ce n'è una
-    if (!this.immaginePrincipale && this.fileList.length === 0) {
-      this.immaginePrincipale = file.uid;
     }
 
     return false; // blocca l'upload automatico, gestiamo manualmente in handleOk
