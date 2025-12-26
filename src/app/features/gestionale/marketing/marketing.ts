@@ -258,69 +258,41 @@ export class MarketingComponent implements OnInit {
   }
 
   // ========== UPLOAD IMMAGINI - VERSIONE CORRETTA ==========
-
   handleUploadChange = (event: any): void => {
     if (event.fileList) {
-      this.fileList = event.fileList;
+      this.fileList = [...event.fileList];
     }
   };
 
+
   // ✅ FIX DEFINITIVO: Comprimi e aggiorna l'array correttamente
   beforeUpload = (file: NzUploadFile): boolean => {
-    const isJpgOrPng = file.type === 'image/jpeg' || 
-                       file.type === 'image/png' || 
-                       file.type === 'image/webp';
+    const type = file.type ?? ''; // se undefined diventa stringa vuota
+    const isJpgOrPng = ['image/jpeg', 'image/png', 'image/webp'].includes(type);
+
     if (!isJpgOrPng) {
       this.message.error('Puoi caricare solo file JPG/PNG/WEBP!');
       return false;
     }
 
-    const isLt20M = file.size! / 1024 / 1024 < 20;
+    const isLt20M = (file.size ?? 0) / 1024 / 1024 < 20;
     if (!isLt20M) {
       this.message.error('L\'immagine deve essere inferiore a 20MB!');
       return false;
     }
 
-    // ✅ Comprimi SUBITO in modo asincrono ma NON bloccare l'aggiunta
-    if (file.originFileObj) {
-      file.status = 'uploading';
-      
-      this.compressImage(file.originFileObj, 1920)
-        .then(compressed => {
-          file['compressedBlob'] = compressed;
-          return this.getBase64FromBlob(compressed);
-        })
-        .then(base64 => {
-          // ✅ Trova il file nell'array e aggiornalo
-          const index = this.fileList.findIndex(f => f.uid === file.uid);
-          if (index !== -1) {
-            this.fileList[index].thumbUrl = base64;
-            this.fileList[index].url = base64;
-            this.fileList[index].status = 'done';
-            
-            // ✅ Forza il change detection
-            this.fileList = [...this.fileList];
-            
-            console.log('✅ Immagine compressa:', file.name, 
-              'Originale:', (file.size! / 1024).toFixed(0) + 'KB',
-              'Compressa:', (file['compressedBlob'].size / 1024).toFixed(0) + 'KB');
-          }
-        })
-        .catch(error => {
-          console.error('❌ Errore compressione:', error);
-          this.message.error('Errore durante la compressione');
-          // Rimuovi il file se fallisce
-          this.fileList = this.fileList.filter(f => f.uid !== file.uid);
-        });
-    }
+    // Aggiunge direttamente alla fileList
+    this.fileList = [...this.fileList, file];
 
-    // ✅ Imposta la prima come principale
-    if (this.fileList.length === 0) {
+    // Imposta la prima come principale se non ce n'è una
+    if (!this.immaginePrincipale) {
       this.immaginePrincipale = file.uid;
     }
 
-    return false; // Blocca l'upload automatico
+    return false; // blocca l'upload automatico, gestiamo manualmente in handleOk
   };
+
+
 
   private compressImage(file: File, maxWidth: number = 1920, quality: number = 0.85): Promise<Blob> {
     return new Promise((resolve, reject) => {
@@ -389,12 +361,10 @@ export class MarketingComponent implements OnInit {
   };
 
   handlePreview = async (file: NzUploadFile): Promise<void> => {
-    if (!file.url && !file['preview']) {
-      file['preview'] = await this.getBase64(file.originFileObj!);
-    }
+    const src = file.url || (file.originFileObj ? await this.getBase64(file.originFileObj) : '');
     const image = new Image();
-    image.src = file.url || file['preview']!;
-    const imgWindow = window.open(file.url || file['preview']);
+    image.src = src;
+    const imgWindow = window.open(src);
     imgWindow?.document.write(image.outerHTML);
   };
 
@@ -406,6 +376,7 @@ export class MarketingComponent implements OnInit {
       reader.onerror = error => reject(error);
     });
   }
+
 
   impostaComePrincipale(file: NzUploadFile): void {
     const index = this.fileList.indexOf(file);
@@ -456,39 +427,25 @@ export class MarketingComponent implements OnInit {
   }
 
   // ========== SALVA ==========
-
   async handleOk(): Promise<void> {
-    console.log('🚀 Inizio pubblicazione...');
-    console.log('📊 Stato iniziale:', {
-      isEditMode: this.isEditMode,
-      fileListLength: this.fileList.length,
-      immaginePrincipale: this.immaginePrincipale
-    });
-    
-    if (!this.editingAuto) {
-      console.error('❌ Nessuna auto selezionata');
-      return;
-    }
+    if (!this.editingAuto) return;
 
     if (this.marketingForm.invalid) {
-      console.error('❌ Form non valido');
-      Object.values(this.marketingForm.controls).forEach(control => {
-        if (control.invalid) {
-          control.markAsDirty();
-          control.updateValueAndValidity({ onlySelf: true });
+      Object.values(this.marketingForm.controls).forEach(c => {
+        if (c.invalid) {
+          c.markAsDirty();
+          c.updateValueAndValidity({ onlySelf: true });
         }
       });
       return;
     }
 
     if (this.fileList.length === 0) {
-      console.error('❌ Nessuna immagine nella lista');
       this.message.warning('Carica almeno un\'immagine');
       return;
     }
 
     if (!this.immaginePrincipale) {
-      console.error('❌ Nessuna immagine principale selezionata');
       this.message.warning('Seleziona un\'immagine principale');
       return;
     }
@@ -498,163 +455,39 @@ export class MarketingComponent implements OnInit {
     try {
       const formValue = this.marketingForm.value;
 
-      // ✅ CASO 1: NUOVA PUBBLICAZIONE
+      // Raccoglie solo i file nuovi
+      const filesToUpload = this.fileList.filter(f => !f.uid.startsWith('existing-'))
+                                        .map(f => f.originFileObj!) as File[];
+
       if (!this.isEditMode) {
-        console.log('📝 Modalità: NUOVA PUBBLICAZIONE');
-        
-        const files: File[] = [];
-        
-        for (let i = 0; i < this.fileList.length; i++) {
-          const file = this.fileList[i];
-          console.log(`🔍 Elaborazione file ${i + 1}:`, {
-            uid: file.uid,
-            name: file.name,
-            hasCompressedBlob: !!file['compressedBlob'],
-            hasOriginFileObj: !!file.originFileObj,
-            isFile: file instanceof File
-          });
-          
-          let fileToAdd: File;
-          
-          // ✅ Prima opzione: Blob compresso già pronto
-          if (file['compressedBlob']) {
-            fileToAdd = new File(
-              [file['compressedBlob']], 
-              file.name || `image_${i}.jpg`, 
-              { type: 'image/jpeg' }
-            );
-            console.log(`✅ Usato Blob compresso per ${file.name}`);
-          } 
-          // Seconda opzione: Comprimi originFileObj
-          else if (file.originFileObj) {
-            console.log(`⚠️ Comprimo al volo: ${file.name}`);
-            const compressed = await this.compressImage(file.originFileObj);
-            fileToAdd = new File(
-              [compressed], 
-              file.originFileObj.name || `image_${i}.jpg`, 
-              { type: 'image/jpeg' }
-            );
-          } 
-          // Terza opzione: File nativo
-          else if (file instanceof File) {
-            console.log(`⚠️ File nativo, comprimo: ${file.name}`);
-            const compressed = await this.compressImage(file);
-            fileToAdd = new File(
-              [compressed], 
-              file.name || `image_${i}.jpg`, 
-              { type: 'image/jpeg' }
-            );
-          } 
-          // ❌ Caso impossibile
-          else {
-            console.error('❌ File non valido:', file);
-            continue;
-          }
-          
-          files.push(fileToAdd);
-          console.log(`✅ File ${i + 1} preparato:`, fileToAdd.name, fileToAdd.size);
-        }
-
-        console.log('📤 Totale file da caricare:', files.length);
-
-        if (files.length === 0) {
-          throw new Error('Nessun file valido da caricare');
-        }
-
-        console.log('🚀 Chiamata salvaAutoVetrinaCompleta...');
+        // Nuova pubblicazione
         await this.gestioneService.salvaAutoVetrinaCompleta(
           this.editingAuto.id,
           formValue.descrizione,
           formValue.prezzoVendita,
-          files
+          filesToUpload
         );
-
-        console.log('✅ Pubblicazione completata!');
         this.message.success('🎉 Auto pubblicata in vetrina con successo!');
-      } 
-      // ✅ CASO 2: MODIFICA
-      else {
-        console.log('✏️ Modalità: MODIFICA VETRINA ESISTENTE');
-        
-        const immaginiEsistenti = this.fileList.filter(f => f.uid.startsWith('existing-'));
-        const nuoveImmagini = this.fileList.filter(f => !f.uid.startsWith('existing-'));
-
-        console.log('📊 Immagini:', {
-          esistenti: immaginiEsistenti.length,
-          nuove: nuoveImmagini.length
-        });
-
-        const nuoviUrl: string[] = [];
-        
-        for (let i = 0; i < nuoveImmagini.length; i++) {
-          const file = nuoveImmagini[i];
-          let fileToUpload: File;
-          
-          if (file['compressedBlob']) {
-            fileToUpload = new File(
-              [file['compressedBlob']], 
-              file.name || `image_${i}.jpg`, 
-              { type: 'image/jpeg' }
-            );
-          } else if (file.originFileObj) {
-            const compressed = await this.compressImage(file.originFileObj);
-            fileToUpload = new File(
-              [compressed], 
-              file.originFileObj.name || `image_${i}.jpg`, 
-              { type: 'image/jpeg' }
-            );
-          } else if (file instanceof File) {
-            const compressed = await this.compressImage(file);
-            fileToUpload = new File(
-              [compressed], 
-              file.name || `image_${i}.jpg`, 
-              { type: 'image/jpeg' }
-            );
-          } else {
-            console.error('❌ File non valido:', file);
-            continue;
-          }
-          
-          console.log(`📤 Upload ${i + 1}/${nuoveImmagini.length}...`);
+      } else {
+        // Modifica vetrina esistente
+        const nuoveUrl: string[] = [];
+        for (let i = 0; i < filesToUpload.length; i++) {
           const url = await this.gestioneService.uploadImmagineAuto(
             this.editingAuto.id,
-            fileToUpload,
+            filesToUpload[i],
             i
           );
-          
-          if (url) {
-            nuoviUrl.push(url);
-            console.log(`✅ Caricato: ${url.substring(0, 50)}...`);
-          }
+          if (url) nuoveUrl.push(url);
         }
 
-        const urlEsistenti = immaginiEsistenti.map(f => f.url!);
-        const tutteLeImmagini = [...urlEsistenti, ...nuoviUrl];
+        const urlEsistenti = this.fileList
+                                .filter(f => f.uid.startsWith('existing-'))
+                                .map(f => f.url!);
+        const tutteLeImmagini = [...urlEsistenti, ...nuoveUrl];
 
-        console.log('📊 Totale immagini finali:', tutteLeImmagini.length);
+        const filePrincipale = this.fileList.find(f => f.uid === this.immaginePrincipale)!;
+        const urlPrincipale = filePrincipale.url || nuoveUrl[filesToUpload.indexOf(filePrincipale.originFileObj!)];
 
-        if (tutteLeImmagini.length === 0) {
-          throw new Error('Nessuna immagine disponibile dopo l\'elaborazione');
-        }
-
-        const filePrincipale = this.fileList[0];
-        let urlPrincipale: string;
-
-        if (filePrincipale.uid.startsWith('existing-')) {
-          urlPrincipale = filePrincipale.url!;
-          console.log('⭐ Immagine principale: esistente');
-        } else {
-          const indexNellaLista = nuoveImmagini.findIndex(f => f.uid === filePrincipale.uid);
-          
-          if (indexNellaLista === -1 || !nuoviUrl[indexNellaLista]) {
-            throw new Error('URL immagine principale non trovato');
-          }
-          
-          urlPrincipale = nuoviUrl[indexNellaLista];
-          console.log('⭐ Immagine principale: nuova');
-        }
-
-        console.log('💾 Salvataggio dati vetrina...');
         await this.gestioneService.saveAutoVetrina({
           autoId: this.editingAuto.id,
           descrizione: formValue.descrizione,
@@ -662,13 +495,7 @@ export class MarketingComponent implements OnInit {
           immaginePrincipale: urlPrincipale
         });
 
-        console.log('🖼️ Salvataggio galleria...');
-        await this.gestioneService.saveGalleriaImmagini(
-          this.editingAuto.id,
-          tutteLeImmagini
-        );
-
-        console.log('✅ Modifica completata!');
+        await this.gestioneService.saveGalleriaImmagini(this.editingAuto.id, tutteLeImmagini);
         this.message.success('✅ Vetrina aggiornata con successo!');
       }
 
@@ -676,12 +503,13 @@ export class MarketingComponent implements OnInit {
       await this.loadAuto();
 
     } catch (error) {
-      console.error('💥 Errore salvataggio:', error);
+      console.error('Errore salvataggio:', error);
       this.message.error('Errore: ' + (error as Error).message);
     } finally {
       this.uploading = false;
     }
   }
+
 
   // ========== ELIMINA ==========
 
