@@ -265,9 +265,9 @@ export class MarketingComponent implements OnInit {
   };
 
 
-  // ✅ FIX DEFINITIVO: Comprimi e aggiorna l'array correttamente
+// ✅ FIX DEFINITIVO: Genera anteprima e aggiorna l'array correttamente
   beforeUpload = (file: NzUploadFile): boolean => {
-    const type = file.type ?? ''; // se undefined diventa stringa vuota
+    const type = file.type ?? '';
     const isJpgOrPng = ['image/jpeg', 'image/png', 'image/webp'].includes(type);
 
     if (!isJpgOrPng) {
@@ -279,6 +279,17 @@ export class MarketingComponent implements OnInit {
     if (!isLt20M) {
       this.message.error('L\'immagine deve essere inferiore a 20MB!');
       return false;
+    }
+
+    // Genera l'anteprima Base64 per visualizzazione immediata
+    if (file.originFileObj) {
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        file.thumbUrl = e.target.result;
+        // Forza il change detection
+        this.fileList = [...this.fileList];
+      };
+      reader.readAsDataURL(file.originFileObj as File);
     }
 
     // Aggiunge direttamente alla fileList
