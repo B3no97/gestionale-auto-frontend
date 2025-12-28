@@ -262,10 +262,9 @@
               nzType="drag"
               [nzMultiple]="true"
               [nzBeforeUpload]="beforeUpload"
-              [nzFileList]="fileList"
               [nzShowUploadList]="false"
-              nzAccept="image/*"
-              (nzChange)="handleUploadChange($event)">
+              nzAccept="image/*">
+              <!-- ❌ RIMUOVI (nzChange)="handleUploadChange($event)" -->
               <p class="ant-upload-drag-icon">
                 <span nz-icon nzType="inbox" style="font-size: 48px; color: #1890ff;"></span>
               </p>
@@ -293,24 +292,27 @@
                 </span>
               </nz-alert>
 
-              <!-- Grid con Drag & Drop OTTIMIZZATO -->
+              <!-- Grid con Drag & Drop MIGLIORATO -->
               <div 
                 class="image-preview-grid" 
                 cdkDropList
-                cdkDropListOrientation="horizontal"
+                cdkDropListOrientation="mixed"
                 [cdkDropListData]="fileList"
-                (cdkDropListDropped)="onDrop($event)">
+                (cdkDropListDropped)="onDrop($event)"
+                [cdkDropListAutoScrollDisabled]="false"
+                cdkDropListSortingDisabled="false">
                 
                 <div 
                   *ngFor="let file of fileList; let i = index" 
                   class="image-preview-item"
                   [class.principale]="i === 0"
                   cdkDrag
-                  [cdkDragData]="file">
+                  [cdkDragData]="file"
+                  [cdkDragDisabled]="false">
                   
-                  <!-- Badge Numero Ordine -->
-                  <div class="badge-ordine">
-                    <span nz-icon nzType="menu" nzTheme="outline"></span>
+                  <!-- Badge Numero Ordine CON ICONA DRAG -->
+                  <div class="badge-ordine" cdkDragHandle>
+                    <span nz-icon nzType="drag" nzTheme="outline"></span>
                     {{ i + 1 }}
                   </div>
                   
@@ -324,7 +326,7 @@
                     
                     <!-- Loading placeholder -->
                     <div *ngIf="!file.thumbUrl && !file.url && file.status === 'uploading'" 
-                         class="image-loading">
+                        class="image-loading">
                       <span nz-icon nzType="loading" nzTheme="outline"></span>
                       <small>Compressione...</small>
                     </div>
@@ -337,7 +339,7 @@
                       nzType="primary" 
                       nzSize="small"
                       nzShape="circle"
-                      (click)="impostaComePrincipale(file)"
+                      (click)="impostaComePrincipale(file); $event.stopPropagation()"
                       [disabled]="i === 0"
                       nz-tooltip
                       nzTooltipTitle="Imposta come principale">
@@ -349,7 +351,7 @@
                       nzDanger 
                       nzSize="small"
                       nzShape="circle"
-                      (click)="handleRemove(file)"
+                      (click)="handleRemove(file); $event.stopPropagation()"
                       nz-tooltip
                       nzTooltipTitle="Rimuovi">
                       <span nz-icon nzType="delete" nzTheme="outline"></span>
@@ -362,8 +364,13 @@
                     Principale
                   </div>
 
-                  <!-- Placeholder Drag -->
-                  <div class="drag-placeholder" *cdkDragPlaceholder></div>
+                  <!-- Placeholder Drag MIGLIORATO -->
+                  <div class="drag-placeholder" *cdkDragPlaceholder>
+                    <div class="placeholder-content">
+                      <span nz-icon nzType="swap" nzTheme="outline"></span>
+                      <span>Rilascia qui</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
