@@ -47,13 +47,13 @@ import { AuthService } from '../services/auth.service';
             <li nz-menu-item nzMatchRouter>
               <a routerLink="/admin/inventario">
                 <span nz-icon nzType="car" nzTheme="outline"></span>
-                <span>Inventario</span>
+                <span>Parco Auto</span>
               </a>
             </li>
             <li nz-menu-item nzMatchRouter>
               <a routerLink="/admin/marketing">
                 <span nz-icon nzType="rocket" nzTheme="outline"></span>
-                <span>Marketing</span>
+                <span>Pubblicazione Vetrina</span>
               </a>
             </li>
             <li nz-menu-item nzMatchRouter>
