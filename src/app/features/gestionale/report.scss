@@ -1,4 +1,122 @@
 // ==========================================
+// KPI GRID
+// ==========================================
+.kpi-grid {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+  
+  // Desktop: tutte su una riga
+  @media (min-width: 769px) {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  
+  // Tablet: 3 colonne
+  @media (min-width: 577px) and (max-width: 768px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  // Mobile: 2 colonne
+  @media (max-width: 576px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.kpi-card {
+  transition: all 0.3s ease;
+  
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+  }
+  
+  &.clickable-card {
+    cursor: pointer;
+    
+    &:hover {
+      border-color: #1890ff;
+    }
+    
+    &.alert {
+      border: 2px solid #ff4d4f;
+      background: #fff1f0;
+    }
+  }
+}
+
+// ==========================================
+// HEADER
+// ==========================================
+.header-card {
+  margin-bottom: 24px;
+}
+
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+// ==========================================
+// CHARTS
+// ==========================================
+.charts-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+  
+  @media (min-width: 769px) {
+    &.desktop-charts {
+      display: grid;
+    }
+  }
+}
+
+.chart-card {
+  min-height: 400px;
+  
+  .chart-container {
+    height: 350px;
+  }
+}
+
+// ==========================================
+// TABLE
+// ==========================================
+.table-card {
+  margin-bottom: 24px;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.auto-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  
+  strong {
+    font-size: 14px;
+  }
+  
+  .auto-targa {
+    font-size: 12px;
+    color: #8c8c8c;
+  }
+}
+
+// ==========================================
 // MOBILE CHART ALTERNATIVE
 // ==========================================
 .mobile-chart-alternative {
@@ -6,41 +124,6 @@
   margin-bottom: 24px;
 }
 
-// Riepilogo sempre visibile
-.mobile-summary-always-visible {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  padding: 16px;
-  background: linear-gradient(135deg, #e6f7ff 0%, #f0f5ff 100%);
-  border-radius: 8px;
-  margin-bottom: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-
-  .summary-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 8px;
-    min-width: 100px;
-
-    .label {
-      font-size: 11px;
-      color: #595959;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    strong {
-      font-size: 20px;
-      font-weight: 700;
-    }
-  }
-}
-
-// Header sezione (Ultimi 3 Mesi, Trimestrale, ecc.)
 .mobile-section-header {
   display: flex;
   align-items: center;
@@ -58,7 +141,6 @@
   }
 }
 
-// Collapse personalizzato
 .mobile-collapse {
   background: transparent !important;
   border: none !important;
@@ -103,14 +185,12 @@
   }
 }
 
-// Grid dei dati periodo
 .mobile-stats-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
   margin-bottom: 12px;
 
-  // Variante per anni (card più grandi)
   &.mobile-stats-grid-large {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -163,7 +243,6 @@
     }
   }
 
-  // Variante per anni (più grande)
   &.mobile-stat-item-large {
     padding: 16px;
 
@@ -194,31 +273,23 @@
   .mobile-chart-alternative {
     display: block !important;
   }
+  
+  .header-section {
+    flex-direction: column;
+  }
+  
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 // ==========================================
 // RESPONSIVE - MOBILE SMALL (<= 576px)
 // ==========================================
 @media (max-width: 576px) {
-  .mobile-summary-always-visible {
-    padding: 12px 8px;
-
-    .summary-item {
-      min-width: 90px;
-      padding: 6px;
-
-      .label {
-        font-size: 10px;
-      }
-
-      strong {
-        font-size: 18px;
-      }
-    }
-  }
-
   .mobile-stats-grid {
-    grid-template-columns: 1fr; // 1 colonna su mobile molto piccolo
+    grid-template-columns: 1fr;
     gap: 8px;
 
     &.mobile-stats-grid-large {
