@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 
 export interface Auto {
   id: number;
+  tipoVeicolo: string;
   marca: string;
   modello: string;
   targa: string;

@@ -326,7 +326,7 @@
 <!-- MODAL PER AGGIUNGERE/MODIFICARE AUTO -->
 <nz-modal
   [(nzVisible)]="isModalVisible"
-  [nzTitle]="editingAuto ? 'Modifica Auto' : 'Aggiungi Nuova Auto'"
+  [nzTitle]="editingAuto ? 'Modifica Veicolo' : 'Aggiungi Nuovo Veicolo'"
   (nzOnCancel)="handleCancel()"
   (nzOnOk)="handleOk()"
   [nzOkLoading]="loading"
@@ -335,36 +335,69 @@
   <ng-container *nzModalContent>
     <form nz-form [formGroup]="form" nzLayout="vertical">
 
+      <!-- Tipo Veicolo -->
+      <nz-row [nzGutter]="16">
+        <nz-col [nzSpan]="24">
+          <nz-form-item>
+            <nz-form-label nzRequired>Tipo Veicolo</nz-form-label>
+            <nz-form-control nzErrorTip="Seleziona il tipo di veicolo">
+              <nz-select
+                formControlName="tipoVeicolo"
+                nzShowSearch
+                nzAllowClear
+                nzPlaceHolder="Seleziona il tipo di veicolo">
+                <nz-option nzValue="Auto" nzLabel="Auto"></nz-option>
+                <nz-option nzValue="Moto" nzLabel="Moto"></nz-option>
+                <nz-option nzValue="Scooter" nzLabel="Scooter"></nz-option>
+                <nz-option nzValue="Autocarro" nzLabel="Autocarro"></nz-option>
+                <nz-option nzValue="Furgone" nzLabel="Furgone"></nz-option>
+                <nz-option nzValue="Camper" nzLabel="Camper"></nz-option>
+                <nz-option nzValue="Roulotte" nzLabel="Roulotte"></nz-option>
+                <nz-option nzValue="Quad" nzLabel="Quad"></nz-option>
+                <nz-option nzValue="Trattore" nzLabel="Trattore"></nz-option>
+                <nz-option nzValue="Rimorchio" nzLabel="Rimorchio"></nz-option>
+                <nz-option nzValue="Altro" nzLabel="Altro"></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
       <!-- Sezione 1: Dati Veicolo -->
       <nz-row [nzGutter]="16">
         <nz-col [nzSpan]="12">
           <nz-form-item>
             <nz-form-label nzRequired>Marca</nz-form-label>
-            <nz-form-control nzErrorTip="Seleziona una marca">
+            <nz-form-control nzErrorTip="Seleziona o inserisci una marca">
               <nz-select
                 formControlName="marca"
                 nzShowSearch
                 nzAllowClear
-                nzPlaceHolder="Seleziona la marca">
+                nzMode="tags"
+                [nzMaxTagCount]="1"
+                nzPlaceHolder="Seleziona o digita una marca">
                 <nz-option *ngFor="let marca of marche" [nzValue]="marca" [nzLabel]="marca"></nz-option>
               </nz-select>
             </nz-form-control>
+            <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare una marca personalizzata</small>
           </nz-form-item>
         </nz-col>
 
         <nz-col [nzSpan]="12">
           <nz-form-item>
             <nz-form-label nzRequired>Modello</nz-form-label>
-            <nz-form-control nzErrorTip="Inserisci il modello">
+            <nz-form-control nzErrorTip="Seleziona o inserisci il modello">
               <nz-select
                 formControlName="modello"
                 nzShowSearch
                 nzAllowClear
-                [nzDisabled]="!form.get('marca')?.value || modelli.length === 0"
-                [nzPlaceHolder]="form.get('marca')?.value ? 'Seleziona il modello' : 'Prima seleziona la marca'">
+                nzMode="tags"
+                [nzMaxTagCount]="1"
+                [nzPlaceHolder]="form.get('marca')?.value ? 'Seleziona o digita un modello' : 'Prima seleziona la marca'">
                 <nz-option *ngFor="let modello of modelli" [nzValue]="modello" [nzLabel]="modello"></nz-option>
               </nz-select>
             </nz-form-control>
+            <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare un modello personalizzato</small>
           </nz-form-item>
         </nz-col>
       </nz-row>

@@ -122,6 +122,7 @@ export class InventarioComponent implements OnInit {
 
     // Form per aggiungere/modificare auto
     this.form = this.fb.group({
+      tipoVeicolo: [null, Validators.required],
       marca: [null, Validators.required],
       modello: [null, Validators.required],
       targa: [null, Validators.required],
@@ -276,6 +277,7 @@ export class InventarioComponent implements OnInit {
       // Poi fai il patch di tutti i valori (con un piccolo delay per permettere il caricamento dei modelli)
       setTimeout(() => {
         this.form.patchValue({
+          tipoVeicolo: auto.tipoVeicolo,
           marca: auto.marca,
           modello: auto.modello,
           targa: auto.targa,
