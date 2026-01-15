@@ -363,44 +363,46 @@
         </nz-col>
       </nz-row>
 
-      <!-- Sezione 1: Dati Veicolo -->
-      <nz-row [nzGutter]="16">
-        <nz-col [nzSpan]="12">
-          <nz-form-item>
-            <nz-form-label nzRequired>Marca</nz-form-label>
-            <nz-form-control nzErrorTip="Seleziona o inserisci una marca">
-              <nz-select
-                formControlName="marca"
-                nzShowSearch
-                nzAllowClear
-                nzMode="tags"
-                [nzMaxTagCount]="1"
-                nzPlaceHolder="Seleziona o digita una marca">
-                <nz-option *ngFor="let marca of marche" [nzValue]="marca" [nzLabel]="marca"></nz-option>
-              </nz-select>
-            </nz-form-control>
-            <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare una marca personalizzata</small>
-          </nz-form-item>
-        </nz-col>
+     <!-- Marca e Modello -->
+    <nz-row [nzGutter]="16">
+      <nz-col [nzSpan]="12">
+        <nz-form-item>
+          <nz-form-label nzRequired>Marca</nz-form-label>
+          <nz-form-control nzErrorTip="Seleziona o inserisci una marca">
+            <input 
+              nz-input 
+              formControlName="marca" 
+              placeholder="Seleziona o digita una marca"
+              [nzAutocomplete]="autoMarca" />
+            <nz-autocomplete #autoMarca>
+              <nz-auto-option *ngFor="let marca of filteredMarche" [nzValue]="marca">
+                {{ marca }}
+              </nz-auto-option>
+            </nz-autocomplete>
+          </nz-form-control>
+          <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare una marca personalizzata</small>
+        </nz-form-item>
+      </nz-col>
 
-        <nz-col [nzSpan]="12">
-          <nz-form-item>
-            <nz-form-label nzRequired>Modello</nz-form-label>
-            <nz-form-control nzErrorTip="Seleziona o inserisci il modello">
-              <nz-select
-                formControlName="modello"
-                nzShowSearch
-                nzAllowClear
-                nzMode="tags"
-                [nzMaxTagCount]="1"
-                [nzPlaceHolder]="form.get('marca')?.value ? 'Seleziona o digita un modello' : 'Prima seleziona la marca'">
-                <nz-option *ngFor="let modello of modelli" [nzValue]="modello" [nzLabel]="modello"></nz-option>
-              </nz-select>
-            </nz-form-control>
-            <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare un modello personalizzato</small>
-          </nz-form-item>
-        </nz-col>
-      </nz-row>
+      <nz-col [nzSpan]="12">
+        <nz-form-item>
+          <nz-form-label nzRequired>Modello</nz-form-label>
+          <nz-form-control nzErrorTip="Inserisci il modello">
+            <input 
+              nz-input 
+              formControlName="modello" 
+              placeholder="Seleziona o digita un modello"
+              [nzAutocomplete]="autoModello" />
+            <nz-autocomplete #autoModello>
+              <nz-auto-option *ngFor="let modello of modelli" [nzValue]="modello">
+                {{ modello }}
+              </nz-auto-option>
+            </nz-autocomplete>
+          </nz-form-control>
+          <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare un modello personalizzato</small>
+        </nz-form-item>
+      </nz-col>
+    </nz-row>
 
       <nz-row [nzGutter]="16">
         <nz-col [nzSpan]="12">

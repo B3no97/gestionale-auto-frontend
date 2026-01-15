@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GestioneService, Auto, Movimento } from '../gestione.service';
 import { Router } from '@angular/router';
+import { NzAutocompleteModule } from 'ng-zorro-antd/auto-complete';
 
 import marcheData from '../../../../assets/car-list.json';
 
@@ -57,7 +58,8 @@ import { NzDividerModule } from 'ng-zorro-antd/divider';
     NzSpaceModule,
     NzPageHeaderModule,
     NumberFormatDirective,
-    NzDividerModule
+    NzDividerModule,
+    NzAutocompleteModule
   ],
   templateUrl: './inventario.html',
   styleUrls: ['./inventario.scss']
@@ -161,9 +163,20 @@ export class InventarioComponent implements OnInit {
       this.anni.push(i);
     }
 
-    // Aggiorna i modelli quando cambia la marca
+    // Gestione autocomplete marca con filtro e caricamento modelli
     this.form.get('marca')?.valueChanges.subscribe((marca: string) => {
-      this.onMarcaChange(marca);
+      if (marca && typeof marca === 'string') {
+        // Filtra le marche per l'autocomplete
+        this.filteredMarche = this.marche.filter(m => 
+          m.toLowerCase().includes(marca.toLowerCase())
+        );
+        
+        // Carica i modelli se la marca esiste nella lista
+        this.onMarcaChange(marca);
+      } else {
+        this.filteredMarche = [...this.marche];
+        this.modelli = [];
+      }
     });
   }
 
@@ -240,12 +253,11 @@ export class InventarioComponent implements OnInit {
   onMarcaChange(marca: string): void {
     if (!marca) {
       this.modelli = [];
-      this.form.patchValue({ modello: null }, { emitEvent: false });
       return;
     }
 
     // Trova i modelli per la marca selezionata
-    const carBrand = this.carListData.find(c => c.brand === marca);
+    const carBrand = this.carListData.find(c => c.brand.toLowerCase() === marca.toLowerCase());
     if (carBrand && carBrand.models) {
       this.modelli = [...carBrand.models].sort((a, b) => a.localeCompare(b));
       console.log(`Marca selezionata: ${marca}, Modelli caricati:`, this.modelli);
@@ -254,11 +266,7 @@ export class InventarioComponent implements OnInit {
       console.log(`Nessun modello trovato per la marca: ${marca}`);
     }
     
-    // Reset del modello quando cambia la marca
-    const currentModello = this.form.get('modello')?.value;
-    if (currentModello && !this.modelli.includes(currentModello)) {
-      this.form.patchValue({ modello: null }, { emitEvent: false });
-    }
+    // NON fare più il reset del modello - permetti valori personalizzati
   }
 
   onSearch(value: string): void {
