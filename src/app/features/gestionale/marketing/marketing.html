@@ -6,15 +6,37 @@
       <div>
         <h2 style="margin: 0;">Marketing - Pubblicazione Vetrina</h2>
         <p style="color: #8c8c8c; margin-top: 8px;">
-          Gestisci la pubblicazione delle auto disponibili nella vetrina pubblica
+          Gestisci la pubblicazione delle auto nella vetrina pubblica
         </p>
       </div>
+    </div>
+
+    <div class="status-filters">
+      <span class="filter-label">Filtra per stato:</span>
+      <nz-space>
+        <button 
+          *nzSpaceItem
+          nz-button 
+          [nzType]="isFiltroAttivo('Disponibile') ? 'primary' : 'default'"
+          (click)="filtraPerStato('Disponibile')">
+          <span nz-icon nzType="check-circle"></span>
+          Disponibili ({{ getCountByStato('Disponibile') }})
+        </button>
+        <button 
+          *nzSpaceItem
+          nz-button 
+          [nzType]="isFiltroAttivo('Venduta') ? 'primary' : 'default'"
+          (click)="filtraPerStato('Venduta')">
+          <span nz-icon nzType="dollar-circle"></span>
+          Vendute ({{ getCountByStato('Venduta') }})
+        </button>
+      </nz-space>
     </div>
 
     <!-- Tabella Auto Disponibili -->
     <nz-table 
       #autoTable 
-      [nzData]="autoList" 
+      [nzData]="autoListFiltrate" 
       [nzLoading]="loading"
       nzSize="small"
       [nzPageSize]="10"

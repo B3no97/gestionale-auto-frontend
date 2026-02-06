@@ -70,6 +70,7 @@ export class MarketingComponent implements OnInit {
 
   autoList: AutoConVetrina[] = [];
   loading = false;
+  filtroStatoAttivo: string | null = null;
   
   // Modal
   isModalVisible = false;
@@ -117,11 +118,11 @@ export class MarketingComponent implements OnInit {
       const auto = await this.gestioneService.loadAuto();
       console.log('📥 [LOAD AUTO] Auto caricate:', auto.length);
       
-      const autoDisponibili = auto.filter((a: Auto) => a.stato === 'Disponibile');
-      console.log('📥 [LOAD AUTO] Auto disponibili:', autoDisponibili.length);
+      //const autoDisponibili = auto.filter((a: Auto) => a.stato === 'Disponibile');
+      //console.log('📥 [LOAD AUTO] Auto disponibili:', autoDisponibili.length);
 
       const autoConVetrina = await Promise.all(
-        autoDisponibili.map(async (a: Auto) => {
+        auto.map(async (a: Auto) => {
           const vetrina = await this.gestioneService.loadVetrinaByAuto(a.id);
           
           if (vetrina) {
@@ -758,4 +759,33 @@ export class MarketingComponent implements OnInit {
     if (!value) return 0;
     return parseFloat(value.replace(/\s*€\s*/g, '')) || 0;
   }
+
+  // ========== GESTIONE FILTRI ==========
+
+  // Imposta o rimuove il filtro per stato
+  filtraPerStato(stato: string): void {
+    if (this.filtroStatoAttivo === stato) {
+      this.filtroStatoAttivo = null;
+    } else {
+      this.filtroStatoAttivo = stato;
+    }
+  }
+
+  // Controlla se un filtro è attivo
+  isFiltroAttivo(stato: string): boolean {
+    return this.filtroStatoAttivo === stato;
+  }
+
+  // Getter che restituisce le auto filtrate
+  get autoListFiltrate(): AutoConVetrina[] {
+    if (!this.filtroStatoAttivo) return this.autoList;
+    return this.autoList.filter(a => a.stato === this.filtroStatoAttivo);
+  }
+
+  // Ritorna il numero di auto per stato
+  getCountByStato(stato: string): number {
+    return this.autoList.filter(a => a.stato === stato).length;
+  }
+
+
 }
