@@ -209,7 +209,17 @@
       </nz-alert>
 
       <form nz-form [formGroup]="marketingForm" nzLayout="vertical">
-        
+
+        <!-- Categoria -->
+        <nz-form-item>
+          <nz-form-label nzRequired>Categoria</nz-form-label>
+          <nz-form-control nzErrorTip="Seleziona una categoria">
+            <nz-select formControlName="categoria" nzSize="large" style="width: 100%;">
+              <nz-option *ngFor="let c of categorie" [nzValue]="c.value" [nzLabel]="c.label"></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
         <!-- Prezzo Vendita con Calcolo Margine -->
         <nz-row [nzGutter]="24">
           <nz-col [nzSpan]="12" [nzXs]="24" [nzSm]="24" [nzMd]="12">

@@ -12,6 +12,7 @@ import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzUploadModule, NzUploadFile } from 'ng-zorro-antd/upload';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -22,7 +23,7 @@ import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
-import { GestioneService, Auto } from '../gestione.service';
+import { GestioneService, Auto, CATEGORIE } from '../gestione.service';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 
@@ -48,6 +49,7 @@ interface AutoConVetrina extends Auto {
     NzFormModule,
     NzInputModule,
     NzInputNumberModule,
+    NzSelectModule,
     NzUploadModule,
     NzTagModule,
     NzSpinModule,
@@ -98,11 +100,14 @@ export class MarketingComponent implements OnInit {
     this.loadAuto();
   }
 
+  readonly categorie = CATEGORIE;
+
   initForm(): void {
     console.log('📋 [INIT FORM] Inizializzazione form');
     this.marketingForm = this.fb.group({
       descrizione: ['', [Validators.required, Validators.maxLength(2000)]],
-      prezzoVendita: [0, [Validators.required, Validators.min(0)]]
+      prezzoVendita: [0, [Validators.required, Validators.min(0)]],
+      categoria: ['AUTO', [Validators.required]]
     });
 
     this.marketingForm.get('prezzoVendita')?.valueChanges.subscribe(prezzo => {
@@ -189,7 +194,8 @@ export class MarketingComponent implements OnInit {
       
       this.marketingForm.patchValue({
         descrizione: vetrina.descrizione,
-        prezzoVendita: vetrina.prezzoVendita
+        prezzoVendita: vetrina.prezzoVendita,
+        categoria: vetrina.categoria ?? 'AUTO'
       });
 
       this.fileList = vetrina.immagini.map((img: any, index: number) => ({
@@ -218,7 +224,8 @@ export class MarketingComponent implements OnInit {
       
       this.marketingForm.reset({
         descrizione: '',
-        prezzoVendita: 0
+        prezzoVendita: 0,
+        categoria: 'AUTO'
       });
       this.fileList = [];
       this.immaginePrincipale = null;
@@ -672,7 +679,8 @@ export class MarketingComponent implements OnInit {
           this.editingAuto.id,
           formValue.descrizione,
           formValue.prezzoVendita,
-          filesToUpload
+          filesToUpload,
+          formValue.categoria
         );
         this.message.success('🎉 Auto pubblicata in vetrina con successo!');
       } else {
@@ -711,7 +719,8 @@ export class MarketingComponent implements OnInit {
           autoId: this.editingAuto.id,
           descrizione: formValue.descrizione,
           prezzoVendita: formValue.prezzoVendita,
-          immaginePrincipale: urlPrincipale
+          immaginePrincipale: urlPrincipale,
+          categoria: formValue.categoria
         });
 
         await this.gestioneService.saveGalleriaImmagini(this.editingAuto.id, tutteLeImmagini);

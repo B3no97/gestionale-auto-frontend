@@ -31,11 +31,23 @@ export interface Movimento {
   importo: number;
 }
 
+/** Categoria di un annuncio in vetrina (stesso enum del backend). */
+export type Categoria = 'AUTO' | 'MOTO' | 'CERCHI_IN_LEGA' | 'ALTRO';
+
+export const CATEGORIE: { value: Categoria; label: string }[] = [
+  { value: 'AUTO', label: 'Auto' },
+  { value: 'MOTO', label: 'Moto' },
+  { value: 'CERCHI_IN_LEGA', label: 'Cerchi in lega' },
+  { value: 'ALTRO', label: 'Altro' }
+];
+
 export interface AutoVetrina {
   autoId: number;
   descrizione: string;
   prezzoVendita: number;
   immaginePrincipale: string;
+  /** Se omessa, il backend assegna Auto a un nuovo annuncio e lascia invariata quella di uno esistente */
+  categoria?: Categoria;
 }
 
 export interface AutoVetrinaImmagine {
@@ -55,6 +67,7 @@ export interface VetrinaCompleta {
   dataPubblicazione: string;
   dataModifica: string;
   pubblicata: boolean;
+  categoria?: Categoria;
   immagini: AutoVetrinaImmagine[];
 }
 
@@ -415,7 +428,8 @@ async saveAutoVetrina(data: AutoVetrina): Promise<number> {
       autoId: data.autoId,
       descrizione: data.descrizione,
       prezzoVendita: data.prezzoVendita,
-      immaginePrincipale: data.immaginePrincipale
+      immaginePrincipale: data.immaginePrincipale,
+      categoria: data.categoria
     };
     
     console.log('📦 DEBUG - Payload da inviare:', payload);
@@ -503,7 +517,8 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
     autoId: number,
     descrizione: string,
     prezzoVendita: number,
-    files: File[]
+    files: File[],
+    categoria?: Categoria
   ): Promise<number> {
     try {
       console.log('🚀 Inizio salvataggio vetrina per auto:', autoId);
@@ -540,7 +555,8 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
         autoId: autoId,
         descrizione: descrizione.trim(),
         prezzoVendita: prezzoVendita,
-        immaginePrincipale: urlImmagini[0] // Prima immagine come principale
+        immaginePrincipale: urlImmagini[0], // Prima immagine come principale
+        categoria
       };
       
       const vetrinaId = await this.saveAutoVetrina(vetrinaData);
