@@ -2,6 +2,7 @@
 import { HttpInterceptorFn, HttpErrorResponse, HttpEvent } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../environments/environment';
 import { catchError, Observable, throwError } from 'rxjs';
 
 /**
@@ -19,6 +20,11 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
   
   // ✅ Per /auth/logout, continua con il token (ma gestiremo l'errore)
   
+  // ✅ Il token è valido solo per il nostro backend: non va inviato a servizi di terze parti
+  if (!req.url.startsWith(environment.apiUrl)) {
+    return next(req);
+  }
+
   // ✅ Ottieni il token
   const token = authService.getToken();
   

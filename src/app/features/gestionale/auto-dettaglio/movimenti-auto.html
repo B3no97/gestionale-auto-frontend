@@ -276,12 +276,13 @@
               *ngIf="formMovimento.get('importo')?.value > 0 && formMovimento.get('valoreAutoPermuta')?.value > 0"
               nzType="success"
               nzShowIcon
+              [nzDescription]="riepilogoPermuta"
               style="margin-top: 12px;">
-              <span *nzAlertDescription>
-                <strong>📊 Riepilogo Transazione:</strong><br>
-                Prezzo vendita: <strong>{{ formMovimento.get('importo')?.value | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong><br>
-              </span>
             </nz-alert>
+            <ng-template #riepilogoPermuta>
+              <strong>📊 Riepilogo Transazione:</strong><br>
+              Prezzo vendita: <strong>{{ formMovimento.get('importo')?.value | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong><br>
+            </ng-template>
           </div>
 
           <!-- Importo e Data -->

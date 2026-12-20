@@ -312,17 +312,19 @@
               <nz-alert
                 nzType="success"
                 nzShowIcon
+                [nzMessage]="alertImmaginiMessage"
+                [nzDescription]="alertImmaginiDescrizione"
                 style="margin-bottom: 16px;">
-                <span *nzAlertMessage>
-                  <strong>{{ fileList.length }}</strong> {{ fileList.length === 1 ? 'immagine caricata' : 'immagini caricate' }}
-                </span>
-                <span *nzAlertDescription>
-                  <span nz-icon nzType="drag" nzTheme="outline" style="margin-right: 4px;"></span>
-                  <strong>Trascina le immagini per riordinarle</strong> • 
-                  <span nz-icon nzType="star" nzTheme="outline" style="margin: 0 4px;"></span>
-                  La prima immagine sarà quella principale
-                </span>
               </nz-alert>
+              <ng-template #alertImmaginiMessage>
+                <strong>{{ fileList.length }}</strong> {{ fileList.length === 1 ? 'immagine caricata' : 'immagini caricate' }}
+              </ng-template>
+              <ng-template #alertImmaginiDescrizione>
+                <span nz-icon nzType="drag" nzTheme="outline" style="margin-right: 4px;"></span>
+                <strong>Trascina le immagini per riordinarle</strong> • 
+                <span nz-icon nzType="star" nzTheme="outline" style="margin: 0 4px;"></span>
+                La prima immagine sarà quella principale
+              </ng-template>
 
               <!-- Grid con Drag & Drop MIGLIORATO -->
               <div 
