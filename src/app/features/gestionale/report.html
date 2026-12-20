@@ -16,6 +16,19 @@
           [nzOptions]="periodoOptions"
           (nzValueChange)="onPeriodoChange($event)">
         </nz-segmented>
+        <nz-select
+          [ngModel]="annoSelezionato"
+          (ngModelChange)="onAnnoChange($event)"
+          style="width: 90px;">
+          <nz-option *ngFor="let a of anniDisponibili" [nzValue]="a" [nzLabel]="'' + a"></nz-option>
+        </nz-select>
+        <nz-select
+          *ngIf="periodoSelezionato !== 'anno'"
+          [ngModel]="indicePeriodo"
+          (ngModelChange)="onIndiceChange($event)"
+          style="width: 140px;">
+          <nz-option *ngFor="let o of opzioniIndice" [nzValue]="o.value" [nzLabel]="o.label"></nz-option>
+        </nz-select>
         <button nz-button nzType="default" (click)="esportaDati()">
           <span nz-icon nzType="download"></span>
           Esporta
@@ -23,6 +36,15 @@
       </div>
     </div>
   </nz-card>
+
+  <nz-alert
+    *ngIf="venditeSenzaCosti > 0"
+    nzType="warning"
+    nzShowIcon
+    style="margin-bottom: 16px;"
+    [nzMessage]="venditeSenzaCosti + (venditeSenzaCosti === 1 ? ' vendita senza costi registrati' : ' vendite senza costi registrati')"
+    nzDescription="Per queste auto manca il costo di acquisto: sono contate tra le vendite ma escluse da margine, media % e classifiche, perché il risultato non sarebbe attendibile.">
+  </nz-alert>
 
   <nz-spin [nzSpinning]="loading">
     
@@ -59,7 +81,7 @@
       <!-- Margine % Medio -->
       <nz-card class="kpi-card">
         <nz-statistic
-          [nzTitle]="'Margine % Medio ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
+          [nzTitle]="titoloMarginePerc"
           [nzValue]="kpi.marginePercentualeMedio"
           [nzValueTemplate]="marginePercMedioTemplate"
           [nzValueStyle]="{ 
@@ -283,11 +305,11 @@
 </div>
 
     <!-- Tabella Vendite Dettagliate -->
-    <nz-card class="table-card" nzTitle="📋 Dettaglio Vendite">
+    <nz-card class="table-card" [nzTitle]="'📋 Dettaglio Vendite — ' + etichettaPeriodo">
       <div class="table-responsive">
         <nz-table 
           #venditaTable 
-          [nzData]="vendite" 
+          [nzData]="venditePeriodo" 
           [nzPageSize]="10"
           nzSize="middle"
           [nzScroll]="{ x: '800px' }">
@@ -323,7 +345,8 @@
                 </strong>
               </td>
               <td nzAlign="center">
-                <nz-tag [nzColor]="getMargineColor(item.marginePercentuale)">
+                <nz-tag *ngIf="item.datiIncompleti" nzColor="default">costi mancanti</nz-tag>
+                <nz-tag *ngIf="!item.datiIncompleti" [nzColor]="getMargineColor(item.marginePercentuale)">
                   {{ item.marginePercentuale | number:'1.1-1':'it-IT' }}%
                 </nz-tag>
               </td>
@@ -336,7 +359,7 @@
           </tbody>
         </nz-table>
       </div>
-      <nz-empty *ngIf="vendite.length === 0" nzNotFoundContent="Nessuna vendita registrata"></nz-empty>
+      <nz-empty *ngIf="venditePeriodo.length === 0" nzNotFoundContent="Nessuna vendita nel periodo selezionato"></nz-empty>
     </nz-card>
 
   </nz-spin>

@@ -15,7 +15,7 @@
         Aggiungi Auto
       </button>
       <button 
-        *ngIf="filtroStatoAttivo || filtroGlobale" 
+        *ngIf="filtroStatoAttivo || filtroGlobale || filtroFermeOltreGiorni" 
         nz-button 
         nzSize="large"
         (click)="resetFiltri()">
@@ -71,7 +71,7 @@
 </div>
 
 <!-- Indicatore Filtri Attivi -->
-<div class="filters-indicator" *ngIf="filtroStatoAttivo || filtroGlobale">
+<div class="filters-indicator" *ngIf="filtroStatoAttivo || filtroGlobale || filtroFermeOltreGiorni">
   <span nz-icon nzType="filter" nzTheme="fill"></span>
   <span class="indicator-text">Filtri attivi:</span>
   <nz-tag 
@@ -80,6 +80,13 @@
     [nzMode]="'closeable'"
     (nzOnClose)="rimuoviFiltroStato()">
     Stato: {{ filtroStatoAttivo }}
+  </nz-tag>
+  <nz-tag 
+    *ngIf="filtroFermeOltreGiorni" 
+    nzColor="orange" 
+    [nzMode]="'closeable'"
+    (nzOnClose)="rimuoviFiltroFerme()">
+    In magazzino da oltre {{ filtroFermeOltreGiorni }} giorni
   </nz-tag>
   <nz-tag 
     *ngIf="filtroGlobale" 

@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GestioneService, Auto, Movimento } from '../gestione.service';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { NzAutocompleteModule } from 'ng-zorro-antd/auto-complete';
 
 import marcheData from '../../../../assets/car-list.json';
@@ -68,6 +68,7 @@ export class InventarioComponent implements OnInit {
   private fb = inject(FormBuilder);
   public gestione = inject(GestioneService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private message = inject(NzMessageService);
   
   anni: number[] = [];
@@ -88,6 +89,8 @@ export class InventarioComponent implements OnInit {
   dateRange: [Date, Date] | null = null;
   filtroStatoAttivo: string | null = null;
   filtroGlobale: string = '';
+  /** Solo auto in magazzino da più di N giorni (impostato dal link "Auto ferme" del Report) */
+  filtroFermeOltreGiorni: number | null = null;
 
   marche: string[] = [];
   modelli: string[] = [];
@@ -155,6 +158,15 @@ export class InventarioComponent implements OnInit {
   }
 
   async ngOnInit() {
+    const params = this.route.snapshot.queryParamMap;
+    const stato = params.get('stato');
+    if (stato === 'Disponibile' || stato === 'Venduta') {
+      this.filtroStatoAttivo = stato;
+    }
+    const ferme = Number(params.get('fermeOltre'));
+    if (ferme > 0) {
+      this.filtroFermeOltreGiorni = ferme;
+    }
     
     await this.gestione.loadTransazioniPermuta();
 
@@ -199,6 +211,7 @@ export class InventarioComponent implements OnInit {
     this.filtroStatoAttivo = null;
     this.dateRange = null;
     this.filtroGlobale = '';
+    this.filtroFermeOltreGiorni = null;
     this.autoListOrdinata = [];
   }
 
@@ -217,6 +230,12 @@ export class InventarioComponent implements OnInit {
     // Applica filtro per stato
     if (this.filtroStatoAttivo) {
       lista = lista.filter(auto => auto.stato === this.filtroStatoAttivo);
+    }
+
+    // Applica filtro "ferme da oltre N giorni"
+    if (this.filtroFermeOltreGiorni) {
+      const limite = Date.now() - this.filtroFermeOltreGiorni * 24 * 60 * 60 * 1000;
+      lista = lista.filter(auto => new Date(auto.dataAcquisto).getTime() < limite);
     }
 
     // Applica filtro per date
@@ -586,6 +605,11 @@ export class InventarioComponent implements OnInit {
   }
 
   // ========== RIMOZIONE FILTRI ==========
+
+  rimuoviFiltroFerme(): void {
+    this.filtroFermeOltreGiorni = null;
+    this.autoListOrdinata = [];
+  }
 
   rimuoviFiltroStato(): void {
     this.filtroStatoAttivo = null;

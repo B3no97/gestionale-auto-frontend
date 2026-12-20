@@ -351,6 +351,13 @@ export class MovimentiAutoComponent implements OnInit {
   async eliminaMovimento(movimento: Movimento) {
     if (!movimento.id) return;
 
+    // Una vendita con permuta è collegata all'auto ricevuta e alla transazione di permuta:
+    // eliminando solo il movimento si otterrebbe una permuta orfana e un'auto di nuovo "Disponibile"
+    if (movimento.categoria === 'Vendita con Permuta') {
+      this.message.warning('Questa vendita è collegata a una permuta: eliminala dalla pagina della permuta');
+      return;
+    }
+
     this.loading = true;
     try {
       // CONTROLLO: Se elimino una vendita, riporta auto a "Disponibile"
