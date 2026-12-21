@@ -43,7 +43,7 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
     }
   });
   
-  // ✅ Gestisci errori (401 e 403 - token scaduto/non valido)
+  // ✅ Gestisci errori (solo 401 - token scaduto/non valido)
   return next(clonedReq).pipe(
     catchError((error: HttpErrorResponse) => {
       
@@ -58,17 +58,9 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
         }
       }
       
-      // ⚠️ 403 Forbidden - Token scaduto o permessi insufficienti
-      if (error.status === 403) {
-        console.error('❌ 403 Forbidden - Token scaduto o permessi insufficienti');
-        
-        // Se NON è la chiamata di logout, fai logout automatico
-        if (!req.url.includes('/auth/logout')) {
-          console.log('🚪 Eseguo logout automatico...');
-          authService.logout();
-        }
-      }
-      
+      // 403 = permessi insufficienti per questa risorsa: la sessione resta valida, niente logout.
+      // Gli errori 500 e di rete sono recuperabili: li gestisce la sezione che ha fatto la chiamata.
+
       return throwError(() => error);
     })
   );
