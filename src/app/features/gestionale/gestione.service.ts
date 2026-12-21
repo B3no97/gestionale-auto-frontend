@@ -1,7 +1,7 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { comprimiImmagine } from './comprimi-immagine';
 import { environment } from '../../../environments/environment';
 
 export interface Auto {
@@ -85,9 +85,6 @@ export class GestioneService {
   private http = inject(HttpClient);
   private apiUrl = environment.apiUrl;
   
-  // ========== SUPABASE CLIENT (SOLO PER STORAGE) ==========
-  private supabase: SupabaseClient;
-
   autoList = signal<Auto[]>([]);
   movimenti = signal<Movimento[]>([]);
 
@@ -95,19 +92,6 @@ export class GestioneService {
   transazioniPermuta = this.transazioniPermutaSignal.asReadonly();
 
   constructor() {
-    // Inizializza Supabase solo per Storage (disabilita auth)
-    this.supabase = createClient(
-      environment.supabaseUrl,
-      environment.supabaseKey,
-      {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false
-        }
-      }
-    );
-    
     this.loadAuto();
     this.loadMovimenti();
     this.loadTransazioniPermuta(); 
@@ -330,80 +314,29 @@ export class GestioneService {
   // ========== METODI VETRINA - STORAGE IMMAGINI ==========
 
   /**
-   * Upload immagine su Supabase Storage
+   * Carica una foto tramite il backend (unico autorizzato a scrivere nello storage)
    * @param autoId ID dell'auto
    * @param file File da caricare
    * @param ordine Ordine dell'immagine nella galleria
    * @returns URL pubblico dell'immagine
    */
   async uploadImmagineAuto(autoId: number, file: File, ordine: number): Promise<string> {
-    try {
-      if (!file) {
-        throw new Error('File non valido o undefined');
-      }
-      
-      console.log('📤 Upload file:', file.name, 'Size:', file.size, 'Type:', file.type);
-      
-      // Genera nome file univoco
-      const timestamp = Date.now();
-      const fileExt = file.name.split('.').pop() || 'jpg';
-      const fileName = `${autoId}_${timestamp}_${ordine}.${fileExt}`;
-      const filePath = `auto-vetrina/${autoId}/${fileName}`;
-      
-      console.log('📁 Path Supabase:', filePath);
-      
-      // Upload su Supabase Storage
-      const { data, error } = await this.supabase.storage
-        .from('auto-images')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false
-        });
-      
-      if (error) {
-        console.error('❌ Errore upload Supabase:', error);
-        throw new Error(`Upload fallito: ${error.message}`);
-      }
-      
-      console.log('✅ Upload completato:', data);
-      
-      // Ottieni URL pubblico
-      const { data: { publicUrl } } = this.supabase.storage
-        .from('auto-images')
-        .getPublicUrl(filePath);
-      
-      console.log('🔗 URL pubblico:', publicUrl);
-      
-      return publicUrl;
-      
-    } catch (error) {
-      console.error('💥 Errore uploadImmagineAuto:', error);
-      throw error;
+    if (!file) {
+      throw new Error('File non valido o undefined');
     }
-  }
 
-  /**
-   * Elimina immagini dallo storage Supabase
-   * @param urls Array di URL delle immagini da eliminare
-   */
-  private async deleteImmaginiStorage(urls: string[]): Promise<void> {
+    const dati = new FormData();
+    dati.append('file', await comprimiImmagine(file));
+    dati.append('index', String(ordine));
+
     try {
-      const filePaths = urls.map(url => {
-        const urlObj = new URL(url);
-        const pathParts = urlObj.pathname.split('/');
-        const bucketIndex = pathParts.findIndex(p => p === 'auto-images');
-        return pathParts.slice(bucketIndex + 1).join('/');
-      });
-
-      const { error } = await this.supabase.storage
-        .from('auto-images')
-        .remove(filePaths);
-
-      if (error) {
-        console.error('Errore eliminazione immagini storage:', error);
-      }
+      const risposta = await firstValueFrom(
+        this.http.post<{ url: string }>(`${this.apiUrl}/vetrina/${autoId}/upload`, dati)
+      );
+      return risposta.url;
     } catch (error) {
-      console.error('Errore deleteImmaginiStorage:', error);
+      console.error('Errore uploadImmagineAuto:', error);
+      throw error;
     }
   }
 
@@ -660,20 +593,7 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
     try {
       console.log('🗑️ Eliminazione vetrina per auto:', autoId);
       
-      // 1. Ottieni le immagini prima di eliminarle dal DB
-      const vetrina = await this.loadVetrinaByAuto(autoId);
-      
-      if (vetrina && vetrina.immagini && vetrina.immagini.length > 0) {
-        console.log('🗑️ Eliminazione', vetrina.immagini.length, 'immagini...');
-        
-        // 2. Elimina immagini dallo storage Supabase
-        const urls = vetrina.immagini.map(img => img.urlImmagine);
-        await this.deleteImmaginiStorage(urls);
-        
-        console.log('✅ Immagini eliminate dallo storage');
-      }
-
-      // 3. Elimina dal database (backend gestisce sia auto_vetrina che auto_vetrina_immagini)
+      // Il backend elimina sia le foto dallo storage sia i record
       await firstValueFrom(
         this.http.delete<void>(`${this.apiUrl}/vetrina/${autoId}`)
       );
