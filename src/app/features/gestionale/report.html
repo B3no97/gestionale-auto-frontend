@@ -40,6 +40,10 @@
             <span>€ {{ kpi.marginePeriodo | number:'1.0-0':'it-IT' }}</span>
           </ng-template>
         </nz-statistic>
+        <div style="margin-top: 8px; font-size: 13px; color: #8c8c8c;"
+             nz-tooltip="Margine = ricavi di vendita − costi totali del veicolo (acquisto + spese)">
+          Ricavi € {{ kpi.ricaviPeriodo | number:'1.0-0':'it-IT' }} · Costi € {{ kpi.costiPeriodo | number:'1.0-0':'it-IT' }}
+        </div>
       </nz-card>
 
       <!-- Auto Vendute -->
@@ -59,16 +63,17 @@
       <!-- Margine % Medio -->
       <nz-card class="kpi-card">
         <nz-statistic
-          [nzTitle]="'Margine % Medio ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
-          [nzValue]="kpi.marginePercentualeMedio"
+          [nzTitle]="'Margine su ricavi ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
+          nz-tooltip="Margine totale ÷ ricavi totali del periodo (ponderato sugli importi, non media delle percentuali)"
+          [nzValue]="kpi.marginePercentualePonderato"
           [nzValueTemplate]="marginePercMedioTemplate"
           [nzValueStyle]="{ 
             fontSize: '28px', 
             fontWeight: '600',
-            color: getMargineColor(kpi.marginePercentualeMedio)
+            color: getMargineColor(kpi.marginePercentualePonderato)
           }">
           <ng-template #marginePercMedioTemplate>
-            <span>{{ kpi.marginePercentualeMedio | number:'1.2-2':'it-IT' }}%</span>
+            <span>{{ kpi.marginePercentualePonderato | number:'1.1-1':'it-IT' }}%</span>
           </ng-template>
         </nz-statistic>
       </nz-card>
@@ -283,11 +288,11 @@
 </div>
 
     <!-- Tabella Vendite Dettagliate -->
-    <nz-card class="table-card" nzTitle="📋 Dettaglio Vendite">
+    <nz-card class="table-card" [nzTitle]="'📋 Dettaglio Vendite – ' + periodoSelezionato">
       <div class="table-responsive">
         <nz-table 
           #venditaTable 
-          [nzData]="vendite" 
+          [nzData]="venditePeriodo" 
           [nzPageSize]="10"
           nzSize="middle"
           [nzScroll]="{ x: '800px' }">
@@ -336,7 +341,7 @@
           </tbody>
         </nz-table>
       </div>
-      <nz-empty *ngIf="vendite.length === 0" nzNotFoundContent="Nessuna vendita registrata"></nz-empty>
+      <nz-empty *ngIf="venditePeriodo.length === 0" nzNotFoundContent="Nessuna vendita nel periodo selezionato"></nz-empty>
     </nz-card>
 
   </nz-spin>

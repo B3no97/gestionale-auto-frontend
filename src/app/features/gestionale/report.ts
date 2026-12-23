@@ -25,7 +25,9 @@ import * as XLSX from 'xlsx';
 interface KPI {
   marginePeriodo: number;
   autoVendutePeriodo: number;
-  marginePercentualeMedio: number;
+  marginePercentualePonderato: number;
+  ricaviPeriodo: number;
+  costiPeriodo: number;
   valoreStock: number;
   autoInStock: number;
   giacenzaMedia: number;
@@ -106,7 +108,9 @@ export class ReportComponent implements OnInit {
   kpi: KPI = {
     marginePeriodo: 0,
     autoVendutePeriodo: 0,
-    marginePercentualeMedio: 0,
+    marginePercentualePonderato: 0,
+    ricaviPeriodo: 0,
+    costiPeriodo: 0,
     valoreStock: 0,
     autoInStock: 0,
     giacenzaMedia: 0,
@@ -165,8 +169,9 @@ export class ReportComponent implements OnInit {
         
         const costoTotale = this.gestioneService.getTotaleCostiByAuto(movimento.veicoloId);
         const margine = movimento.importo - costoTotale;
-        const marginePercentuale = costoTotale > 0 
-          ? Math.round((margine / costoTotale) * 100 * 100) / 100 
+        // Margine % = margine / prezzo di vendita (stessa base della percentuale ponderata)
+        const marginePercentuale = movimento.importo > 0
+          ? Math.round((margine / movimento.importo) * 100 * 100) / 100
           : 0;
         
         const dataAcquisto = new Date(auto.dataAcquisto);
@@ -244,7 +249,7 @@ export class ReportComponent implements OnInit {
       const margine = venditeDelMese.reduce((sum, v) => sum + v.margine, 0);
       const ricavi = venditeDelMese.reduce((sum, v) => sum + v.movimento.importo, 0);
       const costi = venditeDelMese.reduce((sum, v) => sum + v.costoTotale, 0);
-      const marginePerc = costi > 0 ? Math.round((margine / costi) * 100) : 0;
+      const marginePerc = ricavi > 0 ? Math.round((margine / ricavi) * 1000) / 10 : 0;
       
       this.datiMensili.push({
         mese: mesi[i],
@@ -283,7 +288,7 @@ export class ReportComponent implements OnInit {
           const margine = venditeTrimestre.reduce((sum, v) => sum + v.margine, 0);
           const ricavi = venditeTrimestre.reduce((sum, v) => sum + v.movimento.importo, 0);
           const costi = venditeTrimestre.reduce((sum, v) => sum + v.costoTotale, 0);
-          const marginePerc = costi > 0 ? Math.round((margine / costi) * 100) : 0;
+          const marginePerc = ricavi > 0 ? Math.round((margine / ricavi) * 1000) / 10 : 0;
           
           trimestri.push({
             mese: `Q${t + 1}`,
@@ -309,7 +314,7 @@ export class ReportComponent implements OnInit {
           const margine = venditeAnno.reduce((sum, v) => sum + v.margine, 0);
           const ricavi = venditeAnno.reduce((sum, v) => sum + v.movimento.importo, 0);
           const costi = venditeAnno.reduce((sum, v) => sum + v.costoTotale, 0);
-          const marginePerc = costi > 0 ? Math.round((margine / costi) * 100) : 0;
+          const marginePerc = ricavi > 0 ? Math.round((margine / ricavi) * 1000) / 10 : 0;
           
           anni.push({
             mese: anno.toString(),
@@ -356,7 +361,7 @@ export class ReportComponent implements OnInit {
   }
 
   calcolaDistribuzioneMargine(): void {
-    const margini = this.vendite.map(v => v.marginePercentuale);
+    const margini = this.getVenditePeriodo().map(v => v.marginePercentuale);
     
     const fasce = [
       { name: '< 0% (Perdita)', value: 0 },
@@ -376,7 +381,7 @@ export class ReportComponent implements OnInit {
   }
 
   calcolaTopAuto(): void {
-    const venditeConDati: TopAuto[] = this.vendite.map(v => ({
+    const venditeConDati: TopAuto[] = this.getVenditePeriodo().map(v => ({
       marca: v.auto.marca,
       modello: v.auto.modello,
       targa: v.auto.targa,
@@ -444,7 +449,9 @@ export class ReportComponent implements OnInit {
   onPeriodoChange(value: string | number): void {
     this.periodoSelezionato = value as 'mese' | 'trimestre' | 'anno';
     this.aggiornaKPIPerPeriodo();
-    this.preparaDatiGrafici(); // ✅ Aggiorna i grafici
+    this.preparaDatiGrafici();
+    this.calcolaDistribuzioneMargine();
+    this.calcolaTopAuto();
   }
 
   esportaDati(): void {
@@ -479,40 +486,47 @@ export class ReportComponent implements OnInit {
   }
 
   aggiornaKPIPerPeriodo(): void {
+    const venditeFiltrate = this.getVenditePeriodo();
+
+    const ricavi = venditeFiltrate.reduce((sum, v) => sum + v.movimento.importo, 0);
+    const costi = venditeFiltrate.reduce((sum, v) => sum + v.costoTotale, 0);
+    this.kpi.ricaviPeriodo = ricavi;
+    this.kpi.costiPeriodo = costi;
+    this.kpi.marginePeriodo = ricavi - costi;
+    this.kpi.autoVendutePeriodo = venditeFiltrate.length;
+
+    // Margine % ponderato = margine totale / ricavi totali (non la media delle percentuali)
+    this.kpi.marginePercentualePonderato = ricavi > 0
+      ? Math.round(((ricavi - costi) / ricavi) * 1000) / 10
+      : 0;
+  }
+
+  /** Vendite del periodo selezionato (mese/trimestre/anno correnti), escluse date future. */
+  getVenditePeriodo(): VenditaCompleta[] {
     const oggi = new Date();
     const annoCorrente = oggi.getFullYear();
-    let mesiDaConsiderare: number[];
-
+    let mesi: number[];
     switch (this.periodoSelezionato) {
       case 'mese':
-        mesiDaConsiderare = [oggi.getMonth()];
+        mesi = [oggi.getMonth()];
         break;
-      case 'trimestre':
-        const trimestreCorrente = Math.floor(oggi.getMonth() / 3);
-        const meseInizio = trimestreCorrente * 3;
-        mesiDaConsiderare = [meseInizio, meseInizio + 1, meseInizio + 2];
+      case 'trimestre': {
+        const inizio = Math.floor(oggi.getMonth() / 3) * 3;
+        mesi = [inizio, inizio + 1, inizio + 2];
         break;
-      case 'anno':
+      }
       default:
-        mesiDaConsiderare = Array.from({ length: 12 }, (_, i) => i);
-        break;
+        mesi = Array.from({ length: 12 }, (_, i) => i);
     }
-
-    const venditeFiltrate = this.vendite.filter(v => {
-      const data = new Date(v.movimento.data);
-      return mesiDaConsiderare.includes(data.getMonth()) && data.getFullYear() === annoCorrente;
+    const fineOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), 23, 59, 59);
+    return this.vendite.filter(v => {
+      const d = new Date(v.movimento.data);
+      return mesi.includes(d.getMonth()) && d.getFullYear() === annoCorrente && d <= fineOggi;
     });
+  }
 
-    this.kpi.marginePeriodo = venditeFiltrate.reduce((sum, v) => sum + v.margine, 0);
-    this.kpi.autoVendutePeriodo = venditeFiltrate.length;
-    
-    // Calcola margine % medio
-    if (venditeFiltrate.length > 0) {
-      const marginePercTotale = venditeFiltrate.reduce((sum, v) => sum + v.marginePercentuale, 0);
-      this.kpi.marginePercentualeMedio = Math.round((marginePercTotale / venditeFiltrate.length) * 100) / 100;
-    } else {
-      this.kpi.marginePercentualeMedio = 0;
-    }
+  get venditePeriodo(): VenditaCompleta[] {
+    return this.getVenditePeriodo();
   }
 
   get titoloMargine(): string {
