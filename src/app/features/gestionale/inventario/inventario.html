@@ -414,7 +414,7 @@
         <nz-col [nzSpan]="12">
           <nz-form-item>
             <nz-form-label nzRequired>Targa</nz-form-label>
-            <nz-form-control nzErrorTip="Formato non valido (AB123CD)">
+            <nz-form-control [nzErrorTip]="targaErr">
               <input nz-input formControlName="targa" placeholder="AB123CD" style="text-transform: uppercase;" />
             </nz-form-control>
           </nz-form-item>
@@ -506,7 +506,7 @@
         <nz-col [nzSpan]="12">
           <nz-form-item>
             <nz-form-label nzRequired>Data Acquisto</nz-form-label>
-            <nz-form-control nzErrorTip="Seleziona la data di acquisto">
+            <nz-form-control [nzErrorTip]="dataAcqErr">
               <nz-date-picker formControlName="dataAcquisto" nzFormat="dd/MM/yyyy" style="width: 100%;"></nz-date-picker>
             </nz-form-control>
           </nz-form-item>
@@ -562,7 +562,7 @@
         <nz-col [nzSpan]="12">
           <nz-form-item>
             <nz-form-label nzRequired>Prezzo di Acquisto</nz-form-label>
-            <nz-form-control nzErrorTip="Inserisci il prezzo di acquisto">
+            <nz-form-control nzErrorTip="Il prezzo di acquisto deve essere maggiore di zero">
               <nz-input-number
                 formControlName="prezzoAcquisto"
                 [nzMin]="0"
@@ -607,7 +607,7 @@
         <nz-col [nzSpan]="12">
           <nz-form-item>
             <nz-form-label nzRequired>Prezzo di Vendita</nz-form-label>
-            <nz-form-control nzErrorTip="Inserisci il prezzo di vendita">
+            <nz-form-control nzErrorTip="Il prezzo di vendita deve essere maggiore di zero">
               <nz-input-number
                 formControlName="prezzoVendita"
                 [nzMin]="0"
@@ -622,7 +622,7 @@
         <nz-col [nzSpan]="12">
           <nz-form-item>
             <nz-form-label nzRequired>Data Vendita</nz-form-label>
-            <nz-form-control nzErrorTip="Seleziona la data">
+            <nz-form-control [nzErrorTip]="dataVendErr">
               <nz-date-picker
                 formControlName="dataVendita"
                 nzFormat="dd/MM/yyyy"
@@ -682,3 +682,15 @@
 </nz-modal>
 
 </div>
+<ng-template #targaErr let-control>
+  <ng-container *ngIf="control.hasError('targaDuplicata'); else targaReq">Esiste già un veicolo con questa targa</ng-container>
+  <ng-template #targaReq>Inserisci la targa</ng-template>
+</ng-template>
+<ng-template #dataAcqErr let-control>
+  <ng-container *ngIf="control.hasError('dataFutura'); else dataReq">La data non può essere nel futuro</ng-container>
+  <ng-template #dataReq>Seleziona la data di acquisto</ng-template>
+</ng-template>
+<ng-template #dataVendErr let-control>
+  <ng-container *ngIf="control.hasError('dataFutura'); else dataVReq">La data non può essere nel futuro</ng-container>
+  <ng-template #dataVReq>Seleziona la data</ng-template>
+</ng-template>

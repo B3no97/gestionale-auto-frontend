@@ -16,7 +16,9 @@ import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzGridModule } from 'ng-zorro-antd/grid';
-import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { avvisiVendita, dataFutura, erroriVendita, targaDuplicata, targaFormatoItaliano } from './validazioni';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
@@ -69,6 +71,7 @@ export class InventarioComponent implements OnInit {
   public gestione = inject(GestioneService);
   private router = inject(Router);
   private message = inject(NzMessageService);
+  private modal = inject(NzModalService);
   
   anni: number[] = [];
   form: FormGroup;
@@ -127,12 +130,12 @@ export class InventarioComponent implements OnInit {
       tipoVeicolo: [null, Validators.required],
       marca: [null, Validators.required],
       modello: [null, Validators.required],
-      targa: [null, Validators.required],
+      targa: [null, [Validators.required, (c: AbstractControl) => this.validaTargaUnica(c)]],
       annoImmatricolazione: [null, Validators.required],
       carburante: [null, Validators.required],
       chilometraggio: [null, [Validators.required, Validators.pattern(/^\d{1,7}$/)]],
       stato: ['Disponibile', Validators.required],
-      dataAcquisto: [new Date().toISOString().split('T')[0], Validators.required],
+      dataAcquisto: [new Date().toISOString().split('T')[0], [Validators.required, (c: AbstractControl) => this.validaDataNonFutura(c)]],
       potenzaKw: [null, Validators.min(1)],
       cilindrataCc: [null],
       cambio: [null]
@@ -140,12 +143,21 @@ export class InventarioComponent implements OnInit {
 
     // Form per gestire vendita con margine
     this.formMargine = this.fb.group({
-      prezzoAcquisto: [0, [Validators.required, Validators.min(0)]],
+      prezzoAcquisto: [0, [Validators.required, Validators.min(0.01)]],
       spese: [0, [Validators.min(0)]],
       descrizioneSpese: [''],
-      prezzoVendita: [0, [Validators.required, Validators.min(0)]],
-      dataVendita: [new Date().toISOString().split('T')[0], Validators.required]
+      prezzoVendita: [0, [Validators.required, Validators.min(0.01)]],
+      dataVendita: [new Date().toISOString().split('T')[0], [Validators.required, (c: AbstractControl) => this.validaDataNonFutura(c)]]
     });
+  }
+
+  private validaTargaUnica(c: AbstractControl): ValidationErrors | null {
+    return targaDuplicata(c.value, this.gestione.autoList(), this.editingAuto?.id)
+      ? { targaDuplicata: true } : null;
+  }
+
+  private validaDataNonFutura(c: AbstractControl): ValidationErrors | null {
+    return dataFutura(c.value) ? { dataFutura: true } : null;
   }
 
   // Aggiungi anche un metodo helper per mostrare un badge nelle auto in permuta:
@@ -319,6 +331,10 @@ export class InventarioComponent implements OnInit {
       return;
     }
 
+    if (!targaFormatoItaliano(this.form.value.targa)) {
+      this.message.warning('Targa in formato non standard (AB123CD): controlla che sia corretta.');
+    }
+
     this.loading = true;
     const formValue = this.form.value;
     const statoVecchio = this.editingAuto?.stato;
@@ -402,9 +418,32 @@ export class InventarioComponent implements OnInit {
     return prezzoVendita - prezzoAcquisto - (spese || 0);
   }
 
+  private avvisiConfermati = false;
+
   async confermaVendita(): Promise<void> {
     if (!this.formMargine.valid || !this.autoInVendita) {
       this.message.warning('Compila tutti i campi obbligatori');
+      return;
+    }
+
+    const v = this.formMargine.value;
+    const bloccanti = erroriVendita(v, v.dataVendita, this.autoInVendita.dataAcquisto);
+    if (bloccanti.length) {
+      this.message.error(bloccanti.join(' '));
+      return;
+    }
+    const avvisi = avvisiVendita(v);
+    if (avvisi.length && !this.avvisiConfermati) {
+      this.modal.confirm({
+        nzTitle: 'Controlla gli importi prima di confermare',
+        nzContent: avvisi.join('\n'),
+        nzOkText: 'Confermo, procedi',
+        nzCancelText: 'Torna indietro',
+        nzOnOk: () => {
+          this.avvisiConfermati = true;
+          return this.confermaVendita().finally(() => (this.avvisiConfermati = false));
+        }
+      });
       return;
     }
 
