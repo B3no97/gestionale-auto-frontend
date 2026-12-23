@@ -56,7 +56,11 @@ export const routes: Routes = [
     component: AdminLayoutComponent,
     canActivate: [authGuard], // Richiede autenticazione per tutte le rotte admin
     children: [
-      { path: '', redirectTo: 'inventario', pathMatch: 'full' }, // Redirect interno ad inventario
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' }, // Landing: panoramica
+      {
+        path: 'dashboard',
+        loadComponent: () => import('./features/gestionale/dashboard/dashboard').then(m => m.DashboardComponent)
+      },
       { 
         path: 'inventario', 
         loadComponent: () => import('./features/gestionale/inventario/inventario').then(m => m.InventarioComponent)
@@ -93,6 +97,6 @@ export const routes: Routes = [
   // ==========================================
   // REDIRECT ROOT E FALLBACK
   // ==========================================
-  { path: '', redirectTo: 'admin/inventario', pathMatch: 'full' }, // Dominio base punta ad admin/inventario
-  { path: '**', redirectTo: 'admin/inventario' } // Qualsiasi path non riconosciuto va ad admin/inventario
+  { path: '', redirectTo: 'admin/dashboard', pathMatch: 'full' }, // Dominio base punta ad admin/inventario
+  { path: '**', redirectTo: 'admin/dashboard' } // Qualsiasi path non riconosciuto va ad admin/inventario
 ];

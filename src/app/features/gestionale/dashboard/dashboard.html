@@ -1,0 +1,80 @@
+<div class="dashboard">
+  <nz-card class="intro">
+    <h2>M&amp;C Auto – Panoramica</h2>
+    <p>Situazione del parco auto e cose da fare, aggiornata al {{ oggi | date:'dd/MM/yyyy' }}.</p>
+  </nz-card>
+
+  <nz-alert *ngIf="errore" nzType="error" nzShowIcon
+    nzMessage="Impossibile caricare i dati"
+    nzDescription="I numeri non sono mostrati per non darti valori sbagliati. Riprova tra qualche istante."
+    [nzAction]="riprova">
+  </nz-alert>
+  <ng-template #riprova><button nz-button nzSize="small" nzType="primary" (click)="carica()">Riprova</button></ng-template>
+
+  <nz-spin [nzSpinning]="loading" nzTip="Caricamento…">
+    <ng-container *ngIf="dati as d">
+
+      <h3 class="sezione">Azioni prioritarie</h3>
+      <nz-card *ngIf="d.azioni.length === 0" class="azioni-vuote">
+        <nz-empty nzNotFoundContent="Nessuna azione urgente: tutto in ordine."></nz-empty>
+      </nz-card>
+      <ul class="azioni" *ngIf="d.azioni.length">
+        <li *ngFor="let a of d.azioni" class="azione">
+          <a [routerLink]="a.link" [queryParams]="a.queryParams" [attr.aria-label]="a.titolo + ': ' + a.conteggio + '. Apri elenco'">
+            <span class="conteggio">{{ a.conteggio }}</span>
+            <span class="testo">
+              <strong>{{ a.titolo }}</strong>
+              <small>{{ a.dettaglio }}</small>
+            </span>
+            <nz-tag [nzColor]="coloreLivello(a.livello)">{{ etichettaLivello(a.livello) }}</nz-tag>
+          </a>
+        </li>
+      </ul>
+
+      <h3 class="sezione">Parco auto</h3>
+      <div class="kpi-grid">
+        <nz-card>
+          <nz-statistic nzTitle="Auto disponibili" [nzValue]="d.autoInStock"></nz-statistic>
+        </nz-card>
+        <nz-card>
+          <nz-statistic nzTitle="Valore stock (al costo)" [nzValue]="d.valoreStock" nzPrefix="€"
+            nz-tooltip="Somma dei costi registrati (acquisto e spese) delle auto disponibili"></nz-statistic>
+        </nz-card>
+        <nz-card>
+          <nz-statistic nzTitle="Giacenza media (giorni)" [nzValue]="d.giacenzaMedia"
+            nz-tooltip="Giorni medi dalla data di acquisto delle auto disponibili"></nz-statistic>
+          <small class="nota">{{ d.ferme60 }} oltre 60 gg · {{ d.ferme180 }} oltre 180 gg</small>
+        </nz-card>
+        <nz-card>
+          <nz-statistic nzTitle="Margine atteso" [nzValue]="d.margineAtteso" nzPrefix="€"
+            [nzValueStyle]="{ color: coloreValore(d.margineAtteso) }"
+            nz-tooltip="Prezzo in vetrina meno costi registrati, solo auto disponibili con annuncio pubblicato"></nz-statistic>
+          <small class="nota">su {{ d.autoConPrezzoAtteso }} auto pubblicate</small>
+        </nz-card>
+      </div>
+
+      <h3 class="sezione">Risultati realizzati</h3>
+      <div class="kpi-grid due">
+        <nz-card [nzTitle]="'Mese in corso'">
+          <nz-statistic nzTitle="Margine" [nzValue]="d.mese.margine" nzPrefix="€"
+            [nzValueStyle]="{ color: coloreValore(d.mese.margine) }"></nz-statistic>
+          <small class="nota">
+            {{ d.mese.vendute }} vendute · ricavi € {{ d.mese.ricavi | number:'1.0-0':'it-IT' }} ·
+            costi € {{ d.mese.costi | number:'1.0-0':'it-IT' }} ·
+            <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.mese.marginePerc | number:'1.1-1':'it-IT' }}%</span>
+          </small>
+        </nz-card>
+        <nz-card [nzTitle]="'Anno ' + oggi.getFullYear()">
+          <nz-statistic nzTitle="Margine" [nzValue]="d.anno.margine" nzPrefix="€"
+            [nzValueStyle]="{ color: coloreValore(d.anno.margine) }"></nz-statistic>
+          <small class="nota">
+            {{ d.anno.vendute }} vendute · ricavi € {{ d.anno.ricavi | number:'1.0-0':'it-IT' }} ·
+            costi € {{ d.anno.costi | number:'1.0-0':'it-IT' }} ·
+            <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.anno.marginePerc | number:'1.1-1':'it-IT' }}%</span>
+          </small>
+        </nz-card>
+      </div>
+      <a routerLink="/admin/report" class="vai-report">Apri il report completo →</a>
+    </ng-container>
+  </nz-spin>
+</div>

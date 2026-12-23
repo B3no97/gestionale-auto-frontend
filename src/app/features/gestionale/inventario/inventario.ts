@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { GestioneService, Auto, Movimento } from '../gestione.service';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NzAutocompleteModule } from 'ng-zorro-antd/auto-complete';
 
 import marcheData from '../../../../assets/car-list.json';
@@ -70,6 +70,7 @@ export class InventarioComponent implements OnInit {
   private fb = inject(FormBuilder);
   public gestione = inject(GestioneService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private message = inject(NzMessageService);
   private modal = inject(NzModalService);
   
@@ -89,6 +90,8 @@ export class InventarioComponent implements OnInit {
   startDate: Date | null = null;
   endDate: Date | null = null;
   dateRange: [Date, Date] | null = null;
+  /** Filtro da drilldown (dashboard/report): solo auto acquistate entro questa data. */
+  acquistoEntro: Date | null = null;
   filtroStatoAttivo: string | null = null;
   filtroGlobale: string = '';
 
@@ -167,6 +170,7 @@ export class InventarioComponent implements OnInit {
   }
 
   async ngOnInit() {
+    this.applicaFiltriDaUrl();
     
     await this.gestione.loadTransazioniPermuta();
 
@@ -207,7 +211,25 @@ export class InventarioComponent implements OnInit {
     return this.filtroStatoAttivo === stato;
   }
 
+  /** Legge i filtri passati dai link di drilldown (?stato=Disponibile&dataAcquistoMax=YYYY-MM-DD). */
+  private applicaFiltriDaUrl(): void {
+    const q = this.route.snapshot.queryParamMap;
+    const stato = q.get('stato');
+    if (stato === 'Disponibile' || stato === 'Venduta') this.filtroStatoAttivo = stato;
+    const max = q.get('dataAcquistoMax');
+    if (max && /^\d{4}-\d{2}-\d{2}$/.test(max)) {
+      const d = new Date(max + 'T23:59:59');
+      if (!isNaN(d.getTime())) this.acquistoEntro = d;
+    }
+  }
+
+  rimuoviFiltroAcquistoEntro(): void {
+    this.acquistoEntro = null;
+    this.autoListOrdinata = [];
+  }
+
   resetFiltri(): void {
+    this.acquistoEntro = null;
     this.filtroStatoAttivo = null;
     this.dateRange = null;
     this.filtroGlobale = '';
@@ -229,6 +251,11 @@ export class InventarioComponent implements OnInit {
     // Applica filtro per stato
     if (this.filtroStatoAttivo) {
       lista = lista.filter(auto => auto.stato === this.filtroStatoAttivo);
+    }
+
+    if (this.acquistoEntro) {
+      const limite = this.acquistoEntro;
+      lista = lista.filter(auto => new Date(auto.dataAcquisto) <= limite);
     }
 
     // Applica filtro per date

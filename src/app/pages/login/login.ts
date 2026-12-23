@@ -41,7 +41,7 @@ export class LoginComponent {
   loading = false;
   errorMessage = '';
   passwordVisible = false;
-  returnUrl: string = '/admin/inventario';
+  returnUrl: string = '/admin/dashboard';
 
   constructor() {
     this.loginForm = this.fb.group({
@@ -51,7 +51,7 @@ export class LoginComponent {
     });
 
     // Ottieni l'URL di ritorno dai query params
-    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/admin/inventario';
+    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/admin/dashboard';
   }
 
   async onSubmit(): Promise<void> {

@@ -71,7 +71,7 @@
 </div>
 
 <!-- Indicatore Filtri Attivi -->
-<div class="filters-indicator" *ngIf="filtroStatoAttivo || filtroGlobale">
+<div class="filters-indicator" *ngIf="filtroStatoAttivo || filtroGlobale || acquistoEntro">
   <span nz-icon nzType="filter" nzTheme="fill"></span>
   <span class="indicator-text">Filtri attivi:</span>
   <nz-tag 
@@ -87,6 +87,13 @@
     [nzMode]="'closeable'"
     (nzOnClose)="rimuoviFiltroGlobale()">
     Ricerca: "{{ filtroGlobale }}"
+  </nz-tag>
+  <nz-tag
+    *ngIf="acquistoEntro"
+    nzColor="orange"
+    [nzMode]="'closeable'"
+    (nzOnClose)="rimuoviFiltroAcquistoEntro()">
+    Acquistate entro il {{ acquistoEntro | date:'dd/MM/yyyy' }}
   </nz-tag>
 </div>
 

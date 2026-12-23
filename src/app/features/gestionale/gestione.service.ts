@@ -579,7 +579,7 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
    * Carica tutte le auto pubblicate in vetrina
    * @returns Array di auto in vetrina
    */
-  async loadAutoInVetrina(): Promise<VetrinaCompleta[]> {
+  async loadAutoInVetrina(lanciaErrore = false): Promise<VetrinaCompleta[]> {
     try {
       const response = await firstValueFrom(
         this.http.get<VetrinaCompleta[]>(`${this.apiUrl}/vetrina`)
@@ -587,6 +587,7 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
       return response;
     } catch (error) {
       console.error('Errore caricamento auto in vetrina:', error);
+      if (lanciaErrore) throw error;
       return [];
     }
   }

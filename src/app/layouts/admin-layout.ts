@@ -45,6 +45,12 @@ import { AuthService } from '../services/auth.service';
           <!-- Navigation Menu -->
           <ul nz-menu nzTheme="light" nzMode="horizontal" class="nav-menu">
             <li nz-menu-item nzMatchRouter>
+              <a routerLink="/admin/dashboard">
+                <span nz-icon nzType="dashboard" nzTheme="outline"></span>
+                <span>Panoramica</span>
+              </a>
+            </li>
+            <li nz-menu-item nzMatchRouter>
               <a routerLink="/admin/inventario">
                 <span nz-icon nzType="car" nzTheme="outline"></span>
                 <span>Parco Auto</span>
@@ -135,6 +141,12 @@ import { AuthService } from '../services/auth.service';
         <nz-divider style="margin: 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
         
         <ul nz-menu nzTheme="dark" nzMode="inline">
+          <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
+            <a routerLink="/admin/dashboard">
+              <span nz-icon nzType="dashboard" nzTheme="outline"></span>
+              <span>Panoramica</span>
+            </a>
+          </li>
           <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
             <a routerLink="/admin/inventario">
               <span nz-icon nzType="car" nzTheme="outline"></span>

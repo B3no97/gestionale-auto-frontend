@@ -61,7 +61,7 @@ export const publicGuard: CanActivateFn = () => {
 
   if (authService.isAuthenticated()) {
     console.log('✅ Già autenticato, redirect alla dashboard');
-    router.navigate(['/admin/inventario']);
+    router.navigate(['/admin/dashboard']);
     return false;
   }
 
