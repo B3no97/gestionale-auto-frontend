@@ -42,46 +42,45 @@ h1, h2, p { margin: 0; font-family: var(--font); }
 .wordmark { display: flex; align-items: center; gap: 14px; }
 
 .monogram {
-  padding: 8px 12px;
-  border: 1px solid var(--brass);
-  border-radius: 3px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
 
-  i { margin: 0 1px; font-style: normal; font-weight: 300; color: var(--brass); }
+  i { font-style: normal; font-weight: 500; color: #8a6d35; }
 }
 
 .name { font-size: 18px; font-weight: 700; }
 
 .pitch {
+  max-width: 500px;
+
   h2 {
     color: #fff;
-    font-size: clamp(34px, 4.2vw, 60px);
-    font-weight: 300;
-    line-height: 1.12;
-    letter-spacing: -0.035em;
+    font-size: clamp(28px, 2.8vw, 40px);
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
 
-  p { max-width: 42ch; margin-top: 20px; font-size: 16px; line-height: 1.7; color: #b4c2c9; }
+  dl { margin: 40px 0 0; }
+
+  dl div { padding: 18px 0; border-top: 1px solid rgba(255, 255, 255, 0.13); }
+
+  dt { font-size: 15px; font-weight: 700; }
+
+  dd { margin: 4px 0 0; font-size: 14px; color: #a9b9c1; }
 }
 
-.profile {
-  width: 100%;
-  max-width: 600px;
-
-  path {
-    stroke: var(--brass);
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-    animation: draw 1.6s ease-out both;
-  }
-}
-
-@keyframes draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
+.brand small { font-size: 13px; color: #8fa2ab; }
 
 .access {
   display: flex;
@@ -103,9 +102,8 @@ header {
 
 .caps { min-height: 0; font-size: 13px; color: #7a5200; }
 
-.help, footer { font-size: 13px; color: var(--muted); }
-.help { margin-top: 28px; text-align: center; }
-footer { margin-top: 32px; }
+.help { font-size: 13px; color: var(--muted); }
+.help { margin-top: 28px; padding-top: 20px; border-top: 1px solid #e3e7e8; }
 
 :host ::ng-deep {
   .ant-form-item { margin-bottom: 20px; }
@@ -183,11 +181,11 @@ footer { margin-top: 32px; }
 @media (max-width: 900px) {
   .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .brand { padding: max(20px, env(safe-area-inset-top)) 24px 20px; }
-  .pitch, .profile { display: none; }
+  .pitch, .brand small { display: none; }
   .access { padding-top: 40px; }
   .panel { margin: 0 0 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profile path { animation: none; }
+  :host ::ng-deep * { transition: none !important; }
 }

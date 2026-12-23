@@ -6,23 +6,31 @@
     </div>
 
     <div class="pitch">
-      <h2>Ogni vettura,<br />sotto controllo.</h2>
-      <p>Inventario, movimenti, permute e report della tua attività in un’unica piattaforma.</p>
+      <h2>La piattaforma gestionale per il settore automotive</h2>
+      <dl>
+        <div>
+          <dt>Inventario</dt>
+          <dd>Stock, giacenza e margini di ogni veicolo.</dd>
+        </div>
+        <div>
+          <dt>Movimenti e permute</dt>
+          <dd>Costi e ricavi collegati alla singola vettura.</dd>
+        </div>
+        <div>
+          <dt>Report</dt>
+          <dd>Indicatori per decidere su dati aggiornati.</dd>
+        </div>
+      </dl>
     </div>
 
-    <svg class="profile" viewBox="0 0 600 150" fill="none" aria-hidden="true">
-      <path
-        pathLength="1"
-        d="M8 112H78C80 62 160 62 162 112H428C430 62 510 62 512 112H570C590 108 592 82 570 74C530 62 476 62 424 56C378 26 338 14 280 14C204 14 146 36 92 60C56 62 28 66 18 74C10 84 8 98 8 112"
-      />
-    </svg>
+    <small>© {{ year }} M&amp;C Auto</small>
   </section>
 
   <section class="access">
     <div class="panel">
       <header>
         <h1>Accedi</h1>
-        <p>Inserisci le credenziali del tuo account.</p>
+        <p>Usa le credenziali del tuo account aziendale.</p>
       </header>
 
       @if (errorMessage) {
@@ -121,7 +129,5 @@
 
       <p class="help">Problemi di accesso? Contatta l’amministratore del sistema.</p>
     </div>
-
-    <footer>© {{ year }} M&amp;C Auto</footer>
   </section>
 </main>
