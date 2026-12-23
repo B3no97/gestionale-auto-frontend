@@ -1,202 +1,88 @@
-<!-- src/app/layouts/admin-layout.html -->
-<nz-layout class="app-layout">
-  
-  <!-- SIDEBAR DESKTOP ONLY (> 1024px) -->
-  <nz-sider 
-    class="menu-sidebar" 
-    nzWidth="64"
-    [nzCollapsible]="false"
-    [nzTrigger]="null"
-    *ngIf="isDesktop">
-    
-    <div class="sidebar-logo">
-      <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
-      <h1>VECTO</h1>
+<a class="skip" href="#contenuto" (click)="$event.preventDefault(); contenuto.focus()">Vai al contenuto</a>
+
+<div class="shell" [class.collapsed]="collapsed()">
+  <aside id="sidebar" [class.open]="open()" [attr.inert]="mobile() && !open() ? '' : null">
+    <div class="brand">
+      <span class="monogram" aria-hidden="true">{{ brand.monogram }}</span>
+      <span class="label name">{{ brand.name }}</span>
     </div>
-    
-    <ul nz-menu nzTheme="dark" nzMode="inline">
-      <li nz-menu-item nzMatchRouter>
-        <a routerLink="/admin/dashboard">
-          <span nz-icon nzType="dashboard" nzTheme="outline"></span>
-          <span>Panoramica</span>
-        </a>
-      </li>
-      <li nz-menu-item nzMatchRouter>
-        <a routerLink="/admin/inventario">
-          <span nz-icon nzType="car" nzTheme="outline"></span>
-          <span>Parco Auto</span>
-        </a>
-      </li>
-      <li nz-menu-item nzMatchRouter>
-        <a routerLink="/admin/marketing">
-          <span nz-icon nzType="rocket" nzTheme="outline"></span>
-          <span>Pubblicazione Vetrina</span>
-        </a>
-      </li>
-      <li nz-menu-item nzMatchRouter>
-        <a routerLink="/admin/report">
-          <span nz-icon nzType="bar-chart" nzTheme="outline"></span>
-          <span>Report</span>
-        </a>
-      </li>
-    </ul>
-    
-    <!-- User info nella sidebar desktop -->
-    <div class="sidebar-user">
-      <nz-divider style="margin: 12px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
-      <div class="user-info-sidebar">
-        <nz-avatar 
-          [nzText]="getUserInitials()"
-          nzSize="small"
-          style="background-color: #1890ff;">
-        </nz-avatar>
-        <div class="user-details">
-          <span class="username">{{ getUsername() }}</span>
-          <span class="user-role">{{ getUserRole() }}</span>
+
+    <nav aria-label="Navigazione principale">
+      @for (group of nav; track $index) {
+        <div class="group">
+          @if (group.title) {
+            <p class="title">{{ group.title }}</p>
+          }
+          <ul>
+            @for (item of group.items; track item.path) {
+              <li>
+                <a
+                  class="row"
+                  [routerLink]="item.path"
+                  [class.active]="isActive(item)"
+                  [attr.aria-current]="isActive(item) ? 'page' : null"
+                  [attr.aria-label]="item.label"
+                  nz-tooltip
+                  nzTooltipPlacement="right"
+                  [nzTooltipTitle]="collapsed() ? item.label : ''"
+                  (click)="close()"
+                >
+                  <span nz-icon [nzType]="item.icon" aria-hidden="true"></span>
+                  <span class="label">{{ item.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
         </div>
-      </div>
-      <button 
-        nz-button 
-        nzType="text" 
-        nzBlock 
-        (click)="logout()"
-        class="logout-btn">
-        <span nz-icon nzType="logout"></span>
-        <span>Esci</span>
-      </button>
-    </div>
-    
-    <!-- ❌ RIMOSSO: Collapse trigger -->
-  </nz-sider>
+      }
+    </nav>
 
-  <!-- SIDEBAR HAMBURGER (Tablet + Mobile: <= 1024px) -->
-  <div class="mobile-sidebar" *ngIf="!isDesktop && mobileMenuOpen" [@fadeAnimation]>
-    <div class="sidebar-logo">
-      <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
-      <h1>VECTO</h1>
-    </div>
-
-    <!-- User info hamburger menu -->
-    <div class="mobile-user-info">
-      <nz-avatar 
-        [nzText]="getUserInitials()"
-        nzSize="large"
-        style="background-color: #1890ff;">
-      </nz-avatar>
-      <div class="info">
-        <strong>{{ getUsername() }}</strong>
-        <small>{{ getUserEmail() }}</small>
-      </div>
-    </div>
-
-    <nz-divider style="margin: 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
-    
-    <ul nz-menu nzTheme="dark" nzMode="inline">
-      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
-        <a routerLink="/admin/dashboard">
-          <span nz-icon nzType="dashboard" nzTheme="outline"></span>
-          <span>Panoramica</span>
-        </a>
-      </li>
-      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
-        <a routerLink="/admin/inventario">
-          <span nz-icon nzType="car" nzTheme="outline"></span>
-          <span>Parco Auto</span>
-        </a>
-      </li>
-      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
-        <a routerLink="/admin/marketing">
-          <span nz-icon nzType="rocket" nzTheme="outline"></span>
-          <span>Vetrina</span>
-        </a>
-      </li>
-      <li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
-        <a routerLink="/admin/report">
-          <span nz-icon nzType="bar-chart" nzTheme="outline"></span>
-          <span>Report</span>
-        </a>
-      </li>
-      <!--<li nz-menu-item nzMatchRouter (click)="closeMobileMenu()">
-        <a routerLink="/admin/impostazioni">
-          <span nz-icon nzType="setting" nzTheme="outline"></span>
-          <span>Impostazioni</span>
-        </a>
-      </li>-->
-
-      <nz-divider style="margin: 8px 0; background: rgba(255, 255, 255, 0.1);"></nz-divider>
-
-      <li nz-menu-item (click)="logout()" class="logout-menu-item">
-        <span nz-icon nzType="logout"></span>
-        <span>Esci</span>
-      </li>
-    </ul>
-  </div>
-
-  <!-- MAIN CONTENT -->
-  <nz-layout>
-    
-    <!-- HEADER HAMBURGER (Tablet + Mobile) -->
-    <nz-header class="mobile-header" *ngIf="!isDesktop">
-      <button 
-        class="menu-toggle" 
-        (click)="toggleMobileMenu()"
-        aria-label="Toggle menu">
-        <span nz-icon nzType="menu"></span>
-      </button>
-      <span class="mobile-title">VECTO</span>
-      <div class="mobile-header-actions">
-        <!-- Avatar dropdown -->
-        <div 
-          class="user-avatar-btn"
-          nz-dropdown 
-          [nzDropdownMenu]="mobileUserMenu" 
-          nzPlacement="bottomRight"
-          nzTrigger="click">
-          <nz-avatar 
-            [nzText]="getUserInitials()"
-            nzSize="small"
-            style="background-color: #1890ff; cursor: pointer;">
-          </nz-avatar>
-        </div>
-      </div>
-    </nz-header>
-
-    <!-- Dropdown Menu Utente (Header Tablet/Mobile) -->
-    <nz-dropdown-menu #mobileUserMenu="nzDropdownMenu">
-      <ul nz-menu class="user-dropdown-menu">
-        <li nz-menu-item disabled class="user-info-item">
-          <div class="dropdown-user-info">
-            <strong>{{ getUsername() }}</strong>
-            <small>{{ getUserEmail() }}</small>
-          </div>
-        </li>
-        <li nz-menu-divider></li>
-        <!--<li nz-menu-item>
-          <span nz-icon nzType="setting"></span>
-          Impostazioni
-        </li>-->
-        <li nz-menu-divider></li>
-        <li nz-menu-item (click)="logout()" class="logout-item">
+    <div class="foot">
+      @if (!mobile()) {
+        <button
+          type="button"
+          class="row"
+          (click)="toggleCollapsed()"
+          [attr.aria-label]="collapsed() ? 'Espandi barra laterale' : 'Comprimi barra laterale'"
+        >
+          <span nz-icon [nzType]="collapsed() ? 'menu-unfold' : 'menu-fold'"></span>
+          <span class="label">Comprimi</span>
+        </button>
+      }
+      <div class="user">
+        <span class="avatar" aria-hidden="true">{{ username().charAt(0).toUpperCase() }}</span>
+        <span class="label who">
+          <strong>{{ username() }}</strong>
+          <small>{{ role() }}</small>
+        </span>
+        <button type="button" class="exit" (click)="logout()" aria-label="Esci" title="Esci">
           <span nz-icon nzType="logout"></span>
-          <span>Esci</span>
-        </li>
-      </ul>
-    </nz-dropdown-menu>
-
-    <!-- CONTENT -->
-    <nz-content>
-      <div class="inner-content">
-        <router-outlet></router-outlet>
+        </button>
       </div>
-    </nz-content>
-  </nz-layout>
+    </div>
+  </aside>
 
-  <!-- OVERLAY quando hamburger menu è aperto -->
-  <div 
-    class="sidebar-overlay" 
-    *ngIf="!isDesktop && mobileMenuOpen"
-    (click)="closeMobileMenu()"
-    [@fadeAnimation]>
+  @if (mobile() && open()) {
+    <div class="overlay" (click)="close()"></div>
+  }
+
+  <div class="main" [attr.inert]="mobile() && open() ? '' : null">
+    @if (mobile()) {
+      <header>
+        <button
+          type="button"
+          (click)="open.set(true)"
+          aria-label="Apri il menu"
+          aria-controls="sidebar"
+          [attr.aria-expanded]="open()"
+        >
+          <span nz-icon nzType="menu"></span>
+        </button>
+        <span>{{ brand.name }}</span>
+      </header>
+    }
+    <main id="contenuto" tabindex="-1" #contenuto>
+      <router-outlet></router-outlet>
+    </main>
   </div>
-  
-</nz-layout>
+</div>

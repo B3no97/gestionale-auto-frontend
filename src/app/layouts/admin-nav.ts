@@ -1,0 +1,27 @@
+// Voci di navigazione: per aggiungere un modulo basta una riga qui.
+export interface NavItem {
+  label: string;
+  icon: string;
+  path: string;
+  /** Altri prefissi di URL che tengono attiva la voce (es. pagine di dettaglio). */
+  also?: string[];
+}
+
+export const BRAND = { name: 'VECTO', monogram: 'V' };
+
+export const NAV: { title?: string; items: NavItem[] }[] = [
+  { items: [{ label: 'Panoramica', icon: 'dashboard', path: '/admin/dashboard' }] },
+  {
+    title: 'Operatività',
+    items: [
+      {
+        label: 'Parco Auto',
+        icon: 'car',
+        path: '/admin/inventario',
+        also: ['/admin/auto/', '/admin/permute/'],
+      },
+      { label: 'Pubblicazione Vetrina', icon: 'global', path: '/admin/marketing' },
+    ],
+  },
+  { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
+];
