@@ -99,13 +99,18 @@ export class GestioneService {
 
   // ========== METODI API AUTO (AIVEN) ==========
 
-  async loadAuto(): Promise<Auto[]> {
+  /**
+   * @param lanciaErrore se true un errore di rete/server viene rilanciato invece di restituire una lista vuota,
+   *                     così la pagina può distinguere "errore" da "nessun dato".
+   */
+  async loadAuto(lanciaErrore = false): Promise<Auto[]> {
     try {
       const autos = await firstValueFrom(this.http.get<Auto[]>(`${this.apiUrl}/auto`));
       this.autoList.set(autos);
       return autos;
     } catch (error) {
       console.error('Errore caricamento auto:', error);
+      if (lanciaErrore) throw error;
       return [];
     }
   }
@@ -553,7 +558,7 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
    * @param autoId ID dell'auto
    * @returns Dati completi della vetrina o null se non esiste
    */
-  async loadVetrinaByAuto(autoId: number): Promise<VetrinaCompleta | null> {
+  async loadVetrinaByAuto(autoId: number, lanciaErrore = false): Promise<VetrinaCompleta | null> {
     try {
       const response = await firstValueFrom(
         this.http.get<VetrinaCompleta>(`${this.apiUrl}/vetrina/${autoId}`)
@@ -565,6 +570,7 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
         return null;
       }
       console.error('Errore caricamento vetrina:', error);
+      if (lanciaErrore) throw error;
       return null;
     }
   }

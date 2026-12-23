@@ -11,6 +11,19 @@
       </div>
     </div>
 
+    <nz-alert
+      *ngIf="erroreCaricamento"
+      nzType="error"
+      nzShowIcon
+      nzMessage="Impossibile caricare le auto"
+      nzDescription="I dati non sono stati caricati: i conteggi non sono affidabili. Riprova tra qualche istante."
+      [nzAction]="riprova"
+      style="margin-bottom: 16px;">
+    </nz-alert>
+    <ng-template #riprova>
+      <button nz-button nzSize="small" nzType="primary" (click)="loadAuto()" [disabled]="loading">Riprova</button>
+    </ng-template>
+
     <div class="status-filters">
       <span class="filter-label">Filtra per stato:</span>
       <nz-space>

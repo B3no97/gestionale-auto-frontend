@@ -72,6 +72,10 @@ export class MarketingComponent implements OnInit {
 
   autoList: AutoConVetrina[] = [];
   loading = false;
+  /** true se l'ultimo caricamento è fallito: la pagina mostra l'errore, non conteggi a zero */
+  erroreCaricamento = false;
+  /** true dopo il primo caricamento riuscito */
+  datiCaricati = false;
   filtroStatoAttivo: string | null = null;
   
   // Modal
@@ -119,16 +123,19 @@ export class MarketingComponent implements OnInit {
   async loadAuto(): Promise<void> {
     console.log('📥 [LOAD AUTO] Inizio caricamento auto');
     this.loading = true;
+    this.erroreCaricamento = false;
     try {
-      const auto = await this.gestioneService.loadAuto();
+      const auto = await this.gestioneService.loadAuto(true);
       console.log('📥 [LOAD AUTO] Auto caricate:', auto.length);
       
       //const autoDisponibili = auto.filter((a: Auto) => a.stato === 'Disponibile');
       //console.log('📥 [LOAD AUTO] Auto disponibili:', autoDisponibili.length);
 
-      const autoConVetrina = await Promise.all(
-        auto.map(async (a: Auto) => {
-          const vetrina = await this.gestioneService.loadVetrinaByAuto(a.id);
+      // Richieste a gruppi di 8: con 67 veicoli, tutte insieme possono saturare il backend
+      const autoConVetrina: AutoConVetrina[] = [];
+      for (let i = 0; i < auto.length; i += 8) {
+        const gruppo = await Promise.all(auto.slice(i, i + 8).map(async (a: Auto): Promise<AutoConVetrina> => {
+          const vetrina = await this.gestioneService.loadVetrinaByAuto(a.id, true);
           
           if (vetrina) {
             const totaleCosti = this.gestioneService.getTotaleCostiByAuto(a.id);
@@ -162,14 +169,17 @@ export class MarketingComponent implements OnInit {
             marginePercentuale: null,
             margineEuro: null
           };
-        })
-      );
+        }));
+        autoConVetrina.push(...gruppo);
+      }
 
       this.autoList = autoConVetrina;
+      this.datiCaricati = true;
       console.log('✅ [LOAD AUTO] Auto caricate con successo:', this.autoList.length);
 
     } catch (error) {
       console.error('❌ [LOAD AUTO] Errore caricamento auto:', error);
+      this.erroreCaricamento = true;
       this.message.error('Errore durante il caricamento delle auto');
     } finally {
       this.loading = false;
@@ -792,7 +802,9 @@ export class MarketingComponent implements OnInit {
   }
 
   // Ritorna il numero di auto per stato
-  getCountByStato(stato: string): number {
+  getCountByStato(stato: string): number | string {
+    // Mai "0" provvisorio: finché i dati non sono arrivati (o se il caricamento è fallito) si mostra un trattino
+    if (!this.datiCaricati) return '–';
     return this.autoList.filter(a => a.stato === stato).length;
   }
 
