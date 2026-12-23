@@ -39,7 +39,7 @@ import { AuthService } from '../services/auth.service';
           <!-- Logo & Brand -->
           <div class="brand">
             <span nz-icon nzType="car" nzTheme="outline" class="brand-icon"></span>
-            <h1 class="brand-title">M&amp;C Auto</h1>
+            <h1 class="brand-title">VECTO</h1>
           </div>
 
           <!-- Navigation Menu -->
@@ -102,7 +102,7 @@ import { AuthService } from '../services/auth.service';
           aria-label="Toggle menu">
           <span nz-icon nzType="menu"></span>
         </button>
-        <span class="mobile-title">M&amp;C Auto</span>
+        <span class="mobile-title">VECTO</span>
         <div class="mobile-header-actions">
           <div 
             class="user-avatar-btn"
@@ -123,7 +123,7 @@ import { AuthService } from '../services/auth.service';
       <div class="mobile-sidebar" *ngIf="!isDesktop && mobileMenuOpen" [@fadeAnimation]>
         <div class="sidebar-logo">
           <span nz-icon nzType="car" nzTheme="outline" class="logo-icon"></span>
-          <h1>M&amp;C Auto</h1>
+          <h1>VECTO</h1>
         </div>
 
         <div class="mobile-user-info">
