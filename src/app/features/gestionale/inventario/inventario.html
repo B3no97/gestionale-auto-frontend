@@ -184,7 +184,8 @@
             nzSize="small" 
             (click)="apriMovimenti(auto)"
             nz-tooltip
-            nzTooltipTitle="Movimenti">
+            nzTooltipTitle="Movimenti"
+ aria-label="Movimenti">
             <span nz-icon nzType="file-text" nzTheme="outline"></span>
           </button>
           
@@ -194,7 +195,8 @@
             nzSize="small" 
             (click)="showModal(auto)"
             nz-tooltip
-            nzTooltipTitle="Modifica">
+            nzTooltipTitle="Modifica"
+ aria-label="Modifica">
             <span nz-icon nzType="edit" nzTheme="outline"></span>
           </button>
           
@@ -209,7 +211,8 @@
             (nzOnConfirm)="deleteAuto(auto)"
             [nzLoading]="loading"
             nz-tooltip
-            nzTooltipTitle="Elimina">
+            nzTooltipTitle="Elimina"
+ aria-label="Elimina">
             <span nz-icon nzType="delete" nzTheme="outline"></span>
           </button>
         </nz-space>
@@ -315,7 +318,10 @@
         nzDanger
         nz-popconfirm
         nzPopconfirmTitle="Eliminare questa auto?"
-        (nzOnConfirm)="deleteAuto(auto)">
+        (nzOnConfirm)="deleteAuto(auto)"
+ nz-tooltip
+ nzTooltipTitle="Elimina"
+ aria-label="Elimina">
         <span nz-icon nzType="delete" nzTheme="outline"></span>
       </button>
     </div>

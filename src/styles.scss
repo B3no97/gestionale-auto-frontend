@@ -1,1 +1,17 @@
 /* You can add global styles to this file, and also import other style files */
+
+/* P0.5 – accessibilità: bersagli touch e focus da tastiera */
+@media (pointer: coarse) {
+  .ant-btn.ant-btn-sm.ant-btn-icon-only,
+  .ant-btn.ant-btn-sm:has(> .anticon:only-child) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+.ant-btn:focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}

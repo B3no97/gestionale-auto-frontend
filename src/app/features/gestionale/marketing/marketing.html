@@ -120,7 +120,8 @@
                   nzPopconfirmPlacement="left"
                   (nzOnConfirm)="eliminaVetrina(auto)"
                   nz-tooltip
-                  nzTooltipTitle="Rimuovi">
+                  nzTooltipTitle="Rimuovi"
+ aria-label="Rimuovi">
                   <span nz-icon nzType="delete" nzTheme="outline"></span>
                 </button>
               </ng-container>
@@ -189,7 +190,10 @@
             nzDanger
             nz-popconfirm
             nzPopconfirmTitle="Rimuovere dalla vetrina?"
-            (nzOnConfirm)="eliminaVetrina(auto)">
+            (nzOnConfirm)="eliminaVetrina(auto)"
+ nz-tooltip
+ nzTooltipTitle="Rimuovi dalla vetrina"
+ aria-label="Rimuovi dalla vetrina">
             <span nz-icon nzType="delete" nzTheme="outline"></span>
           </button>
         </div>
@@ -389,7 +393,8 @@
                       (click)="impostaComePrincipale(file); $event.stopPropagation()"
                       [disabled]="i === 0"
                       nz-tooltip
-                      nzTooltipTitle="Imposta come principale">
+                      nzTooltipTitle="Imposta come principale"
+ aria-label="Imposta come principale">
                       <span nz-icon nzType="star" [nzTheme]="i === 0 ? 'fill' : 'outline'"></span>
                     </button>
                     
@@ -400,7 +405,8 @@
                       nzShape="circle"
                       (click)="handleRemove(file); $event.stopPropagation()"
                       nz-tooltip
-                      nzTooltipTitle="Rimuovi">
+                      nzTooltipTitle="Rimuovi"
+ aria-label="Rimuovi">
                       <span nz-icon nzType="delete" nzTheme="outline"></span>
                     </button>
                   </div>
