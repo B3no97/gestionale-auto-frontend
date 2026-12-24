@@ -365,6 +365,14 @@ export class GestioneService {
     }
   }
 
+  /** Rimuove dal bucket gli upload temporanei non salvati nel database. */
+  async deleteUploadedImages(autoId: number, urls: string[]): Promise<void> {
+    if (!urls.length) return;
+    await firstValueFrom(
+      this.http.request<void>('DELETE', `${this.apiUrl}/vetrina/${autoId}/upload`, { body: urls })
+    );
+  }
+
   // ========== METODI VETRINA - DATABASE AIVEN ==========
 
   /**
