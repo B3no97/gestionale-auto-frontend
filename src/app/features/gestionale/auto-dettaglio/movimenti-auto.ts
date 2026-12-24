@@ -141,6 +141,7 @@ export class MovimentiAutoComponent implements OnInit {
       tipo: ['costo', Validators.required],
       categoria: ['', Validators.required],
       importo: [null, [Validators.required, Validators.min(0.01)]], // Prezzo vendita Auto A
+      valoreAutoPermuta: [null],
       data: [new Date(), Validators.required],
       descrizione: [''],
       autoPermutaInfo: [{ value: '', disabled: true }], // Campo readonly
@@ -308,36 +309,43 @@ export class MovimentiAutoComponent implements OnInit {
 
   async handleOkAutoPermuta(): Promise<void> {
     if (!this.formAutoPermuta.valid) {
-      Object.values(this.formAutoPermuta.controls).forEach(c => {
-        c.markAsDirty();
-        c.updateValueAndValidity();
+      Object.values(this.formAutoPermuta.controls).forEach(control => {
+        control.markAsDirty();
+        control.updateValueAndValidity();
       });
       return;
     }
 
-    this.loading = true;
-    try {
-      const formValue = this.formAutoPermuta.value;
-      const nuovaAuto = await this.gestioneService.addAuto({
-        ...formValue,
-        stato: 'Disponibile'
-      });
+    const formValue = this.formAutoPermuta.getRawValue();
+    const dataAcquisto = formValue.dataAcquisto instanceof Date
+      ? dataIso(formValue.dataAcquisto)
+      : formValue.dataAcquisto;
 
-      // Salva l'auto permutata
-      this.autoPermutaAggiunta = nuovaAuto;
+    // Mantiene i dati come bozza: la persistenza avviene insieme alla vendita
+    // tramite /api/permute/completa, evitando record orfani se la permuta fallisce.
+    this.autoPermutaAggiunta = {
+      id: 0,
+      tipoVeicolo: 'Auto',
+      marca: formValue.marca,
+      modello: formValue.modello,
+      targa: String(formValue.targa).trim().toUpperCase(),
+      annoImmatricolazione: formValue.annoImmatricolazione,
+      carburante: formValue.alimentazione,
+      chilometraggio: formValue.chilometraggio,
+      potenzaKw: formValue.potenzaKw ?? 0,
+      cilindrataCc: formValue.cilindrataCc ?? 0,
+      cambio: formValue.cambio ?? '',
+      dataAcquisto,
+      stato: 'Disponibile'
+    };
 
-      // Aggiorna il campo info con i dati dell'auto
-      const infoAuto = `${nuovaAuto.marca} ${nuovaAuto.modello} - Targa: ${nuovaAuto.targa} (Anno: ${nuovaAuto.annoImmatricolazione})`;
-      this.formMovimento.patchValue({ autoPermutaInfo: infoAuto });
-
-      this.message.success(`Auto in permuta "${nuovaAuto.marca} ${nuovaAuto.modello}" aggiunta con successo`);
-      this.handleCancelAutoPermuta();
-    } catch (error) {
-      console.error('Errore aggiunta auto permuta:', error);
-      this.message.error('Errore durante l\'aggiunta dell\'auto in permuta');
-    } finally {
-      this.loading = false;
-    }
+    const auto = this.autoPermutaAggiunta;
+    const infoAuto = `${auto.marca} ${auto.modello} - Targa: ${auto.targa} (Anno: ${auto.annoImmatricolazione})`;
+    this.formMovimento.patchValue({ autoPermutaInfo: infoAuto });
+    this.isModalAutoPermutaVisible = false;
+    this.formAutoPermuta.reset();
+    this.modelli = [];
+    this.message.success('Dati dell’auto ricevuta pronti. La registrazione avverrà insieme alla vendita.');
   }
 
   onMarcaChangePermuta(marca: string): void {
@@ -516,69 +524,44 @@ export class MovimentiAutoComponent implements OnInit {
     
     // ========== GESTIONE VENDITA CON PERMUTA ==========
     if (formValue.categoria === 'Vendita con Permuta') {
-      if (!this.autoPermutaAggiunta?.id) {
-        this.message.error('Devi prima aggiungere l\'auto ricevuta in permuta');
-        this.loading = false;
+      const ricevuta = this.autoPermutaAggiunta;
+      if (!ricevuta) {
+        this.message.error('Inserisci prima i dati dell’auto ricevuta in permuta');
         return;
       }
 
-      const prezzoVendita = formValue.importo;
-
-      // 1. MOVIMENTO VENDITA AUTO CEDUTA
       const dettagliPermuta = [
-        `Auto ricevuta in permuta: ${this.autoPermutaAggiunta.marca} ${this.autoPermutaAggiunta.modello} (${this.autoPermutaAggiunta.targa}) - ID: ${this.autoPermutaAggiunta.id}`,
+        `Auto ricevuta in permuta: ${ricevuta.marca} ${ricevuta.modello} (${ricevuta.targa})`,
         formValue.noteAggiuntive ? `Note: ${formValue.noteAggiuntive}` : ''
       ].filter(Boolean).join('\n');
-      
-      descrizione = descrizione 
+      descrizione = descrizione
         ? `${descrizione}\n\n${dettagliPermuta}`
         : dettagliPermuta;
 
-      // Il valore attribuito all'auto ricevuta è il suo costo di acquisto
-      const ricevuta = this.autoPermutaAggiunta;
-      const haAcquisto = this.gestioneService.getMovimentiByAuto(ricevuta.id)
-        .some(m => m.tipo === 'Costo' && m.categoria.toLowerCase() === 'acquisto');
-      if (!haAcquisto) {
-        await this.gestioneService.addMovimento({
-          veicoloId: ricevuta.id,
-          veicoloTarga: ricevuta.targa,
-          tipo: 'Costo',
-          categoria: 'Acquisto',
-          descrizione: `Ricevuta in permuta per ${this.autoSelezionata.targa}`,
-          data: dataISO,
-          importo: formValue.valoreAutoPermuta
-        });
-      }
-
-      const nuovoMovimentoVendita: Omit<Movimento, 'id'> = {
-        veicoloId: this.autoId,
-        veicoloTarga: this.autoSelezionata.targa,
-        tipo: 'Ricavo',
-        categoria: 'Vendita con Permuta',
-        descrizione: descrizione,
-        data: dataISO,
-        importo: prezzoVendita
-      };
-
-      const movVenditaCreato = await this.gestioneService.addMovimento(nuovoMovimentoVendita);
-
-      // 2. CREA TRANSAZIONE PERMUTA (restituisce la transazione con ID)
-      const transazioneCreata = await this.gestioneService.addTransazionePermuta({
+      const transazioneCreata = await this.gestioneService.registraPermutaCompleta({
         autoVendutaId: this.autoId,
-        autoRicevutaId: this.autoPermutaAggiunta.id,
-        movimentoVenditaId: movVenditaCreato.id!,
+        autoRicevuta: {
+          marca: ricevuta.marca,
+          modello: ricevuta.modello,
+          targa: ricevuta.targa,
+          annoImmatricolazione: ricevuta.annoImmatricolazione,
+          carburante: ricevuta.carburante,
+          chilometraggio: ricevuta.chilometraggio,
+          potenzaKw: ricevuta.potenzaKw,
+          cilindrataCc: ricevuta.cilindrataCc,
+          cambio: ricevuta.cambio,
+          dataAcquisto: ricevuta.dataAcquisto,
+          stato: 'Disponibile'
+        },
+        valoreAutoRicevuta: formValue.valoreAutoPermuta,
+        prezzoVendita: formValue.importo,
         dataTransazione: dataISO,
-        prezzoVendita: prezzoVendita,
+        descrizione
       });
 
-      
-      this.message.success('Transazione di permuta registrata con successo');
+      this.message.success('Permuta registrata correttamente');
       this.resetForm();
-      
-      // 4. NAVIGA ALLA VISTA CONDIVISA DELLA PERMUTA usando l'ID appena creato
-      // ✅ USA L'ID DELLA TRANSAZIONE APPENA CREATA, non fare un'altra chiamata API
       await this.router.navigate(['/admin/permute', transazioneCreata.id]);
-      
       return;
     }
 

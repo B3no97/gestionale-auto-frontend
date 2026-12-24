@@ -715,6 +715,30 @@ async addTransazionePermuta(
 }
 
 /**
+ * Registra auto ricevuta, relativo acquisto, vendita e transazione in una sola richiesta.
+ */
+async registraPermutaCompleta(request: {
+  autoVendutaId: number;
+  autoRicevuta: Omit<Auto, 'id' | 'tipoVeicolo'> & { colore?: string | null; dataScadenzaRevisione?: string | null };
+  valoreAutoRicevuta: number;
+  prezzoVendita: number;
+  dataTransazione: string;
+  descrizione?: string;
+}): Promise<TransazionePermuta> {
+  const transazione = await firstValueFrom(
+    this.http.post<TransazionePermuta>(`${this.apiUrl}/permute/completa`, request)
+  );
+
+  // Aggiorna lo stato condiviso solo dopo il commit confermato dal backend.
+  await Promise.allSettled([
+    this.loadAuto(true),
+    this.loadMovimenti(),
+    this.loadTransazioniPermuta()
+  ]);
+  return transazione;
+}
+
+/**
  * Elimina una transazione permuta
  */
 async deleteTransazionePermuta(id: number): Promise<void> {
