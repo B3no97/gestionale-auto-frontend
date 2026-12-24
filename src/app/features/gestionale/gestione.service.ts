@@ -382,7 +382,7 @@ async saveAutoVetrina(data: AutoVetrina): Promise<number> {
   }
 
   await firstValueFrom(
-    this.http.post<void>(`${this.apiUrl}/vetrina`, data)
+    this.http.post<void>(`${this.apiUrl}/vetrina/pubblicazione`, data)
   );
   return data.autoId;
 }
