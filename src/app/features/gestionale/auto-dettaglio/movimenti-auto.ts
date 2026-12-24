@@ -141,6 +141,7 @@ export class MovimentiAutoComponent implements OnInit {
       tipo: ['costo', Validators.required],
       categoria: ['', Validators.required],
       importo: [null, [Validators.required, Validators.min(0.01)]], // Prezzo vendita Auto A
+      valoreAutoPermuta: [null],
       data: [new Date(), Validators.required],
       descrizione: [''],
       autoPermutaInfo: [{ value: '', disabled: true }], // Campo readonly
