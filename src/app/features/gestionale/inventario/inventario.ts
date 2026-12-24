@@ -223,6 +223,7 @@ export class InventarioComponent implements OnInit {
       carburante: [null, Validators.required],
       chilometraggio: [null, [Validators.required, Validators.pattern(/^\d{1,7}$/)]],
       dataAcquisto: [dataIso(new Date()), [Validators.required, (c: AbstractControl) => this.validaDataNonFutura(c)]],
+      dataScadenzaRevisione: [null],
       potenzaKw: [null, Validators.min(1)],
       cilindrataCc: [null],
       cambio: [null]
@@ -347,6 +348,7 @@ export class InventarioComponent implements OnInit {
           carburante: auto.carburante,
           chilometraggio: auto.chilometraggio,
           dataAcquisto: auto.dataAcquisto,
+          dataScadenzaRevisione: auto.dataScadenzaRevisione ?? null,
           potenzaKw: auto.potenzaKw,
           cilindrataCc: auto.cilindrataCc,
           cambio: auto.cambio
@@ -374,7 +376,13 @@ export class InventarioComponent implements OnInit {
     }
 
     this.loading = true;
-    const formValue = { ...this.form.value, dataAcquisto: dataIso(this.form.value.dataAcquisto) };
+    const formValue = {
+      ...this.form.value,
+      dataAcquisto: dataIso(this.form.value.dataAcquisto),
+      dataScadenzaRevisione: this.form.value.dataScadenzaRevisione
+        ? dataIso(this.form.value.dataScadenzaRevisione)
+        : null
+    };
 
     try {
       if (this.editingAuto) {
