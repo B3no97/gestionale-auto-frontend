@@ -6,8 +6,8 @@
 .nome { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: left; }
 .nome:hover, .nome:focus-visible { text-decoration: underline; }
 .azioni { display: flex; justify-content: flex-end; gap: 4px; }
-.positive { color: var(--success, #1a7f4e); }
-.negative { color: var(--danger, #b42318); }
+.positive { color: var(--positive); }
+.negative { color: var(--negative); }
 .clear-icon { cursor: pointer; }
 
 @media (max-width: 768px) {

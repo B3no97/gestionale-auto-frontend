@@ -57,12 +57,12 @@
           </td>
           <td style="font-size: 13px;">{{ auto.targa }}</td>
           <td nzAlign="right">
-            <span style="color: #b42318; font-size: 13px;">
+            <span style="color: var(--negative); font-size: 13px;">
               {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
             </span>
           </td>
           <td nzAlign="right">
-            <span *ngIf="auto.hasVetrina" style="color: #1a7f4e; font-size: 13px;">
+            <span *ngIf="auto.hasVetrina" style="color: var(--positive); font-size: 13px;">
               {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
             </span>
             <span *ngIf="!auto.hasVetrina" style="color: var(--muted);">-</span>
@@ -303,7 +303,7 @@
               nzAccept="image/*">
               <!-- ❌ RIMUOVI (nzChange)="handleUploadChange($event)" -->
               <p class="ant-upload-drag-icon">
-                <span nz-icon nzType="inbox" style="font-size: 48px; color: #1d5468;"></span>
+                <span nz-icon nzType="inbox" style="font-size: 48px; color: var(--primary);"></span>
               </p>
               <p class="ant-upload-text">Clicca o trascina le immagini qui</p>
               <p class="ant-upload-hint">
