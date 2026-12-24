@@ -358,6 +358,7 @@ export class ReportComponent implements OnInit {
 
   onPeriodoChange(value: string | number): void {
     this.periodoSelezionato = value as 'mese' | 'trimestre' | 'anno';
+    this.filtroPerditeAnno = false;
     this.filtroGraficoAttivo = null;
     this.aggiornaKPIPerPeriodo();
     this.preparaDatiGrafici();
@@ -456,6 +457,7 @@ export class ReportComponent implements OnInit {
    * nell'intervallo temporale da applicare alla tabella.
    */
   onGraficoSelect(event: { name?: string | number } | null): void {
+    this.filtroPerditeAnno = false;
     const nome = String(event?.name ?? '').trim();
     if (!nome) return;
 
