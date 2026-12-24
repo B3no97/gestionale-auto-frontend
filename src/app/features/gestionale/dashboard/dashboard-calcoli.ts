@@ -87,7 +87,7 @@ export function calcolaDashboard(
     id: 'ferme180', livello: 'critico', conteggio: ferme180.length,
     titolo: 'Auto ferme da oltre 180 giorni',
     dettaglio: 'Rivedi prezzo, foto e annuncio, oppure valuta un realizzo.',
-    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 180) }
+    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 181) }
   });
   const sottoCosto = stock.filter(a => prezzoVetrina.has(a.id) && (per.get(a.id)!.margineAtteso ?? 0) < 0);
   if (sottoCosto.length) azioni.push({
