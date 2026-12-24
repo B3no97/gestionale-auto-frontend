@@ -51,6 +51,7 @@ export interface AutoVetrina {
   immaginePrincipale: string;
   /** Se omessa, il backend assegna Auto a un nuovo annuncio e lascia invariata quella di uno esistente */
   categoria?: Categoria;
+  immagini?: AutoVetrinaImmagine[];
 }
 
 export interface AutoVetrinaImmagine {
@@ -60,6 +61,12 @@ export interface AutoVetrinaImmagine {
   ordine: number;
   nomeFile?: string;
   dimensioneBytes?: number;
+}
+
+export interface VetrinaRiepilogo {
+  autoId: number;
+  prezzoVendita: number;
+  pubblicata: boolean;
 }
 
 export interface VetrinaCompleta {
@@ -358,6 +365,14 @@ export class GestioneService {
     }
   }
 
+  /** Rimuove dal bucket gli upload temporanei non salvati nel database. */
+  async deleteUploadedImages(autoId: number, urls: string[]): Promise<void> {
+    if (!urls.length) return;
+    await firstValueFrom(
+      this.http.request<void>('DELETE', `${this.apiUrl}/vetrina/${autoId}/upload`, { body: urls })
+    );
+  }
+
   // ========== METODI VETRINA - DATABASE AIVEN ==========
 
   /**
@@ -366,56 +381,18 @@ export class GestioneService {
    * @returns L'autoId (che è la chiave primaria di auto_vetrina)
    */
 /**
- * ✅ DEBUG VERSION - Salva i dati base della vetrina nel database
+ * Salva in un'unica richiesta i dati dell'annuncio e l'intera galleria.
+ * Il backend rende pubblica la vetrina solo dopo aver validato e persistito tutto.
  */
 async saveAutoVetrina(data: AutoVetrina): Promise<number> {
-  try {
-    console.log('🔍 DEBUG - Dati originali:', data);
-    console.log('🔍 DEBUG - Tipo di data:', typeof data);
-    console.log('🔍 DEBUG - API URL:', `${this.apiUrl}/vetrina`);
-    
-    // Crea un oggetto pulito con i campi corretti
-    const payload = {
-      autoId: data.autoId,
-      descrizione: data.descrizione,
-      prezzoVendita: data.prezzoVendita,
-      immaginePrincipale: data.immaginePrincipale,
-      categoria: data.categoria
-    };
-    
-    console.log('📦 DEBUG - Payload da inviare:', payload);
-    console.log('📦 DEBUG - Payload JSON:', JSON.stringify(payload, null, 2));
-    
-    // Effettua la richiesta con headers espliciti
-    const response = await firstValueFrom(
-      this.http.post<void>(
-        `${this.apiUrl}/vetrina`,
-        payload,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          observe: 'response'  // Per vedere la risposta completa
-        }
-      )
-    );
-    
-    console.log('✅ DEBUG - Risposta ricevuta:', response);
-    return data.autoId;
-    
-  } catch (error: any) {
-    console.error('❌ DEBUG - Errore completo:', error);
-    console.error('❌ DEBUG - Status:', error.status);
-    console.error('❌ DEBUG - Headers inviati:', error.headers);
-    
-    // Log della richiesta effettiva
-    if (error.url) {
-      console.error('❌ DEBUG - URL chiamato:', error.url);
-    }
-    
-    throw error;
+  if (!data.immagini?.length) {
+    throw new Error('La vetrina deve contenere almeno un’immagine');
   }
+
+  await firstValueFrom(
+    this.http.post<void>(`${this.apiUrl}/vetrina/pubblicazione`, data)
+  );
+  return data.autoId;
 }
 
 /*
@@ -471,64 +448,32 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
     files: File[],
     categoria?: Categoria
   ): Promise<number> {
-    try {
-      console.log('🚀 Inizio salvataggio vetrina per auto:', autoId);
-      
-      // Validazione
-      if (!files || files.length === 0) {
-        throw new Error('Nessuna immagine selezionata');
-      }
-      
-      if (!descrizione || descrizione.trim() === '') {
-        throw new Error('La descrizione è obbligatoria');
-      }
-      
-      if (!prezzoVendita || prezzoVendita <= 0) {
-        throw new Error('Il prezzo di vendita deve essere maggiore di zero');
-      }
-      
-      // 1️⃣ Upload delle immagini su Supabase Storage
-      console.log('📤 Upload di', files.length, 'immagini...');
-      const urlImmagini: string[] = [];
-      
-      for (let i = 0; i < files.length; i++) {
-        console.log(`📤 Caricamento immagine ${i + 1}/${files.length}...`);
-        const url = await this.uploadImmagineAuto(autoId, files[i], i);
-        urlImmagini.push(url);
-        console.log(`✅ Immagine ${i + 1}/${files.length} caricata`);
-      }
-      
-      console.log('✅ Tutte le immagini caricate con successo');
-      
-      // 2️⃣ Salva i dati della vetrina (con immagine principale)
-      console.log('💾 Salvataggio dati vetrina...');
-      const vetrinaData: AutoVetrina = {
-        autoId: autoId,
-        descrizione: descrizione.trim(),
-        prezzoVendita: prezzoVendita,
-        immaginePrincipale: urlImmagini[0], // Prima immagine come principale
-        categoria
-      };
-      
-      const vetrinaId = await this.saveAutoVetrina(vetrinaData);
-      console.log('✅ Dati vetrina salvati (ID:', vetrinaId, ')');
-      
-      // 3️⃣ Salva la galleria immagini
-      console.log('🖼️ Salvataggio galleria immagini...');
-      await this.saveGalleriaImmagini(autoId, urlImmagini);
-      console.log('✅ Galleria immagini salvata');
-      
-      console.log('🎉 Pubblicazione completata con successo!');
-      return vetrinaId;
-      
-    } catch (error) {
-      console.error('💥 Errore salvataggio vetrina completa:', error);
-      
-      // In caso di errore, potresti voler fare rollback delle immagini
-      // ma è meglio lasciarle e riprovarci, piuttosto che eliminarle
-      
-      throw error;
+    if (!files?.length) throw new Error('Seleziona almeno un’immagine');
+    if (files.length > 20) throw new Error('Puoi caricare al massimo 20 immagini');
+    if (!descrizione?.trim()) throw new Error('La descrizione è obbligatoria');
+    if (!Number.isFinite(prezzoVendita) || prezzoVendita <= 0) {
+      throw new Error('Il prezzo di vendita deve essere maggiore di zero');
     }
+
+    const immagini = await Promise.all(files.map(async (file, index) => {
+      const urlImmagine = await this.uploadImmagineAuto(autoId, file, index);
+      return {
+        autoId,
+        urlImmagine,
+        ordine: index,
+        nomeFile: file.name,
+        dimensioneBytes: file.size
+      } satisfies AutoVetrinaImmagine;
+    }));
+
+    return this.saveAutoVetrina({
+      autoId,
+      descrizione: descrizione.trim(),
+      prezzoVendita,
+      immaginePrincipale: immagini[0].urlImmagine,
+      categoria,
+      immagini
+    });
   }
 
   /**
@@ -551,10 +496,12 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
       }
       
       const vetrinaData: AutoVetrina = {
-        autoId: autoId,
+        autoId,
         descrizione: descrizione.trim(),
-        prezzoVendita: prezzoVendita,
-        immaginePrincipale: vetrinaEsistente.immaginePrincipale
+        prezzoVendita,
+        immaginePrincipale: vetrinaEsistente.immaginePrincipale,
+        categoria: vetrinaEsistente.categoria,
+        immagini: vetrinaEsistente.immagini
       };
       
       await this.saveAutoVetrina(vetrinaData);
@@ -586,6 +533,13 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
       if (lanciaErrore) throw error;
       return null;
     }
+  }
+
+  /** Recupera tutte le vetrine in una sola chiamata per la pagina gestionale. */
+  async loadVetrineGestionale(): Promise<VetrinaRiepilogo[]> {
+    return firstValueFrom(
+      this.http.get<VetrinaRiepilogo[]>(`${this.apiUrl}/vetrina/gestionale`)
+    );
   }
 
   /**
