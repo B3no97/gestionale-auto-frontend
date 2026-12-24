@@ -730,7 +730,7 @@ async registraPermutaCompleta(request: {
   );
 
   // Aggiorna lo stato condiviso solo dopo il commit confermato dal backend.
-  await Promise.all([
+  await Promise.allSettled([
     this.loadAuto(true),
     this.loadMovimenti(),
     this.loadTransazioniPermuta()
