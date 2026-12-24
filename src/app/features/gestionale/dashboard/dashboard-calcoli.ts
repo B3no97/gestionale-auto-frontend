@@ -89,32 +89,26 @@ export function calcolaDashboard(
     dettaglio: 'Rivedi prezzo, foto e annuncio, oppure valuta un realizzo.',
     link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 180) }
   });
-  if (ferme60.length) azioni.push({
-    id: 'ferme60', livello: 'attenzione', conteggio: ferme60.length,
-    titolo: 'Auto ferme da oltre 60 giorni',
-    dettaglio: 'Comprende anche quelle oltre 180 giorni.',
-    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 60) }
-  });
   const sottoCosto = stock.filter(a => prezzoVetrina.has(a.id) && (per.get(a.id)!.margineAtteso ?? 0) < 0);
   if (sottoCosto.length) azioni.push({
     id: 'sotto-costo', livello: 'critico', conteggio: sottoCosto.length,
     titolo: 'Prezzo in vetrina inferiore ai costi',
     dettaglio: 'Margine atteso negativo: controlla prezzo e costi registrati.',
-    link: ['/admin/marketing']
+    link: ['/admin/marketing'], queryParams: { filtro: 'sotto-costo' }
   });
   const senzaCosti = stock.filter(a => per.get(a.id)!.costoAcquisto <= 0);
   if (senzaCosti.length) azioni.push({
     id: 'senza-costi', livello: 'attenzione', conteggio: senzaCosti.length,
     titolo: 'Disponibili senza costo di acquisto',
     dettaglio: 'Senza il costo di acquisto margine e valore stock sono sottostimati.',
-    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile' }
+    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', senzaCostoAcquisto: 'true' }
   });
   const nonPubblicate = stock.filter(a => !prezzoVetrina.has(a.id));
   if (nonPubblicate.length) azioni.push({
     id: 'non-pubblicate', livello: 'info', conteggio: nonPubblicate.length,
     titolo: 'Disponibili non pubblicate in vetrina',
     dettaglio: 'Auto senza annuncio pubblicato sul sito.',
-    link: ['/admin/marketing']
+    link: ['/admin/marketing'], queryParams: { filtro: 'non-pubblicate' }
   });
   const inPerdita = economia.veicoli.filter(v =>
     v.dataVendita?.startsWith(String(oggi.getFullYear())) && (v.margineRealizzato ?? 0) < 0);
@@ -122,7 +116,7 @@ export function calcolaDashboard(
     id: 'perdita', livello: 'attenzione', conteggio: inPerdita.length,
     titolo: `Vendite in perdita nel ${oggi.getFullYear()}`,
     dettaglio: 'Verifica importi e costi; se corretti, serve capire il motivo.',
-    link: ['/admin/report']
+    link: ['/admin/report'], queryParams: { filtro: 'perdite-anno' }
   });
   const targhe = new Map<string, number>();
   for (const a of auto) {
