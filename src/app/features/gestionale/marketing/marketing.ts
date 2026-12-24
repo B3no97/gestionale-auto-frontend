@@ -29,6 +29,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
 
 interface AutoConVetrina extends Auto {
   hasVetrina: boolean;
+  pubblicata: boolean;
   prezzoVendita?: number;
   marginePercentuale?: number | null;
   margineEuro?: number | null;
@@ -142,6 +143,7 @@ export class MarketingComponent implements OnInit {
         return {
           ...veicolo,
           hasVetrina: !!vetrina,
+          pubblicata: vetrina?.pubblicata ?? false,
           prezzoVendita: vetrina?.prezzoVendita ?? 0,
           marginePercentuale: (economia?.venduto ? economia.marginalita : economia?.marginalitaAttesa) ?? null,
           margineEuro: (economia?.venduto ? economia.margineRealizzato : economia?.margineAtteso) ?? null
