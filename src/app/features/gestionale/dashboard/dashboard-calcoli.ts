@@ -69,7 +69,7 @@ export function calcolaDashboard(
   const per = new Map(economia.veicoli.map(v => [v.veicoloId, v] as const));
   const prezzoVetrina = new Map(vetrine.map(v => [v.autoId, v.prezzoVendita]));
 
-  const stock = auto.filter(a => per.get(a.id)?.inStock);
+  const stock = auto.filter(a => a.stato === 'Disponibile' && per.get(a.id)?.inStock);
   const giorni = (a: Auto) => per.get(a.id)!.giorni;
   const ferme60 = stock.filter(a => giorni(a) > 60);
   const ferme180 = stock.filter(a => giorni(a) > 180);
@@ -142,6 +142,7 @@ export function calcolaDashboard(
   });
   const anomaliePerVeicolo = new Map<number, string>();
   for (const anomalia of economia.anomalie) {
+    if (!idsAuto.has(anomalia.veicoloId)) continue;
     anomaliePerVeicolo.set(anomalia.veicoloId, anomalia.targa ?? `veicolo ${anomalia.veicoloId}`);
   }
   const daVerificare = [...anomaliePerVeicolo.values()];
