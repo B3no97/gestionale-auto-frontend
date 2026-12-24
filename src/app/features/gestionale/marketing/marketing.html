@@ -196,6 +196,8 @@
   [nzFooter]="modalFooter"
   [nzWidth]="900"
   [nzMaskClosable]="false"
+  [nzClosable]="!uploading"
+  [nzKeyboard]="!uploading"
   nzCentered>
   
   <ng-container *nzModalContent>
@@ -296,6 +298,7 @@
               nzType="drag"
               [nzMultiple]="true"
               [nzBeforeUpload]="beforeUpload"
+              [nzDisabled]="uploading"
               [nzShowUploadList]="false"
               nzAccept="image/*">
               <!-- ❌ RIMUOVI (nzChange)="handleUploadChange($event)" -->
@@ -376,6 +379,7 @@
                       nzSize="small"
                       nzShape="circle"
                       (click)="impostaComePrincipale(file); $event.stopPropagation()"
+                      [disabled]="uploading"
                       [disabled]="i === 0"
                       nz-tooltip
                       nzTooltipTitle="Imposta come principale"
@@ -389,6 +393,7 @@
                       nzSize="small"
                       nzShape="circle"
                       (click)="handleRemove(file); $event.stopPropagation()"
+                      [disabled]="uploading"
                       nz-tooltip
                       nzTooltipTitle="Rimuovi"
  aria-label="Rimuovi">
