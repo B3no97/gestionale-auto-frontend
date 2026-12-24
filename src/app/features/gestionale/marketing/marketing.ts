@@ -22,7 +22,7 @@ import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzSpaceModule } from 'ng-zorro-antd/space';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
-import { GestioneService, Auto, CATEGORIE } from '../gestione.service';
+import { GestioneService, Auto, AutoVetrinaImmagine, CATEGORIE } from '../gestione.service';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 
@@ -283,6 +283,7 @@ export class MarketingComponent implements OnInit {
    * ✅ Valida il file e lancia l'aggiunta in modo asincrono
    */
   beforeUpload = (file: NzUploadFile): boolean => {
+    if (this.uploading) return false;
     const tipiAmmessi = ['image/jpeg', 'image/png', 'image/webp'];
     if (!tipiAmmessi.includes(file.type ?? '')) {
       this.message.error('Puoi caricare solo immagini JPG, PNG o WEBP.');
@@ -338,6 +339,7 @@ export class MarketingComponent implements OnInit {
    * Rimuove un file dalla lista
    */
   handleRemove = (file: NzUploadFile): boolean => {
+    if (this.uploading) return false;
     console.log('🔴 [REMOVE] Rimozione file:', file.name);
     console.log('🔴 [REMOVE] UID file:', file.uid);
     console.log('🔴 [REMOVE] FileList prima della rimozione:', this.fileList.length);
@@ -405,6 +407,7 @@ export class MarketingComponent implements OnInit {
    * Imposta come principale
    */
   impostaComePrincipale(file: NzUploadFile): void {
+    if (this.uploading) return;
     console.log('⭐ [SET PRINCIPALE] File selezionato:', file.name);
     console.log('⭐ [SET PRINCIPALE] UID:', file.uid);
     
@@ -437,6 +440,7 @@ export class MarketingComponent implements OnInit {
    * ✅ DRAG & DROP MIGLIORATO - Riordina le immagini con feedback visivo
    */
   onDrop(event: CdkDragDrop<NzUploadFile[]>): void {
+    if (this.uploading) return;
     console.log('🔄 [DRAG DROP] Evento drop');
     console.log('🔄 [DRAG DROP] Da indice:', event.previousIndex);
     console.log('🔄 [DRAG DROP] A indice:', event.currentIndex);
@@ -495,26 +499,34 @@ export class MarketingComponent implements OnInit {
     try {
       const autoId = this.editingAuto.id;
       const formValue = this.marketingForm.getRawValue();
+      const files = [...this.fileList];
+      const uidPrincipale = this.immaginePrincipale;
+      const immagini: AutoVetrinaImmagine[] = [];
 
-      // Mantiene l'ordine visualizzato, anche quando si alternano foto già presenti e nuove.
-      const immagini = await Promise.all(this.fileList.map(async (file, ordine) => {
-        let urlImmagine = file.url;
-        const fileOriginale = file.originFileObj as File | undefined;
-        if (!urlImmagine) {
-          if (!fileOriginale) throw new Error(`File non disponibile: ${file.name}`);
-          urlImmagine = await this.gestioneService.uploadImmagineAuto(autoId, fileOriginale, ordine);
-        }
+      // Upload limitato a tre richieste concorrenti: evita picchi verso backend e storage.
+      // L'ordine viene ricostruito dal fileList originale, non dall'ordine di completamento.
+      for (let offset = 0; offset < files.length; offset += 3) {
+        const batch = await Promise.all(files.slice(offset, offset + 3).map(async (file, indiceBatch) => {
+          const ordine = offset + indiceBatch;
+          let urlImmagine = file.url;
+          const fileOriginale = file.originFileObj as File | undefined;
+          if (!urlImmagine) {
+            if (!fileOriginale) throw new Error(`File non disponibile: ${file.name}`);
+            urlImmagine = await this.gestioneService.uploadImmagineAuto(autoId, fileOriginale, ordine);
+          }
 
-        return {
-          autoId,
-          urlImmagine,
-          ordine,
-          nomeFile: file.name,
-          dimensioneBytes: fileOriginale?.size ?? file.size ?? 0
-        };
-      }));
+          return {
+            autoId,
+            urlImmagine,
+            ordine,
+            nomeFile: file.name,
+            dimensioneBytes: fileOriginale?.size ?? file.size ?? 0
+          };
+        }));
+        immagini.push(...batch);
+      }
 
-      const indicePrincipale = this.fileList.findIndex(file => file.uid === this.immaginePrincipale);
+      const indicePrincipale = files.findIndex(file => file.uid === uidPrincipale);
       if (indicePrincipale < 0 || !immagini[indicePrincipale]) {
         throw new Error('Seleziona un’immagine principale valida.');
       }
