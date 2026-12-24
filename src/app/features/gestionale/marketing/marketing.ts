@@ -1,6 +1,7 @@
 // marketing.component.ts - VERSIONE COMPLETA CON FIX UPLOAD
 
 import { Component, OnInit, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { NzCardModule } from 'ng-zorro-antd/card';
@@ -74,6 +75,7 @@ export class MarketingComponent implements OnInit {
   gestioneService = inject(GestioneService);
   private fb = inject(FormBuilder);
   private message = inject(NzMessageService);
+  private route = inject(ActivatedRoute);
 
   autoList: AutoConVetrina[] = [];
   loading = false;
@@ -82,6 +84,7 @@ export class MarketingComponent implements OnInit {
   /** true dopo il primo caricamento riuscito */
   datiCaricati = false;
   filtroStatoAttivo: string | null = null;
+  filtroPrioritario: 'non-pubblicate' | 'sotto-costo' | null = null;
   
   // Modal
   isModalVisible = false;
@@ -105,7 +108,8 @@ export class MarketingComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    console.log('🚀 [NG ON INIT] Caricamento iniziale');
+    const filtro = this.route.snapshot.queryParamMap.get('filtro');
+    if (filtro === 'non-pubblicate' || filtro === 'sotto-costo') this.filtroPrioritario = filtro;
     this.loadAuto();
   }
 
@@ -615,11 +619,19 @@ export class MarketingComponent implements OnInit {
 
   // Imposta o rimuove il filtro per stato
   filtraPerStato(stato: string): void {
-    if (this.filtroStatoAttivo === stato) {
-      this.filtroStatoAttivo = null;
-    } else {
-      this.filtroStatoAttivo = stato;
-    }
+    this.filtroPrioritario = null;
+    this.filtroStatoAttivo = this.filtroStatoAttivo === stato ? null : stato;
+  }
+
+  rimuoviFiltroPrioritario(): void {
+    this.filtroPrioritario = null;
+    this.filtroStatoAttivo = null;
+  }
+
+  get descrizioneFiltroPrioritario(): string {
+    return this.filtroPrioritario === 'non-pubblicate'
+      ? 'Auto disponibili non pubblicate (incluse bozze e auto senza scheda)'
+      : 'Auto disponibili con prezzo pubblicato inferiore ai costi registrati';
   }
 
   // Controlla se un filtro è attivo
@@ -655,9 +667,14 @@ export class MarketingComponent implements OnInit {
 
   // Getter che restituisce le auto ammissibili, applicando poi l'eventuale filtro di stato.
   get autoListFiltrate(): AutoConVetrina[] {
-    const ammissibili = this.autoListAmmissibili;
-    if (!this.filtroStatoAttivo) return ammissibili;
-    return ammissibili.filter(a => a.stato === this.filtroStatoAttivo);
+    let risultato = this.autoListAmmissibili;
+    if (this.filtroPrioritario === 'non-pubblicate') {
+      risultato = risultato.filter(a => a.stato === 'Disponibile' && !a.pubblicata);
+    } else if (this.filtroPrioritario === 'sotto-costo') {
+      risultato = risultato.filter(a => a.stato === 'Disponibile' && a.pubblicata && (a.margineEuro ?? 0) < 0);
+    }
+    if (this.filtroStatoAttivo) risultato = risultato.filter(a => a.stato === this.filtroStatoAttivo);
+    return risultato;
   }
 
   // Ritorna il numero di auto ammissibili per stato.
