@@ -70,6 +70,7 @@
         <td>
           <button type="button" class="nome" (click)="apriMovimenti(r.auto)">{{ r.auto.marca }} {{ r.auto.modello }}</button>
           <div class="sub">{{ r.auto.targa }} · {{ r.dettagli }}</div>
+          <div class="sub" *ngIf="r.auto.dataScadenzaRevisione">Revisione: {{ r.auto.dataScadenzaRevisione | date:'dd/MM/yyyy' }}</div>
         </td>
         <td>
           {{ r.auto.dataAcquisto | date:'dd/MM/yy' }}
@@ -116,6 +117,7 @@
         <div>
           <h3>{{ r.auto.marca }} {{ r.auto.modello }}</h3>
           <span class="sub">{{ r.auto.targa }} · {{ r.dettagli }}</span>
+          <span class="sub" *ngIf="r.auto.dataScadenzaRevisione">Revisione: {{ r.auto.dataScadenzaRevisione | date:'dd/MM/yyyy' }}</span>
         </div>
         <app-stato-auto [stato]="r.auto.stato"></app-stato-auto>
       </div>
@@ -276,6 +278,19 @@
                 <nz-option *ngFor="let tipo of cambio" [nzValue]="tipo" [nzLabel]="tipo"></nz-option>
               </nz-select>
             </nz-form-control>
+          </nz-form-item>
+        </nz-col>
+      </nz-row>
+
+      <nz-row [nzGutter]="16">
+        <nz-col [nzXs]="24" [nzSm]="12">
+          <nz-form-item>
+            <nz-form-label>Scadenza revisione</nz-form-label>
+            <nz-form-control>
+              <nz-date-picker formControlName="dataScadenzaRevisione" nzFormat="dd/MM/yyyy"
+                [nzAllowClear]="true" nzPlaceHolder="Non specificata" style="width: 100%;"></nz-date-picker>
+            </nz-form-control>
+            <small class="hint">Facoltativa: puoi inserirla anche successivamente.</small>
           </nz-form-item>
         </nz-col>
       </nz-row>

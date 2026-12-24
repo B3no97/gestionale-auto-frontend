@@ -28,6 +28,17 @@ describe('calcolaDashboard', () => {
     expect(d.ferme180).toBe(1);
   });
 
+  it('conta le revisioni scadute e quelle entro 30 giorni', () => {
+    const d = calcolaDashboard([
+      { ...a(1), dataScadenzaRevisione: '2026-12-22' },
+      { ...a(2), dataScadenzaRevisione: '2026-12-24' },
+      { ...a(3), dataScadenzaRevisione: '2027-01-22' },
+      a(4)
+    ], riepilogo([e(1), e(2), e(3), e(4)]), [], oggi);
+    expect(d.revisioniScadute).toBe(1);
+    expect(d.revisioniEntro30).toBe(2);
+  });
+
   it('segnala perdite, prezzi sotto costo e targhe duplicate', () => {
     const d = calcolaDashboard(
       [a(1), a(2), a(3, '2027-02-01', 'T2')],

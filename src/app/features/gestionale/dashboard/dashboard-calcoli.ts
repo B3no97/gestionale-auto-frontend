@@ -34,6 +34,8 @@ export interface DatiDashboard {
   /** Margine atteso = prezzo in vetrina − costi registrati, solo auto disponibili con annuncio pubblicato. */
   margineAtteso: number;
   autoConPrezzoAtteso: number;
+  revisioniScadute: number;
+  revisioniEntro30: number;
   mese: RisultatoPeriodo;
   anno: RisultatoPeriodo;
   azioni: AzionePrioritaria[];
@@ -72,6 +74,11 @@ export function calcolaDashboard(
   const ferme60 = stock.filter(a => giorni(a) > 60);
   const ferme180 = stock.filter(a => giorni(a) > 180);
   const fineOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), 23, 59, 59, 999);
+  const inizioOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+  const revisioni = auto.filter(a => a.stato === 'Disponibile' && a.dataScadenzaRevisione)
+    .map(a => new Date(a.dataScadenzaRevisione! + 'T00:00:00'));
+  const revisioniScadute = revisioni.filter(d => d < inizioOggi).length;
+  const revisioniEntro30 = revisioni.filter(d => d >= inizioOggi && d <= new Date(inizioOggi.getTime() + 30 * GIORNO)).length;
   const chiaveMese = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}`;
 
   // ---- azioni prioritarie ----
@@ -148,6 +155,8 @@ export function calcolaDashboard(
     ferme180: ferme180.length,
     margineAtteso: economia.totali.margineAtteso,
     autoConPrezzoAtteso: economia.totali.autoConPrezzoAtteso,
+    revisioniScadute,
+    revisioniEntro30,
     mese: risultato(economia.mesi[chiaveMese]),
     anno: risultato(economia.anni[String(oggi.getFullYear())]),
     azioni
