@@ -541,7 +541,6 @@ export class MovimentiAutoComponent implements OnInit {
       const transazioneCreata = await this.gestioneService.registraPermutaCompleta({
         autoVendutaId: this.autoId,
         autoRicevuta: {
-          tipoVeicolo: 'Auto',
           marca: ricevuta.marca,
           modello: ricevuta.modello,
           targa: ricevuta.targa,
