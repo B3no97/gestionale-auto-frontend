@@ -135,7 +135,7 @@ export function calcolaDashboard(
     id: 'anomalie-economiche', livello: 'attenzione', conteggio: daVerificare.length,
     titolo: 'Dati economici da verificare',
     dettaglio: daVerificare.slice(0, 10).join(', ') + (daVerificare.length > 10 ? '…' : ''),
-    link: ['/admin/inventario']
+    link: ['/admin/inventario'], queryParams: { stato: 'verificare' }
   });
   const ordine: Record<LivelloAzione, number> = { critico: 0, attenzione: 1, info: 2 };
   azioni.sort((a, b) => ordine[a.livello] - ordine[b.livello]);
