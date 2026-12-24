@@ -95,12 +95,13 @@
             [xAxisLabel]="labelAsseX"
             [yAxisLabel]="yAxisLabelMargine"
             [roundDomains]="true"
-            [animations]="false">
+            [animations]="false"
+            (select)="onGraficoSelect($event)">
           </ngx-charts-bar-vertical>
         </div>
         <div class="chart-footnote">
           <span class="legend-dot" aria-hidden="true"></span>
-          Margine realizzato sulle vendite con dati economici disponibili
+          Margine realizzato sulle vendite con dati economici disponibili · Seleziona una barra per filtrare la tabella sottostante
         </div>
       </nz-card>
     </section>
@@ -109,12 +110,20 @@
       <div class="section-heading sales-heading">
         <div>
           <h2 id="vendite-heading">Vendite del periodo</h2>
-          <p>Dettaglio economico dei veicoli venduti nel periodo selezionato.</p>
+          <p *ngIf="!filtroGraficoAttivo">Dettaglio economico dei veicoli venduti nel periodo selezionato o nella barra scelta sul grafico.</p>
+          <p *ngIf="filtroGraficoAttivo">Dettaglio economico delle vendite nel periodo {{ filtroGraficoAttivo.label }}.</p>
         </div>
         <span class="results-count">{{ venditePeriodo.length }} {{ venditePeriodo.length === 1 ? 'vendita' : 'vendite' }}</span>
       </div>
 
       <nz-card class="report-card table-card">
+        <div class="active-chart-filter" *ngIf="filtroGraficoAttivo">
+          <span>Filtro grafico: <strong>{{ filtroGraficoAttivo.label }}</strong></span>
+          <button nz-button nzType="link" nzSize="small" type="button" (click)="filtroGraficoAttivo = null">
+            <span nz-icon nzType="close-circle" aria-hidden="true"></span>
+            Rimuovi filtro
+          </button>
+        </div>
         <nz-table
           #venditaTable
           [nzData]="venditePeriodo"
