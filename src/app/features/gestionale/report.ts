@@ -137,6 +137,9 @@ export class ReportComponent implements OnInit {
   
   vendite: VenditaCompleta[] = [];
 
+  /** Intervallo selezionato con un click sul grafico. La data finale è esclusiva. */
+  filtroGraficoAttivo: { label: string; dataInizio: string; dataFineEsclusiva: string } | null = null;
+
   showXAxis = true;
   showYAxis = true;
   gradient = false;
@@ -351,6 +354,7 @@ export class ReportComponent implements OnInit {
 
   onPeriodoChange(value: string | number): void {
     this.periodoSelezionato = value as 'mese' | 'trimestre' | 'anno';
+    this.filtroGraficoAttivo = null;
     this.aggiornaKPIPerPeriodo();
     this.preparaDatiGrafici();
     this.calcolaDistribuzioneMargine();
@@ -411,8 +415,61 @@ export class ReportComponent implements OnInit {
     this.kpi.marginePercentualePonderato = p.marginalita ?? 0;
   }
 
-  /** Vendite concluse del periodo selezionato (mese/trimestre/anno correnti). */
+  /**
+   * Seleziona/deseleziona la barra cliccata e traduce la categoria del grafico
+   * nell'intervallo temporale da applicare alla tabella.
+   */
+  onGraficoSelect(event: { name?: string | number } | null): void {
+    const nome = String(event?.name ?? '').trim();
+    if (!nome) return;
+
+    const annoCorrente = new Date().getFullYear();
+    let anno = annoCorrente;
+    let meseInizio: number;
+    let mesiDurata: number;
+
+    if (this.periodoSelezionato === 'mese') {
+      const mesi = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+      const indiceMese = mesi.findIndex(mese => mese.toLowerCase() === nome.toLowerCase());
+      if (indiceMese < 0) return;
+      meseInizio = indiceMese;
+      mesiDurata = 1;
+    } else if (this.periodoSelezionato === 'trimestre') {
+      const trimestre = /^Q([1-4])$/i.exec(nome);
+      if (!trimestre) return;
+      meseInizio = (Number(trimestre[1]) - 1) * 3;
+      mesiDurata = 3;
+    } else {
+      if (!/^\d{4}$/.test(nome)) return;
+      anno = Number(nome);
+      meseInizio = 0;
+      mesiDurata = 12;
+    }
+
+    const dataInizio = `${anno}-${String(meseInizio + 1).padStart(2, '0')}-01`;
+    const dataFine = new Date(anno, meseInizio + mesiDurata, 1);
+    const dataFineEsclusiva = `${dataFine.getFullYear()}-${String(dataFine.getMonth() + 1).padStart(2, '0')}-01`;
+    const label = this.periodoSelezionato === 'mese'
+      ? `${nome} ${anno}`
+      : this.periodoSelezionato === 'trimestre'
+        ? `${nome} ${anno}`
+        : nome;
+
+    this.filtroGraficoAttivo = this.filtroGraficoAttivo?.dataInizio === dataInizio
+      ? null
+      : { label, dataInizio, dataFineEsclusiva };
+  }
+
+  /** Vendite concluse nel periodo corrente o nell'intervallo selezionato sul grafico. */
   getVenditePeriodo(): VenditaCompleta[] {
+    if (this.filtroGraficoAttivo) {
+      const { dataInizio, dataFineEsclusiva } = this.filtroGraficoAttivo;
+      return this.vendite.filter(v => {
+        const data = v.movimento.data.slice(0, 10);
+        return data >= dataInizio && data < dataFineEsclusiva;
+      });
+    }
+
     const { mesi, anno } = this.periodoCorrente();
     return this.vendite.filter(v => {
       const [a, m] = v.movimento.data.split('-').map(Number);

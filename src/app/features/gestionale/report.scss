@@ -71,6 +71,25 @@
   font-size: 12px;
 }
 
+.active-chart-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+
+  strong {
+    color: var(--ink);
+  }
+}
+
+:host ::ng-deep .chart-container .ngx-charts .bar {
+  cursor: pointer;
+}
+
 .legend-dot {
   width: 8px;
   height: 8px;
