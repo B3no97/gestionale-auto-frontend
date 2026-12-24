@@ -136,8 +136,36 @@ export class MarketingComponent implements OnInit {
       // Il calcolo economico usa l'inventario già caricato: manteniamo questo ordine.
       await this.gestioneService.loadMovimenti();
 
+      // La data di vendita è registrata nel movimento economico, non nell'entità Auto.
+      // Consideriamo soltanto ricavi con categoria di vendita, inclusa la permuta.
+      const dataVenditaPerAuto = new Map<number, string>();
+      for (const movimento of this.gestioneService.movimenti()) {
+        const categoria = movimento.categoria?.trim().toLocaleLowerCase('it-IT');
+        const eMovimentoVendita = movimento.tipo === 'Ricavo'
+          && (categoria === 'vendita' || categoria === 'vendita con permuta');
+        if (!eMovimentoVendita) continue;
+
+        const dataVendita = movimento.data?.slice(0, 10);
+        if (!dataVendita) continue;
+
+        const dataPrecedente = dataVenditaPerAuto.get(movimento.veicoloId);
+        if (!dataPrecedente || dataVendita > dataPrecedente) {
+          dataVenditaPerAuto.set(movimento.veicoloId, dataVendita);
+        }
+      }
+
+      const oggi = this.formatLocalDate(new Date());
+      const dataLimite = this.getDataLimiteTreMesi();
+      const autoAmmesse = auto.filter(veicolo => {
+        if (veicolo.stato === 'Disponibile') return true;
+        if (veicolo.stato !== 'Venduta') return false;
+
+        const dataVendita = dataVenditaPerAuto.get(veicolo.id);
+        return !!dataVendita && dataVendita >= dataLimite && dataVendita <= oggi;
+      });
+
       const vetrinePerAuto = new Map(vetrine.map(vetrina => [vetrina.autoId, vetrina]));
-      this.autoList = auto.map(veicolo => {
+      this.autoList = autoAmmesse.map(veicolo => {
         const vetrina = vetrinePerAuto.get(veicolo.id);
         const economia = this.gestioneService.getEconomia(veicolo.id);
         return {
@@ -157,6 +185,27 @@ export class MarketingComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  /** Data in formato ISO locale, evitando conversioni UTC sui campi LocalDate. */
+  private formatLocalDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  /** Restituisce la data corrispondente a tre mesi di calendario prima di oggi. */
+  private getDataLimiteTreMesi(): string {
+    const oggi = new Date();
+    const primoGiornoMeseLimite = new Date(oggi.getFullYear(), oggi.getMonth() - 3, 1);
+    const ultimoGiornoMeseLimite = new Date(
+      primoGiornoMeseLimite.getFullYear(),
+      primoGiornoMeseLimite.getMonth() + 1,
+      0
+    ).getDate();
+    primoGiornoMeseLimite.setDate(Math.min(oggi.getDate(), ultimoGiornoMeseLimite));
+    return this.formatLocalDate(primoGiornoMeseLimite);
   }
 
   async showModal(auto: Auto): Promise<void> {
