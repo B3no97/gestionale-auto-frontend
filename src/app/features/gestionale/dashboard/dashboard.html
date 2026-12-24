@@ -1,8 +1,5 @@
-<div class="dashboard">
-  <nz-card class="intro">
-    <h2>VECTO – Panoramica</h2>
-    <p>Situazione del parco auto e cose da fare, aggiornata al {{ oggi | date:'dd/MM/yyyy' }}.</p>
-  </nz-card>
+<div class="page">
+  <app-page-header heading="Panoramica" [subtitle]="'Situazione del parco auto e cose da fare, aggiornata al ' + (oggi | date:'dd/MM/yyyy')"></app-page-header>
 
   <nz-alert *ngIf="errore" nzType="error" nzShowIcon
     nzMessage="Impossibile caricare i dati"
@@ -14,7 +11,7 @@
   <nz-spin [nzSpinning]="loading" nzTip="Caricamento…">
     <ng-container *ngIf="dati as d">
 
-      <h3 class="sezione">Azioni prioritarie</h3>
+      <h3 class="section-title">Azioni prioritarie</h3>
       <nz-card *ngIf="d.azioni.length === 0" class="azioni-vuote">
         <nz-empty nzNotFoundContent="Nessuna azione urgente: tutto in ordine."></nz-empty>
       </nz-card>
@@ -31,48 +28,31 @@
         </li>
       </ul>
 
-      <h3 class="sezione">Parco auto</h3>
-      <div class="kpi-grid">
-        <nz-card>
-          <nz-statistic nzTitle="Auto disponibili" [nzValue]="d.autoInStock"></nz-statistic>
-        </nz-card>
-        <nz-card>
-          <nz-statistic nzTitle="Valore stock (al costo)" [nzValue]="d.valoreStock" nzPrefix="€"
-            nz-tooltip="Somma dei costi registrati (acquisto e spese) delle auto disponibili"></nz-statistic>
-        </nz-card>
-        <nz-card>
-          <nz-statistic nzTitle="Giacenza media (giorni)" [nzValue]="d.giacenzaMedia"
-            nz-tooltip="Giorni medi dalla data di acquisto delle auto disponibili"></nz-statistic>
-          <small class="nota">{{ d.ferme60 }} oltre 60 gg · {{ d.ferme180 }} oltre 180 gg</small>
-        </nz-card>
-        <nz-card>
-          <nz-statistic nzTitle="Margine atteso" [nzValue]="d.margineAtteso" nzPrefix="€"
-            [nzValueStyle]="{ color: coloreValore(d.margineAtteso) }"
-            nz-tooltip="Prezzo in vetrina meno costi registrati, solo auto disponibili con annuncio pubblicato"></nz-statistic>
-          <small class="nota">su {{ d.autoConPrezzoAtteso }} auto pubblicate</small>
-        </nz-card>
+      <h3 class="section-title">Parco auto</h3>
+      <div class="stat-grid">
+        <app-stat label="Auto disponibili" [value]="d.autoInStock"></app-stat>
+        <app-stat label="Valore stock (al costo)" [value]="d.valoreStock | currency:'EUR':'symbol':'1.0-0':'it-IT'"
+          nz-tooltip="Somma dei costi registrati (acquisto e spese) delle auto disponibili"></app-stat>
+        <app-stat label="Giacenza media (giorni)" [value]="d.giacenzaMedia"
+          nz-tooltip="Giorni medi dalla data di acquisto delle auto disponibili">
+          {{ d.ferme60 }} oltre 60 gg · {{ d.ferme180 }} oltre 180 gg
+        </app-stat>
+        <app-stat label="Margine atteso" [value]="d.margineAtteso | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="tono(d.margineAtteso)"
+          nz-tooltip="Prezzo in vetrina meno costi registrati, solo auto disponibili con annuncio pubblicato">
+          su {{ d.autoConPrezzoAtteso }} auto pubblicate
+        </app-stat>
       </div>
 
-      <h3 class="sezione">Risultati realizzati</h3>
-      <div class="kpi-grid due">
-        <nz-card [nzTitle]="'Mese in corso'">
-          <nz-statistic nzTitle="Margine" [nzValue]="d.mese.margine" nzPrefix="€"
-            [nzValueStyle]="{ color: coloreValore(d.mese.margine) }"></nz-statistic>
-          <small class="nota">
-            {{ d.mese.vendute }} vendute · ricavi € {{ d.mese.ricavi | number:'1.0-0':'it-IT' }} ·
-            costi € {{ d.mese.costi | number:'1.0-0':'it-IT' }} ·
-            <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.mese.marginePerc | number:'1.1-1':'it-IT' }}%</span>
-          </small>
-        </nz-card>
-        <nz-card [nzTitle]="'Anno ' + oggi.getFullYear()">
-          <nz-statistic nzTitle="Margine" [nzValue]="d.anno.margine" nzPrefix="€"
-            [nzValueStyle]="{ color: coloreValore(d.anno.margine) }"></nz-statistic>
-          <small class="nota">
-            {{ d.anno.vendute }} vendute · ricavi € {{ d.anno.ricavi | number:'1.0-0':'it-IT' }} ·
-            costi € {{ d.anno.costi | number:'1.0-0':'it-IT' }} ·
-            <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.anno.marginePerc | number:'1.1-1':'it-IT' }}%</span>
-          </small>
-        </nz-card>
+      <h3 class="section-title">Risultati realizzati</h3>
+      <div class="stat-grid">
+        <app-stat label="Margine del mese in corso" [value]="d.mese.margine | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="tono(d.mese.margine)">
+          {{ d.mese.vendute }} vendute · ricavi {{ d.mese.ricavi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · costi {{ d.mese.costi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} ·
+          <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.mese.marginePerc | number:'1.1-1':'it-IT' }}%</span>
+        </app-stat>
+        <app-stat [label]="'Margine anno ' + oggi.getFullYear()" [value]="d.anno.margine | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="tono(d.anno.margine)">
+          {{ d.anno.vendute }} vendute · ricavi {{ d.anno.ricavi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · costi {{ d.anno.costi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} ·
+          <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.anno.marginePerc | number:'1.1-1':'it-IT' }}%</span>
+        </app-stat>
       </div>
       <a routerLink="/admin/report" class="vai-report">Apri il report completo →</a>
     </ng-container>

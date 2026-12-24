@@ -1,16 +1,9 @@
-<div class="container">
-  <!-- Header con info auto -->
-  <nz-page-header 
-    nzBackIcon 
-    (nzBack)="tornaIndietro()"
-    [nzTitle]="autoSelezionata ? autoSelezionata.marca + ' ' + autoSelezionata.modello : 'Caricamento...'"
-    [nzSubtitle]="autoSelezionata ? autoSelezionata.targa : ''">
-    <nz-page-header-extra>
-      <nz-tag *ngIf="autoSelezionata" [nzColor]="getStatoColor()">
-        {{ autoSelezionata.stato }}
-      </nz-tag>
-    </nz-page-header-extra>
-  </nz-page-header>
+<div class="page">
+  <app-page-header [back]="true" (backClick)="tornaIndietro()"
+    [heading]="autoSelezionata ? autoSelezionata.marca + ' ' + autoSelezionata.modello : 'Caricamento...'"
+    [subtitle]="autoSelezionata?.targa || ''">
+    <app-stato-auto *ngIf="autoSelezionata" [stato]="autoSelezionata.stato"></app-stato-auto>
+  </app-page-header>
 
   <!-- Alert se auto è venduta -->
   <nz-alert
@@ -23,52 +16,11 @@
     style="margin-bottom: 16px;">
   </nz-alert>
 
-  <!-- Statistiche principali -->
-  <div *ngIf="autoSelezionata" class="stats-container">
-    <nz-row [nzGutter]="[12, 12]">
-      <!-- Totale Costi - dimensioni dinamiche -->
-      <nz-col 
-        [nzXs]="24" 
-        [nzSm]="hasVenditaMovimento() ? 12 : 24" 
-        [nzMd]="hasVenditaMovimento() ? 8 : 12" 
-        [nzLg]="hasVenditaMovimento() ? 8 : 12">
-        <nz-card nzTitle="Totale Costi" [nzLoading]="loading" nzSize="small">
-          <h2 class="stat-value" style="color: #ff4d4f;">
-            {{ getTotaleCostiAuto(autoId) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-          </h2>
-          <small class="stat-label">{{ contaCosti() }} movimenti</small>
-        </nz-card>
-      </nz-col>
-      
-      <!-- Totale Ricavi - dimensioni dinamiche -->
-      <nz-col 
-        [nzXs]="24" 
-        [nzSm]="hasVenditaMovimento() ? 12 : 24" 
-        [nzMd]="hasVenditaMovimento() ? 8 : 12" 
-        [nzLg]="hasVenditaMovimento() ? 8 : 12">
-        <nz-card nzTitle="Totale Ricavi" [nzLoading]="loading" nzSize="small">
-          <h2 class="stat-value" style="color: #52c41a;">
-            {{ getTotaleRicavi() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-          </h2>
-          <small class="stat-label">{{ contaRicavi() }} movimenti</small>
-        </nz-card>
-      </nz-col>
-      
-      <!-- Margine - visibile solo con vendita -->
-      <nz-col 
-        [nzXs]="24" 
-        [nzSm]="12" 
-        [nzMd]="8" 
-        [nzLg]="8" 
-        *ngIf="hasVenditaMovimento()">
-        <nz-card nzTitle="Margine" [nzLoading]="loading" nzSize="small">
-          <h2 class="stat-value" [style.color]="getMargineNetto() >= 0 ? '#52c41a' : '#ff4d4f'">
-            {{ getMargineNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-          </h2>
-          <small class="stat-label">ROI: {{ calcolaROI() | number:'1.0-1':'it-IT' }}%</small>
-        </nz-card>
-      </nz-col>
-    </nz-row>
+  <div *ngIf="autoSelezionata" class="stat-grid">
+    <app-stat label="Totale costi" [loading]="loading" [value]="getTotaleCostiAuto(autoId) | currency:'EUR':'symbol':'1.0-0':'it-IT'">{{ contaCosti() }} movimenti</app-stat>
+    <app-stat label="Totale ricavi" [loading]="loading" [value]="getTotaleRicavi() | currency:'EUR':'symbol':'1.0-0':'it-IT'">{{ contaRicavi() }} movimenti</app-stat>
+    <app-stat *ngIf="hasVenditaMovimento()" label="Margine" [loading]="loading" [value]="getMargineNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT'"
+      [tone]="getMargineNetto() >= 0 ? 'positive' : 'negative'">ROI: {{ calcolaROI() | number:'1.0-1':'it-IT' }}%</app-stat>
   </div>
 
   <!-- Tabs per Movimenti e Aggiungi -->
@@ -98,31 +50,31 @@
           </thead>
           <tbody>
             <tr *ngFor="let movimento of movimentiTable.data">
-              <td style="font-size: 13px;">{{ formatDate(movimento.data) }}</td>
+              <td>{{ formatDate(movimento.data) }}</td>
               <td>
                 <nz-tag [nzColor]="getMovimentoColor(movimento.tipo)">
                   {{ movimento.tipo }}
                 </nz-tag>
               </td>
-              <td style="font-size: 13px;">
+              <td>
                 {{ movimento.categoria }}
                 <span 
                   *ngIf="movimento.categoria === 'Vendita con Permuta'" 
                   nz-icon 
                   nzType="swap" 
                   nzTheme="outline"
-                  style="margin-left: 4px; color: #1890ff;"
+                  style="margin-left: 4px; color: #1d5468;"
                   nz-tooltip
                   nzTooltipTitle="Vendita con permuta">
                 </span>
               </td>
-              <td style="font-size: 13px;">
+              <td>
                 <span class="text-ellipsis">{{ movimento.descrizione || '-' }}</span>
               </td>
               <td nzAlign="right">
                 <strong 
-                  [style.color]="movimento.tipo === 'Costo' ? '#ff4d4f' : '#52c41a'"
-                  style="font-size: 13px;">
+                  [style.color]="movimento.tipo === 'Costo' ? '#b42318' : '#1a7f4e'"
+                 >
                   {{ movimento.importo | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
                 </strong>
               </td>
@@ -171,7 +123,7 @@
 
       <!-- Tab Aggiungi Movimento -->
       <nz-tab nzTitle="Aggiungi Movimento">
-        <form nz-form [formGroup]="formMovimento" (ngSubmit)="aggiungiMovimento()">
+        <form nz-form [formGroup]="formMovimento" nzLayout="vertical" (ngSubmit)="aggiungiMovimento()">
           <nz-row [nzGutter]="[16, 16]">
             <nz-col [nzXs]="24" [nzSm]="24" [nzMd]="12">
               <!-- Tipo Movimento -->
@@ -237,7 +189,7 @@
                       <br>
                       <small>Targa: {{ autoPermutaAggiunta.targa }} | Anno: {{ autoPermutaAggiunta.annoImmatricolazione }}</small>
                       <br>
-                      <small style="color: #1890ff;">ID Auto: {{ autoPermutaAggiunta.id }}</small>
+                      <small style="color: #1d5468;">ID Auto: {{ autoPermutaAggiunta.id }}</small>
                     </div>
                     <button 
                       nz-button 
@@ -268,7 +220,7 @@
                   <span nz-icon nzType="plus"></span>
                   Aggiungi Auto Ricevuta in Permuta all'Inventario
                 </button>
-                <small style="color: #999; display: block; margin-top: 4px;">
+                <small class="hint">
                   Prima aggiungi l'auto ricevuta all'inventario, poi completa la transazione
                 </small>
               </nz-form-control>
@@ -283,7 +235,7 @@
               style="margin-top: 12px;">
             </nz-alert>
             <ng-template #riepilogoPermuta>
-              <strong>📊 Riepilogo Transazione:</strong><br>
+              <strong>Riepilogo transazione</strong><br>
               Prezzo vendita: <strong>{{ formMovimento.get('importo')?.value | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong><br>
             </ng-template>
           </div>
@@ -304,7 +256,7 @@
                     [nzParser]="parserEuro"
                     style="width: 100%;">
                   </nz-input-number>
-                  <small *ngIf="isVenditaConPermuta()" style="color: #999; display: block; margin-top: 4px;">
+                  <small *ngIf="isVenditaConPermuta()" class="hint">
                     Il prezzo totale per cui vendi questa auto (es: €15.000)
                   </small>
                 </nz-form-control>

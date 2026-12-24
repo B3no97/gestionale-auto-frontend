@@ -10,10 +10,13 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 
+import { AuthBrandComponent } from '../../shared/auth-brand';
+
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [
+    AuthBrandComponent,
     ReactiveFormsModule,
     NzFormModule,
     NzInputModule,
@@ -22,7 +25,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
     NzIconModule
   ],
   templateUrl: './login.html',
-  styleUrls: ['./login.scss']
+  styleUrls: ['../auth.scss']
 })
 export class LoginComponent {
   private fb = inject(FormBuilder);
@@ -32,7 +35,6 @@ export class LoginComponent {
 
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  readonly year = new Date().getFullYear();
   capsLock = false;
   loginForm: FormGroup;
   loading = false;

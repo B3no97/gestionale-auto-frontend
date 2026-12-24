@@ -18,14 +18,14 @@ import { AuthService } from '../../services/auth.service';
     <div class="unauthorized-container">
       <nz-result
         nzStatus="403"
-        nzTitle="403"
+        nzTitle="Accesso non consentito"
         nzSubTitle="Non hai i permessi per accedere a questa pagina.">
         <div nz-result-extra>
           <button nz-button nzType="primary" (click)="goBack()">
             Torna Indietro
           </button>
-          <button nz-button (click)="logout()">
-            Logout
+          <button nz-button style="margin-left: 8px" (click)="logout()">
+            Esci
           </button>
         </div>
       </nz-result>
@@ -37,7 +37,7 @@ import { AuthService } from '../../services/auth.service';
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f0f2f5;
+      background: var(--canvas);
     }
   `]
 })

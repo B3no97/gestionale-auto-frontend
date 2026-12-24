@@ -35,10 +35,16 @@ interface AutoConVetrina extends Auto {
   margineEuro?: number | null;
 }
 
+import { PageHeaderComponent } from '../../../shared/page-header';
+
+import { NzEmptyModule } from 'ng-zorro-antd/empty';
+
 @Component({
   selector: 'app-marketing',
   standalone: true,
   imports: [
+    NzEmptyModule,
+    PageHeaderComponent,
     CommonModule,
     ReactiveFormsModule,
     NzCardModule,
@@ -283,9 +289,9 @@ export class MarketingComponent implements OnInit {
     if (this.marginePercentuale === null || this.marginePercentuale === undefined) {
       return '#d9d9d9';
     }
-    if (this.marginePercentuale >= 20) return '#52c41a';
-    if (this.marginePercentuale >= 10) return '#faad14';
-    return '#ff4d4f';
+    if (this.marginePercentuale >= 20) return '#1a7f4e';
+    if (this.marginePercentuale >= 10) return '#a76200';
+    return '#b42318';
   }
 
   getMargineStatus(): string {

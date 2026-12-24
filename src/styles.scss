@@ -1,17 +1,90 @@
-/* You can add global styles to this file, and also import other style files */
+/* Design system VECTO: token e primitive di pagina condivise */
+@font-face {
+  font-family: 'Manrope';
+  src: url('/fonts/manrope.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
 
-/* P0.5 – accessibilità: bersagli touch e focus da tastiera */
+:root {
+  --ink: #0f2028;
+  --primary: #1d5468;
+  --muted: #55666f;
+  --line: #e3e7e8;
+  --surface: #fff;
+  --canvas: #f4f6f6;
+  --positive: #1a7f4e;
+  --negative: #b42318;
+  --warning: #a76200;
+  --radius: 12px;
+  --gap: 16px;
+}
+
+body { margin: 0; background: var(--canvas); font-variant-numeric: tabular-nums; }
+h1, h2, h3, h4 { letter-spacing: -0.015em; }
+
+/* Pagina */
+.page { max-width: 1280px; margin: 0 auto; padding: 24px; }
+.page > * + *,
+.page .ant-spin-container > * + * { margin-top: var(--gap); }
+.section-title { margin: 24px 0 12px; font-size: 16px; font-weight: 700; }
+
+/* Griglia KPI */
+.stat-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+/* Barra filtri */
+.toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.toolbar .search { flex: 1 1 260px; max-width: 420px; }
+.toolbar .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.toolbar .end { margin-left: auto; }
+.active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
+.active-filters .ant-tag { margin: 0; }
+.clear-icon { cursor: pointer; color: var(--muted); }
+
+/* Superfici */
+.ant-card { border-radius: var(--radius); border-color: var(--line); }
+.ant-card-head-title { font-weight: 700; }
+.ant-table-wrapper { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ant-card .ant-table-wrapper { border-radius: 8px; }
+.ant-table-thead > tr > th { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ant-table-pagination.ant-pagination { padding: 0 12px; }
+.ant-tag { border-radius: 6px; font-weight: 600; }
+.ant-modal-content { border-radius: var(--radius); overflow: hidden; }
+.ant-modal { max-width: calc(100vw - 24px); }
+
+/* Testi di supporto e importi */
+.hint { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.positive { color: var(--positive); }
+.negative { color: var(--negative); }
+.nowrap { white-space: nowrap; }
+
+/* Elenco a schede: sostituisce le tabelle su mobile */
+.records { display: none; }
+.record { padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.record + .record { margin-top: 10px; }
+.record-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.record-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.record-head .sub { font-size: 12px; color: var(--muted); }
+.record-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.record-fields dt { font-size: 12px; color: var(--muted); }
+.record-fields dd { margin: 0; font-weight: 600; }
+.record-actions { display: flex; gap: 8px; }
+.record-actions .ant-btn:not(.ant-btn-icon-only) { flex: 1; }
+
+@media (max-width: 767px) {
+  .page { padding: 12px; }
+  .stat-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .records { display: block; }
+  .has-records .ant-table-wrapper { display: none; }
+  .ant-modal .ant-col-12 { flex: 0 0 100%; max-width: 100%; }
+}
+
+/* Accessibilità: bersagli touch e focus da tastiera */
 @media (pointer: coarse) {
   .ant-btn.ant-btn-sm.ant-btn-icon-only,
-  .ant-btn.ant-btn-sm:has(> .anticon:only-child) {
-    min-width: 40px;
-    min-height: 40px;
-  }
+  .ant-btn.ant-btn-sm:has(> .anticon:only-child) { min-width: 40px; min-height: 40px; }
 }
-
-button:focus-visible,
-a:focus-visible,
-.ant-btn:focus-visible {
-  outline: 2px solid #1677ff;
-  outline-offset: 2px;
-}
+button:focus-visible, a:focus-visible, .ant-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

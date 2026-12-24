@@ -71,10 +71,14 @@ interface VenditaCompleta {
   giorniVendita: number;
 }
 
+import { PageHeaderComponent } from '../../shared/page-header';
+import { StatCardComponent } from '../../shared/stat-card';
+
 @Component({
   selector: 'app-report',
   standalone: true,
   imports: [
+    PageHeaderComponent, StatCardComponent,
     CommonModule,
     FormsModule,
     NzCardModule,
@@ -143,11 +147,11 @@ export class ReportComponent implements OnInit {
   legendPosition: LegendPosition = LegendPosition.Below;
   
   colorScheme: any = {
-    domain: ['#52c41a', '#1890ff', '#722ed1', '#faad14']
+    domain: ['#1d5468']
   };
   
   colorSchemePie: any = {
-    domain: ['#ff4d4f', '#faad14', '#52c41a', '#1890ff']
+    domain: ['#b42318', '#a76200', '#1a7f4e', '#1d5468']
   };
 
   ngOnInit(): void {
@@ -430,13 +434,13 @@ export class ReportComponent implements OnInit {
   }
 
   getKPIColor(value: number): string {
-    return value >= 0 ? '#52c41a' : '#ff4d4f';
+    return value >= 0 ? '#1a7f4e' : '#b42318';
   }
 
   getMargineColor(margine: number): string {
-    if (margine < 0) return '#ff4d4f';
-    if (margine < 10) return '#faad14';
-    return '#52c41a';
+    if (margine < 0) return '#b42318';
+    if (margine < 10) return '#a76200';
+    return '#1a7f4e';
   }
 
   getGiacenzaColor(giorni: number): string {
@@ -545,7 +549,7 @@ export class ReportComponent implements OnInit {
       'trimestre': 'Trimestrale',
       'anno': 'Annuale'
     };
-    return `📈 Margine ${mappaPeriodo[this.periodoSelezionato]}`;
+    return `Margine ${mappaPeriodo[this.periodoSelezionato]}`;
   }
 
   get labelAsseX(): string {

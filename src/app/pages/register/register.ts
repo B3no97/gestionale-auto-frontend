@@ -2,14 +2,14 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService, RegisterRequest } from '../../services/auth.service';
 
 // NG-ZORRO
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzButtonModule } from 'ng-zorro-antd/button';
-import { NzCardModule } from 'ng-zorro-antd/card';
+import { AuthBrandComponent } from '../../shared/auth-brand';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 
@@ -22,191 +22,75 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
     NzFormModule,
     NzInputModule,
     NzButtonModule,
-    NzCardModule,
+    AuthBrandComponent,
+    RouterLink,
     NzAlertModule,
     NzIconModule
   ],
   template: `
-    <div class="register-container">
-      <div class="register-card-wrapper">
-        <nz-card class="register-card">
-          <div class="register-header">
-            <div class="logo">
-              <span nz-icon nzType="user-add" nzTheme="outline"></span>
+    <main class="login">
+      <app-auth-brand></app-auth-brand>
+      <section class="access">
+        <div class="panel">
+          <header>
+            <h1>Crea account</h1>
+            <p>Registra un nuovo utente.</p>
+          </header>
+
+          @if (errorMessage) {
+            <div role="alert" class="alert">
+              <nz-alert nzType="error" [nzMessage]="errorMessage" nzShowIcon nzCloseable
+                (nzOnClose)="errorMessage = ''"></nz-alert>
             </div>
-            <h1>Registrazione</h1>
-            <p>Crea un nuovo account</p>
-          </div>
+          }
 
-          <nz-alert
-            *ngIf="errorMessage"
-            nzType="error"
-            [nzMessage]="errorMessage"
-            nzShowIcon
-            nzCloseable
-            (nzOnClose)="errorMessage = ''"
-            style="margin-bottom: 24px;">
-          </nz-alert>
-
-          <form nz-form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+          <form nz-form nzLayout="vertical" [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
             <nz-form-item>
-              <nz-form-label nzRequired>Nome Completo</nz-form-label>
+              <nz-form-label nzFor="nomeCompleto">Nome completo</nz-form-label>
               <nz-form-control nzErrorTip="Inserisci il nome completo">
-                <nz-input-group nzPrefixIcon="user">
-                  <input
-                    nz-input
-                    type="text"
-                    formControlName="nomeCompleto"
-                    placeholder="Mario Rossi" />
-                </nz-input-group>
+                <input nz-input id="nomeCompleto" type="text" formControlName="nomeCompleto" autocomplete="name" />
               </nz-form-control>
             </nz-form-item>
-
             <nz-form-item>
-              <nz-form-label nzRequired>Username</nz-form-label>
+              <nz-form-label nzFor="username">Username</nz-form-label>
               <nz-form-control nzErrorTip="Username tra 3 e 50 caratteri">
-                <nz-input-group nzPrefixIcon="user">
-                  <input
-                    nz-input
-                    type="text"
-                    formControlName="username"
-                    placeholder="mariorossi" />
-                </nz-input-group>
+                <input nz-input id="username" type="text" formControlName="username" autocomplete="username" />
               </nz-form-control>
             </nz-form-item>
-
             <nz-form-item>
-              <nz-form-label nzRequired>Email</nz-form-label>
+              <nz-form-label nzFor="email">Email</nz-form-label>
               <nz-form-control nzErrorTip="Inserisci un'email valida">
-                <nz-input-group nzPrefixIcon="mail">
-                  <input
-                    nz-input
-                    type="email"
-                    formControlName="email"
-                    placeholder="mario@example.com" />
-                </nz-input-group>
+                <input nz-input id="email" type="email" formControlName="email" autocomplete="email" />
               </nz-form-control>
             </nz-form-item>
-
             <nz-form-item>
-              <nz-form-label nzRequired>Password</nz-form-label>
+              <nz-form-label nzFor="password">Password</nz-form-label>
               <nz-form-control nzErrorTip="Password minimo 6 caratteri">
-                <nz-input-group nzPrefixIcon="lock" [nzSuffix]="suffixTemplate">
-                  <input
-                    nz-input
-                    [type]="passwordVisible ? 'text' : 'password'"
-                    formControlName="password"
-                    placeholder="Inserisci password" />
+                <nz-input-group [nzSuffix]="toggle">
+                  <input nz-input id="password" [type]="passwordVisible ? 'text' : 'password'"
+                    formControlName="password" autocomplete="new-password" />
                 </nz-input-group>
-                <ng-template #suffixTemplate>
-                  <span
-                    nz-icon
-                    [nzType]="passwordVisible ? 'eye-invisible' : 'eye'"
-                    (click)="togglePasswordVisibility()"
-                    style="cursor: pointer;">
-                  </span>
+                <ng-template #toggle>
+                  <button type="button" class="eye" (click)="togglePasswordVisibility()"
+                    [attr.aria-label]="passwordVisible ? 'Nascondi password' : 'Mostra password'">
+                    <span nz-icon [nzType]="passwordVisible ? 'eye-invisible' : 'eye'"></span>
+                  </button>
                 </ng-template>
               </nz-form-control>
             </nz-form-item>
 
-            <button
-              nz-button
-              nzType="primary"
-              nzBlock
-              nzSize="large"
-              type="submit"
-              [nzLoading]="loading"
-              [disabled]="loading">
-              <span nz-icon nzType="user-add"></span>
+            <button nz-button nzType="primary" nzBlock nzSize="large" type="submit" class="submit"
+              [nzLoading]="loading" [disabled]="loading">
               Registrati
             </button>
-
-            <div class="register-footer">
-              <p>
-                Hai già un account? 
-                <a routerLink="/login">Accedi qui</a>
-              </p>
-            </div>
           </form>
-        </nz-card>
-      </div>
-    </div>
+
+          <p class="switch">Hai già un account? <a routerLink="/login">Accedi</a></p>
+        </div>
+      </section>
+    </main>
   `,
-  styles: [`
-    .register-container {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      padding: 20px;
-    }
-
-    .register-card-wrapper {
-      width: 100%;
-      max-width: 500px;
-    }
-
-    .register-card {
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .register-header {
-      text-align: center;
-      margin-bottom: 32px;
-    }
-
-    .logo {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 80px;
-      height: 80px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      border-radius: 50%;
-      margin-bottom: 16px;
-    }
-
-    .logo span {
-      font-size: 40px;
-      color: white;
-    }
-
-    h1 {
-      font-size: 28px;
-      font-weight: 600;
-      color: #262626;
-      margin: 0 0 8px 0;
-    }
-
-    p {
-      font-size: 14px;
-      color: #8c8c8c;
-      margin: 0;
-    }
-
-    .register-footer {
-      margin-top: 24px;
-      text-align: center;
-    }
-
-    .register-footer a {
-      color: #1890ff;
-      text-decoration: none;
-    }
-
-    .register-footer a:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 576px) {
-      .register-card ::ng-deep .ant-card-body {
-        padding: 24px;
-      }
-    }
-  `]
+  styleUrls: ['../auth.scss']
 })
 export class RegisterComponent {
   private fb = inject(FormBuilder);
