@@ -77,8 +77,8 @@
             <span *ngIf="!auto.hasVetrina || auto.marginePercentuale === null" style="color: var(--muted);">-</span>
           </td>
           <td nzAlign="center">
-            <nz-tag [nzColor]="auto.hasVetrina ? 'blue' : 'default'">
-              {{ auto.hasVetrina ? 'Online' : 'Offline' }}
+            <nz-tag [nzColor]="auto.pubblicata ? 'blue' : (auto.hasVetrina ? 'gold' : 'default')">
+              {{ auto.pubblicata ? 'Online' : (auto.hasVetrina ? 'Bozza' : 'Offline') }}
             </nz-tag>
           </td>
           <td nzAlign="center">
@@ -126,8 +126,8 @@
             <h3>{{ auto.marca }} {{ auto.modello }}</h3>
             <div class="sub">{{ auto.targa }}</div>
           </div>
-          <nz-tag [nzColor]="auto.hasVetrina ? 'blue' : 'default'">
-            {{ auto.hasVetrina ? 'Pubblicata' : 'Non Pubblicata' }}
+          <nz-tag [nzColor]="auto.pubblicata ? 'blue' : (auto.hasVetrina ? 'gold' : 'default')">
+            {{ auto.pubblicata ? 'Pubblicata' : (auto.hasVetrina ? 'Bozza' : 'Non Pubblicata') }}
           </nz-tag>
         </div>
 
