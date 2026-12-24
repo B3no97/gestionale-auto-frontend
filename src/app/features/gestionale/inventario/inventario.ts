@@ -57,6 +57,12 @@ interface Riga {
   qualitaDatiDettagli: string;
 }
 
+/** Unisce anomalie economiche e costo di acquisto mancante nella vista Da verificare. */
+function daVerificare(riga: Riga): boolean {
+  return !!riga.anomalie ||
+    (riga.auto.stato === 'Disponibile' && (riga.costoAcquisto ?? 0) <= 0);
+}
+
 /** Messaggio spiegato dal backend (es. targa duplicata), se presente. */
 function messaggioErrore(error: unknown, predefinito: string): string {
   return (error as { error?: { error?: string } })?.error?.error ?? predefinito;
@@ -182,14 +188,14 @@ export class InventarioComponent implements OnInit {
       tutte: t.length,
       Disponibile: t.filter(r => r.auto.stato === 'Disponibile').length,
       Venduta: t.filter(r => r.auto.stato === 'Venduta').length,
-      verificare: t.filter(r => r.anomalie).length
+      verificare: t.filter(daVerificare).length
     };
   });
 
   readonly righe = computed(() => {
     const filtro = this.filtro(), testo = this.ricerca().toLowerCase().trim(), limite = this.acquistoEntro();
     const righe = this.tutte().filter(r =>
-      (filtro === 'tutte' || (filtro === 'verificare' ? !!r.anomalie : r.auto.stato === filtro)) &&
+      (filtro === 'tutte' || (filtro === 'verificare' ? daVerificare(r) : r.auto.stato === filtro)) &&
       (!limite || new Date(r.auto.dataAcquisto + 'T00:00:00') <= limite) &&
       (!this.senzaCostoAcquisto() || (r.costoAcquisto ?? 0) <= 0) &&
       (!this.soloQualitaDati() || r.qualitaDati) &&
