@@ -405,14 +405,42 @@ export class ReportComponent implements OnInit {
     return { periodo: economia?.mesi[`${anno}-${String(m + 1).padStart(2, '0')}`] ?? PERIODO_VUOTO, mesi: [m], anno };
   }
 
+  /** Recupera i KPI economici dello stesso intervallo selezionato sul grafico. */
+  private periodoDalFiltroGrafico(): Periodo {
+    if (!this.filtroGraficoAttivo) return this.periodoCorrente().periodo;
+
+    const [anno, mese] = this.filtroGraficoAttivo.dataInizio.split('-').map(Number);
+    const economia = this.gestioneService.economia();
+    if (!economia || !anno || !mese) return PERIODO_VUOTO;
+
+    if (this.periodoSelezionato === 'mese') {
+      return economia.mesi[this.filtroGraficoAttivo.dataInizio.slice(0, 7)] ?? PERIODO_VUOTO;
+    }
+
+    if (this.periodoSelezionato === 'trimestre') {
+      const trimestre = Math.floor((mese - 1) / 3) + 1;
+      return economia.trimestri[`${anno}-Q${trimestre}`] ?? PERIODO_VUOTO;
+    }
+
+    return economia.anni[String(anno)] ?? PERIODO_VUOTO;
+  }
+
   aggiornaKPIPerPeriodo(): void {
-    const p = this.periodoCorrente().periodo;
+    const p = this.filtroGraficoAttivo
+      ? this.periodoDalFiltroGrafico()
+      : this.periodoCorrente().periodo;
+
     this.kpi.ricaviPeriodo = p.ricavi;
     this.kpi.costiPeriodo = p.costi;
     this.kpi.marginePeriodo = p.margine;
     this.kpi.autoVendutePeriodo = p.vendute;
     this.kpi.venditeSenzaMargine = p.venditeSenzaMargine;
     this.kpi.marginePercentualePonderato = p.marginalita ?? 0;
+  }
+
+  rimuoviFiltroGrafico(): void {
+    this.filtroGraficoAttivo = null;
+    this.aggiornaKPIPerPeriodo();
   }
 
   /**
@@ -458,6 +486,9 @@ export class ReportComponent implements OnInit {
     this.filtroGraficoAttivo = this.filtroGraficoAttivo?.dataInizio === dataInizio
       ? null
       : { label, dataInizio, dataFineEsclusiva };
+
+    // Le card economiche e la tabella devono rappresentare lo stesso intervallo.
+    this.aggiornaKPIPerPeriodo();
   }
 
   /** Vendite concluse nel periodo corrente o nell'intervallo selezionato sul grafico. */
@@ -481,14 +512,17 @@ export class ReportComponent implements OnInit {
     return this.getVenditePeriodo();
   }
 
+  get titoloPeriodoKpi(): string {
+    if (this.filtroGraficoAttivo) return this.filtroGraficoAttivo.label;
+    return this.periodoSelezionato.charAt(0).toUpperCase() + this.periodoSelezionato.slice(1);
+  }
+
   get titoloMargine(): string {
-    const periodo = this.periodoSelezionato.charAt(0).toUpperCase() + this.periodoSelezionato.slice(1);
-    return `Margine ${periodo}`;
+    return `Margine ${this.titoloPeriodoKpi}`;
   }
 
   get titoloAutoVendute(): string {
-    const periodo = this.periodoSelezionato.charAt(0).toUpperCase() + this.periodoSelezionato.slice(1);
-    return `Auto Vendute ${periodo}`;
+    return `Auto Vendute ${this.titoloPeriodoKpi}`;
   }
 
   get titoloGraficoMargine(): string {

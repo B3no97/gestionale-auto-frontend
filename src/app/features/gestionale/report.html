@@ -19,8 +19,8 @@
     <section class="report-section" aria-labelledby="riepilogo-heading">
       <div class="section-heading">
         <div>
-          <h2 id="riepilogo-heading">Riepilogo {{ periodoSelezionato }}</h2>
-          <p>Indicatori del periodo selezionato e situazione attuale del magazzino.</p>
+          <h2 id="riepilogo-heading">Riepilogo {{ periodoSelezionato }}<ng-container *ngIf="filtroGraficoAttivo"> · {{ filtroGraficoAttivo.label }}</ng-container></h2>
+          <p>Indicatori economici del periodo selezionato e situazione attuale del magazzino.</p>
         </div>
       </div>
 
@@ -43,7 +43,7 @@
         </app-stat>
 
         <app-stat
-          [label]="'Margine su ricavi ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
+          [label]="'Margine su ricavi ' + titoloPeriodoKpi"
           [value]="(kpi.marginePercentualePonderato | number:'1.1-1':'it-IT') + '%'"
           [tone]="kpi.marginePercentualePonderato < 0 ? 'negative' : 'positive'"
           nz-tooltip="Margine complessivo diviso ricavi complessivi: percentuale ponderata sugli importi.">
@@ -119,7 +119,7 @@
       <nz-card class="report-card table-card">
         <div class="active-chart-filter" *ngIf="filtroGraficoAttivo">
           <span>Filtro grafico: <strong>{{ filtroGraficoAttivo.label }}</strong></span>
-          <button nz-button nzType="link" nzSize="small" type="button" (click)="filtroGraficoAttivo = null">
+          <button nz-button nzType="link" nzSize="small" type="button" (click)="rimuoviFiltroGrafico()">
             <span nz-icon nzType="close-circle" aria-hidden="true"></span>
             Rimuovi filtro
           </button>
