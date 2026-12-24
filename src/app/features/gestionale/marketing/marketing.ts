@@ -498,6 +498,8 @@ export class MarketingComponent implements OnInit {
     }
 
     this.uploading = true;
+    const uploadTemporanei: string[] = [];
+    let richiestaSalvataggioAvviata = false;
     try {
       const autoId = this.editingAuto.id;
       const formValue = this.marketingForm.getRawValue();
@@ -505,16 +507,17 @@ export class MarketingComponent implements OnInit {
       const uidPrincipale = this.immaginePrincipale;
       const immagini: AutoVetrinaImmagine[] = [];
 
-      // Upload limitato a tre richieste concorrenti: evita picchi verso backend e storage.
-      // L'ordine viene ricostruito dal fileList originale, non dall'ordine di completamento.
+      // Upload limitato a tre richieste concorrenti. Promise.allSettled attende
+      // tutti gli upload del gruppo, così la compensazione conosce ogni URL creato.
       for (let offset = 0; offset < files.length; offset += 3) {
-        const batch = await Promise.all(files.slice(offset, offset + 3).map(async (file, indiceBatch) => {
+        const risultati = await Promise.allSettled(files.slice(offset, offset + 3).map(async (file, indiceBatch) => {
           const ordine = offset + indiceBatch;
           let urlImmagine = file.url;
           const fileOriginale = file.originFileObj as File | undefined;
           if (!urlImmagine) {
             if (!fileOriginale) throw new Error(`File non disponibile: ${file.name}`);
             urlImmagine = await this.gestioneService.uploadImmagineAuto(autoId, fileOriginale, ordine);
+            uploadTemporanei.push(urlImmagine);
           }
 
           return {
@@ -525,7 +528,14 @@ export class MarketingComponent implements OnInit {
             dimensioneBytes: fileOriginale?.size ?? file.size ?? 0
           };
         }));
-        immagini.push(...batch);
+
+        const fallimento = risultati.find(
+          (risultato): risultato is PromiseRejectedResult => risultato.status === 'rejected'
+        );
+        if (fallimento) throw fallimento.reason;
+        immagini.push(...risultati.map(risultato =>
+          (risultato as PromiseFulfilledResult<AutoVetrinaImmagine>).value
+        ));
       }
 
       const indicePrincipale = files.findIndex(file => file.uid === uidPrincipale);
@@ -533,6 +543,7 @@ export class MarketingComponent implements OnInit {
         throw new Error('Seleziona un’immagine principale valida.');
       }
 
+      richiestaSalvataggioAvviata = true;
       await this.gestioneService.saveAutoVetrina({
         autoId,
         descrizione: String(formValue.descrizione).trim(),
@@ -548,6 +559,19 @@ export class MarketingComponent implements OnInit {
       this.handleCancel();
       await this.loadAuto();
     } catch (error) {
+      // Se un upload fallisce prima della richiesta DB, elimina i file già caricati.
+      // Su un errore HTTP 4xx il backend ha rifiutato la richiesta; su timeout/5xx
+      // non compensiamo alla cieca perché il commit potrebbe essere già avvenuto.
+      const status = (error as { status?: number })?.status;
+      const richiestaRifiutata = richiestaSalvataggioAvviata && status >= 400 && status < 500;
+      if (uploadTemporanei.length && (!richiestaSalvataggioAvviata || richiestaRifiutata)) {
+        try {
+          await this.gestioneService.deleteUploadedImages(this.editingAuto?.id ?? 0, uploadTemporanei);
+        } catch (cleanupError) {
+          console.warn('Pulizia degli upload temporanei non completata:', cleanupError);
+        }
+      }
+
       console.error('Errore salvataggio vetrina:', error);
       this.message.error((error as { error?: { error?: string } })?.error?.error
         ?? (error instanceof Error ? error.message : 'Errore durante il salvataggio della vetrina.'));
