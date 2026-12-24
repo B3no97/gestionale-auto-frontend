@@ -52,6 +52,9 @@ interface Riga {
   marginalita: number | null;
   anomalie: string;
   permuta: boolean;
+  costoAcquisto: number | null;
+  qualitaDati: boolean;
+  qualitaDatiDettagli: string;
 }
 
 /** Messaggio spiegato dal backend (es. targa duplicata), se presente. */
@@ -126,6 +129,8 @@ export class InventarioComponent implements OnInit {
   readonly ordine = signal<'recenti' | 'giacenza' | 'nome' | 'margine'>('recenti');
   /** Filtro da drilldown (dashboard/report): solo auto acquistate entro questa data. */
   readonly acquistoEntro = signal<Date | null>(null);
+  readonly senzaCostoAcquisto = signal(false);
+  readonly soloQualitaDati = signal(false);
 
   /** Una riga per veicolo, con le cifre calcolate dal backend. */
   private readonly tutte = computed<Riga[]>(() => {
@@ -133,8 +138,22 @@ export class InventarioComponent implements OnInit {
     for (const a of this.gestione.economia()?.anomalie ?? []) {
       anomalie.set(a.veicoloId, [...(anomalie.get(a.veicoloId) ?? []), a.messaggio]);
     }
+    const autoPerTarga = new Map<string, Auto[]>();
+    for (const auto of this.gestione.autoList()) {
+      const targa = (auto.targa ?? '').toUpperCase().replace(/[\\s-]/g, '');
+      if (targa) autoPerTarga.set(targa, [...(autoPerTarga.get(targa) ?? []), auto]);
+    }
+    const idsTargheDuplicate = new Set(
+      [...autoPerTarga.values()].filter(gruppo => gruppo.length > 1).flatMap(gruppo => gruppo.map(a => a.id))
+    );
+    const oggi = new Date();
+    const fineOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), 23, 59, 59, 999);
     return this.gestione.autoList().map(auto => {
       const e = this.gestione.getEconomia(auto.id);
+      const dataAcquisto = new Date(auto.dataAcquisto + 'T00:00:00');
+      const dettagliQualita: string[] = [];
+      if (idsTargheDuplicate.has(auto.id)) dettagliQualita.push('targa duplicata');
+      if (dataAcquisto > fineOggi) dettagliQualita.push('data di acquisto futura');
       const venduto = e?.venduto ?? auto.stato === 'Venduta';
       const giorni = e?.giorni ?? null;
       return {
@@ -149,7 +168,10 @@ export class InventarioComponent implements OnInit {
         margine: (venduto ? e?.margineRealizzato : e?.margineAtteso) ?? null,
         marginalita: (venduto ? e?.marginalita : e?.marginalitaAttesa) ?? null,
         anomalie: anomalie.get(auto.id)?.join(' · ') ?? '',
-        permuta: this.gestione.isAutoInPermuta(auto.id)
+        permuta: this.gestione.isAutoInPermuta(auto.id),
+        costoAcquisto: e?.costoAcquisto ?? null,
+        qualitaDati: dettagliQualita.length > 0,
+        qualitaDatiDettagli: dettagliQualita.join(' · ')
       };
     });
   });
@@ -168,7 +190,9 @@ export class InventarioComponent implements OnInit {
     const filtro = this.filtro(), testo = this.ricerca().toLowerCase().trim(), limite = this.acquistoEntro();
     const righe = this.tutte().filter(r =>
       (filtro === 'tutte' || (filtro === 'verificare' ? !!r.anomalie : r.auto.stato === filtro)) &&
-      (!limite || new Date(r.auto.dataAcquisto) <= limite) &&
+      (!limite || new Date(r.auto.dataAcquisto + 'T00:00:00') <= limite) &&
+      (!this.senzaCostoAcquisto() || (r.costoAcquisto ?? 0) <= 0) &&
+      (!this.soloQualitaDati() || r.qualitaDati) &&
       (!testo || `${r.auto.marca} ${r.auto.modello} ${r.auto.targa}`.toLowerCase().includes(testo)));
     const perData = (a: Riga, b: Riga) => b.auto.dataAcquisto.localeCompare(a.auto.dataAcquisto);
     switch (this.ordine()) {
@@ -302,6 +326,8 @@ export class InventarioComponent implements OnInit {
       const d = new Date(max + 'T23:59:59');
       if (!isNaN(d.getTime())) this.acquistoEntro.set(d);
     }
+    this.senzaCostoAcquisto.set(q.get('senzaCostoAcquisto') === 'true');
+    this.soloQualitaDati.set(q.get('qualitaDati') === 'true');
   }
 
   // ========== GESTIONE MODAL AUTO ==========
