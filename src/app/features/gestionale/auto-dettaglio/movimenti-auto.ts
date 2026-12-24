@@ -19,6 +19,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { FormsModule } from '@angular/forms';
 import { GestioneService, Auto, Movimento } from '../gestione.service';
+import { dataIso } from '../economia.models';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { NzModalModule } from 'ng-zorro-antd/modal';
@@ -214,6 +215,7 @@ export class MovimentiAutoComponent implements OnInit {
       }
 
       this.movimenti = await this.gestioneService.loadMovimentiByVeicolo(this.autoId);
+      if (!this.gestioneService.economia()) await this.gestioneService.loadEconomia();
       
       // Aggiorna validazioni in base allo stato dell'auto
       this.aggiornaValidazioniTipo();
@@ -368,15 +370,9 @@ export class MovimentiAutoComponent implements OnInit {
       
       await this.gestioneService.deleteMovimento(movimento.id);
 
-      if (isVendita && this.autoSelezionata) {
-        await this.gestioneService.updateAuto({
-          ...this.autoSelezionata,
-          stato: 'Disponibile'
-        });
-        this.message.success('Movimento eliminato e auto riportata a "Disponibile"');
-      } else {
-        this.message.success('Movimento eliminato con successo');
-      }
+      this.message.success(isVendita
+        ? 'Movimento eliminato e auto riportata a "Disponibile"'
+        : 'Movimento eliminato con successo');
       
       await this.caricaAutoEMovimenti();
     } catch (error) {
@@ -428,37 +424,32 @@ export class MovimentiAutoComponent implements OnInit {
 
   // ========== CALCOLI ==========
 
-  getCostoAcquisto(): number {
+  getCostoAcquisto(): number | null {
     return this.gestioneService.getCostoAcquistoByAuto(this.autoId);
   }
 
-  getCostiAggiuntivi(): number {
+  getCostiAggiuntivi(): number | null {
     return this.gestioneService.getCostiAggiuntivi(this.autoId);
   }
 
-  getTotaleCosti(): number {
+  getTotaleCosti(): number | null {
     return this.gestioneService.getTotaleCostiByAuto(this.autoId);
   }
 
-  getTotaleRicavi(): number {
+  getTotaleRicavi(): number | null {
     return this.gestioneService.getTotaleRicaviByAuto(this.autoId);
   }
 
-  getMargineNetto(): number {
+  getMargineNetto(): number | null {
     return this.gestioneService.getMargineNettoByAuto(this.autoId);
   }
 
-  getMarginePercentuale(): number {
-    return this.gestioneService.getMarginePercentualeByAuto(this.autoId);
+  getMarginalita(): number | null {
+    return this.gestioneService.getEconomia(this.autoId)?.marginalita ?? null;
   }
 
-  calcolaROI(): string {
-    const costiTotali = this.getTotaleCosti();
-    
-    if (costiTotali === 0) return '0.00';
-    
-    const roi = (this.getMargineNetto() / costiTotali) * 100;
-    return roi.toFixed(2);
+  getRoi(): number | null {
+    return this.gestioneService.getEconomia(this.autoId)?.roi ?? null;
   }
 
   contaCosti(): number {
@@ -485,7 +476,7 @@ export class MovimentiAutoComponent implements OnInit {
     return tipo === 'Costo' ? 'red' : 'green';
   }
 
-  getTotaleCostiAuto(veicoloId: number): number {
+  getTotaleCostiAuto(veicoloId: number): number | null {
     return this.gestioneService.getTotaleCostiByAuto(veicoloId);
   }
 
@@ -514,7 +505,7 @@ export class MovimentiAutoComponent implements OnInit {
     
     let dataISO: string;
     if (formValue.data instanceof Date) {
-      dataISO = formValue.data.toISOString().split('T')[0];
+      dataISO = dataIso(formValue.data);
     } else if (typeof formValue.data === 'string') {
       dataISO = formValue.data;
     } else {
@@ -543,6 +534,22 @@ export class MovimentiAutoComponent implements OnInit {
         ? `${descrizione}\n\n${dettagliPermuta}`
         : dettagliPermuta;
 
+      // Il valore attribuito all'auto ricevuta è il suo costo di acquisto
+      const ricevuta = this.autoPermutaAggiunta;
+      const haAcquisto = this.gestioneService.getMovimentiByAuto(ricevuta.id)
+        .some(m => m.tipo === 'Costo' && m.categoria.toLowerCase() === 'acquisto');
+      if (!haAcquisto) {
+        await this.gestioneService.addMovimento({
+          veicoloId: ricevuta.id,
+          veicoloTarga: ricevuta.targa,
+          tipo: 'Costo',
+          categoria: 'Acquisto',
+          descrizione: `Ricevuta in permuta per ${this.autoSelezionata.targa}`,
+          data: dataISO,
+          importo: formValue.valoreAutoPermuta
+        });
+      }
+
       const nuovoMovimentoVendita: Omit<Movimento, 'id'> = {
         veicoloId: this.autoId,
         veicoloTarga: this.autoSelezionata.targa,
@@ -564,11 +571,6 @@ export class MovimentiAutoComponent implements OnInit {
         prezzoVendita: prezzoVendita,
       });
 
-      // 3. AGGIORNA STATO AUTO VENDUTA
-      await this.gestioneService.updateAuto({
-        ...this.autoSelezionata,
-        stato: 'Venduta'
-      });
       
       this.message.success('Transazione di permuta registrata con successo');
       this.resetForm();
@@ -593,13 +595,6 @@ export class MovimentiAutoComponent implements OnInit {
 
     await this.gestioneService.addMovimento(nuovoMovimento);
 
-    if (formValue.categoria === 'Vendita') {
-      await this.gestioneService.updateAuto({
-        ...this.autoSelezionata,
-        stato: 'Venduta'
-      });
-    }
-    
     this.message.success('Movimento aggiunto con successo');
     this.resetForm();
     this.selectedTab = 0;

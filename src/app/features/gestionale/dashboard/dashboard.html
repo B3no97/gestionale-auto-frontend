@@ -47,11 +47,11 @@
       <div class="stat-grid">
         <app-stat label="Margine del mese in corso" [value]="d.mese.margine | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="tono(d.mese.margine)">
           {{ d.mese.vendute }} vendute · ricavi {{ d.mese.ricavi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · costi {{ d.mese.costi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} ·
-          <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.mese.marginePerc | number:'1.1-1':'it-IT' }}%</span>
+          <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.mese.marginePerc === null ? '—' : (d.mese.marginePerc | number:'1.1-1':'it-IT') + '%' }}{{ d.mese.senzaMargine ? ' · ' + d.mese.senzaMargine + ' senza dati' : '' }}</span>
         </app-stat>
         <app-stat [label]="'Margine anno ' + oggi.getFullYear()" [value]="d.anno.margine | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="tono(d.anno.margine)">
           {{ d.anno.vendute }} vendute · ricavi {{ d.anno.ricavi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · costi {{ d.anno.costi | currency:'EUR':'symbol':'1.0-0':'it-IT' }} ·
-          <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.anno.marginePerc | number:'1.1-1':'it-IT' }}%</span>
+          <span nz-tooltip="Margine totale ÷ ricavi totali">margine su ricavi {{ d.anno.marginePerc === null ? '—' : (d.anno.marginePerc | number:'1.1-1':'it-IT') + '%' }}{{ d.anno.senzaMargine ? ' · ' + d.anno.senzaMargine + ' senza dati' : '' }}</span>
         </app-stat>
       </div>
       <a routerLink="/admin/report" class="vai-report">Apri il report completo →</a>

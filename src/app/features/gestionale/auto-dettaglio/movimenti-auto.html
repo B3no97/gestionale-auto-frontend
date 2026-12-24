@@ -19,8 +19,11 @@
   <div *ngIf="autoSelezionata" class="stat-grid">
     <app-stat label="Totale costi" [loading]="loading" [value]="getTotaleCostiAuto(autoId) | currency:'EUR':'symbol':'1.0-0':'it-IT'">{{ contaCosti() }} movimenti</app-stat>
     <app-stat label="Totale ricavi" [loading]="loading" [value]="getTotaleRicavi() | currency:'EUR':'symbol':'1.0-0':'it-IT'">{{ contaRicavi() }} movimenti</app-stat>
-    <app-stat *ngIf="hasVenditaMovimento()" label="Margine" [loading]="loading" [value]="getMargineNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT'"
-      [tone]="getMargineNetto() >= 0 ? 'positive' : 'negative'">ROI: {{ calcolaROI() | number:'1.0-1':'it-IT' }}%</app-stat>
+    <app-stat *ngIf="hasVenditaMovimento()" label="Margine lordo" [loading]="loading" [value]="(getMargineNetto() | currency:'EUR':'symbol':'1.2-2':'it-IT') ?? '—'"
+      [tone]="getMargineNetto() === null ? null : getMargineNetto()! >= 0 ? 'positive' : 'negative'">
+      <span *ngIf="getMargineNetto() !== null">Marginalità {{ getMarginalita() === null ? '—' : (getMarginalita() | number:'1.1-1':'it-IT') + '%' }} · ROI {{ getRoi() === null ? '—' : (getRoi() | number:'1.1-1':'it-IT') + '%' }}</span>
+      <span *ngIf="getMargineNetto() === null">Dati incompleti</span>
+    </app-stat>
   </div>
 
   <!-- Tabs per Movimenti e Aggiungi -->
@@ -223,6 +226,14 @@
                 <small class="hint">
                   Prima aggiungi l'auto ricevuta all'inventario, poi completa la transazione
                 </small>
+              </nz-form-control>
+            </nz-form-item>
+
+            <nz-form-item>
+              <nz-form-label nzRequired>Valore attribuito all'auto ricevuta (€)</nz-form-label>
+              <nz-form-control nzErrorTip="Inserisci il valore della permuta">
+                <nz-input-number formControlName="valoreAutoPermuta" [nzMin]="1" [nzStep]="100" style="width: 100%;"></nz-input-number>
+                <small class="hint">Diventa il costo di acquisto dell'auto ricevuta. L'importo sotto è il prezzo di vendita totale, permuta compresa.</small>
               </nz-form-control>
             </nz-form-item>
 

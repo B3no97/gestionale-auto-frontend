@@ -48,8 +48,10 @@ export class DashboardComponent implements OnInit {
         this.gestione.loadAuto(true),
         this.gestione.loadMovimenti()
       ]);
+      const economia = this.gestione.economia();
+      if (!economia) throw new Error('Dati economici non disponibili');
       this.dati = calcolaDashboard(
-        this.gestione.autoList(), this.gestione.movimenti(),
+        this.gestione.autoList(), economia,
         vetrine.filter(v => v.pubblicata).map(v => ({ autoId: v.autoId, prezzoVendita: v.prezzoVendita })),
         new Date()
       );

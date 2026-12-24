@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { comprimiImmagine } from './comprimi-immagine';
 import { environment } from '../../../environments/environment';
 
+import { Combinato, RiepilogoEconomico, Simulazione, VeicoloEconomia } from './economia.models';
+
 export interface Auto {
   id: number;
   tipoVeicolo: string;
@@ -119,6 +121,7 @@ export class GestioneService {
     try {
       const newAuto = await firstValueFrom(this.http.post<Auto>(`${this.apiUrl}/auto`, auto));
       this.autoList.update(list => [...list, newAuto]);
+      await this.loadEconomia();
       return newAuto;
     } catch (error) {
       console.error('Errore aggiunta auto:', error);
@@ -132,6 +135,7 @@ export class GestioneService {
         this.http.put<Auto>(`${this.apiUrl}/auto/${auto.id}`, auto)
       );
       this.autoList.update(list => list.map(a => a.id === auto.id ? updatedAuto : a));
+      await this.loadEconomia();
       return updatedAuto;
     } catch (error) {
       console.error('Errore aggiornamento auto:', error);
@@ -161,6 +165,44 @@ export class GestioneService {
     } catch (error) {
       console.error('Errore caricamento movimenti:', error);
     }
+    await this.loadEconomia();
+  }
+
+  // ========== ECONOMIA (calcoli solo nel backend) ==========
+
+  economia = signal<RiepilogoEconomico | null>(null);
+  private perVeicolo = computed(() =>
+    new Map((this.economia()?.veicoli ?? []).map(v => [v.veicoloId, v] as const)));
+
+  async loadEconomia(): Promise<void> {
+    try {
+      this.economia.set(await firstValueFrom(this.http.get<RiepilogoEconomico>(`${this.apiUrl}/economia`)));
+    } catch (error) {
+      console.error('Errore caricamento dati economici:', error);
+      this.economia.set(null); // meglio nessun dato che dati superati
+    }
+  }
+
+  getEconomia(veicoloId: number): VeicoloEconomia | undefined {
+    return this.perVeicolo().get(veicoloId);
+  }
+
+  simulaMargine(richiesta: {
+    veicoloId?: number; prezzoAcquisto?: number; spese?: number; prezzoVendita?: number;
+  }): Promise<Simulazione> {
+    return firstValueFrom(this.http.post<Simulazione>(`${this.apiUrl}/economia/simulazione`, richiesta));
+  }
+
+  combinatoPermuta(id: number): Promise<Combinato> {
+    return firstValueFrom(this.http.get<Combinato>(`${this.apiUrl}/economia/permute/${id}`));
+  }
+
+  async registraVendita(veicoloId: number, vendita: {
+    prezzoVendita: number; dataVendita: string; prezzoAcquisto: number; spese: number; descrizioneSpese: string;
+  }): Promise<void> {
+    await firstValueFrom(this.http.post(`${this.apiUrl}/economia/veicoli/${veicoloId}/vendita`, vendita));
+    await this.loadAuto();
+    await this.loadMovimenti();
   }
 
   async loadMovimentiByVeicolo(veicoloId: number) {
@@ -182,12 +224,9 @@ export class GestioneService {
       );
       this.movimenti.update(list => [...list, newMovimento]);
 
-      if (movimento.categoria.toLowerCase() === 'vendita') {
-        const auto = this.autoList().find(a => a.id === movimento.veicoloId);
-        if (auto) {
-          await this.updateAuto({ ...auto, stato: 'Venduta' });
-        }
-      }
+      // Lo stato del veicolo è aggiornato dal backend
+      await this.loadAuto();
+      await this.loadEconomia();
 
       return newMovimento;
     } catch (error) {
@@ -202,6 +241,8 @@ export class GestioneService {
         this.http.put<Movimento>(`${this.apiUrl}/movimenti/${id}`, movimento)
       );
       this.movimenti.update(list => list.map(m => m.id === id ? updatedMovimento : m));
+      await this.loadAuto();
+      await this.loadEconomia();
       return updatedMovimento;
     } catch (error) {
       console.error('Errore aggiornamento movimento:', error);
@@ -213,6 +254,8 @@ export class GestioneService {
     try {
       await firstValueFrom(this.http.delete(`${this.apiUrl}/movimenti/${id}`));
       this.movimenti.update(list => list.filter(m => m.id !== id));
+      await this.loadAuto();
+      await this.loadEconomia();
     } catch (error) {
       console.error('Errore eliminazione movimento:', error);
       throw error;
@@ -239,57 +282,32 @@ export class GestioneService {
     return this.movimenti().filter(m => m.veicoloId === veicoloId);
   }
 
-  getCostoAcquistoByAuto(veicoloId: number): number {
-    const movimentoAcquisto = this.getMovimentiByAuto(veicoloId)
-      .find(m => m.tipo === 'Costo' && m.categoria.toLowerCase() === 'acquisto');
-    return movimentoAcquisto?.importo || 0;
+  // null = dato non disponibile o non calcolabile (mostrato come "—")
+
+  getCostoAcquistoByAuto(veicoloId: number): number | null {
+    return this.getEconomia(veicoloId)?.costoAcquisto ?? null;
   }
 
-  getCostiAggiuntivi(veicoloId: number): number {
-    return this.getMovimentiByAuto(veicoloId)
-      .filter(m => m.tipo === 'Costo' && m.categoria.toLowerCase() !== 'acquisto')
-      .reduce((sum, m) => sum + m.importo, 0);
+  getCostiAggiuntivi(veicoloId: number): number | null {
+    return this.getEconomia(veicoloId)?.costiAccessori ?? null;
   }
 
-  getTotaleCostiByAuto(veicoloId: number): number {
-    return this.getMovimentiByAuto(veicoloId)
-      .filter(m => m.tipo === 'Costo')
-      .reduce((sum, m) => sum + m.importo, 0);
+  getTotaleCostiByAuto(veicoloId: number): number | null {
+    return this.getEconomia(veicoloId)?.costoTotale ?? null;
   }
 
-  getTotaleRicaviByAuto(veicoloId: number): number {
-    return this.getMovimentiByAuto(veicoloId)
-      .filter(m => m.tipo === 'Ricavo')
-      .reduce((sum, m) => sum + m.importo, 0);
+  getTotaleRicaviByAuto(veicoloId: number): number | null {
+    return this.getEconomia(veicoloId)?.totaleRicavi ?? null;
   }
 
-  getMargineNettoByAuto(veicoloId: number): number {
-    const ricavi = this.getTotaleRicaviByAuto(veicoloId);
-    const costi = this.getTotaleCostiByAuto(veicoloId);
-    return ricavi - costi;
+  getMargineNettoByAuto(veicoloId: number): number | null {
+    return this.getEconomia(veicoloId)?.margineRealizzato ?? null;
   }
 
-  getMarginePercentualeByAuto(autoId: number): number {
-    const ricavi = this.getTotaleRicaviByAuto(autoId);
-    const costi = this.getTotaleCostiByAuto(autoId);
-
-    if (!costi || costi === 0) return 0;
-    
-    const margine = ((ricavi - costi) / costi) * 100;
-    return Math.round(margine * 100) / 100;
+  /** Marginalità realizzata (margine / prezzo di vendita). */
+  getMarginePercentualeByAuto(veicoloId: number): number | null {
+    return this.getEconomia(veicoloId)?.marginalita ?? null;
   }
-
-  // ========== COMPUTED ==========
-
-  totaleCosti = computed(() =>
-    this.movimenti().filter(m => m.tipo === 'Costo').reduce((acc, m) => acc + m.importo, 0)
-  );
-
-  totaleRicavi = computed(() =>
-    this.movimenti().filter(m => m.tipo === 'Ricavo').reduce((acc, m) => acc + m.importo, 0)
-  );
-
-  margineTotale = computed(() => this.totaleRicavi() - this.totaleCosti());
 
   // ========== AUTO FERME ==========
 
@@ -306,14 +324,8 @@ export class GestioneService {
 
   // ========== STATISTICHE INVENTARIO ==========
 
-  getTotaleInventario(): number {
-    return this.autoList()
-      .filter(auto => auto.stato !== 'Venduta')
-      .reduce((totale, auto) => {
-        const costoAcquisto = this.getCostoAcquistoByAuto(auto.id);
-        const costiAggiuntivi = this.getCostiAggiuntivi(auto.id);
-        return totale + costoAcquisto + costiAggiuntivi;
-      }, 0);
+  getTotaleInventario(): number | null {
+    return this.economia()?.totali.capitaleImmobilizzato ?? null;
   }
 
   // ========== METODI VETRINA - STORAGE IMMAGINI ==========

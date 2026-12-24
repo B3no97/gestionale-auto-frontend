@@ -132,6 +132,7 @@ export class MarketingComponent implements OnInit {
     this.erroreCaricamento = false;
     try {
       const auto = await this.gestioneService.loadAuto(true);
+      await this.gestioneService.loadMovimenti(); // aggiorna anche i dati economici
       console.log('📥 [LOAD AUTO] Auto caricate:', auto.length);
       
       //const autoDisponibili = auto.filter((a: Auto) => a.stato === 'Disponibile');
@@ -144,27 +145,13 @@ export class MarketingComponent implements OnInit {
           const vetrina = await this.gestioneService.loadVetrinaByAuto(a.id, true);
           
           if (vetrina) {
-            const totaleCosti = this.gestioneService.getTotaleCostiByAuto(a.id);
-            
-            if (!totaleCosti || totaleCosti <= 0 || !vetrina.prezzoVendita || vetrina.prezzoVendita <= 0) {
-              return {
-                ...a,
-                hasVetrina: true,
-                prezzoVendita: vetrina.prezzoVendita,
-                marginePercentuale: null,
-                margineEuro: null
-              };
-            }
-
-            const margineEuro = vetrina.prezzoVendita - totaleCosti;
-            const marginePerc = Math.round((margineEuro / totaleCosti) * 100 * 100) / 100;
-
+            const e = this.gestioneService.getEconomia(a.id);
             return {
               ...a,
               hasVetrina: true,
               prezzoVendita: vetrina.prezzoVendita,
-              marginePercentuale: marginePerc,
-              margineEuro: margineEuro
+              marginePercentuale: (e?.venduto ? e.marginalita : e?.marginalitaAttesa) ?? null,
+              margineEuro: (e?.venduto ? e.margineRealizzato : e?.margineAtteso) ?? null
             };
           }
 
@@ -197,7 +184,7 @@ export class MarketingComponent implements OnInit {
     console.log('🚀 [SHOW MODAL] Auto selezionata:', auto);
     
     this.editingAuto = auto;
-    this.totaleCosti = this.gestioneService.getTotaleCostiByAuto(auto.id);
+    this.totaleCosti = this.gestioneService.getTotaleCostiByAuto(auto.id) ?? 0;
     console.log('🚀 [SHOW MODAL] Costi totali:', this.totaleCosti);
     
     const vetrina = await this.gestioneService.loadVetrinaByAuto(auto.id);
@@ -268,21 +255,21 @@ export class MarketingComponent implements OnInit {
     this.margineEuro = null;
   }
 
-  calcolaMargine(prezzoVendita: number): void {
-    console.log('🧮 [CALCOLA MARGINE] Prezzo:', prezzoVendita, 'Costi:', this.totaleCosti);
-    
-    if (!prezzoVendita || prezzoVendita <= 0 || !this.totaleCosti || this.totaleCosti <= 0) {
-      this.marginePercentuale = null;
-      this.margineEuro = null;
-      console.log('⚠️ [CALCOLA MARGINE] Dati insufficienti per calcolo');
-      return;
-    }
+  private richiestaMargine = 0;
 
-    this.margineEuro = prezzoVendita - this.totaleCosti;
-    this.marginePercentuale = Math.round((this.margineEuro / this.totaleCosti) * 100 * 100) / 100;
-    
-    console.log('✅ [CALCOLA MARGINE] Margine Euro:', this.margineEuro);
-    console.log('✅ [CALCOLA MARGINE] Margine %:', this.marginePercentuale);
+  async calcolaMargine(prezzoVendita: number): Promise<void> {
+    const n = ++this.richiestaMargine;
+    this.marginePercentuale = null;
+    this.margineEuro = null;
+    if (!this.editingAuto || !prezzoVendita || prezzoVendita <= 0) return;
+    try {
+      const r = await this.gestioneService.simulaMargine({ veicoloId: this.editingAuto.id, prezzoVendita });
+      if (n !== this.richiestaMargine) return;
+      this.margineEuro = r.margineLordo;
+      this.marginePercentuale = r.marginalita;
+    } catch (error) {
+      console.error('Errore calcolo margine:', error);
+    }
   }
 
   getMargineColor(): string {

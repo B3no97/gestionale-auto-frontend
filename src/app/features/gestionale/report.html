@@ -18,7 +18,7 @@
       <app-stat [label]="titoloMargine" [value]="kpi.marginePeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="kpi.marginePeriodo >= 0 ? 'positive' : 'negative'"
         nz-tooltip="Margine = ricavi di vendita − costi totali del veicolo (acquisto + spese)">
         Ricavi {{ kpi.ricaviPeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · Costi {{ kpi.costiPeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-      </app-stat>
+      <span *ngIf="kpi.venditeSenzaMargine"> · {{ kpi.venditeSenzaMargine }} vendite escluse (dati incompleti)</span></app-stat>
       <app-stat [label]="titoloAutoVendute" [value]="kpi.autoVendutePeriodo | number:'1.0-0':'it-IT'"></app-stat>
       <app-stat [label]="'Margine su ricavi ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
         [value]="(kpi.marginePercentualePonderato | number:'1.1-1':'it-IT') + '%'"
@@ -236,12 +236,13 @@
                 {{ item.costoTotale | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
               </td>
               <td nzAlign="right">
-                <strong [style.color]="item.margine >= 0 ? '#1a7f4e' : '#b42318'">
-                  {{ item.margine | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+                <strong [style.color]="item.margine === null ? null : item.margine >= 0 ? '#1a7f4e' : '#b42318'">
+                  {{ (item.margine | currency:'EUR':'symbol':'1.0-0':'it-IT') ?? '—' }}
                 </strong>
               </td>
               <td nzAlign="center">
-                <nz-tag [nzColor]="getMargineColor(item.marginePercentuale)">
+                <span *ngIf="item.marginePercentuale === null">—</span>
+                <nz-tag *ngIf="item.marginePercentuale !== null" [nzColor]="getMargineColor(item.marginePercentuale)">
                   {{ item.marginePercentuale | number:'1.1-1':'it-IT' }}%
                 </nz-tag>
               </td>

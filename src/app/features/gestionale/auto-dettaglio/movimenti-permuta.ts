@@ -14,6 +14,7 @@ import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { GestioneService, Auto, Movimento, TransazionePermuta } from '../gestione.service';
+import { Combinato } from '../economia.models';
 
 import { PageHeaderComponent } from '../../../shared/page-header';
 import { StatCardComponent } from '../../../shared/stat-card';
@@ -54,10 +55,10 @@ template: `
             Venduta {{ getTotaleRicaviAuto(autoVenduta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · ricevuta {{ getTotaleRicaviAuto(autoRicevuta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
           </app-stat>
           <app-stat label="Margine netto"
-            [value]="autoRicevuta.stato === 'Venduta' ? (getMargineCongiuntoNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT') : '---'"
-            [tone]="autoRicevuta.stato !== 'Venduta' ? null : getMargineCongiuntoNetto() >= 0 ? 'positive' : 'negative'">
+            [value]="(getMargineCongiuntoNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT') ?? '—'"
+            [tone]="getMargineCongiuntoNetto() === null ? null : getMargineCongiuntoNetto()! >= 0 ? 'positive' : 'negative'">
             <span *ngIf="autoRicevuta.stato !== 'Venduta'"><span nz-icon nzType="clock-circle"></span> In attesa della vendita</span>
-            <span *ngIf="autoRicevuta.stato === 'Venduta'">ROI {{ getMarginePercentualeCongiunti() | number:'1.0-1':'it-IT' }}%</span>
+            <span *ngIf="getMarginePercentualeCongiunti() !== null">ROI {{ getMarginePercentualeCongiunti() | number:'1.0-1':'it-IT' }}%</span>
           </app-stat>
         </div>
 
@@ -269,6 +270,8 @@ export class MovimentiPermutaComponent implements OnInit {
       this.movimentiAutoRicevuta = await this.gestioneService.loadMovimentiByVeicolo(
         this.transazione.autoRicevutaId
       );
+      await this.gestioneService.loadEconomia();
+      this.combinato = await this.gestioneService.combinatoPermuta(this.transazione.id);
     } catch (error) {
       console.error('Errore caricamento dati:', error);
       this.message.error('Errore durante il caricamento dei dati');
@@ -322,23 +325,23 @@ export class MovimentiPermutaComponent implements OnInit {
 
   // ========== CALCOLI ==========
 
-  getCostoAcquistoAuto(veicoloId: number): number {
+  getCostoAcquistoAuto(veicoloId: number): number | null {
     return this.gestioneService.getCostoAcquistoByAuto(veicoloId);
   }
 
-  getCostiAggiuntiviAuto(veicoloId: number): number {
+  getCostiAggiuntiviAuto(veicoloId: number): number | null {
     return this.gestioneService.getCostiAggiuntivi(veicoloId);
   }
 
-  getTotaleCostiAuto(veicoloId: number): number {
+  getTotaleCostiAuto(veicoloId: number): number | null {
     return this.gestioneService.getTotaleCostiByAuto(veicoloId);
   }
 
-  getTotaleRicaviAuto(veicoloId: number): number {
+  getTotaleRicaviAuto(veicoloId: number): number | null {
     return this.gestioneService.getTotaleRicaviByAuto(veicoloId);
   }
 
-  getMargineAuto(veicoloId: number): number {
+  getMargineAuto(veicoloId: number): number | null {
     return this.gestioneService.getMargineNettoByAuto(veicoloId);
   }
 
@@ -356,42 +359,22 @@ export class MovimentiPermutaComponent implements OnInit {
     /**
      * Calcola il totale dei costi di entrambe le auto
      */
-    getTotaleCostiCongiunti(): number {
-    if (!this.autoVenduta || !this.autoRicevuta) return 0;
-    const costiVenduta = this.getTotaleCostiAuto(this.autoVenduta.id);
-    const costiRicevuta = this.getTotaleCostiAuto(this.autoRicevuta.id);
-    return costiVenduta + costiRicevuta;
+    combinato: Combinato | null = null;
+
+    getTotaleCostiCongiunti(): number | null {
+      return this.combinato?.costoTotale ?? null;
     }
 
-    /**
-     * Calcola il totale dei ricavi di entrambe le auto
-     */
-    getTotaleRicaviCongiunti(): number {
-    if (!this.autoVenduta || !this.autoRicevuta) return 0;
-    const ricaviVenduta = this.getTotaleRicaviAuto(this.autoVenduta.id);
-    const ricaviRicevuta = this.getTotaleRicaviAuto(this.autoRicevuta.id);
-    return ricaviVenduta + ricaviRicevuta;
+    getTotaleRicaviCongiunti(): number | null {
+      return this.combinato?.ricavi ?? null;
     }
 
-    /**
-     * Calcola il margine netto congiunto (ricavi - costi)
-     * Restituisce il margine solo se l'auto ricevuta è venduta
-     */
-    getMargineCongiuntoNetto(): number {
-    if (!this.autoRicevuta || this.autoRicevuta.stato !== 'Venduta') return 0;
-    return this.getTotaleRicaviCongiunti() - this.getTotaleCostiCongiunti();
+    getMargineCongiuntoNetto(): number | null {
+      return this.combinato?.margineLordo ?? null;
     }
 
-    /**
-     * Calcola il margine percentuale congiunto
-     * Formula: (Margine Netto / Totale Costi) * 100
-     */
-    getMarginePercentualeCongiunti(): number {
-    if (!this.autoRicevuta || this.autoRicevuta.stato !== 'Venduta') return 0;
-    const costi = this.getTotaleCostiCongiunti();
-    if (costi === 0) return 0;
-    const margine = this.getMargineCongiuntoNetto();
-    return (margine / costi) * 100;
+    getMarginePercentualeCongiunti(): number | null {
+      return this.combinato?.roi ?? null;
     }
 
 }

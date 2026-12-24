@@ -18,6 +18,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { dataIso, Simulazione } from '../economia.models';
 import { avvisiVendita, dataFutura, erroriVendita, targaDuplicata, targaFormatoItaliano } from './validazioni';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -180,6 +181,7 @@ export class InventarioComponent implements OnInit {
   }
 
   async ngOnInit() {
+    this.formMargine.valueChanges.subscribe(() => this.aggiornaAnteprima());
     this.applicaFiltriDaUrl();
     
     await this.gestione.loadTransazioniPermuta();
@@ -386,6 +388,7 @@ export class InventarioComponent implements OnInit {
       const costoAcquistoEsistente = this.editingAuto 
         ? this.gestione.getCostoAcquistoByAuto(this.editingAuto.id)
         : 0;
+      this.anteprima = null;
 
       this.formMargine.patchValue({
         prezzoAcquisto: costoAcquistoEsistente || 0,
@@ -450,9 +453,26 @@ export class InventarioComponent implements OnInit {
 
   // ========== GESTIONE VENDITA CON MARGINE ==========
 
-  getMargineNetto(): number {
-    const { prezzoVendita, prezzoAcquisto, spese } = this.formMargine.value;
-    return prezzoVendita - prezzoAcquisto - (spese || 0);
+  /** Anteprima calcolata dal backend, insieme ai costi già registrati. */
+  anteprima: Simulazione | null = null;
+  private richiestaAnteprima = 0;
+
+  getMargineNetto(): number | null {
+    return this.anteprima?.margineLordo ?? null;
+  }
+
+  async aggiornaAnteprima(): Promise<void> {
+    if (!this.autoInVendita) return;
+    const n = ++this.richiestaAnteprima;
+    const { prezzoAcquisto, spese, prezzoVendita } = this.formMargine.value;
+    try {
+      const r = await this.gestione.simulaMargine({
+        veicoloId: this.autoInVendita.id, prezzoAcquisto, spese, prezzoVendita
+      });
+      if (n === this.richiestaAnteprima) this.anteprima = r;
+    } catch {
+      if (n === this.richiestaAnteprima) this.anteprima = null;
+    }
   }
 
   private avvisiConfermati = false;
@@ -469,7 +489,10 @@ export class InventarioComponent implements OnInit {
       this.message.error(bloccanti.join(' '));
       return;
     }
-    const avvisi = avvisiVendita(v);
+    await this.aggiornaAnteprima();
+    const avvisi = avvisiVendita(this.anteprima
+      ? { prezzoAcquisto: this.anteprima.costoTotale, spese: 0, prezzoVendita: v.prezzoVendita }
+      : v);
     if (avvisi.length && !this.avvisiConfermati) {
       this.modal.confirm({
         nzTitle: 'Controlla gli importi prima di confermare',
@@ -488,64 +511,20 @@ export class InventarioComponent implements OnInit {
     try {
       const { prezzoAcquisto, spese, descrizioneSpese, prezzoVendita, dataVendita } = this.formMargine.value;
       
-      // Aggiorna lo stato dell'auto a "Venduta"
-      let autoAggiornata: Auto;
-      if (this.editingAuto) {
-        autoAggiornata = await this.gestione.updateAuto({ 
-          ...this.autoInVendita, 
-          stato: 'Venduta' 
-        });
+      // Il veicolo resta nello stato precedente: è la registrazione della vendita a cambiarlo
+      let id = this.autoInVendita.id;
+      if (id) {
+        const stato = this.gestione.getAutoById(id)?.stato ?? 'Disponibile';
+        await this.gestione.updateAuto({ ...this.autoInVendita, stato });
       } else {
-        autoAggiornata = await this.gestione.addAuto({ 
-          ...this.autoInVendita, 
-          stato: 'Venduta' 
-        });
+        const nuova = await this.gestione.addAuto({ ...this.autoInVendita, stato: 'Disponibile' });
+        id = nuova.id;
+        this.autoInVendita = { ...this.autoInVendita, id }; // un nuovo tentativo non duplica l'auto
       }
 
-      // Crea i movimenti per questa vendita
-      const veicoloId = autoAggiornata.id;
-      const targa = autoAggiornata.targa;
-
-      // Movimento: Costo Acquisto (solo se non esiste già)
-      const costoAcquistoEsistente = this.gestione.getCostoAcquistoByAuto(veicoloId);
-      if (prezzoAcquisto > 0 && costoAcquistoEsistente === 0) {
-        const movAcquisto: Omit<Movimento, 'id'> = {
-          veicoloId,
-          veicoloTarga: targa,
-          tipo: 'Costo',
-          categoria: 'Acquisto',
-          descrizione: 'Costo di acquisto del veicolo',
-          data: dataVendita,
-          importo: prezzoAcquisto
-        };
-        await this.gestione.addMovimento(movAcquisto);
-      }
-
-      // Movimento: Spese aggiuntive (se presenti)
-      if (spese && spese > 0) {
-        const movSpese: Omit<Movimento, 'id'> = {
-          veicoloId,
-          veicoloTarga: targa,
-          tipo: 'Costo',
-          categoria: 'Spese Varie',
-          descrizione: descrizioneSpese || 'Spese varie (riparazioni, bolli, ecc.)',
-          data: dataVendita,
-          importo: spese
-        };
-        await this.gestione.addMovimento(movSpese);
-      }
-
-      // Movimento: Vendita
-      const movVendita: Omit<Movimento, 'id'> = {
-        veicoloId,
-        veicoloTarga: targa,
-        tipo: 'Ricavo',
-        categoria: 'Vendita',
-        descrizione: 'Vendita al cliente finale',
-        data: dataVendita,
-        importo: prezzoVendita
-      };
-      await this.gestione.addMovimento(movVendita);
+      await this.gestione.registraVendita(id, {
+        prezzoVendita, prezzoAcquisto, spese: spese || 0, descrizioneSpese, dataVendita: dataIso(dataVendita)
+      });
 
       this.message.success('Vendita registrata con successo');
       this.annullaVendita();
@@ -575,28 +554,24 @@ export class InventarioComponent implements OnInit {
     return this.gestione.getCountByStato(stato);
   }
 
-  getTotaleInventario(): number {
+  getTotaleInventario(): number | null {
     return this.gestione.getTotaleInventario();
   }
 
-  getCostoAcquistoAuto(veicoloId: number): number {
+  getCostoAcquistoAuto(veicoloId: number): number | null {
     return this.gestione.getCostoAcquistoByAuto(veicoloId);
   }
 
-  getCostiAggiuntiviAuto(veicoloId: number): number {
+  getCostiAggiuntiviAuto(veicoloId: number): number | null {
     return this.gestione.getCostiAggiuntivi(veicoloId);
   }
 
-  getTotaleCostiAuto(veicoloId: number): number {
+  getTotaleCostiAuto(veicoloId: number): number | null {
     return this.gestione.getTotaleCostiByAuto(veicoloId);
   }
 
-  getMargineAuto(veicoloId: number): number {
+  getMargineAuto(veicoloId: number): number | null {
     return this.gestione.getMarginePercentualeByAuto(veicoloId);
-  }
-
-  getMargineToaleVendite(): number {
-    return this.gestione.margineTotale();
   }
 
   getGiorniFerma(auto: Auto): number {

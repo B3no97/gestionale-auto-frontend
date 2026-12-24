@@ -128,12 +128,15 @@
       <td nzAlign="center">
         <!-- Nascondi margine se auto in permuta -->
         <nz-tag 
-          *ngIf="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id)" 
-          [nzColor]="getMargineAuto(auto.id) >= 0 ? 'green' : 'red'"
+          *ngIf="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id) && getMargineAuto(auto.id) !== null" 
+          [nzColor]="getMargineAuto(auto.id)! >= 0 ? 'green' : 'red'"
           style="font-size: 12px;">
-          {{ getMargineAuto(auto.id) >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.0-1':'it-IT' }}%
+          {{ getMargineAuto(auto.id)! >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.0-1':'it-IT' }}%
         </nz-tag>
         
+        <nz-tag *ngIf="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id) && getMargineAuto(auto.id) === null"
+          nz-tooltip nzTooltipTitle="Dati incompleti: margine non calcolabile">N/D</nz-tag>
+
         <!-- Badge permuta invece del margine -->
         <nz-tag 
           *ngIf="auto.stato === 'Venduta' && isAutoInPermuta(auto.id)" 
@@ -144,7 +147,7 @@
           <span nz-icon nzType="swap" nzTheme="outline"></span>
         </nz-tag>
         
-        <span *ngIf="auto.stato !== 'Venduta'">-</span>
+        <span *ngIf="auto.stato !== 'Venduta' || (!isAutoInPermuta(auto.id) && getMargineAuto(auto.id) === null)">—</span>
       </td>
       <td nzAlign="center">
         <nz-space [nzSize]="4">
@@ -218,12 +221,12 @@
         <div>
           <dt>Margine</dt>
           <dd>
-            <span *ngIf="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id)"
-              [class]="getMargineAuto(auto.id) >= 0 ? 'positive' : 'negative'">
-              {{ getMargineAuto(auto.id) >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.2-2':'it-IT' }}%
+            <span *ngIf="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id) && getMargineAuto(auto.id) !== null"
+              [class]="getMargineAuto(auto.id)! >= 0 ? 'positive' : 'negative'">
+              {{ getMargineAuto(auto.id)! >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.2-2':'it-IT' }}%
             </span>
             <span *ngIf="auto.stato === 'Venduta' && isAutoInPermuta(auto.id)">In permuta</span>
-            <span *ngIf="auto.stato !== 'Venduta'">-</span>
+            <span *ngIf="auto.stato !== 'Venduta' || (!isAutoInPermuta(auto.id) && getMargineAuto(auto.id) === null)">—</span>
           </dd>
         </div>
       </dl>
@@ -547,7 +550,7 @@
           <nz-col [nzSpan]="12">
             <nz-statistic
               nzTitle="Costi Totali"
-              [nzValue]="(formMargine.value.prezzoAcquisto || 0) + (formMargine.value.spese || 0)"
+              [nzValue]="anteprima?.costoTotale ?? '—'"
               [nzValueStyle]="{ color: '#b42318' }"
               nzPrefix="€">
             </nz-statistic>
@@ -555,8 +558,8 @@
           <nz-col [nzSpan]="12">
             <nz-statistic
               nzTitle="Margine Netto"
-              [nzValue]="getMargineNetto()"
-              [nzValueStyle]="{ color: getMargineNetto() >= 0 ? '#1a7f4e' : '#b42318' }"
+              [nzValue]="getMargineNetto() ?? '—'"
+              [nzValueStyle]="{ color: (getMargineNetto() ?? 0) >= 0 ? '#1a7f4e' : '#b42318' }"
               nzPrefix="€">
             </nz-statistic>
           </nz-col>

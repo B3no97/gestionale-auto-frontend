@@ -1,4 +1,5 @@
-import { Auto, Movimento } from '../gestione.service';
+import { Auto } from '../gestione.service';
+import { Periodo, PERIODO_VUOTO, RiepilogoEconomico } from '../economia.models';
 
 export interface VetrinaPrezzo { autoId: number; prezzoVendita: number; }
 
@@ -19,8 +20,9 @@ export interface RisultatoPeriodo {
   ricavi: number;
   costi: number;
   margine: number;
-  /** margine totale / ricavi totali (ponderato), in %. */
-  marginePerc: number;
+  /** margine totale / ricavi totali (ponderato), in %; null senza ricavi. */
+  marginePerc: number | null;
+  senzaMargine: number;
 }
 
 export interface DatiDashboard {
@@ -52,43 +54,25 @@ function giorniFa(oggi: Date, n: number): string {
   return isoData(new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - n));
 }
 
-function risultato(vendite: { ricavo: number; costo: number }[]): RisultatoPeriodo {
-  const ricavi = vendite.reduce((s, v) => s + v.ricavo, 0);
-  const costi = vendite.reduce((s, v) => s + v.costo, 0);
-  const margine = ricavi - costi;
+function risultato(p: Periodo = PERIODO_VUOTO): RisultatoPeriodo {
   return {
-    vendute: vendite.length, ricavi, costi, margine,
-    marginePerc: ricavi > 0 ? Math.round((margine / ricavi) * 1000) / 10 : 0
+    vendute: p.vendute, ricavi: p.ricavi, costi: p.costi, margine: p.margine,
+    marginePerc: p.marginalita, senzaMargine: p.venditeSenzaMargine
   };
 }
 
 export function calcolaDashboard(
-  auto: Auto[], movimenti: Movimento[], vetrine: VetrinaPrezzo[], oggi: Date = new Date()
+  auto: Auto[], economia: RiepilogoEconomico, vetrine: VetrinaPrezzo[], oggi: Date = new Date()
 ): DatiDashboard {
-  const costoPer = new Map<number, number>();
-  for (const m of movimenti) {
-    if (m.tipo === 'Costo') costoPer.set(m.veicoloId, (costoPer.get(m.veicoloId) ?? 0) + m.importo);
-  }
-  const costo = (id: number) => costoPer.get(id) ?? 0;
+  const per = new Map(economia.veicoli.map(v => [v.veicoloId, v] as const));
   const prezzoVetrina = new Map(vetrine.map(v => [v.autoId, v.prezzoVendita]));
 
-  const stock = auto.filter(a => a.stato === 'Disponibile');
-  const giorni = (a: Auto) => giorniTra(a.dataAcquisto, oggi);
+  const stock = auto.filter(a => per.get(a.id)?.inStock);
+  const giorni = (a: Auto) => per.get(a.id)!.giorni;
   const ferme60 = stock.filter(a => giorni(a) > 60);
   const ferme180 = stock.filter(a => giorni(a) > 180);
-
-  const conPrezzo = stock.filter(a => prezzoVetrina.has(a.id) && (prezzoVetrina.get(a.id) ?? 0) > 0);
-  const margineAtteso = conPrezzo.reduce((s, a) => s + (prezzoVetrina.get(a.id)! - costo(a.id)), 0);
-
-  // Vendite realizzate (stessa definizione del Report): ricavo di categoria "vendita" − costi totali del veicolo
   const fineOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), 23, 59, 59, 999);
-  const vendite = movimenti
-    .filter(m => m.tipo === 'Ricavo' && m.categoria?.toLowerCase() === 'vendita')
-    .filter(m => auto.some(a => a.id === m.veicoloId))
-    .map(m => ({ data: new Date(m.data), ricavo: m.importo, costo: costo(m.veicoloId) }))
-    .filter(v => v.data <= fineOggi);
-  const delMese = vendite.filter(v => v.data.getFullYear() === oggi.getFullYear() && v.data.getMonth() === oggi.getMonth());
-  const dellAnno = vendite.filter(v => v.data.getFullYear() === oggi.getFullYear());
+  const chiaveMese = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}`;
 
   // ---- azioni prioritarie ----
   const azioni: AzionePrioritaria[] = [];
@@ -104,17 +88,17 @@ export function calcolaDashboard(
     dettaglio: 'Comprende anche quelle oltre 180 giorni.',
     link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 60) }
   });
-  const sottoCosto = conPrezzo.filter(a => prezzoVetrina.get(a.id)! < costo(a.id));
+  const sottoCosto = stock.filter(a => prezzoVetrina.has(a.id) && (per.get(a.id)!.margineAtteso ?? 0) < 0);
   if (sottoCosto.length) azioni.push({
     id: 'sotto-costo', livello: 'critico', conteggio: sottoCosto.length,
     titolo: 'Prezzo in vetrina inferiore ai costi',
     dettaglio: 'Margine atteso negativo: controlla prezzo e costi registrati.',
     link: ['/admin/marketing']
   });
-  const senzaCosti = stock.filter(a => costo(a.id) <= 0);
+  const senzaCosti = stock.filter(a => per.get(a.id)!.costoAcquisto <= 0);
   if (senzaCosti.length) azioni.push({
     id: 'senza-costi', livello: 'attenzione', conteggio: senzaCosti.length,
-    titolo: 'Disponibili senza costi registrati',
+    titolo: 'Disponibili senza costo di acquisto',
     dettaglio: 'Senza il costo di acquisto margine e valore stock sono sottostimati.',
     link: ['/admin/inventario'], queryParams: { stato: 'Disponibile' }
   });
@@ -125,7 +109,8 @@ export function calcolaDashboard(
     dettaglio: 'Auto senza annuncio pubblicato sul sito.',
     link: ['/admin/marketing']
   });
-  const inPerdita = dellAnno.filter(v => v.ricavo - v.costo < 0);
+  const inPerdita = economia.veicoli.filter(v =>
+    v.dataVendita?.startsWith(String(oggi.getFullYear())) && (v.margineRealizzato ?? 0) < 0);
   if (inPerdita.length) azioni.push({
     id: 'perdita', livello: 'attenzione', conteggio: inPerdita.length,
     titolo: `Vendite in perdita nel ${oggi.getFullYear()}`,
@@ -145,19 +130,26 @@ export function calcolaDashboard(
     dettaglio: `${duplicate} targhe duplicate, ${dateFuture} date di acquisto nel futuro.`,
     link: ['/admin/inventario']
   });
+  const daVerificare = [...new Set(economia.anomalie.map(x => x.targa ?? `veicolo ${x.veicoloId}`))];
+  if (daVerificare.length) azioni.push({
+    id: 'anomalie-economiche', livello: 'attenzione', conteggio: daVerificare.length,
+    titolo: 'Dati economici da verificare',
+    dettaglio: daVerificare.slice(0, 10).join(', ') + (daVerificare.length > 10 ? '…' : ''),
+    link: ['/admin/inventario']
+  });
   const ordine: Record<LivelloAzione, number> = { critico: 0, attenzione: 1, info: 2 };
   azioni.sort((a, b) => ordine[a.livello] - ordine[b.livello]);
 
   return {
-    autoInStock: stock.length,
-    valoreStock: stock.reduce((s, a) => s + costo(a.id), 0),
+    autoInStock: economia.totali.veicoliInStock,
+    valoreStock: economia.totali.capitaleImmobilizzato,
     giacenzaMedia: stock.length ? Math.round(stock.reduce((s, a) => s + giorni(a), 0) / stock.length) : 0,
     ferme60: ferme60.length,
     ferme180: ferme180.length,
-    margineAtteso,
-    autoConPrezzoAtteso: conPrezzo.length,
-    mese: risultato(delMese),
-    anno: risultato(dellAnno),
+    margineAtteso: economia.totali.margineAtteso,
+    autoConPrezzoAtteso: economia.totali.autoConPrezzoAtteso,
+    mese: risultato(economia.mesi[chiaveMese]),
+    anno: risultato(economia.anni[String(oggi.getFullYear())]),
     azioni
   };
 }
