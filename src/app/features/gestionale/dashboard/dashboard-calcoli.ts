@@ -101,7 +101,7 @@ export function calcolaDashboard(
     id: 'senza-costi', livello: 'attenzione', conteggio: senzaCosti.length,
     titolo: 'Disponibili senza costo di acquisto',
     dettaglio: 'Senza il costo di acquisto margine e valore stock sono sottostimati.',
-    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', senzaCostoAcquisto: 'true' }
+    link: ['/admin/inventario'], queryParams: { stato: 'verificare' }
   });
   const nonPubblicate = stock.filter(a => !prezzoVetrina.has(a.id));
   if (nonPubblicate.length) azioni.push({
