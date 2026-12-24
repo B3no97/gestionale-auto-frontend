@@ -3,7 +3,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -74,7 +73,6 @@ export class MarketingComponent implements OnInit {
   gestioneService = inject(GestioneService);
   private fb = inject(FormBuilder);
   private message = inject(NzMessageService);
-  private router = inject(Router);
 
   autoList: AutoConVetrina[] = [];
   loading = false;
@@ -127,53 +125,32 @@ export class MarketingComponent implements OnInit {
   }
 
   async loadAuto(): Promise<void> {
-    console.log('📥 [LOAD AUTO] Inizio caricamento auto');
     this.loading = true;
     this.erroreCaricamento = false;
     try {
-      const auto = await this.gestioneService.loadAuto(true);
-      await this.gestioneService.loadMovimenti(); // aggiorna anche i dati economici
-      console.log('📥 [LOAD AUTO] Auto caricate:', auto.length);
-      
-      //const autoDisponibili = auto.filter((a: Auto) => a.stato === 'Disponibile');
-      //console.log('📥 [LOAD AUTO] Auto disponibili:', autoDisponibili.length);
+      const [auto, vetrine] = await Promise.all([
+        this.gestioneService.loadAuto(true),
+        this.gestioneService.loadVetrineGestionale(),
+        this.gestioneService.loadMovimenti()
+      ]).then(([veicoli, annunci]) => [veicoli, annunci] as const);
 
-      // Richieste a gruppi di 8: con 67 veicoli, tutte insieme possono saturare il backend
-      const autoConVetrina: AutoConVetrina[] = [];
-      for (let i = 0; i < auto.length; i += 8) {
-        const gruppo = await Promise.all(auto.slice(i, i + 8).map(async (a: Auto): Promise<AutoConVetrina> => {
-          const vetrina = await this.gestioneService.loadVetrinaByAuto(a.id, true);
-          
-          if (vetrina) {
-            const e = this.gestioneService.getEconomia(a.id);
-            return {
-              ...a,
-              hasVetrina: true,
-              prezzoVendita: vetrina.prezzoVendita,
-              marginePercentuale: (e?.venduto ? e.marginalita : e?.marginalitaAttesa) ?? null,
-              margineEuro: (e?.venduto ? e.margineRealizzato : e?.margineAtteso) ?? null
-            };
-          }
-
-          return {
-            ...a,
-            hasVetrina: false,
-            prezzoVendita: 0,
-            marginePercentuale: null,
-            margineEuro: null
-          };
-        }));
-        autoConVetrina.push(...gruppo);
-      }
-
-      this.autoList = autoConVetrina;
+      const vetrinePerAuto = new Map(vetrine.map(vetrina => [vetrina.autoId, vetrina]));
+      this.autoList = auto.map(veicolo => {
+        const vetrina = vetrinePerAuto.get(veicolo.id);
+        const economia = this.gestioneService.getEconomia(veicolo.id);
+        return {
+          ...veicolo,
+          hasVetrina: !!vetrina,
+          prezzoVendita: vetrina?.prezzoVendita ?? 0,
+          marginePercentuale: (economia?.venduto ? economia.marginalita : economia?.marginalitaAttesa) ?? null,
+          margineEuro: (economia?.venduto ? economia.margineRealizzato : economia?.margineAtteso) ?? null
+        };
+      });
       this.datiCaricati = true;
-      console.log('✅ [LOAD AUTO] Auto caricate con successo:', this.autoList.length);
-
     } catch (error) {
-      console.error('❌ [LOAD AUTO] Errore caricamento auto:', error);
+      console.error('Errore caricamento pubblicazione vetrina:', error);
       this.erroreCaricamento = true;
-      this.message.error('Errore durante il caricamento delle auto');
+      this.message.error('Impossibile caricare i dati della vetrina. Riprova.');
     } finally {
       this.loading = false;
     }
@@ -305,185 +282,55 @@ export class MarketingComponent implements OnInit {
    * ✅ Valida il file e lancia l'aggiunta in modo asincrono
    */
   beforeUpload = (file: NzUploadFile): boolean => {
-    console.log('🟡 [BEFORE UPLOAD] File ricevuto:', file);
-    console.log('🟡 [BEFORE UPLOAD] Nome:', file.name);
-    console.log('🟡 [BEFORE UPLOAD] Tipo:', file.type);
-    console.log('🟡 [BEFORE UPLOAD] Dimensione:', file.size, 'bytes');
-    
-    const type = file.type ?? '';
-    const isJpgOrPng = ['image/jpeg', 'image/png', 'image/webp'].includes(type);
-
-    if (!isJpgOrPng) {
-      console.error('❌ [BEFORE UPLOAD] Tipo file non valido:', type);
-      this.message.error('Puoi caricare solo file JPG/PNG/WEBP!');
+    const tipiAmmessi = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!tipiAmmessi.includes(file.type ?? '')) {
+      this.message.error('Puoi caricare solo immagini JPG, PNG o WEBP.');
       return false;
     }
-    console.log('✅ [BEFORE UPLOAD] Tipo file valido');
-
-    const isLt20M = (file.size ?? 0) / 1024 / 1024 < 20;
-    if (!isLt20M) {
-      console.error('❌ [BEFORE UPLOAD] File troppo grande:', (file.size ?? 0) / 1024 / 1024, 'MB');
-      this.message.error('L\'immagine deve essere inferiore a 20MB!');
+    if (!file.size || file.size > 20 * 1024 * 1024) {
+      this.message.error('Ogni immagine deve essere inferiore a 20 MB.');
       return false;
     }
-    console.log('✅ [BEFORE UPLOAD] Dimensione file valida');
+    if (this.fileList.length >= 20) {
+      this.message.warning('Puoi inserire al massimo 20 immagini.');
+      return false;
+    }
 
-    // ✅ FIX: Lancia l'operazione asincrona senza aspettarla
-    console.log('🔄 [BEFORE UPLOAD] Avvio processamento asincrono...');
-    this.addFileToList(file);
-
-    console.log('🟡 [BEFORE UPLOAD] Ritorno false (blocco upload automatico)\n');
+    void this.addFileToList(file);
     return false;
   };
 
-  /**
-   * ✅ Aggiunge il file alla lista in modo asincrono
-   */
-
-  /**
- * ✅ Aggiunge il file alla lista in modo asincrono
- */
   private async addFileToList(file: NzUploadFile): Promise<void> {
+    const fileToProcess = file.originFileObj as File | undefined
+      ?? (file instanceof File ? file as unknown as File : undefined);
+    if (!fileToProcess) {
+      this.message.error('Impossibile leggere il file selezionato.');
+      return;
+    }
+
     try {
-      console.log('🔄 [ADD FILE] Inizio processamento:', file.name);
-      console.log('🔄 [ADD FILE] File object:', file);
-      console.log('🔄 [ADD FILE] Ha originFileObj?', !!file.originFileObj);
-      console.log('🔄 [ADD FILE] File è instance di File?', file instanceof File);
-      
-      // ✅ FIX: Gestisci sia File nativo che NzUploadFile wrapper
-      let fileToProcess: File;
-      
-      if (file.originFileObj) {
-        // Caso 1: È un wrapper NzUploadFile con originFileObj
-        console.log('🔄 [ADD FILE] Usando originFileObj');
-        fileToProcess = file.originFileObj as File;
-      } else if (file instanceof File) {
-        // Caso 2: È già un File nativo
-        console.log('🔄 [ADD FILE] File è già un oggetto File nativo');
-        fileToProcess = file as unknown as File;
-      } else {
-        console.error('❌ [ADD FILE] Nessun file valido trovato');
-        console.error('❌ [ADD FILE] Struttura file:', Object.keys(file));
+      const thumbUrl = await this.getBase64(fileToProcess);
+      if (this.fileList.length >= 20) {
+        this.message.warning('Puoi inserire al massimo 20 immagini.');
         return;
       }
 
-      console.log('🔄 [ADD FILE] File da processare:', fileToProcess.name, fileToProcess.size, 'bytes');
-      console.log('🔄 [ADD FILE] Generazione anteprima...');
-      
-      const thumbUrl = await this.getBase64(fileToProcess);
-      console.log('✅ [ADD FILE] Anteprima generata');
-      
       const newFile: NzUploadFile = {
-        uid: file.uid || `rc-upload-${Date.now()}-${Math.random()}`,
-        name: file.name,
+        uid: file.uid || `image-${Date.now()}-${this.fileList.length}`,
+        name: fileToProcess.name,
         status: 'done',
         originFileObj: fileToProcess,
-        thumbUrl: thumbUrl,
-        type: file.type || fileToProcess.type,
-        size: file.size || fileToProcess.size
+        thumbUrl,
+        type: fileToProcess.type,
+        size: fileToProcess.size
       };
 
       this.fileList = [...this.fileList, newFile];
-      console.log('✅ [ADD FILE] File aggiunto alla lista:', newFile.name);
-      console.log('✅ [ADD FILE] Totale file nella lista:', this.fileList.length);
-
-      // Imposta come principale se è la prima
-      if (this.fileList.length === 1) {
-        this.immaginePrincipale = newFile.uid;
-        console.log('🟢 [ADD FILE] Impostata come immagine principale');
-      }
-
-      this.message.success(`${file.name} caricato con successo`);
-      console.log('✅ [ADD FILE] Processamento completato\n');
-      
+      if (!this.immaginePrincipale) this.immaginePrincipale = newFile.uid;
     } catch (error) {
-      console.error('❌ [ADD FILE] Errore:', error);
-      this.message.error('Errore nel caricamento dell\'immagine');
+      console.error('Errore anteprima immagine:', error);
+      this.message.error(`Impossibile elaborare ${fileToProcess.name}.`);
     }
-  }
-
-
-  /**
-   * Questo metodo non serve più
-   */
-  handleUploadChange = (info: any): void => {
-    console.log('🔵 [UPLOAD CHANGE] Evento ricevuto (non usato):', info.type);
-  };
-
-  private compressImage(file: File, maxWidth: number = 1920, quality: number = 0.85): Promise<Blob> {
-    console.log('🗜️ [COMPRESS] Inizio compressione:', file.name);
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      
-      reader.onload = (e: any) => {
-        const img = new Image();
-        
-        img.onload = () => {
-          console.log('🗜️ [COMPRESS] Dimensioni originali:', img.width, 'x', img.height);
-          
-          let width = img.width;
-          let height = img.height;
-          
-          if (width > maxWidth) {
-            height = (height * maxWidth) / width;
-            width = maxWidth;
-          }
-          
-          console.log('🗜️ [COMPRESS] Dimensioni finali:', width, 'x', height);
-          
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          
-          const ctx = canvas.getContext('2d')!;
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, width, height);
-          
-          canvas.toBlob(
-            (blob) => {
-              if (blob) {
-                console.log('✅ [COMPRESS] Compressione completata. Dimensione:', blob.size / 1024, 'KB');
-                resolve(blob);
-              } else {
-                console.error('❌ [COMPRESS] Errore conversione canvas to blob');
-                reject(new Error('Errore conversione canvas to blob'));
-              }
-            },
-            'image/jpeg',
-            quality
-          );
-        };
-        
-        img.onerror = () => {
-          console.error('❌ [COMPRESS] Errore caricamento immagine');
-          reject(new Error('Errore caricamento immagine'));
-        };
-        img.src = e.target.result;
-      };
-      
-      reader.onerror = () => {
-        console.error('❌ [COMPRESS] Errore lettura file');
-        reject(new Error('Errore lettura file'));
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  private getBase64FromBlob(blob: Blob): Promise<string> {
-    console.log('🔄 [BASE64 BLOB] Conversione blob in base64');
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(blob);
-      reader.onload = () => {
-        console.log('✅ [BASE64 BLOB] Conversione completata');
-        resolve(reader.result as string);
-      };
-      reader.onerror = error => {
-        console.error('❌ [BASE64 BLOB] Errore:', error);
-        reject(error);
-      };
-    });
   }
 
   /**
@@ -629,117 +476,68 @@ export class MarketingComponent implements OnInit {
 
   // ========== SALVA ==========
   async handleOk(): Promise<void> {
-    console.log('\n========== SALVATAGGIO ==========');
-    console.log('💾 [HANDLE OK] Inizio salvataggio');
-    console.log('💾 [HANDLE OK] Auto corrente:', this.editingAuto?.marca, this.editingAuto?.modello);
-    
-    if (!this.editingAuto) {
-      console.error('❌ [HANDLE OK] Nessuna auto selezionata');
-      return;
-    }
+    if (!this.editingAuto || this.uploading) return;
 
     if (this.marketingForm.invalid) {
-      console.warn('⚠️ [HANDLE OK] Form non valido');
-      Object.values(this.marketingForm.controls).forEach(c => {
-        if (c.invalid) {
-          c.markAsDirty();
-          c.updateValueAndValidity({ onlySelf: true });
-        }
+      Object.values(this.marketingForm.controls).forEach(control => {
+        control.markAsDirty();
+        control.updateValueAndValidity();
       });
       return;
     }
-
-    if (this.fileList.length === 0) {
-      console.warn('⚠️ [HANDLE OK] Nessuna immagine caricata');
-      this.message.warning('Carica almeno un\'immagine');
+    if (this.fileList.length === 0 || !this.immaginePrincipale) {
+      this.message.warning('Aggiungi almeno un’immagine e seleziona quella principale.');
       return;
     }
 
-    if (!this.immaginePrincipale) {
-      console.warn('⚠️ [HANDLE OK] Nessuna immagine principale selezionata');
-      this.message.warning('Seleziona un\'immagine principale');
-      return;
-    }
-
-    console.log('💾 [HANDLE OK] FileList:', this.fileList.length, 'immagini');
-    console.log('💾 [HANDLE OK] Immagine principale:', this.immaginePrincipale);
-    
     this.uploading = true;
-
     try {
-      const formValue = this.marketingForm.value;
-      console.log('💾 [HANDLE OK] Valori form:', formValue);
+      const autoId = this.editingAuto.id;
+      const formValue = this.marketingForm.getRawValue();
 
-      // Raccoglie solo i file nuovi
-      const filesToUpload = this.fileList.filter(f => !f.uid.startsWith('existing-'))
-                                        .map(f => f.originFileObj!) as File[];
-      
-      console.log('💾 [HANDLE OK] File da caricare:', filesToUpload.length);
-
-      if (!this.isEditMode) {
-        console.log('➕ [HANDLE OK] Modalità: NUOVA PUBBLICAZIONE');
-        await this.gestioneService.salvaAutoVetrinaCompleta(
-          this.editingAuto.id,
-          formValue.descrizione,
-          formValue.prezzoVendita,
-          filesToUpload,
-          formValue.categoria
-        );
-        this.message.success('🎉 Auto pubblicata in vetrina con successo!');
-      } else {
-        console.log('📝 [HANDLE OK] Modalità: MODIFICA');
-        
-        const nuoveUrl: string[] = [];
-        for (let i = 0; i < filesToUpload.length; i++) {
-          console.log(`📤 [HANDLE OK] Upload immagine ${i + 1}/${filesToUpload.length}`);
-          const url = await this.gestioneService.uploadImmagineAuto(
-            this.editingAuto.id,
-            filesToUpload[i],
-            i
-          );
-          if (url) {
-            nuoveUrl.push(url);
-            console.log(`✅ [HANDLE OK] Immagine ${i + 1} caricata:`, url);
-          }
+      // Mantiene l'ordine visualizzato, anche quando si alternano foto già presenti e nuove.
+      const immagini = await Promise.all(this.fileList.map(async (file, ordine) => {
+        let urlImmagine = file.url;
+        const fileOriginale = file.originFileObj as File | undefined;
+        if (!urlImmagine) {
+          if (!fileOriginale) throw new Error(`File non disponibile: ${file.name}`);
+          urlImmagine = await this.gestioneService.uploadImmagineAuto(autoId, fileOriginale, ordine);
         }
 
-        const urlEsistenti = this.fileList
-                                .filter(f => f.uid.startsWith('existing-'))
-                                .map(f => f.url!);
-        
-        console.log('💾 [HANDLE OK] URL esistenti:', urlEsistenti.length);
-        console.log('💾 [HANDLE OK] URL nuovi:', nuoveUrl.length);
-        
-        const tutteLeImmagini = [...urlEsistenti, ...nuoveUrl];
-        console.log('💾 [HANDLE OK] Totale immagini:', tutteLeImmagini.length);
+        return {
+          autoId,
+          urlImmagine,
+          ordine,
+          nomeFile: file.name,
+          dimensioneBytes: fileOriginale?.size ?? file.size ?? 0
+        };
+      }));
 
-        const filePrincipale = this.fileList.find(f => f.uid === this.immaginePrincipale)!;
-        const urlPrincipale = filePrincipale.url || nuoveUrl[filesToUpload.indexOf(filePrincipale.originFileObj!)];
-        
-        console.log('💾 [HANDLE OK] URL immagine principale:', urlPrincipale);
-
-        await this.gestioneService.saveAutoVetrina({
-          autoId: this.editingAuto.id,
-          descrizione: formValue.descrizione,
-          prezzoVendita: formValue.prezzoVendita,
-          immaginePrincipale: urlPrincipale,
-          categoria: formValue.categoria
-        });
-
-        await this.gestioneService.saveGalleriaImmagini(this.editingAuto.id, tutteLeImmagini);
-        this.message.success('✅ Vetrina aggiornata con successo!');
+      const indicePrincipale = this.fileList.findIndex(file => file.uid === this.immaginePrincipale);
+      if (indicePrincipale < 0 || !immagini[indicePrincipale]) {
+        throw new Error('Seleziona un’immagine principale valida.');
       }
 
-      console.log('✅ [HANDLE OK] Salvataggio completato');
+      await this.gestioneService.saveAutoVetrina({
+        autoId,
+        descrizione: String(formValue.descrizione).trim(),
+        prezzoVendita: Number(formValue.prezzoVendita),
+        categoria: formValue.categoria,
+        immaginePrincipale: immagini[indicePrincipale].urlImmagine,
+        immagini
+      });
+
+      this.message.success(this.isEditMode
+        ? 'Vetrina aggiornata con successo.'
+        : 'Auto pubblicata in vetrina con successo.');
       this.handleCancel();
       await this.loadAuto();
-
     } catch (error) {
-      console.error('❌ [HANDLE OK] Errore salvataggio:', error);
-      this.message.error('Errore: ' + (error as Error).message);
+      console.error('Errore salvataggio vetrina:', error);
+      this.message.error((error as { error?: { error?: string } })?.error?.error
+        ?? (error instanceof Error ? error.message : 'Errore durante il salvataggio della vetrina.'));
     } finally {
       this.uploading = false;
-      console.log('========== FINE SALVATAGGIO ==========\n');
     }
   }
 
