@@ -118,18 +118,25 @@ export function calcolaDashboard(
     dettaglio: 'Verifica importi e costi; se corretti, serve capire il motivo.',
     link: ['/admin/report'], queryParams: { filtro: 'perdite-anno' }
   });
-  const targhe = new Map<string, number>();
+  const autoPerTarga = new Map<string, Auto[]>();
   for (const a of auto) {
     const t = (a.targa ?? '').toUpperCase().replace(/[\s-]/g, '');
-    if (t) targhe.set(t, (targhe.get(t) ?? 0) + 1);
+    if (t) autoPerTarga.set(t, [...(autoPerTarga.get(t) ?? []), a]);
   }
-  const duplicate = [...targhe.values()].filter(n => n > 1).length;
-  const dateFuture = auto.filter(a => new Date(a.dataAcquisto) > fineOggi).length;
-  if (duplicate + dateFuture) azioni.push({
-    id: 'qualita-dati', livello: 'attenzione', conteggio: duplicate + dateFuture,
+  const idsTargheDuplicate = new Set(
+    [...autoPerTarga.values()].filter(gruppo => gruppo.length > 1).flatMap(gruppo => gruppo.map(a => a.id))
+  );
+  const idsDateFuture = new Set(auto
+    .filter(a => new Date(a.dataAcquisto + 'T00:00:00') > fineOggi)
+    .map(a => a.id));
+  const idsQualitaDati = new Set([...idsTargheDuplicate, ...idsDateFuture]);
+  const duplicate = idsTargheDuplicate.size;
+  const dateFuture = idsDateFuture.size;
+  if (idsQualitaDati.size) azioni.push({
+    id: 'qualita-dati', livello: 'attenzione', conteggio: idsQualitaDati.size,
     titolo: 'Dati incoerenti nel parco auto',
-    dettaglio: `${duplicate} targhe duplicate, ${dateFuture} date di acquisto nel futuro.`,
-    link: ['/admin/inventario']
+    dettaglio: `${duplicate} veicoli con targa duplicata, ${dateFuture} con data di acquisto futura.`,
+    link: ['/admin/inventario'], queryParams: { qualitaDati: 'true' }
   });
   const daVerificare = [...new Set(economia.anomalie.map(x => x.targa ?? `veicolo ${x.veicoloId}`))];
   if (daVerificare.length) azioni.push({
