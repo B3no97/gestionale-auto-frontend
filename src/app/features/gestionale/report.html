@@ -1,43 +1,87 @@
-<!-- report.component.html - VERSIONE MOBILE-OPTIMIZED -->
-<div class="page">
-  <app-page-header heading="Report" subtitle="Analisi di performance e KPI">
-        <nz-segmented 
-          [(ngModel)]="periodoSelezionato"
-          [nzOptions]="periodoOptions"
-          (nzValueChange)="onPeriodoChange($event)">
-        </nz-segmented>
-        <button nz-button nzType="default" (click)="esportaDati()">
-          <span nz-icon nzType="download"></span>
-          Esporta
-</button>
-</app-page-header>
+<div class="page report-page">
+  <app-page-header
+    heading="Report"
+    subtitle="Analisi dei risultati economici e delle performance del parco auto">
+    <nz-segmented
+      class="period-selector"
+      [(ngModel)]="periodoSelezionato"
+      [nzOptions]="periodoOptions"
+      (nzValueChange)="onPeriodoChange($event)"
+      aria-label="Seleziona il periodo del report">
+    </nz-segmented>
+    <button nz-button nzType="default" type="button" (click)="esportaDati()">
+      <span nz-icon nzType="download" aria-hidden="true"></span>
+      Esporta Excel
+    </button>
+  </app-page-header>
 
-  <nz-spin [nzSpinning]="loading">
-    
-    <div class="stat-grid">
-      <app-stat [label]="titoloMargine" [value]="kpi.marginePeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="kpi.marginePeriodo >= 0 ? 'positive' : 'negative'"
-        nz-tooltip="Margine = ricavi di vendita − costi totali del veicolo (acquisto + spese)">
-        Ricavi {{ kpi.ricaviPeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · Costi {{ kpi.costiPeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-      <span *ngIf="kpi.venditeSenzaMargine"> · {{ kpi.venditeSenzaMargine }} vendite escluse (dati incompleti)</span></app-stat>
-      <app-stat [label]="titoloAutoVendute" [value]="kpi.autoVendutePeriodo | number:'1.0-0':'it-IT'"></app-stat>
-      <app-stat [label]="'Margine su ricavi ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
-        [value]="(kpi.marginePercentualePonderato | number:'1.1-1':'it-IT') + '%'"
-        [tone]="kpi.marginePercentualePonderato < 0 ? 'negative' : 'positive'"
-        nz-tooltip="Margine totale ÷ ricavi totali del periodo (ponderato sugli importi, non media delle percentuali)"></app-stat>
-      <app-stat label="Valore totale magazzino" [value]="kpi.valoreStock | currency:'EUR':'symbol':'1.0-0':'it-IT'">{{ kpi.autoInStock }} auto in stock</app-stat>
-      <app-stat class="clickable" label="Auto ferme oltre 60 gg" [value]="kpi.autoFerme60"
-        [tone]="kpi.autoFerme60 > 0 ? 'negative' : null" role="button" tabindex="0"
-        (click)="navigaAutoFerme()" (keydown.enter)="navigaAutoFerme()"
-        nz-tooltip="Clicca per vedere le auto ferme in inventario">
-        <span *ngIf="kpi.autoFerme60 > 0">Vai a inventario <span nz-icon nzType="arrow-right"></span></span>
-      </app-stat>
-    </div>
+  <nz-spin [nzSpinning]="loading" nzTip="Aggiornamento report…">
+    <section class="report-section" aria-labelledby="riepilogo-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="riepilogo-heading">Riepilogo {{ periodoSelezionato }}</h2>
+          <p>Indicatori del periodo selezionato e situazione attuale del magazzino.</p>
+        </div>
+      </div>
 
-    <!-- 📊 GRAFICI DESKTOP (nascosti su mobile <= 768px) -->
-    <div class="charts-row desktop-charts">
-      
-      <!-- Grafico Margine (DINAMICO) -->
-      <nz-card class="chart-card" [nzTitle]="titoloGraficoMargine">
+      <div class="stat-grid report-kpis">
+        <app-stat
+          class="kpi-primary"
+          [label]="titoloMargine"
+          [value]="kpi.marginePeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT'"
+          [tone]="kpi.marginePeriodo >= 0 ? 'positive' : 'negative'"
+          nz-tooltip="Ricavi di vendita meno costi totali registrati per i veicoli venduti">
+          <span>Ricavi {{ kpi.ricaviPeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</span>
+          <span>Costi {{ kpi.costiPeriodo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</span>
+          <span *ngIf="kpi.venditeSenzaMargine">{{ kpi.venditeSenzaMargine }} vendite escluse per dati incompleti</span>
+        </app-stat>
+
+        <app-stat
+          [label]="titoloAutoVendute"
+          [value]="kpi.autoVendutePeriodo | number:'1.0-0':'it-IT'">
+          Veicoli venduti nel periodo
+        </app-stat>
+
+        <app-stat
+          [label]="'Margine su ricavi ' + (periodoSelezionato.charAt(0).toUpperCase() + periodoSelezionato.slice(1))"
+          [value]="(kpi.marginePercentualePonderato | number:'1.1-1':'it-IT') + '%'"
+          [tone]="kpi.marginePercentualePonderato < 0 ? 'negative' : 'positive'"
+          nz-tooltip="Margine complessivo diviso ricavi complessivi: percentuale ponderata sugli importi.">
+          Incidenza del margine sui ricavi
+        </app-stat>
+
+        <app-stat
+          label="Valore del magazzino"
+          [value]="kpi.valoreStock | currency:'EUR':'symbol':'1.0-0':'it-IT'">
+          {{ kpi.autoInStock }} veicoli attualmente in stock
+        </app-stat>
+
+        <app-stat
+          class="clickable"
+          label="Auto ferme oltre 60 giorni"
+          [value]="kpi.autoFerme60"
+          [tone]="kpi.autoFerme60 > 0 ? 'negative' : null"
+          role="button"
+          tabindex="0"
+          (click)="navigaAutoFerme()"
+          (keydown.enter)="navigaAutoFerme()"
+          (keydown.space)="$event.preventDefault(); navigaAutoFerme()"
+          aria-label="Apri l'inventario delle auto ferme oltre 60 giorni">
+          <span *ngIf="kpi.autoFerme60 > 0">Apri inventario <span nz-icon nzType="arrow-right" aria-hidden="true"></span></span>
+          <span *ngIf="kpi.autoFerme60 === 0">Nessun veicolo oltre la soglia</span>
+        </app-stat>
+      </div>
+    </section>
+
+    <section class="report-section" aria-labelledby="andamento-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="andamento-heading">Andamento del margine</h2>
+          <p>{{ titoloGraficoMargine }} · valori in euro</p>
+        </div>
+      </div>
+
+      <nz-card class="report-card chart-card">
         <div class="chart-container">
           <ngx-charts-bar-vertical
             [scheme]="colorScheme"
@@ -49,175 +93,46 @@
             [showXAxisLabel]="showXAxisLabel"
             [showYAxisLabel]="showYAxisLabel"
             [xAxisLabel]="labelAsseX"
-            [yAxisLabel]="yAxisLabelMargine">
+            [yAxisLabel]="yAxisLabelMargine"
+            [roundDomains]="true"
+            [animations]="false">
           </ngx-charts-bar-vertical>
         </div>
+        <div class="chart-footnote">
+          <span class="legend-dot" aria-hidden="true"></span>
+          Margine realizzato sulle vendite con dati economici disponibili
+        </div>
       </nz-card>
+    </section>
 
-    </div>
-
-
-<!-- 📱 VISTA MOBILE ALTERNATIVA (visibile solo <= 768px) -->
-<div class="mobile-chart-alternative">
-  <nz-card [nzTitle]="titoloGraficoMargine">
-
-    <!-- ============================================ -->
-    <!-- CASO 1: PERIODO = MESE (con collapse)       -->
-    <!-- ============================================ -->
-    <ng-container *ngIf="periodoSelezionato === 'mese'">
-      
-      <!-- Ultimi 3 mesi sempre visibili -->
-      <div class="mobile-section-header">
-        <span nz-icon nzType="calendar" nzTheme="outline"></span>
-        Ultimi 3 Mesi
-      </div>
-      <div class="mobile-stats-grid">
-        <div 
-          class="mobile-stat-item" 
-          *ngFor="let dato of getUltimiNMesi(3)"
-          [class.positive]="dato.value >= 0"
-          [class.negative]="dato.value < 0">
-          <div class="stat-period">{{ dato.name }}</div>
-          <div class="stat-value">
-            <span [style.color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-              {{ dato.value | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-            </span>
-          </div>
-          <div class="stat-bar">
-            <div 
-              class="stat-bar-fill" 
-              [style.width]="getBarWidth(dato.value) + '%'"
-              [style.background-color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-            </div>
-          </div>
+    <section class="report-section" aria-labelledby="vendite-heading">
+      <div class="section-heading sales-heading">
+        <div>
+          <h2 id="vendite-heading">Vendite del periodo</h2>
+          <p>Dettaglio economico dei veicoli venduti nel periodo selezionato.</p>
         </div>
+        <span class="results-count">{{ venditePeriodo.length }} {{ venditePeriodo.length === 1 ? 'vendita' : 'vendite' }}</span>
       </div>
 
-      <!-- Collapse per mesi precedenti -->
-      <nz-collapse 
-        *ngIf="getMesiPrecedenti().length > 0"
-        [nzBordered]="false" 
-        nzExpandIconPosition="end"
-        class="mobile-collapse">
-        <nz-collapse-panel 
-          [nzHeader]="'Mesi precedenti (' + getMesiPrecedenti().length + ')'"
-          [nzActive]="false">
-          
-          <div class="mobile-stats-grid">
-            <div 
-              class="mobile-stat-item" 
-              *ngFor="let dato of getMesiPrecedenti()"
-              [class.positive]="dato.value >= 0"
-              [class.negative]="dato.value < 0">
-              <div class="stat-period">{{ dato.name }}</div>
-              <div class="stat-value">
-                <span [style.color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-                  {{ dato.value | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-                </span>
-              </div>
-              <div class="stat-bar">
-                <div 
-                  class="stat-bar-fill" 
-                  [style.width]="getBarWidth(dato.value) + '%'"
-                  [style.background-color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-                </div>
-              </div>
-            </div>
-          </div>
-
-        </nz-collapse-panel>
-      </nz-collapse>
-
-    </ng-container>
-
-    <!-- ============================================ -->
-    <!-- CASO 2: PERIODO = TRIMESTRE (no collapse)   -->
-    <!-- ============================================ -->
-    <ng-container *ngIf="periodoSelezionato === 'trimestre'">
-      
-      <div class="mobile-section-header">
-        <span nz-icon nzType="bar-chart" nzTheme="outline"></span>
-        Andamento Trimestrale
-      </div>
-      <div class="mobile-stats-grid">
-        <div 
-          class="mobile-stat-item" 
-          *ngFor="let dato of datiMargineChart[0]?.series || []"
-          [class.positive]="dato.value >= 0"
-          [class.negative]="dato.value < 0">
-          <div class="stat-period">{{ dato.name }}</div>
-          <div class="stat-value">
-            <span [style.color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-              {{ dato.value | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-            </span>
-          </div>
-          <div class="stat-bar">
-            <div 
-              class="stat-bar-fill" 
-              [style.width]="getBarWidth(dato.value) + '%'"
-              [style.background-color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </ng-container>
-
-    <!-- ============================================ -->
-    <!-- CASO 3: PERIODO = ANNO (no collapse)        -->
-    <!-- ============================================ -->
-    <ng-container *ngIf="periodoSelezionato === 'anno'">
-      
-      <div class="mobile-section-header">
-        <span nz-icon nzType="line-chart" nzTheme="outline"></span>
-        Andamento Annuale
-      </div>
-      <div class="mobile-stats-grid mobile-stats-grid-large">
-        <div 
-          class="mobile-stat-item mobile-stat-item-large" 
-          *ngFor="let dato of datiMargineChart[0]?.series || []"
-          [class.positive]="dato.value >= 0"
-          [class.negative]="dato.value < 0">
-          <div class="stat-period">{{ dato.name }}</div>
-          <div class="stat-value">
-            <span [style.color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-              {{ dato.value | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-            </span>
-          </div>
-          <div class="stat-bar">
-            <div 
-              class="stat-bar-fill" 
-              [style.width]="getBarWidth(dato.value) + '%'"
-              [style.background-color]="dato.value >= 0 ? '#1a7f4e' : '#b42318'">
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </ng-container>
-
-  </nz-card>
-</div>
-
-    <!-- Tabella Vendite Dettagliate -->
-    <nz-card class="table-card" [nzTitle]="'Dettaglio vendite – ' + periodoSelezionato">
-      <div class="table-responsive">
-        <nz-table 
-          #venditaTable 
-          [nzData]="venditePeriodo" 
+      <nz-card class="report-card table-card">
+        <nz-table
+          #venditaTable
+          [nzData]="venditePeriodo"
           [nzPageSize]="10"
-          nzSize="small"
-[nzNoResult]="'Nessuna vendita nel periodo selezionato'"
-          [nzScroll]="{ x: '800px' }">
+          [nzShowSizeChanger]="true"
+          [nzPageSizeOptions]="[10, 20, 50]"
+          nzSize="middle"
+          [nzNoResult]="'Nessuna vendita nel periodo selezionato'"
+          [nzScroll]="{ x: '850px' }">
           <thead>
             <tr>
-              <th nzLeft>Auto</th>
-              <th>Data Vendita</th>
+              <th nzLeft>Veicolo</th>
+              <th>Data vendita</th>
               <th nzAlign="right">Prezzo</th>
-              <th nzAlign="right">Costo</th>
+              <th nzAlign="right">Costo totale</th>
               <th nzAlign="right">Margine</th>
               <th nzAlign="center">Margine %</th>
-              <th nzAlign="center">Giorni</th>
+              <th nzAlign="center">Giacenza</th>
             </tr>
           </thead>
           <tbody>
@@ -225,19 +140,20 @@
               <td nzLeft>
                 <div class="auto-info">
                   <strong>{{ item.auto.marca }} {{ item.auto.modello }}</strong>
-                  <div class="auto-targa">{{ item.auto.targa }}</div>
+                  <span class="auto-targa">{{ item.auto.targa }}</span>
                 </div>
               </td>
-              <td>{{ item.movimento.data | date:'dd/MM/yyyy' }}</td>
-              <td nzAlign="right">
-                <strong>{{ item.movimento.importo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</strong>
+              <td class="nowrap">{{ item.movimento.data | date:'dd/MM/yyyy' }}</td>
+              <td nzAlign="right" class="nowrap">
+                {{ item.movimento.importo | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
               </td>
-              <td nzAlign="right">
+              <td nzAlign="right" class="nowrap">
                 {{ item.costoTotale | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
               </td>
-              <td nzAlign="right">
-                <strong [style.color]="item.margine === null ? null : item.margine >= 0 ? '#1a7f4e' : '#b42318'">
-                  {{ (item.margine | currency:'EUR':'symbol':'1.0-0':'it-IT') ?? '—' }}
+              <td nzAlign="right" class="nowrap">
+                <strong [class.positive]="item.margine !== null && item.margine >= 0"
+                  [class.negative]="item.margine !== null && item.margine < 0">
+                  {{ item.margine === null ? '—' : (item.margine | currency:'EUR':'symbol':'1.0-0':'it-IT') }}
                 </strong>
               </td>
               <td nzAlign="center">
@@ -248,15 +164,13 @@
               </td>
               <td nzAlign="center">
                 <nz-tag [nzColor]="getGiacenzaColor(item.giorniVendita)">
-                  {{ item.giorniVendita }}gg
+                  {{ item.giorniVendita }} gg
                 </nz-tag>
               </td>
             </tr>
           </tbody>
         </nz-table>
-      </div>
       </nz-card>
-
+    </section>
   </nz-spin>
-
 </div>
