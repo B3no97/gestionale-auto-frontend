@@ -75,7 +75,8 @@ export function calcolaDashboard(
   const ferme180 = stock.filter(a => giorni(a) > 180);
   const fineOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), 23, 59, 59, 999);
   const inizioOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
-  const revisioni = auto.filter(a => a.dataScadenzaRevisione).map(a => new Date(a.dataScadenzaRevisione! + 'T00:00:00'));
+  const revisioni = auto.filter(a => a.stato === 'Disponibile' && a.dataScadenzaRevisione)
+    .map(a => new Date(a.dataScadenzaRevisione! + 'T00:00:00'));
   const revisioniScadute = revisioni.filter(d => d < inizioOggi).length;
   const revisioniEntro30 = revisioni.filter(d => d >= inizioOggi && d <= new Date(inizioOggi.getTime() + 30 * GIORNO)).length;
   const chiaveMese = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}`;
