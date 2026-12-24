@@ -440,7 +440,7 @@ export class ReportComponent implements OnInit {
       meseInizio = (Number(trimestre[1]) - 1) * 3;
       mesiDurata = 3;
     } else {
-      if (!/^\\d{4}$/.test(nome)) return;
+      if (!/^\d{4}$/.test(nome)) return;
       anno = Number(nome);
       meseInizio = 0;
       mesiDurata = 12;
