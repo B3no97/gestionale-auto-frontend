@@ -501,6 +501,10 @@ export class ReportComponent implements OnInit {
 
   /** Vendite concluse nel periodo corrente o nell'intervallo selezionato sul grafico. */
   getVenditePeriodo(): VenditaCompleta[] {
+    if (this.filtroPerditeAnno) {
+      const anno = String(new Date().getFullYear());
+      return this.vendite.filter(v => v.movimento.data.startsWith(anno) && (v.margine ?? 0) < 0);
+    }
     if (this.filtroGraficoAttivo) {
       const { dataInizio, dataFineEsclusiva } = this.filtroGraficoAttivo;
       return this.vendite.filter(v => {
