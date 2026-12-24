@@ -719,7 +719,7 @@ async addTransazionePermuta(
  */
 async registraPermutaCompleta(request: {
   autoVendutaId: number;
-  autoRicevuta: Omit<Auto, 'id'>;
+  autoRicevuta: Omit<Auto, 'id' | 'tipoVeicolo'> & { colore?: string | null; dataScadenzaRevisione?: string | null };
   valoreAutoRicevuta: number;
   prezzoVendita: number;
   dataTransazione: string;
