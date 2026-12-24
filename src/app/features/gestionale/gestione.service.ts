@@ -19,6 +19,7 @@ export interface Auto {
   cilindrataCc: number;
   cambio: string;
   dataAcquisto: string;
+  dataScadenzaRevisione?: string | null;
   stato: 'Disponibile' | 'Venduta';
 }
 
