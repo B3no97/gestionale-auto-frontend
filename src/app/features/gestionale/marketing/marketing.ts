@@ -192,11 +192,11 @@ export class MarketingComponent implements OnInit {
         (img: any) => img.urlImmagine === vetrina.immaginePrincipale
       );
       
-      this.immaginePrincipale = indicePrincipale >= 0 
-        ? `existing-${indicePrincipale}` 
-        : (this.fileList.length > 0 ? this.fileList[0].uid : null);
-        
-      console.log('📝 [SHOW MODAL] Immagine principale:', this.immaginePrincipale);
+      if (indicePrincipale > 0) {
+        const [principale] = this.fileList.splice(indicePrincipale, 1);
+        this.fileList = [principale, ...this.fileList];
+      }
+      this.immaginePrincipale = this.fileList[0]?.uid ?? null;
 
     } else {
       this.isEditMode = false;
