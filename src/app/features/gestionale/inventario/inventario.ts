@@ -140,7 +140,7 @@ export class InventarioComponent implements OnInit {
     }
     const autoPerTarga = new Map<string, Auto[]>();
     for (const auto of this.gestione.autoList()) {
-      const targa = (auto.targa ?? '').toUpperCase().replace(/[\\s-]/g, '');
+      const targa = (auto.targa ?? '').toUpperCase().replace(/[\s-]/g, '');
       if (targa) autoPerTarga.set(targa, [...(autoPerTarga.get(targa) ?? []), auto]);
     }
     const idsTargheDuplicate = new Set(
