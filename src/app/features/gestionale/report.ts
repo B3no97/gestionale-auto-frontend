@@ -3,7 +3,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NzCardModule } from 'ng-zorro-antd/card';
 import { NzStatisticModule } from 'ng-zorro-antd/statistic';
 import { NzGridModule } from 'ng-zorro-antd/grid';
@@ -105,6 +105,8 @@ import { StatCardComponent } from '../../shared/stat-card';
 export class ReportComponent implements OnInit {
   gestioneService = inject(GestioneService);
   router = inject(Router);
+  private route = inject(ActivatedRoute);
+  filtroPerditeAnno = false;
   
   loading = false;
   periodoSelezionato: 'mese' | 'trimestre' | 'anno' = 'mese';
@@ -160,6 +162,8 @@ export class ReportComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    this.filtroPerditeAnno = this.route.snapshot.queryParamMap.get('filtro') === 'perdite-anno';
+    if (this.filtroPerditeAnno) this.periodoSelezionato = 'anno';
     this.loadDashboard();
   }
 
@@ -354,6 +358,7 @@ export class ReportComponent implements OnInit {
 
   onPeriodoChange(value: string | number): void {
     this.periodoSelezionato = value as 'mese' | 'trimestre' | 'anno';
+    this.filtroPerditeAnno = false;
     this.filtroGraficoAttivo = null;
     this.aggiornaKPIPerPeriodo();
     this.preparaDatiGrafici();
@@ -443,11 +448,16 @@ export class ReportComponent implements OnInit {
     this.aggiornaKPIPerPeriodo();
   }
 
+  rimuoviFiltroPerdite(): void {
+    this.filtroPerditeAnno = false;
+  }
+
   /**
    * Seleziona/deseleziona la barra cliccata e traduce la categoria del grafico
    * nell'intervallo temporale da applicare alla tabella.
    */
   onGraficoSelect(event: { name?: string | number } | null): void {
+    this.filtroPerditeAnno = false;
     const nome = String(event?.name ?? '').trim();
     if (!nome) return;
 
@@ -493,6 +503,10 @@ export class ReportComponent implements OnInit {
 
   /** Vendite concluse nel periodo corrente o nell'intervallo selezionato sul grafico. */
   getVenditePeriodo(): VenditaCompleta[] {
+    if (this.filtroPerditeAnno) {
+      const anno = String(new Date().getFullYear());
+      return this.vendite.filter(v => v.movimento.data.startsWith(anno) && (v.margine ?? 0) < 0);
+    }
     if (this.filtroGraficoAttivo) {
       const { dataInizio, dataFineEsclusiva } = this.filtroGraficoAttivo;
       return this.vendite.filter(v => {
@@ -504,7 +518,7 @@ export class ReportComponent implements OnInit {
     const { mesi, anno } = this.periodoCorrente();
     return this.vendite.filter(v => {
       const [a, m] = v.movimento.data.split('-').map(Number);
-      return a === anno && mesi.includes(m - 1);
+      return a === anno && mesi.includes(m - 1) && (!this.filtroPerditeAnno || (v.margine ?? 0) < 0);
     });
   }
 

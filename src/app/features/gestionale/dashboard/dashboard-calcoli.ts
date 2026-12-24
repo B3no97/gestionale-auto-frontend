@@ -69,7 +69,7 @@ export function calcolaDashboard(
   const per = new Map(economia.veicoli.map(v => [v.veicoloId, v] as const));
   const prezzoVetrina = new Map(vetrine.map(v => [v.autoId, v.prezzoVendita]));
 
-  const stock = auto.filter(a => per.get(a.id)?.inStock);
+  const stock = auto.filter(a => a.stato === 'Disponibile' && per.get(a.id)?.inStock);
   const giorni = (a: Auto) => per.get(a.id)!.giorni;
   const ferme60 = stock.filter(a => giorni(a) > 60);
   const ferme180 = stock.filter(a => giorni(a) > 180);
@@ -87,57 +87,65 @@ export function calcolaDashboard(
     id: 'ferme180', livello: 'critico', conteggio: ferme180.length,
     titolo: 'Auto ferme da oltre 180 giorni',
     dettaglio: 'Rivedi prezzo, foto e annuncio, oppure valuta un realizzo.',
-    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 180) }
-  });
-  if (ferme60.length) azioni.push({
-    id: 'ferme60', livello: 'attenzione', conteggio: ferme60.length,
-    titolo: 'Auto ferme da oltre 60 giorni',
-    dettaglio: 'Comprende anche quelle oltre 180 giorni.',
-    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 60) }
+    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', dataAcquistoMax: giorniFa(oggi, 181) }
   });
   const sottoCosto = stock.filter(a => prezzoVetrina.has(a.id) && (per.get(a.id)!.margineAtteso ?? 0) < 0);
   if (sottoCosto.length) azioni.push({
     id: 'sotto-costo', livello: 'critico', conteggio: sottoCosto.length,
     titolo: 'Prezzo in vetrina inferiore ai costi',
     dettaglio: 'Margine atteso negativo: controlla prezzo e costi registrati.',
-    link: ['/admin/marketing']
+    link: ['/admin/marketing'], queryParams: { filtro: 'sotto-costo' }
   });
   const senzaCosti = stock.filter(a => per.get(a.id)!.costoAcquisto <= 0);
   if (senzaCosti.length) azioni.push({
     id: 'senza-costi', livello: 'attenzione', conteggio: senzaCosti.length,
     titolo: 'Disponibili senza costo di acquisto',
     dettaglio: 'Senza il costo di acquisto margine e valore stock sono sottostimati.',
-    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile' }
+    link: ['/admin/inventario'], queryParams: { stato: 'Disponibile', senzaCostoAcquisto: 'true' }
   });
   const nonPubblicate = stock.filter(a => !prezzoVetrina.has(a.id));
   if (nonPubblicate.length) azioni.push({
     id: 'non-pubblicate', livello: 'info', conteggio: nonPubblicate.length,
     titolo: 'Disponibili non pubblicate in vetrina',
     dettaglio: 'Auto senza annuncio pubblicato sul sito.',
-    link: ['/admin/marketing']
+    link: ['/admin/marketing'], queryParams: { filtro: 'non-pubblicate' }
   });
+  const idsAuto = new Set(auto.map(a => a.id));
   const inPerdita = economia.veicoli.filter(v =>
+    idsAuto.has(v.veicoloId) && v.prezzoVendita !== null &&
     v.dataVendita?.startsWith(String(oggi.getFullYear())) && (v.margineRealizzato ?? 0) < 0);
   if (inPerdita.length) azioni.push({
     id: 'perdita', livello: 'attenzione', conteggio: inPerdita.length,
     titolo: `Vendite in perdita nel ${oggi.getFullYear()}`,
     dettaglio: 'Verifica importi e costi; se corretti, serve capire il motivo.',
-    link: ['/admin/report']
+    link: ['/admin/report'], queryParams: { filtro: 'perdite-anno' }
   });
-  const targhe = new Map<string, number>();
+  const autoPerTarga = new Map<string, Auto[]>();
   for (const a of auto) {
     const t = (a.targa ?? '').toUpperCase().replace(/[\s-]/g, '');
-    if (t) targhe.set(t, (targhe.get(t) ?? 0) + 1);
+    if (t) autoPerTarga.set(t, [...(autoPerTarga.get(t) ?? []), a]);
   }
-  const duplicate = [...targhe.values()].filter(n => n > 1).length;
-  const dateFuture = auto.filter(a => new Date(a.dataAcquisto) > fineOggi).length;
-  if (duplicate + dateFuture) azioni.push({
-    id: 'qualita-dati', livello: 'attenzione', conteggio: duplicate + dateFuture,
+  const idsTargheDuplicate = new Set(
+    [...autoPerTarga.values()].filter(gruppo => gruppo.length > 1).flatMap(gruppo => gruppo.map(a => a.id))
+  );
+  const idsDateFuture = new Set(auto
+    .filter(a => new Date(a.dataAcquisto + 'T00:00:00') > fineOggi)
+    .map(a => a.id));
+  const idsQualitaDati = new Set([...idsTargheDuplicate, ...idsDateFuture]);
+  const duplicate = idsTargheDuplicate.size;
+  const dateFuture = idsDateFuture.size;
+  if (idsQualitaDati.size) azioni.push({
+    id: 'qualita-dati', livello: 'attenzione', conteggio: idsQualitaDati.size,
     titolo: 'Dati incoerenti nel parco auto',
-    dettaglio: `${duplicate} targhe duplicate, ${dateFuture} date di acquisto nel futuro.`,
-    link: ['/admin/inventario']
+    dettaglio: `${duplicate} veicoli con targa duplicata, ${dateFuture} con data di acquisto futura.`,
+    link: ['/admin/inventario'], queryParams: { qualitaDati: 'true' }
   });
-  const daVerificare = [...new Set(economia.anomalie.map(x => x.targa ?? `veicolo ${x.veicoloId}`))];
+  const anomaliePerVeicolo = new Map<number, string>();
+  for (const anomalia of economia.anomalie) {
+    if (!idsAuto.has(anomalia.veicoloId)) continue;
+    anomaliePerVeicolo.set(anomalia.veicoloId, anomalia.targa ?? `veicolo ${anomalia.veicoloId}`);
+  }
+  const daVerificare = [...anomaliePerVeicolo.values()];
   if (daVerificare.length) azioni.push({
     id: 'anomalie-economiche', livello: 'attenzione', conteggio: daVerificare.length,
     titolo: 'Dati economici da verificare',

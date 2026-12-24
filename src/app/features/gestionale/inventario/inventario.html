@@ -46,10 +46,12 @@
     </nz-select>
   </div>
 
-  <div class="active-filters" *ngIf="acquistoEntro() as limite">
-    <nz-tag nzColor="orange" nzMode="closeable" (nzOnClose)="acquistoEntro.set(null)">
+  <div class="active-filters" *ngIf="acquistoEntro() || senzaCostoAcquisto() || soloQualitaDati()">
+    <nz-tag *ngIf="acquistoEntro() as limite" nzColor="orange" nzMode="closeable" (nzOnClose)="acquistoEntro.set(null)">
       Acquistate entro il {{ limite | date:'dd/MM/yyyy' }}
     </nz-tag>
+    <nz-tag *ngIf="senzaCostoAcquisto()" nzColor="orange" nzMode="closeable" (nzOnClose)="senzaCostoAcquisto.set(false)">Senza costo di acquisto</nz-tag>
+    <nz-tag *ngIf="soloQualitaDati()" nzColor="orange" nzMode="closeable" (nzOnClose)="soloQualitaDati.set(false)">Dati incoerenti</nz-tag>
   </div>
 
   <nz-table #autoTable [nzData]="righe()" [nzNoResult]="vuoto" [nzLoading]="loading" nzSize="middle"
@@ -71,6 +73,7 @@
           <button type="button" class="nome" (click)="apriMovimenti(r.auto)">{{ r.auto.marca }} {{ r.auto.modello }}</button>
           <div class="sub">{{ r.auto.targa }} · {{ r.dettagli }}</div>
           <div class="sub" *ngIf="r.auto.dataScadenzaRevisione">Revisione: {{ r.auto.dataScadenzaRevisione | date:'dd/MM/yyyy' }}</div>
+          <div class="sub warn" *ngIf="r.qualitaDati">Dati da verificare: {{ r.qualitaDatiDettagli }}</div>
         </td>
         <td>
           {{ r.auto.dataAcquisto | date:'dd/MM/yy' }}
@@ -118,6 +121,7 @@
           <h3>{{ r.auto.marca }} {{ r.auto.modello }}</h3>
           <span class="sub">{{ r.auto.targa }} · {{ r.dettagli }}</span>
           <span class="sub" *ngIf="r.auto.dataScadenzaRevisione">Revisione: {{ r.auto.dataScadenzaRevisione | date:'dd/MM/yyyy' }}</span>
+          <span class="sub warn" *ngIf="r.qualitaDati">Dati da verificare: {{ r.qualitaDatiDettagli }}</span>
         </div>
         <app-stato-auto [stato]="r.auto.stato"></app-stato-auto>
       </div>
