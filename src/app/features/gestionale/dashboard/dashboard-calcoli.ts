@@ -110,7 +110,9 @@ export function calcolaDashboard(
     dettaglio: 'Auto senza annuncio pubblicato sul sito.',
     link: ['/admin/marketing'], queryParams: { filtro: 'non-pubblicate' }
   });
+  const idsAuto = new Set(auto.map(a => a.id));
   const inPerdita = economia.veicoli.filter(v =>
+    idsAuto.has(v.veicoloId) && v.prezzoVendita !== null &&
     v.dataVendita?.startsWith(String(oggi.getFullYear())) && (v.margineRealizzato ?? 0) < 0);
   if (inPerdita.length) azioni.push({
     id: 'perdita', livello: 'attenzione', conteggio: inPerdita.length,
@@ -138,7 +140,11 @@ export function calcolaDashboard(
     dettaglio: `${duplicate} veicoli con targa duplicata, ${dateFuture} con data di acquisto futura.`,
     link: ['/admin/inventario'], queryParams: { qualitaDati: 'true' }
   });
-  const daVerificare = [...new Set(economia.anomalie.map(x => x.targa ?? `veicolo ${x.veicoloId}`))];
+  const anomaliePerVeicolo = new Map<number, string>();
+  for (const anomalia of economia.anomalie) {
+    anomaliePerVeicolo.set(anomalia.veicoloId, anomalia.targa ?? `veicolo ${anomalia.veicoloId}`);
+  }
+  const daVerificare = [...anomaliePerVeicolo.values()];
   if (daVerificare.length) azioni.push({
     id: 'anomalie-economiche', livello: 'attenzione', conteggio: daVerificare.length,
     titolo: 'Dati economici da verificare',
