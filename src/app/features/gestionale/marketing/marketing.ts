@@ -132,7 +132,7 @@ export class MarketingComponent implements OnInit {
         this.gestioneService.loadAuto(true),
         this.gestioneService.loadVetrineGestionale(),
         this.gestioneService.loadMovimenti()
-      ]).then(([veicoli, annunci]) => [veicoli, annunci] as const);
+      ]);
 
       const vetrinePerAuto = new Map(vetrine.map(vetrina => [vetrina.autoId, vetrina]));
       this.autoList = auto.map(veicolo => {
@@ -301,7 +301,7 @@ export class MarketingComponent implements OnInit {
   };
 
   private async addFileToList(file: NzUploadFile): Promise<void> {
-    const fileToProcess = file.originFileObj as File | undefined
+    const fileToProcess = (file.originFileObj as File | undefined)
       ?? (file instanceof File ? file as unknown as File : undefined);
     if (!fileToProcess) {
       this.message.error('Impossibile leggere il file selezionato.');
