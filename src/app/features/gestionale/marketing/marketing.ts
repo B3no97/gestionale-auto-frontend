@@ -627,17 +627,43 @@ export class MarketingComponent implements OnInit {
     return this.filtroStatoAttivo === stato;
   }
 
-  // Getter che restituisce le auto filtrate
-  get autoListFiltrate(): AutoConVetrina[] {
-    if (!this.filtroStatoAttivo) return this.autoList;
-    return this.autoList.filter(a => a.stato === this.filtroStatoAttivo);
+  /** Data limite inclusiva: tre mesi di calendario, con gestione corretta di fine mese. */
+  private get dataLimiteVenditeRecenti(): string {
+    const oggi = new Date();
+    const meseLimite = new Date(oggi.getFullYear(), oggi.getMonth() - 3, 1);
+    const ultimoGiorno = new Date(oggi.getFullYear(), oggi.getMonth() - 2, 0).getDate();
+    const giorno = Math.min(oggi.getDate(), ultimoGiorno);
+    const anno = meseLimite.getFullYear();
+    const mese = String(meseLimite.getMonth() + 1).padStart(2, '0');
+    const giornoFormattato = String(giorno).padStart(2, '0');
+    return `${anno}-${mese}-${giornoFormattato}`;
   }
 
-  // Ritorna il numero di auto per stato
+  /** Tutte le auto disponibili e solo le vendute con un movimento di vendita recente. */
+  get autoListAmmissibili(): AutoConVetrina[] {
+    const dataLimite = this.dataLimiteVenditeRecenti;
+    return this.autoList.filter(auto => {
+      if (auto.stato !== 'Venduta') return true;
+      return this.gestioneService.getMovimentiByAuto(auto.id).some(movimento => {
+        const categoria = movimento.categoria?.trim().toLocaleLowerCase('it-IT');
+        return movimento.tipo === 'Ricavo'
+          && (categoria === 'vendita' || categoria === 'vendita con permuta')
+          && movimento.data >= dataLimite;
+      });
+    });
+  }
+
+  // Getter che restituisce le auto ammissibili, applicando poi l'eventuale filtro di stato.
+  get autoListFiltrate(): AutoConVetrina[] {
+    const ammissibili = this.autoListAmmissibili;
+    if (!this.filtroStatoAttivo) return ammissibili;
+    return ammissibili.filter(a => a.stato === this.filtroStatoAttivo);
+  }
+
+  // Ritorna il numero di auto ammissibili per stato.
   getCountByStato(stato: string): number | string {
-    // Mai "0" provvisorio: finché i dati non sono arrivati (o se il caricamento è fallito) si mostra un trattino
     if (!this.datiCaricati) return '–';
-    return this.autoList.filter(a => a.stato === stato).length;
+    return this.autoListAmmissibili.filter(a => a.stato === stato).length;
   }
 
 
