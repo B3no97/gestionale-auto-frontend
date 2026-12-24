@@ -130,9 +130,10 @@ export class MarketingComponent implements OnInit {
     try {
       const [auto, vetrine] = await Promise.all([
         this.gestioneService.loadAuto(true),
-        this.gestioneService.loadVetrineGestionale(),
-        this.gestioneService.loadMovimenti()
+        this.gestioneService.loadVetrineGestionale()
       ]);
+      // Il calcolo economico usa l'inventario già caricato: manteniamo questo ordine.
+      await this.gestioneService.loadMovimenti();
 
       const vetrinePerAuto = new Map(vetrine.map(vetrina => [vetrina.autoId, vetrina]));
       this.autoList = auto.map(veicolo => {
