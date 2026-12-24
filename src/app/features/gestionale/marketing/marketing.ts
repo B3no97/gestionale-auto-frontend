@@ -500,6 +500,7 @@ export class MarketingComponent implements OnInit {
     this.uploading = true;
     const uploadTemporanei: string[] = [];
     let richiestaSalvataggioAvviata = false;
+    let salvataggioConfermato = false;
     try {
       const autoId = this.editingAuto.id;
       const formValue = this.marketingForm.getRawValue();
@@ -552,6 +553,7 @@ export class MarketingComponent implements OnInit {
         immaginePrincipale: immagini[indicePrincipale].urlImmagine,
         immagini
       });
+      salvataggioConfermato = true;
 
       this.message.success(this.isEditMode
         ? 'Vetrina aggiornata con successo.'
@@ -563,8 +565,8 @@ export class MarketingComponent implements OnInit {
       // Su un errore HTTP 4xx il backend ha rifiutato la richiesta; su timeout/5xx
       // non compensiamo alla cieca perché il commit potrebbe essere già avvenuto.
       const status = (error as { status?: number })?.status;
-      const richiestaRifiutata = richiestaSalvataggioAvviata && status >= 400 && status < 500;
-      if (uploadTemporanei.length && (!richiestaSalvataggioAvviata || richiestaRifiutata)) {
+      const richiestaRifiutata = richiestaSalvataggioAvviata && status !== undefined && status >= 400 && status < 500;
+      if (!salvataggioConfermato && uploadTemporanei.length && (!richiestaSalvataggioAvviata || richiestaRifiutata)) {
         try {
           await this.gestioneService.deleteUploadedImages(this.editingAuto?.id ?? 0, uploadTemporanei);
         } catch (cleanupError) {
