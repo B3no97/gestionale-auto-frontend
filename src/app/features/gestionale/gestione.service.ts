@@ -63,6 +63,12 @@ export interface AutoVetrinaImmagine {
   dimensioneBytes?: number;
 }
 
+export interface VetrinaRiepilogo {
+  autoId: number;
+  prezzoVendita: number;
+  pubblicata: boolean;
+}
+
 export interface VetrinaCompleta {
   autoId: number;
   descrizione: string;
@@ -520,9 +526,9 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
   }
 
   /** Recupera tutte le vetrine in una sola chiamata per la pagina gestionale. */
-  async loadVetrineGestionale(): Promise<VetrinaCompleta[]> {
+  async loadVetrineGestionale(): Promise<VetrinaRiepilogo[]> {
     return firstValueFrom(
-      this.http.get<VetrinaCompleta[]>(`${this.apiUrl}/vetrina/gestionale`)
+      this.http.get<VetrinaRiepilogo[]>(`${this.apiUrl}/vetrina/gestionale`)
     );
   }
 
