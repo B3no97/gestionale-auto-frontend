@@ -43,6 +43,16 @@
         </app-stat>
       </div>
 
+      <h3 class="section-title">Scadenze revisione</h3>
+      <div class="stat-grid">
+        <app-stat label="Revisioni scadute" [value]="d.revisioniScadute" [tone]="d.revisioniScadute > 0 ? 'negative' : 'positive'">
+          Da verificare e pianificare
+        </app-stat>
+        <app-stat label="In scadenza entro 30 giorni" [value]="d.revisioniEntro30" [tone]="d.revisioniEntro30 > 0 ? 'negative' : 'positive'">
+          Considera solo veicoli con data censita
+        </app-stat>
+      </div>
+
       <h3 class="section-title">Risultati realizzati</h3>
       <div class="stat-grid">
         <app-stat label="Margine del mese in corso" [value]="d.mese.margine | currency:'EUR':'symbol':'1.0-0':'it-IT'" [tone]="tono(d.mese.margine)">
