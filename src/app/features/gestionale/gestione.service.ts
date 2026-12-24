@@ -488,10 +488,12 @@ async saveGalleriaImmagini(autoId: number, urlImmagini: string[]): Promise<void>
       }
       
       const vetrinaData: AutoVetrina = {
-        autoId: autoId,
+        autoId,
         descrizione: descrizione.trim(),
-        prezzoVendita: prezzoVendita,
-        immaginePrincipale: vetrinaEsistente.immaginePrincipale
+        prezzoVendita,
+        immaginePrincipale: vetrinaEsistente.immaginePrincipale,
+        categoria: vetrinaEsistente.categoria,
+        immagini: vetrinaEsistente.immagini
       };
       
       await this.saveAutoVetrina(vetrinaData);
