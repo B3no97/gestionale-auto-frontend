@@ -1,15 +1,6 @@
 <!-- marketing.component.html - VERSIONE COMPLETA -->
-<div class="marketing-container">
-  
-  <nz-card>
-    <div class="header-section">
-      <div>
-        <h2 style="margin: 0;">Marketing - Pubblicazione Vetrina</h2>
-        <p style="color: #8c8c8c; margin-top: 8px;">
-          Gestisci la pubblicazione delle auto nella vetrina pubblica
-        </p>
-      </div>
-    </div>
+<div class="page has-records">
+  <app-page-header heading="Pubblicazione Vetrina" subtitle="Gestisci le auto pubblicate nella vetrina pubblica"></app-page-header>
 
     <nz-alert
       *ngIf="erroreCaricamento"
@@ -17,39 +8,33 @@
       nzShowIcon
       nzMessage="Impossibile caricare le auto"
       nzDescription="I dati non sono stati caricati: i conteggi non sono affidabili. Riprova tra qualche istante."
-      [nzAction]="riprova"
-      style="margin-bottom: 16px;">
-    </nz-alert>
-    <ng-template #riprova>
+      [nzAction]="riprova">
+</nz-alert>
+<ng-template #riprova>
       <button nz-button nzSize="small" nzType="primary" (click)="loadAuto()" [disabled]="loading">Riprova</button>
     </ng-template>
 
-    <div class="status-filters">
-      <span class="filter-label">Filtra per stato:</span>
-      <nz-space>
-        <button 
-          *nzSpaceItem
-          nz-button 
-          [nzType]="isFiltroAttivo('Disponibile') ? 'primary' : 'default'"
-          (click)="filtraPerStato('Disponibile')">
-          <span nz-icon nzType="check-circle"></span>
-          Disponibili ({{ getCountByStato('Disponibile') }})
-        </button>
-        <button 
-          *nzSpaceItem
-          nz-button 
-          [nzType]="isFiltroAttivo('Venduta') ? 'primary' : 'default'"
-          (click)="filtraPerStato('Venduta')">
-          <span nz-icon nzType="dollar-circle"></span>
-          Vendute ({{ getCountByStato('Venduta') }})
-        </button>
-      </nz-space>
+    <div class="toolbar">
+    <div class="chips">
+      <button nz-button [nzType]="isFiltroAttivo('Disponibile') ? 'primary' : 'default'"
+        [attr.aria-pressed]="isFiltroAttivo('Disponibile')" (click)="filtraPerStato('Disponibile')">
+        <span nz-icon nzType="check-circle"></span>
+        Disponibili ({{ getCountByStato('Disponibile') }})
+      </button>
+      <button nz-button [nzType]="isFiltroAttivo('Venduta') ? 'primary' : 'default'"
+        [attr.aria-pressed]="isFiltroAttivo('Venduta')" (click)="filtraPerStato('Venduta')">
+        <span nz-icon nzType="dollar-circle"></span>
+        Vendute ({{ getCountByStato('Venduta') }})
+      </button>
     </div>
+  </div>
 
-    <!-- Tabella Auto Disponibili -->
+<!-- Tabella Auto Disponibili -->
     <nz-table 
       #autoTable 
       [nzData]="autoListFiltrate" 
+[nzNoResult]="'Nessun veicolo trovato'"
+
       [nzLoading]="loading"
       nzSize="small"
       [nzPageSize]="10"
@@ -72,15 +57,15 @@
           </td>
           <td style="font-size: 13px;">{{ auto.targa }}</td>
           <td nzAlign="right">
-            <span style="color: #ff4d4f; font-size: 13px;">
+            <span style="color: #b42318; font-size: 13px;">
               {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
             </span>
           </td>
           <td nzAlign="right">
-            <span *ngIf="auto.hasVetrina" style="color: #52c41a; font-size: 13px;">
+            <span *ngIf="auto.hasVetrina" style="color: #1a7f4e; font-size: 13px;">
               {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
             </span>
-            <span *ngIf="!auto.hasVetrina" style="color: #d9d9d9;">-</span>
+            <span *ngIf="!auto.hasVetrina" style="color: var(--muted);">-</span>
           </td>
           <td nzAlign="center">
             <nz-tag 
@@ -89,7 +74,7 @@
               style="font-size: 12px;">
               {{ auto.marginePercentuale | number:'1.0-2':'it-IT' }}%
             </nz-tag>
-            <span *ngIf="!auto.hasVetrina || auto.marginePercentuale === null" style="color: #d9d9d9;">-</span>
+            <span *ngIf="!auto.hasVetrina || auto.marginePercentuale === null" style="color: var(--muted);">-</span>
           </td>
           <td nzAlign="center">
             <nz-tag [nzColor]="auto.hasVetrina ? 'blue' : 'default'">
@@ -132,47 +117,48 @@
     </nz-table>
 
     <!-- MOBILE CARD VIEW -->
-    <div class="mobile-auto-cards" *ngIf="!loading">
-      <div class="mobile-auto-card" *ngFor="let auto of autoList">
+    <div class="records">
+<nz-empty *ngIf="!loading && autoListFiltrate.length === 0" nzNotFoundContent="Nessun veicolo trovato"></nz-empty>
+<div class="record" *ngFor="let auto of autoListFiltrate">
         
-        <div class="card-header">
-          <div class="auto-info">
+        <div class="record-head">
+          <div>
             <h3>{{ auto.marca }} {{ auto.modello }}</h3>
-            <div class="targa">{{ auto.targa }}</div>
+            <div class="sub">{{ auto.targa }}</div>
           </div>
           <nz-tag [nzColor]="auto.hasVetrina ? 'blue' : 'default'">
             {{ auto.hasVetrina ? 'Pubblicata' : 'Non Pubblicata' }}
           </nz-tag>
         </div>
 
-        <div class="card-stats">
+        <div class="record-fields">
           <div class="stat-item">
-            <div class="label">Costi Totali</div>
-            <div class="value cost">
+            <div class="sub">Costi Totali</div>
+            <div class="value">
               {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
             </div>
           </div>
 
           <div class="stat-item">
-            <div class="label">Prezzo Vetrina</div>
-            <div class="value price" *ngIf="auto.hasVetrina">
+            <div class="sub">Prezzo Vetrina</div>
+            <div class="value" *ngIf="auto.hasVetrina">
               {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
             </div>
-            <div class="value" style="color: #d9d9d9;" *ngIf="!auto.hasVetrina">-</div>
+            <div class="value" style="color: var(--muted);" *ngIf="!auto.hasVetrina">-</div>
           </div>
 
           <div class="stat-item" *ngIf="auto.hasVetrina">
-            <div class="label">Margine</div>
+            <div class="sub">Margine</div>
             <nz-tag 
               *ngIf="auto.marginePercentuale !== null"
               [nzColor]="auto.marginePercentuale! >= 10 ? 'green' : 'orange'">
               {{ auto.marginePercentuale | number:'1.0-2':'it-IT' }}%
             </nz-tag>
-            <span *ngIf="auto.marginePercentuale === null" style="color: #d9d9d9;">-</span>
+            <span *ngIf="auto.marginePercentuale === null" style="color: var(--muted);">-</span>
           </div>
         </div>
 
-        <div class="card-actions">
+        <div class="record-actions">
           <button 
             nz-button 
             nzType="primary"
@@ -200,8 +186,7 @@
 
       </div>
     </div>
-  </nz-card>
-</div>
+  </div>
 
 <!-- ✅ MODAL PUBBLICAZIONE -->
 <nz-modal
@@ -315,7 +300,7 @@
               nzAccept="image/*">
               <!-- ❌ RIMUOVI (nzChange)="handleUploadChange($event)" -->
               <p class="ant-upload-drag-icon">
-                <span nz-icon nzType="inbox" style="font-size: 48px; color: #1890ff;"></span>
+                <span nz-icon nzType="inbox" style="font-size: 48px; color: #1d5468;"></span>
               </p>
               <p class="ant-upload-text">Clicca o trascina le immagini qui</p>
               <p class="ant-upload-hint">

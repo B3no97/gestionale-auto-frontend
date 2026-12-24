@@ -2,7 +2,6 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { NzCardModule } from 'ng-zorro-antd/card';
-import { NzStatisticModule } from 'ng-zorro-antd/statistic';
 import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -14,11 +13,15 @@ import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { GestioneService } from '../gestione.service';
 import { calcolaDashboard, DatiDashboard, LivelloAzione } from './dashboard-calcoli';
 
+import { PageHeaderComponent } from '../../../shared/page-header';
+import { StatCardComponent } from '../../../shared/stat-card';
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, NzCardModule, NzStatisticModule, NzGridModule, NzAlertModule,
+    PageHeaderComponent, StatCardComponent,
+    CommonModule, RouterLink, NzCardModule, NzGridModule, NzAlertModule,
     NzButtonModule, NzSpinModule, NzTagModule, NzIconModule, NzToolTipModule, NzEmptyModule
   ],
   templateUrl: './dashboard.html',
@@ -67,7 +70,7 @@ export class DashboardComponent implements OnInit {
     return l === 'critico' ? 'Urgente' : l === 'attenzione' ? 'Da controllare' : 'Informativo';
   }
 
-  coloreValore(v: number): string {
-    return v < 0 ? '#ff4d4f' : '#389e0d';
+  tono(v: number): 'positive' | 'negative' {
+    return v < 0 ? 'negative' : 'positive';
   }
 }

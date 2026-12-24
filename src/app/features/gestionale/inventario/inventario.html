@@ -1,79 +1,43 @@
 <!-- SEZIONE HEADER CON STATISTICHE RIPENSATE -->
 
-<div class="inventario-container">
-  
-  <!-- Header con Titolo -->
-  <div class="page-header">
-    <h2>Inventario Auto</h2>
-  </div>
+<div class="page has-records">
 
-  <!-- Barra Azioni e Ricerca -->
-  <div class="actions-bar">
-    <div class="actions-left">
-      <button nz-button nzType="primary" nzSize="large" (click)="showModal()">
-        <span nz-icon nzType="plus"></span>
-        Aggiungi Auto
+  <app-page-header heading="Parco Auto" subtitle="Veicoli in stock e venduti">
+    <button nz-button nzType="primary" (click)="showModal()">
+      <span nz-icon nzType="plus"></span>
+      Aggiungi Auto
+    </button>
+  </app-page-header>
+  <div class="toolbar">
+    <nz-input-group class="search" [nzPrefix]="prefixIconSearch" [nzSuffix]="suffixIconClear">
+      <input nz-input placeholder="Cerca per marca, modello o targa..." aria-label="Cerca veicolo"
+        [(ngModel)]="filtroGlobale" (ngModelChange)="applicaFiltroGlobale()" />
+    </nz-input-group>
+    <ng-template #prefixIconSearch><span nz-icon nzType="search"></span></ng-template>
+    <ng-template #suffixIconClear>
+      <span *ngIf="filtroGlobale" nz-icon nzType="close-circle" nzTheme="fill" class="clear-icon"
+        (click)="filtroGlobale = ''; applicaFiltroGlobale()"></span>
+    </ng-template>
+    <div class="chips">
+      <button nz-button [nzType]="isFiltroAttivo('Disponibile') ? 'primary' : 'default'"
+        [attr.aria-pressed]="isFiltroAttivo('Disponibile')" (click)="filtraPerStato('Disponibile')">
+        <span nz-icon nzType="check-circle"></span>
+        Disponibili ({{ getCountByStato('Disponibile') }})
       </button>
-      <button 
-        *ngIf="filtroStatoAttivo || filtroGlobale" 
-        nz-button 
-        nzSize="large"
-        (click)="resetFiltri()">
-        <span nz-icon nzType="close-circle"></span>
-        Rimuovi Filtri
+      <button nz-button [nzType]="isFiltroAttivo('Venduta') ? 'primary' : 'default'"
+        [attr.aria-pressed]="isFiltroAttivo('Venduta')" (click)="filtraPerStato('Venduta')">
+        <span nz-icon nzType="dollar-circle"></span>
+        Vendute ({{ getCountByStato('Venduta') }})
       </button>
     </div>
-    
-    <div class="actions-right">
-      <nz-input-group [nzPrefix]="prefixIconSearch" [nzSuffix]="suffixIconClear" nzSize="large">
-        <input 
-          nz-input 
-          placeholder="Cerca per marca, modello o targa..." 
-          [(ngModel)]="filtroGlobale"
-          (ngModelChange)="applicaFiltroGlobale()" />
-      </nz-input-group>
-      <ng-template #prefixIconSearch>
-        <span nz-icon nzType="search"></span>
-      </ng-template>
-      <ng-template #suffixIconClear>
-        <span 
-          *ngIf="filtroGlobale" 
-          nz-icon 
-          nzType="close-circle" 
-          nzTheme="fill"
-          class="clear-icon"
-          (click)="filtroGlobale = ''; applicaFiltroGlobale()"></span>
-      </ng-template>
-    </div>
+    <button class="end" *ngIf="filtroStatoAttivo || filtroGlobale" nz-button nzType="link" (click)="resetFiltri()">
+      Rimuovi filtri
+    </button>
   </div>
 
-<!-- AGGIUNGI QUESTA NUOVA SEZIONE: Filtri per Stato -->
-<div class="status-filters">
-  <span class="filter-label">Filtra per stato:</span>
-  <nz-space>
-    <button 
-      *nzSpaceItem
-      nz-button 
-      [nzType]="isFiltroAttivo('Disponibile') ? 'primary' : 'default'"
-      (click)="filtraPerStato('Disponibile')">
-      <span nz-icon nzType="check-circle"></span>
-      Disponibili ({{ getCountByStato('Disponibile') }})
-    </button>
-    <button 
-      *nzSpaceItem
-      nz-button 
-      [nzType]="isFiltroAttivo('Venduta') ? 'primary' : 'default'"
-      (click)="filtraPerStato('Venduta')">
-      <span nz-icon nzType="dollar-circle"></span>
-      Vendute ({{ getCountByStato('Venduta') }})
-    </button>
-  </nz-space>
-</div>
-
-<!-- Indicatore Filtri Attivi -->
-<div class="filters-indicator" *ngIf="filtroStatoAttivo || filtroGlobale || acquistoEntro">
-  <span nz-icon nzType="filter" nzTheme="fill"></span>
-  <span class="indicator-text">Filtri attivi:</span>
+  <!-- Indicatore Filtri Attivi -->
+<div class="active-filters" *ngIf="filtroStatoAttivo || filtroGlobale || acquistoEntro">
+<span class="indicator-text">Filtri attivi:</span>
   <nz-tag 
     *ngIf="filtroStatoAttivo" 
     nzColor="blue" 
@@ -101,6 +65,8 @@
 <nz-table 
   #autoTable 
   [nzData]="autoListFiltrate" 
+[nzNoResult]="'Nessun veicolo trovato'"
+
   [nzLoading]="loading"
   nzSize="small"
   [nzPageSize]="10"
@@ -150,17 +116,14 @@
             nz-icon 
             nzType="exclamation-circle" 
             nzTheme="fill"
-            style="color: #faad14; font-size: 13px; cursor: help;"
+            style="color: #a76200; font-size: 13px; cursor: help;"
             nz-tooltip
-            [nzTooltipTitle]="'⚠️ In stock da ' + getGiorniFerma(auto) + ' giorni'">
+            [nzTooltipTitle]="'In stock da ' + getGiorniFerma(auto) + ' giorni'">
           </span>
         </div>
       </td> 
       <td nzAlign="center">
-        <nz-tag 
-          [nzColor]="auto.stato === 'Disponibile' ? 'green' : (auto.stato === 'Venduta' ? 'blue' : 'orange')">
-          {{ auto.stato }}
-        </nz-tag>
+        <app-stato-auto [stato]="auto.stato"></app-stato-auto>
       </td>
       <td nzAlign="center">
         <!-- Nascondi margine se auto in permuta -->
@@ -228,115 +191,54 @@
   </tbody>
 </nz-table>
 
-<!-- CARD VIEW per MOBILE/TABLET -->
-<div class="auto-cards-container">
-  <div class="auto-card" *ngFor="let auto of autoListFiltrate">
-    
-    <div class="auto-card-header">
-      <div class="auto-title">
-        <h3>{{ auto.marca }} {{ auto.modello }}
-          <nz-tag 
-            *ngIf="isAutoInPermuta(auto.id)" 
-            nzColor="purple"
-            style="margin-left: 8px; font-size: 11px;">
-            <span nz-icon nzType="swap" nzTheme="outline"></span>
-            Permuta
-          </nz-tag>
-        </h3>
-        <div class="targa">{{ auto.targa }}</div>
-      </div>
-      <div class="auto-status">
-        <nz-tag [nzColor]="auto.stato === 'Disponibile' ? 'green' : (auto.stato === 'Venduta' ? 'blue' : 'orange')">
-          {{ auto.stato }}
-        </nz-tag>
-      </div>
-    </div>
-
-    <div class="auto-info-grid">
-      <div class="info-item">
-        <div class="info-label">Data Acquisto</div>       
-        <div class="info-value">{{ auto.dataAcquisto | date:'dd/MM/yyyy' }}
-          <span 
-            *ngIf="auto.stato === 'Disponibile' && getGiorniFerma(auto) > 90"
-            nz-icon 
-            nzType="exclamation-circle" 
-            nzTheme="fill"
-            style="color: #faad14; font-size: 14px; cursor: help;"
-            nz-tooltip
-            [nzTooltipTitle]="'⚠️ In stock da ' + getGiorniFerma(auto) + ' giorni'">
-          </span>
+<!-- Schede mobile -->
+  <div class="records">
+    <nz-spin *ngIf="loading" nzSimple></nz-spin>
+    <nz-empty *ngIf="!loading && autoListFiltrate.length === 0" nzNotFoundContent="Nessun veicolo trovato"></nz-empty>
+    <article class="record" *ngFor="let auto of autoListFiltrate">
+      <div class="record-head">
+        <div>
+          <h3>{{ auto.marca }} {{ auto.modello }}</h3>
+          <span class="sub">{{ auto.targa }}</span>
+          <nz-tag *ngIf="isAutoInPermuta(auto.id)" nzColor="purple">Permuta</nz-tag>
         </div>
+        <app-stato-auto [stato]="auto.stato"></app-stato-auto>
       </div>
-      
-      <div class="info-item">
-        <div class="info-label">Costo Acquisto</div>
-        <div class="info-value highlight">
-          {{ getCostoAcquistoAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+      <dl class="record-fields">
+        <div>
+          <dt>Data acquisto</dt>
+          <dd>{{ auto.dataAcquisto | date:'dd/MM/yyyy' }}
+            <span *ngIf="auto.stato === 'Disponibile' && getGiorniFerma(auto) > 90" nz-icon nzType="exclamation-circle"
+              nzTheme="fill" style="color: var(--warning)" nz-tooltip
+              [nzTooltipTitle]="'In stock da ' + getGiorniFerma(auto) + ' giorni'"></span>
+          </dd>
         </div>
-      </div>
-      
-      <div class="info-item">
-        <div class="info-label">Costi Totali</div>
-        <div class="info-value danger">
-          {{ getTotaleCostiAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-        </div>
-      </div>
-      
-      <div class="info-item">
-        <div class="info-label">Margine</div>
-          <div class="info-value" 
-            [class.success]="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id) && getMargineAuto(auto.id) >= 0" 
-            [class.danger]="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id) && getMargineAuto(auto.id) < 0">
-            
-            <!-- Margine normale per auto vendute NON in permuta -->
-            <ng-container *ngIf="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id)">
+        <div><dt>Costo acquisto</dt><dd>{{ getCostoAcquistoAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</dd></div>
+        <div><dt>Costi totali</dt><dd>{{ getTotaleCostiAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</dd></div>
+        <div>
+          <dt>Margine</dt>
+          <dd>
+            <span *ngIf="auto.stato === 'Venduta' && !isAutoInPermuta(auto.id)"
+              [class]="getMargineAuto(auto.id) >= 0 ? 'positive' : 'negative'">
               {{ getMargineAuto(auto.id) >= 0 ? '+' : '' }}{{ getMargineAuto(auto.id) | number:'1.2-2':'it-IT' }}%
-            </ng-container>
-            
-            <!-- Badge permuta per auto vendute IN permuta -->
-            <nz-tag 
-              *ngIf="auto.stato === 'Venduta' && isAutoInPermuta(auto.id)" 
-              nzColor="purple"
-              style="font-size: 11px;">
-              <span nz-icon nzType="swap" nzTheme="outline"></span>
-              Permuta
-            </nz-tag>
-            
-            <!-- Trattino per auto non vendute -->
-            <ng-container *ngIf="auto.stato !== 'Venduta'">-</ng-container>
-          </div>
+            </span>
+            <span *ngIf="auto.stato === 'Venduta' && isAutoInPermuta(auto.id)">In permuta</span>
+            <span *ngIf="auto.stato !== 'Venduta'">-</span>
+          </dd>
+        </div>
+      </dl>
+      <div class="record-actions">
+        <button nz-button (click)="apriMovimenti(auto)"><span nz-icon nzType="file-text"></span> Movimenti</button>
+        <button nz-button (click)="showModal(auto)"><span nz-icon nzType="edit"></span> Modifica</button>
+        <button nz-button nzDanger nz-popconfirm nzPopconfirmTitle="Eliminare questa auto e tutti i movimenti associati?"
+          (nzOnConfirm)="deleteAuto(auto)" aria-label="Elimina">
+          <span nz-icon nzType="delete"></span>
+        </button>
       </div>
-    </div>
-    
-    <div class="auto-card-actions">
-      <button nz-button nzSize="small" (click)="apriMovimenti(auto)">
-        <span nz-icon nzType="file-text" nzTheme="outline"></span>
-        Movimenti
-      </button>
-      
-      <button nz-button nzSize="small" nzType="primary" (click)="showModal(auto)">
-        <span nz-icon nzType="edit" nzTheme="outline"></span>
-        Modifica
-      </button>
-      
-      <button 
-        nz-button 
-        nzSize="small" 
-        nzDanger
-        nz-popconfirm
-        nzPopconfirmTitle="Eliminare questa auto?"
-        (nzOnConfirm)="deleteAuto(auto)"
- nz-tooltip
- nzTooltipTitle="Elimina"
- aria-label="Elimina">
-        <span nz-icon nzType="delete" nzTheme="outline"></span>
-      </button>
-    </div>
-    
+    </article>
   </div>
-</div>
 
-<!-- MODAL PER AGGIUNGERE/MODIFICARE AUTO -->
+  <!-- MODAL PER AGGIUNGERE/MODIFICARE AUTO -->
 <nz-modal
   [(nzVisible)]="isModalVisible"
   [nzTitle]="editingAuto ? 'Modifica Veicolo' : 'Aggiungi Nuovo Veicolo'"
@@ -393,7 +295,7 @@
               </nz-auto-option>
             </nz-autocomplete>
           </nz-form-control>
-          <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare una marca personalizzata</small>
+          <small class="hint">Puoi selezionare dalla lista o digitare una marca personalizzata</small>
         </nz-form-item>
       </nz-col>
 
@@ -412,7 +314,7 @@
               </nz-auto-option>
             </nz-autocomplete>
           </nz-form-control>
-          <small style="color: #999; font-size: 12px;">Puoi selezionare dalla lista o digitare un modello personalizzato</small>
+          <small class="hint">Puoi selezionare dalla lista o digitare un modello personalizzato</small>
         </nz-form-item>
       </nz-col>
     </nz-row>
@@ -554,7 +456,7 @@
   nzWidth="700px">
   
   <ng-container *nzModalContent>
-    <form nz-form [formGroup]="formMargine" (ngSubmit)="confermaVendita()">
+    <form nz-form [formGroup]="formMargine" nzLayout="vertical" (ngSubmit)="confermaVendita()">
       
       <nz-alert
         *ngIf="autoInVendita"
@@ -592,7 +494,7 @@
                 nzPlaceHolder="0.00"
                 style="width: 100%;">
               </nz-input-number>
-              <small style="color: #999;">Riparazioni, bolli, ecc.</small>
+              <small class="hint">Riparazioni, bolli, ecc.</small>
             </nz-form-control>
           </nz-form-item>
         </nz-col>
@@ -640,13 +542,13 @@
         </nz-col>
       </nz-row>
 
-      <nz-card style="background: #f5f5f5; margin-bottom: 16px;">
+      <nz-card style="margin-bottom: 16px;">
         <nz-row [nzGutter]="16">
           <nz-col [nzSpan]="12">
             <nz-statistic
               nzTitle="Costi Totali"
               [nzValue]="(formMargine.value.prezzoAcquisto || 0) + (formMargine.value.spese || 0)"
-              [nzValueStyle]="{ color: '#ff4d4f' }"
+              [nzValueStyle]="{ color: '#b42318' }"
               nzPrefix="€">
             </nz-statistic>
           </nz-col>
@@ -654,7 +556,7 @@
             <nz-statistic
               nzTitle="Margine Netto"
               [nzValue]="getMargineNetto()"
-              [nzValueStyle]="{ color: getMargineNetto() >= 0 ? '#52c41a' : '#ff4d4f' }"
+              [nzValueStyle]="{ color: getMargineNetto() >= 0 ? '#1a7f4e' : '#b42318' }"
               nzPrefix="€">
             </nz-statistic>
           </nz-col>

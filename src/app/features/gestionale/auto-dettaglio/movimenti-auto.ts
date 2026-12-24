@@ -27,10 +27,15 @@ import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import marcheData from '../../../../assets/car-list.json';
 
+import { PageHeaderComponent } from '../../../shared/page-header';
+import { StatCardComponent } from '../../../shared/stat-card';
+import { StatoAutoComponent } from '../../../shared/stato-auto';
+
 @Component({
   selector: 'movimenti-auto',
   standalone: true,
   imports: [
+    PageHeaderComponent, StatCardComponent, StatoAutoComponent,
     CommonModule, 
     FormsModule, 
     ReactiveFormsModule,
@@ -195,11 +200,16 @@ export class MovimentiAutoComponent implements OnInit {
   async caricaAutoEMovimenti() {
     this.loading = true;
     try {
+      // Con apertura diretta o ricarica della pagina l'elenco non è ancora in memoria
+      if (!this.gestioneService.getAutoById(this.autoId)) {
+        await this.gestioneService.loadAuto(true);
+        await this.gestioneService.loadMovimenti();
+      }
       this.autoSelezionata = this.gestioneService.getAutoById(this.autoId) || null;
       
       if (!this.autoSelezionata) {
         this.message.error('Auto non trovata');
-        await this.router.navigate(['/admin/auto']);
+        await this.router.navigate(['/admin/inventario']);
         return;
       }
 

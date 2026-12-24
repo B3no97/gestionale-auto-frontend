@@ -15,10 +15,15 @@ import { NzDividerModule } from 'ng-zorro-antd/divider';
 import { NzSpinModule } from 'ng-zorro-antd/spin';
 import { GestioneService, Auto, Movimento, TransazionePermuta } from '../gestione.service';
 
+import { PageHeaderComponent } from '../../../shared/page-header';
+import { StatCardComponent } from '../../../shared/stat-card';
+import { StatoAutoComponent } from '../../../shared/stato-auto';
+
 @Component({
   selector: 'movimenti-permuta',
   standalone: true,
   imports: [
+    PageHeaderComponent, StatCardComponent, StatoAutoComponent,
     CommonModule,
     NzCardModule,
     NzTableModule,
@@ -33,120 +38,40 @@ import { GestioneService, Auto, Movimento, TransazionePermuta } from '../gestion
     NzSpinModule
   ],
 template: `
-  <div class="container">
-    <nz-page-header 
-    nzBackIcon 
-    (nzBack)="tornaIndietro()"
-    nzTitle="Riepilogo movimenti permuta"
-    [nzSubtitle]="autoVenduta?.marca + ' ' + autoVenduta?.modello + ' ↔ ' + autoRicevuta?.marca + ' ' + autoRicevuta?.modello">
-    </nz-page-header>
+  <div class="page">
+      <app-page-header heading="Riepilogo movimenti permuta" [back]="true" (backClick)="tornaIndietro()"
+        [subtitle]="autoVenduta && autoRicevuta ? autoVenduta.marca + ' ' + autoVenduta.modello + ' ↔ ' + autoRicevuta.marca + ' ' + autoRicevuta.modello : ''">
+      </app-page-header>
 
 
     <nz-spin [nzSpinning]="loading">
 
-    <!-- Statistiche Congiunte della Transazione -->
-    <div class="stats-section" *ngIf="autoVenduta && autoRicevuta">
-    <div class="stats-header">
-        <div class="header-text">
-        <h3>Riepilogo Economico</h3>
-        <p class="header-subtitle">Analisi completa della transazione di permuta</p>
-        </div>
-    </div>
-
-    <div class="stats-grid">
-        <!-- Totale Costi -->
-        <div class="stat-card">
-        <div class="stat-header">
-            <span class="stat-icon danger">💰</span>
-            <span class="stat-title">Totale Costi</span>
-        </div>
-        <div class="stat-value danger">
-            {{ getTotaleCostiCongiunti() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-        </div>
-        <div class="stat-details">
-            <div class="detail-row">
-            <span class="detail-label">Auto Venduta</span>
-            <span class="detail-value">{{ getTotaleCostiAuto(autoVenduta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</span>
-            </div>
-            <div class="detail-row">
-            <span class="detail-label">Auto Ricevuta</span>
-            <span class="detail-value">{{ getTotaleCostiAuto(autoRicevuta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</span>
-            </div>
-        </div>
+    <div class="stat-grid" *ngIf="autoVenduta && autoRicevuta">
+          <app-stat label="Totale costi" [value]="getTotaleCostiCongiunti() | currency:'EUR':'symbol':'1.0-0':'it-IT'">
+            Venduta {{ getTotaleCostiAuto(autoVenduta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · ricevuta {{ getTotaleCostiAuto(autoRicevuta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+          </app-stat>
+          <app-stat label="Totale ricavi" [value]="getTotaleRicaviCongiunti() | currency:'EUR':'symbol':'1.0-0':'it-IT'">
+            Venduta {{ getTotaleRicaviAuto(autoVenduta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }} · ricevuta {{ getTotaleRicaviAuto(autoRicevuta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+          </app-stat>
+          <app-stat label="Margine netto"
+            [value]="autoRicevuta.stato === 'Venduta' ? (getMargineCongiuntoNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT') : '---'"
+            [tone]="autoRicevuta.stato !== 'Venduta' ? null : getMargineCongiuntoNetto() >= 0 ? 'positive' : 'negative'">
+            <span *ngIf="autoRicevuta.stato !== 'Venduta'"><span nz-icon nzType="clock-circle"></span> In attesa della vendita</span>
+            <span *ngIf="autoRicevuta.stato === 'Venduta'">ROI {{ getMarginePercentualeCongiunti() | number:'1.0-1':'it-IT' }}%</span>
+          </app-stat>
         </div>
 
-        <!-- Totale Ricavi -->
-        <div class="stat-card">
-        <div class="stat-header">
-            <span class="stat-icon success">💵</span>
-            <span class="stat-title">Totale Ricavi</span>
-        </div>
-        <div class="stat-value success">
-            {{ getTotaleRicaviCongiunti() | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
-        </div>
-        <div class="stat-details">
-            <div class="detail-row">
-            <span class="detail-label">Auto Venduta</span>
-            <span class="detail-value">{{ getTotaleRicaviAuto(autoVenduta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</span>
-            </div>
-            <div class="detail-row">
-            <span class="detail-label">Auto Ricevuta</span>
-            <span class="detail-value">{{ getTotaleRicaviAuto(autoRicevuta.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}</span>
-            </div>
-        </div>
-        </div>
-
-        <!-- Margine Netto -->
-        <div class="stat-card" [class.pending]="autoRicevuta.stato !== 'Venduta'">
-        <div class="stat-header">
-            <span class="stat-icon" [class.pending]="autoRicevuta.stato !== 'Venduta'">📈</span>
-            <span class="stat-title">Margine Netto</span>
-        </div>
-        <div 
-            class="stat-value"
-            [class.success]="autoRicevuta.stato === 'Venduta' && getMargineCongiuntoNetto() >= 0"
-            [class.danger]="autoRicevuta.stato === 'Venduta' && getMargineCongiuntoNetto() < 0"
-            [class.pending]="autoRicevuta.stato !== 'Venduta'">
-            {{ autoRicevuta.stato === 'Venduta' ? (getMargineCongiuntoNetto() | currency:'EUR':'symbol':'1.0-0':'it-IT') : '---' }}
-        </div>
-        
-        <!-- Stato Pending -->
-        <div class="stat-details" *ngIf="autoRicevuta.stato !== 'Venduta'">
-            <div class="pending-state">
-            <span nz-icon nzType="clock-circle" nzTheme="outline"></span>
-            <span>In attesa della vendita</span>
-            </div>
-        </div>
-        
-        <!-- ROI quando completato -->
-        <div class="stat-details" *ngIf="autoRicevuta.stato === 'Venduta'">
-            <div class="detail-row highlight">
-            <span class="detail-label">ROI</span>
-            <span 
-                class="detail-value-large" 
-                [class.positive]="getMarginePercentualeCongiunti() >= 0"
-                [class.negative]="getMarginePercentualeCongiunti() < 0">
-                {{ getMarginePercentualeCongiunti() | number:'1.0-1':'it-IT' }}%
-            </span>
-            </div>
-        </div>
-        </div>
-    </div>
-    </div>
-
-      <nz-divider *ngIf="autoVenduta && autoRicevuta"></nz-divider>
-    
-      <!-- Card Auto Venduta -->
+        <!-- Card Auto Venduta -->
       <nz-card 
         *ngIf="autoVenduta"
-        [nzTitle]="'🚗 Auto Venduta: ' + autoVenduta.marca + ' ' + autoVenduta.modello"
+        [nzTitle]="'Auto venduta: ' + autoVenduta.marca + ' ' + autoVenduta.modello"
         class="auto-card">
         <div class="card-header-info">
           <div>
             <div><strong>Targa:</strong> {{ autoVenduta.targa }}</div>
             <div><strong>Anno:</strong> {{ autoVenduta.annoImmatricolazione }}</div>
           </div>
-          <nz-tag nzColor="blue">Venduta</nz-tag>
+          <app-stato-auto stato="Venduta"></app-stato-auto>
         </div>
         
         <!-- Movimenti Auto Venduta -->
@@ -176,7 +101,7 @@ template: `
                 <td>{{ mov.categoria }}</td>
                 <td>{{ mov.descrizione || '-' }}</td>
                 <td nzAlign="right">
-                  <strong [style.color]="mov.tipo === 'Costo' ? '#ff4d4f' : '#52c41a'">
+                  <strong [style.color]="mov.tipo === 'Costo' ? '#b42318' : '#1a7f4e'">
                     {{ mov.importo | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
                   </strong>
                 </td>
@@ -189,16 +114,14 @@ template: `
       <!-- Card Auto Ricevuta -->
       <nz-card 
         *ngIf="autoRicevuta"
-        [nzTitle]="'🔄 Auto Ricevuta: ' + autoRicevuta.marca + ' ' + autoRicevuta.modello"
+        [nzTitle]="'Auto ricevuta: ' + autoRicevuta.marca + ' ' + autoRicevuta.modello"
         class="auto-card">
         <div class="card-header-info">
           <div>
             <div><strong>Targa:</strong> {{ autoRicevuta.targa }}</div>
             <div><strong>Anno:</strong> {{ autoRicevuta.annoImmatricolazione }}</div>
           </div>
-          <nz-tag [nzColor]="getStatoColor(autoRicevuta.stato)">
-            {{ autoRicevuta.stato }}
-          </nz-tag>
+          <app-stato-auto [stato]="autoRicevuta.stato"></app-stato-auto>
         </div>
 
         <!-- Movimenti Auto Ricevuta -->
@@ -228,7 +151,7 @@ template: `
                 <td>{{ mov.categoria }}</td>
                 <td>{{ mov.descrizione || '-' }}</td>
                 <td nzAlign="right">
-                  <strong [style.color]="mov.tipo === 'Costo' ? '#ff4d4f' : '#52c41a'">
+                  <strong [style.color]="mov.tipo === 'Costo' ? '#b42318' : '#1a7f4e'">
                     {{ mov.importo | currency:'EUR':'symbol':'1.2-2':'it-IT' }}
                   </strong>
                 </td>
@@ -273,335 +196,10 @@ template: `
   </div>
   `,
   styles: [`
-  .container {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 16px;
-  }
-
-  /* Alert Transazione */
-  .transaction-alert {
-    margin-bottom: 24px;
-    border-radius: 8px;
-  }
-
-  .alert-content {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-
-  .alert-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .alert-label {
-    font-size: 12px;
-    color: #8c8c8c;
-  }
-
-  .alert-value {
-    font-weight: 600;
-    font-size: 14px;
-    color: #262626;
-  }
-
-  /* ========== SEZIONE STATISTICHE MINIMAL ========== */
-  .stats-section {
-    background: #ffffff;
-    border: 1px solid #f0f0f0;
-    border-radius: 8px;
-    padding: 24px;
-    margin-bottom: 24px;
-  }
-
-  .stats-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #f0f0f0;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .header-text h3 {
-    margin: 0 0 4px 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: #262626;
-    letter-spacing: -0.02em;
-  }
-
-  .header-subtitle {
-    margin: 0;
-    font-size: 13px;
-    color: #8c8c8c;
-    font-weight: 400;
-  }
-
-  /* Grid Statistiche */
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 16px;
-  }
-
-  /* Card Statistiche Minimal */
-  .stat-card {
-    background: #fafafa;
-    border: 1px solid #f0f0f0;
-    border-radius: 6px;
-    padding: 20px;
-    transition: all 0.2s ease;
-  }
-
-  .stat-card:hover {
-    border-color: #d9d9d9;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  }
-
-  .stat-card.pending {
-    background: #fffef7;
-    border-color: #ffe58f;
-  }
-
-  /* Header Card */
-  .stat-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .stat-icon {
-    font-size: 20px;
-    line-height: 1;
-    opacity: 0.85;
-  }
-
-  .stat-icon.danger {
-    filter: grayscale(0.3);
-  }
-
-  .stat-icon.success {
-    filter: grayscale(0.2);
-  }
-
-  .stat-icon.pending {
-    opacity: 0.6;
-  }
-
-  .stat-title {
-    font-size: 13px;
-    font-weight: 500;
-    color: #595959;
-    letter-spacing: 0.02em;
-  }
-
-  /* Valore principale */
-  .stat-value {
-    font-size: 32px;
-    font-weight: 700;
-    line-height: 1.2;
-    margin-bottom: 16px;
-    letter-spacing: -0.03em;
-  }
-
-  .stat-value.success {
-    color: #52c41a;
-  }
-
-  .stat-value.danger {
-    color: #ff4d4f;
-  }
-
-  .stat-value.pending {
-    color: #d9d9d9;
-    font-size: 36px;
-  }
-
-  /* Dettagli */
-  .stat-details {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid #f0f0f0;
-  }
-
-  .detail-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-  }
-
-  .detail-row.highlight {
-    padding: 8px 12px;
-    background: #f5f5f5;
-    border-radius: 4px;
-    margin-top: 4px;
-  }
-
-  .detail-label {
-    color: #8c8c8c;
-    font-weight: 400;
-  }
-
-  .detail-value {
-    color: #262626;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .detail-value-large {
-    font-size: 16px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .detail-value-large.positive {
-    color: #52c41a;
-  }
-
-  .detail-value-large.negative {
-    color: #ff4d4f;
-  }
-
-  /* Stato Pending */
-  .pending-state {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #faad14;
-    font-size: 13px;
-    padding: 8px 12px;
-    background: #fffbe6;
-    border-radius: 4px;
-    border: 1px dashed #ffe58f;
-  }
-
-  /* Card Auto */
-  .auto-card {
-    margin-bottom: 16px;
-    border-radius: 8px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-  }
-
-  .auto-card ::ng-deep .ant-card-head-title {
-    white-space: normal !important;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    line-height: 1.4;
-  }
-  
-  .card-header-info {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  /* Tabelle Responsive */
-  .table-responsive {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Danger Zone */
-  .danger-zone-card {
-    margin-top: 24px;
-    border: 2px solid #ff4d4f;
-    border-radius: 8px;
-  }
-
-  /* Responsive Breakpoints */
-  @media (max-width: 768px) {
-    .container {
-      padding: 12px;
-    }
-
-    .stats-section {
-      padding: 16px;
-    }
-
-    .stats-header {
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-
-    .header-text h3 {
-      font-size: 16px;
-    }
-
-    .header-subtitle {
-      font-size: 12px;
-    }
-
-    .stats-grid {
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    .stat-card {
-      padding: 16px;
-    }
-
-    .stat-icon {
-      font-size: 18px;
-    }
-
-    .stat-value {
-      font-size: 28px;
-    }
-
-    .alert-content {
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .card-header-info {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-
-    .table-responsive {
-      margin: 0 -16px;
-      padding: 0 16px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .stat-value {
-      font-size: 24px;
-    }
-
-    .stat-icon {
-      font-size: 16px;
-    }
-
-    .detail-row {
-      font-size: 12px;
-    }
-
-    .detail-value-large {
-      font-size: 14px;
-    }
-  }
-
-  /* Miglioramenti accessibilità */
-  @media (prefers-reduced-motion: reduce) {
-    .stat-card {
-      transition: none;
-    }
-  }
-`]
+    .card-header-info { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .table-responsive { overflow-x: auto; }
+    .danger-zone-card { border-color: var(--negative); }
+  `]
 })
 export class MovimentiPermutaComponent implements OnInit {
   private gestioneService = inject(GestioneService);

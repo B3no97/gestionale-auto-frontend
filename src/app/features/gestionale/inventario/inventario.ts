@@ -33,10 +33,20 @@ import { NzPageHeaderModule } from 'ng-zorro-antd/page-header';
 import { NumberFormatDirective } from '../../../directives/number-format.directive';
 import { NzDividerModule } from 'ng-zorro-antd/divider';
 
+import { PageHeaderComponent } from '../../../shared/page-header';
+import { StatoAutoComponent } from '../../../shared/stato-auto';
+
+import { NzSpinModule } from 'ng-zorro-antd/spin';
+
+import { NzEmptyModule } from 'ng-zorro-antd/empty';
+
 @Component({
   selector: 'app-inventario',
   standalone: true,
   imports: [
+    NzEmptyModule,
+    NzSpinModule,
+    PageHeaderComponent, StatoAutoComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
