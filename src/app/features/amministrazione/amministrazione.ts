@@ -237,7 +237,7 @@ export class AmministrazioneComponent implements OnInit {
     const partitaIva = soggetto?.['partitaIva'];
     const codiceFiscale = soggetto?.['codiceFiscale'];
     const controparte = this.anagrafiche.find(a =>
-      (partitaIva && a.partitaIva?.replace(/\\D/g, '') === partitaIva.replace(/\\D/g, '')) ||
+      (partitaIva && a.partitaIva?.replace(/\D/g, '') === partitaIva.replace(/\D/g, '')) ||
       (codiceFiscale && a.codiceFiscale?.toUpperCase() === codiceFiscale.toUpperCase())
     );
     this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
@@ -287,7 +287,7 @@ export class AmministrazioneComponent implements OnInit {
       ));
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const nome = this.fileImportazione.name.replace(/\\.xml$/i, '') || 'fattura';
+      const nome = this.fileImportazione.name.replace(/\.xml$/i, '') || 'fattura';
       link.href = url;
       link.download = `${nome}-verifica.pdf`;
       link.click();
