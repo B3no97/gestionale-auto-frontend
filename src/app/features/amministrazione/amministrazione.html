@@ -1,0 +1,160 @@
+<div class="page admin-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">AREA AMMINISTRATIVA</p>
+      <h1>Amministrazione</h1>
+      <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
+    </div>
+    <div class="heading-meta">
+      <span>{{ documenti.length }} documenti</span>
+      <span>{{ anagrafiche.length }} anagrafiche</span>
+    </div>
+  </header>
+
+  <div class="notice" role="note">
+    I dati di questa sezione sono autonomi: non vengono importati né sincronizzati automaticamente con Parco Auto e Movimenti.
+  </div>
+
+  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
+  <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+
+  <nav class="tabs" aria-label="Sezioni amministrazione">
+    <button type="button" [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
+    <button type="button" [class.active]="sezione === 'anagrafiche'" (click)="selezionaSezione('anagrafiche')">Anagrafiche</button>
+  </nav>
+
+  <ng-container *ngIf="sezione === 'documenti'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Nuovo documento</h2><p>Inserisci i dati principali. Il file originale può essere allegato dopo il salvataggio.</p></div>
+      </div>
+      <form class="form-grid" #documentoForm="ngForm" (ngSubmit)="salvaDocumento()">
+        <label>Tipologia
+          <select name="tipo" [(ngModel)]="nuovoDocumento.tipo" required>
+            <option value="FATTURA_ACQUISTO">Fattura di acquisto</option>
+            <option value="FATTURA_VENDITA">Fattura di vendita</option>
+            <option value="NOTA_CREDITO">Nota di credito</option>
+            <option value="NOTA_DEBITO">Nota di debito</option>
+            <option value="ATTO_ACQUISTO">Atto di acquisto</option>
+            <option value="ATTO_VENDITA">Atto di vendita</option>
+            <option value="RICEVUTA">Ricevuta</option>
+            <option value="SPESE">Documento spese</option>
+            <option value="ALTRO">Altro</option>
+          </select>
+        </label>
+        <label>Numero documento
+          <input name="numeroDocumento" [(ngModel)]="nuovoDocumento.numeroDocumento" maxlength="80" placeholder="Es. 12/2026">
+        </label>
+        <label>Data documento
+          <input type="date" name="dataDocumento" [(ngModel)]="nuovoDocumento.dataDocumento" required>
+        </label>
+        <label>Scadenza pagamento
+          <input type="date" name="dataScadenza" [(ngModel)]="nuovoDocumento.dataScadenza">
+        </label>
+        <label>Controparte
+          <select name="anagraficaId" [(ngModel)]="nuovoDocumento.anagraficaId">
+            <option [ngValue]="null">Non specificata</option>
+            <option *ngFor="let a of anagrafiche" [ngValue]="a.id">{{ a.denominazione }}</option>
+          </select>
+        </label>
+        <label>Imponibile (€)
+          <input type="number" name="imponibile" [(ngModel)]="nuovoDocumento.imponibile" min="0" step="0.01">
+        </label>
+        <label>Imposta (€)
+          <input type="number" name="imposta" [(ngModel)]="nuovoDocumento.imposta" min="0" step="0.01">
+        </label>
+        <label>Totale documento (€)
+          <input type="number" name="totale" [(ngModel)]="nuovoDocumento.totale" step="0.01">
+        </label>
+        <label class="wide">Descrizione / causale
+          <textarea name="descrizione" [(ngModel)]="nuovoDocumento.descrizione" rows="2" maxlength="4000"></textarea>
+        </label>
+        <div class="form-actions wide">
+          <button class="primary" type="submit" [disabled]="!documentoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva documento' }}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Archivio documenti</h2><p>Documenti amministrativi registrati.</p></div>
+        <span class="count">{{ documenti.length }} elementi</span>
+      </div>
+      <div class="loading" *ngIf="caricamento">Caricamento…</div>
+      <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
+      <div class="table-wrap" *ngIf="documenti.length > 0">
+        <table>
+          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Allegati</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let d of documenti">
+              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
+              <td>{{ d.anagrafica?.denominazione || '—' }}</td>
+              <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
+              <td>{{ formattaEuro(d.totale) }}</td>
+              <td>
+                <button type="button" class="file-link" (click)="toggleAllegati(d.id)">
+                  {{ documentoSelezionato === d.id ? 'Nascondi allegati' : 'Gestisci allegati' }}
+                  ({{ allegati.get(d.id)?.length ?? '…' }})
+                </button>
+                <div class="attachment-manager" *ngIf="documentoSelezionato === d.id">
+                  <div class="attachments" *ngFor="let a of (allegati.get(d.id) || [])">
+                    <button type="button" class="file-link" (click)="scaricaAllegato(a)">{{ a.nomeOriginale }}</button>
+                    <small>{{ a.dimensioneBytes / 1024 | number:'1.0-0' }} KB</small>
+                  </div>
+                  <label class="upload-link">+ Allega PDF/XML
+                    <input type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" (change)="caricaFile(d.id, $event)">
+                  </label>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'anagrafiche'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Nuova anagrafica</h2><p>Clienti, fornitori e altre controparti amministrative.</p></div>
+      </div>
+      <form class="form-grid" #anagraficaForm="ngForm" (ngSubmit)="salvaAnagrafica()">
+        <label class="wide">Denominazione / ragione sociale
+          <input name="denominazione" [(ngModel)]="nuovaAnagrafica.denominazione" required maxlength="160">
+        </label>
+        <label>Ruolo
+          <select name="ruolo" [(ngModel)]="nuovaAnagrafica.ruolo" required>
+            <option value="FORNITORE">Fornitore</option><option value="CLIENTE">Cliente</option>
+            <option value="ENTRAMBI">Cliente e fornitore</option><option value="ALTRO">Altro</option>
+          </select>
+        </label>
+        <label>Partita IVA<input name="partitaIva" [(ngModel)]="nuovaAnagrafica.partitaIva" maxlength="30"></label>
+        <label>Codice fiscale<input name="codiceFiscale" [(ngModel)]="nuovaAnagrafica.codiceFiscale" maxlength="30"></label>
+        <label>Codice SDI<input name="codiceSdi" [(ngModel)]="nuovaAnagrafica.codiceSdi" maxlength="7"></label>
+        <label>PEC<input type="email" name="pec" [(ngModel)]="nuovaAnagrafica.pec" maxlength="160"></label>
+        <label>Email<input type="email" name="email" [(ngModel)]="nuovaAnagrafica.email" maxlength="160"></label>
+        <label>Telefono<input name="telefono" [(ngModel)]="nuovaAnagrafica.telefono" maxlength="30"></label>
+        <label class="wide">Indirizzo<input name="indirizzo" [(ngModel)]="nuovaAnagrafica.indirizzo" maxlength="200"></label>
+        <label>Comune<input name="comune" [(ngModel)]="nuovaAnagrafica.comune" maxlength="100"></label>
+        <label>CAP<input name="cap" [(ngModel)]="nuovaAnagrafica.cap" maxlength="10"></label>
+        <label>Provincia<input name="provincia" [(ngModel)]="nuovaAnagrafica.provincia" maxlength="2"></label>
+        <label class="wide">Note<textarea name="note" [(ngModel)]="nuovaAnagrafica.note" rows="2"></textarea></label>
+        <div class="form-actions wide">
+          <button class="primary" type="submit" [disabled]="!anagraficaForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : (anagraficaInModifica === null ? 'Salva anagrafica' : 'Aggiorna anagrafica') }}</button>
+          <button *ngIf="anagraficaInModifica !== null" type="button" class="secondary" (click)="annullaModificaAnagrafica()">Annulla</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><h2>Rubrica amministrativa</h2><p>Controparti censite in VECTO.</p></div><span class="count">{{ anagrafiche.length }} elementi</span></div>
+      <div class="empty" *ngIf="anagrafiche.length === 0">Nessuna anagrafica ancora inserita.</div>
+      <div class="table-wrap" *ngIf="anagrafiche.length > 0">
+        <table><thead><tr><th>Denominazione</th><th>Ruolo</th><th>Partita IVA / CF</th><th>Contatti</th><th></th></tr></thead>
+          <tbody><tr *ngFor="let a of anagrafiche"><td><strong>{{ a.denominazione }}</strong><small>{{ a.comune || '' }} {{ a.provincia ? '(' + a.provincia + ')' : '' }}</small></td>
+            <td>{{ a.ruolo }}</td><td>{{ a.partitaIva || a.codiceFiscale || '—' }}</td><td>{{ a.email || a.pec || a.telefono || '—' }}</td><td><button type="button" class="file-link" (click)="modificaAnagrafica(a)">Modifica</button></td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+</div>
