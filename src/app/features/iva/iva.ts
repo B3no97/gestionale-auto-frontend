@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
 type TrattamentoIva = 'DA_VERIFICARE' | 'REGIME_MARGINE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REVERSE_CHARGE';
+type TrattamentoRigaIva = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
 type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA';
 
 interface Auto {
@@ -78,7 +79,37 @@ interface RegistrazioneIva {
   dataDocumento?: string | null;
   direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
   stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
-  righe: { aliquotaIva?: number | null; natura?: string | null; imponibile?: number | null; imposta?: number | null }[];
+  righe: { aliquotaIva?: number | null; natura?: string | null; imponibile?: number | null; imposta?: number | null; trattamento?: TrattamentoRigaIva | null; percentualeDetraibilita?: number | null }[];
+}
+
+interface RigaRegistroIva {
+  registrazioneId: number;
+  documentoId: number;
+  numeroDocumento?: string | null;
+  dataDocumento: string;
+  dataRegistrazione: string;
+  direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
+  numeroRiga: number;
+  aliquotaIva?: number | null;
+  natura?: string | null;
+  imponibile?: number | null;
+  imposta?: number | null;
+  trattamento: TrattamentoRigaIva;
+  percentualeDetraibilita?: number | null;
+  impostaDetraibile: number;
+  esigibilitaIva?: string | null;
+}
+
+interface RegistroIva {
+  dal: string;
+  al: string;
+  baseDocumentiAcquistoNonMargine: number;
+  impostaAcquisti: number;
+  impostaDetraibile: number;
+  baseDocumentiVenditaNonMargine: number;
+  impostaVenditeOrdinarie: number;
+  totaleRiepiloghiVenditeMargine: number;
+  righe: RigaRegistroIva[];
 }
 
 @Component({
@@ -92,7 +123,7 @@ export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' = 'configurazione';
+  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' = 'configurazione';
   caricamento = false;
   salvataggio = false;
   errore = '';
@@ -114,6 +145,9 @@ export class IvaComponent implements OnInit {
   regimi: RegimeVeicolo[] = [];
   operazioni: OperazioneMargine[] = [];
   registrazioni: RegistrazioneIva[] = [];
+  registro: RegistroIva | null = null;
+  registroDal = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
+  registroAl = new Date().toISOString().slice(0, 10);
 
   classificazione = {
     autoId: null as number | null,
@@ -185,6 +219,18 @@ export class IvaComponent implements OnInit {
           return d.tipo === 'NOTA_CREDITO' || d.tipo === 'NOTA_DEBITO';
       }
     });
+  }
+
+  async caricaRegistro(): Promise<void> {
+    this.errore = '';
+    try {
+      this.registro = await firstValueFrom(this.http.get<RegistroIva>(
+        `${this.apiUrl}/iva/registro`,
+        { params: { dal: this.registroDal, al: this.registroAl } }
+      ));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile generare il registro IVA.';
+    }
   }
 
   async salvaConfigurazione(): Promise<void> {

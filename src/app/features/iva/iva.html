@@ -23,6 +23,7 @@
     <button type="button" [class.active]="sezione === 'veicoli'" (click)="sezione = 'veicoli'">Veicoli</button>
     <button type="button" [class.active]="sezione === 'margine'" (click)="sezione = 'margine'">Registro margine</button>
     <button type="button" [class.active]="sezione === 'registrazioni'" (click)="sezione = 'registrazioni'">Registrazioni IVA</button>
+    <button type="button" [class.active]="sezione === 'registro'" (click)="sezione = 'registro'">Registro IVA</button>
   </nav>
 
   <ng-container *ngIf="sezione === 'configurazione'">
@@ -236,7 +237,46 @@
             <td>{{ r.dataDocumento | date:'dd/MM/yyyy' }}</td>
             <td>{{ r.direzione }}</td>
             <td>{{ r.stato }}</td>
-            <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}</small></td>
+            <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ riga.trattamento || 'DA_VERIFICARE' }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}<ng-container *ngIf="r.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container></small></td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'registro'">
+    <section class="panel">
+      <div class="section-heading"><div><h2>Registro IVA operativo</h2><p>Include solo registrazioni validate. Le operazioni del margine restano distinte dal calcolo IVA ordinario.</p></div></div>
+      <div class="report-filters">
+        <label>Dal<input type="date" name="registroDal" [(ngModel)]="registroDal"></label>
+        <label>Al<input type="date" name="registroAl" [(ngModel)]="registroAl"></label>
+        <button type="button" class="primary" (click)="caricaRegistro()">Genera registro</button>
+      </div>
+      <div class="notice warning" *ngIf="registro">
+        Il totale dei riepiloghi di vendita nel regime del margine è un importo documentale: non rappresenta il margine imponibile e non viene usato per calcolare l'IVA.
+      </div>
+      <div class="summary-grid" *ngIf="registro">
+        <div><small>Base documenti acquisto non-margine</small><strong>{{ formattaEuro(registro.baseDocumentiAcquistoNonMargine) }}</strong></div>
+        <div><small>IVA acquisti</small><strong>{{ formattaEuro(registro.impostaAcquisti) }}</strong></div>
+        <div><small>IVA detraibile</small><strong>{{ formattaEuro(registro.impostaDetraibile) }}</strong></div>
+        <div><small>Base documenti vendita non-margine</small><strong>{{ formattaEuro(registro.baseDocumentiVenditaNonMargine) }}</strong></div>
+        <div><small>IVA vendite ordinarie</small><strong>{{ formattaEuro(registro.impostaVenditeOrdinarie) }}</strong></div>
+        <div><small>Riepiloghi vendite margine</small><strong>{{ formattaEuro(registro.totaleRiepiloghiVenditeMargine) }}</strong></div>
+      </div>
+      <div class="empty" *ngIf="registro && registro.righe.length === 0">Nessuna registrazione validata nel periodo.</div>
+      <div class="table-wrap" *ngIf="registro?.righe?.length">
+        <table>
+          <thead><tr><th>Data reg.</th><th>Documento</th><th>Direzione</th><th>Riga</th><th>Aliquota/Natura</th><th>Trattamento</th><th>Imponibile</th><th>IVA</th><th>Detraibile</th></tr></thead>
+          <tbody><tr *ngFor="let r of registro?.righe">
+            <td>{{ r.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
+            <td>#{{ r.documentoId }}<small>{{ r.numeroDocumento || 'Numero non indicato' }}</small></td>
+            <td>{{ r.direzione }}</td>
+            <td>{{ r.numeroRiga }}</td>
+            <td>{{ r.natura || ((r.aliquotaIva ?? 0) + '%') }}</td>
+            <td>{{ r.trattamento }}</td>
+            <td>{{ formattaEuro(r.imponibile) }}</td>
+            <td>{{ formattaEuro(r.imposta) }}</td>
+            <td>{{ formattaEuro(r.impostaDetraibile) }}</td>
           </tr></tbody>
         </table>
       </div>

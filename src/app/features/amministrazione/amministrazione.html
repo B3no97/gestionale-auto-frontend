@@ -193,7 +193,8 @@
                   <strong class="iva-status">{{ nomeStatoRegistrazioneIva(iva.stato) }}</strong>
                   <small>{{ iva.direzione === 'DA_VERIFICARE' ? 'Direzione da verificare' : iva.direzione === 'ACQUISTO' ? 'Acquisto' : 'Vendita' }}</small>
                   <small *ngFor="let riga of iva.righe">
-                    {{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · imponibile {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}
+                    {{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ riga.trattamento || 'DA_VERIFICARE' }} · imponibile {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}
+                    <ng-container *ngIf="iva.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container>
                   </small>
                   <small class="iva-warning" *ngIf="iva.avvisi">{{ iva.avvisi }}</small>
                   <div class="iva-actions">
@@ -267,6 +268,21 @@
                       <select [name]="'ivaEsigibilita' + i" [(ngModel)]="riga.esigibilitaIva">
                         <option value="">—</option><option value="I">Immediata</option><option value="D">Differita</option><option value="S">Scissione pagamenti</option>
                       </select>
+                    </label>
+                    <label>Trattamento fiscale
+                      <select [name]="'ivaTrattamento' + i" [(ngModel)]="riga.trattamento" required>
+                        <option value="DA_VERIFICARE">Da verificare</option>
+                        <option value="ORDINARIO">Ordinario</option>
+                        <option value="ESENTE">Esente</option>
+                        <option value="NON_IMPONIBILE">Non imponibile</option>
+                        <option value="FUORI_CAMPO">Fuori campo</option>
+                        <option value="REGIME_MARGINE">Regime del margine</option>
+                        <option value="REVERSE_CHARGE">Reverse charge</option>
+                        <option value="ALTRO">Altro</option>
+                      </select>
+                    </label>
+                    <label *ngIf="registrazioneInModifica.direzione === 'ACQUISTO'">Detraibilità %
+                      <input type="number" min="0" max="100" step="0.01" [name]="'ivaDetraibilita' + i" [(ngModel)]="riga.percentualeDetraibilita">
                     </label>
                   </div>
                   <label class="iva-reason">Motivo della modifica
