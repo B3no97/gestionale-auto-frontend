@@ -23,5 +23,9 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
       { label: 'Pubblicazione Vetrina', icon: 'global', path: '/admin/marketing' },
     ],
   },
+  {
+    title: 'Amministrazione',
+    items: [{ label: 'Documenti e anagrafiche', icon: 'file-text', path: '/admin/amministrazione' }],
+  },
   { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
 ];
