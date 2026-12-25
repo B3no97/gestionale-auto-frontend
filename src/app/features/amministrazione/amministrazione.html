@@ -47,35 +47,59 @@
         </div>
         <form class="form-grid review-grid" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
           <label>Tipologia
-            <select name="tipoImport" [(ngModel)]="nuovoDocumento.tipo" required>
+            <select name="tipoImport" [(ngModel)]="documentoImportato.tipo" (ngModelChange)="associaControparte()" required>
               <option value="FATTURA_ACQUISTO">Fattura di acquisto</option><option value="FATTURA_VENDITA">Fattura di vendita</option>
               <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
               <option value="ATTO_ACQUISTO">Atto di acquisto</option><option value="ATTO_VENDITA">Atto di vendita</option>
               <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
             </select>
           </label>
-          <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" maxlength="80"></label>
-          <label>Data documento<input type="date" name="dataImport" [(ngModel)]="nuovoDocumento.dataDocumento" required></label>
-          <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="nuovoDocumento.dataScadenza"></label>
+          <label>Numero documento<input name="numeroImport" [(ngModel)]="documentoImportato.numeroDocumento" maxlength="80"></label>
+          <label>Data documento<input type="date" name="dataImport" [(ngModel)]="documentoImportato.dataDocumento" required></label>
+          <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="documentoImportato.dataScadenza"></label>
           <label>Controparte
-            <select name="controparteImport" [(ngModel)]="nuovoDocumento.anagraficaId">
+            <select name="controparteImport" [(ngModel)]="documentoImportato.anagraficaId">
               <option [ngValue]="null">Da associare successivamente</option>
               <option *ngFor="let a of anagrafiche" [ngValue]="a.id">{{ a.denominazione }}</option>
             </select>
           </label>
-          <label>Imponibile (€)<input type="number" name="imponibileImport" [(ngModel)]="nuovoDocumento.imponibile" step="0.01"></label>
-          <label>Imposta (€)<input type="number" name="impostaImport" [(ngModel)]="nuovoDocumento.imposta" step="0.01"></label>
-          <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" step="0.01"></label>
-          <label>Valuta<input name="valutaImport" [(ngModel)]="nuovoDocumento.valuta" maxlength="3"></label>
-          <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="nuovoDocumento.descrizione" rows="2"></textarea></label>
+          <label>Imponibile (€)<input type="number" name="imponibileImport" [(ngModel)]="documentoImportato.imponibile" step="0.01"></label>
+          <label>Imposta (€)<input type="number" name="impostaImport" [(ngModel)]="documentoImportato.imposta" step="0.01"></label>
+          <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="documentoImportato.totale" step="0.01"></label>
+          <label>Valuta<input name="valutaImport" [(ngModel)]="documentoImportato.valuta" maxlength="3"></label>
+          <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="documentoImportato.descrizione" rows="2"></textarea></label>
+          <ng-container *ngIf="preview.formato === 'XML_FATTURAPA'">
+            <div class="wide extraction-details">
+              <h3>Soggetti</h3>
+              <p *ngFor="let p of [['Cedente', preview.cedentePrestatore], ['Cessionario', preview.cessionarioCommittente]]">
+                <ng-container *ngIf="$any(p[1]) as s">
+                  <strong>{{ p[0] }}:</strong> {{ nomeSoggetto(s) }} · P.IVA: {{ s['partitaIva'] || '—' }} · CF: {{ s['codiceFiscale'] || '—' }}
+                  · {{ s['indirizzo'] }} {{ s['numeroCivico'] }} {{ s['cap'] }} {{ s['comune'] }} {{ s['provincia'] }}
+                </ng-container>
+              </p>
+              <p *ngIf="!documentoImportato.anagraficaId">Controparte non presente in anagrafica: puoi associarla in seguito.</p>
+              <p *ngIf="preview.campiDocumento['ritenute']">Ritenute: {{ preview.campiDocumento['ritenute'] }}</p>
+            </div>
+          </ng-container>
           <div class="wide extraction-details" *ngIf="preview.righe.length">
             <h3>Righe fattura riconosciute ({{ preview.righe.length }})</h3>
-            <div class="table-wrap"><table><thead><tr><th>Descrizione</th><th>Quantità</th><th>Prezzo</th><th>IVA</th></tr></thead>
-              <tbody><tr *ngFor="let riga of preview.righe"><td>{{ riga['descrizione'] || '—' }}</td><td>{{ riga['quantita'] || '—' }}</td><td>{{ riga['prezzoTotale'] || '—' }}</td><td>{{ riga['aliquotaIva'] || '—' }}%</td></tr></tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>Descrizione</th><th>Quantità</th><th>Prezzo unit.</th><th>Sconto / Magg.</th><th>Totale riga</th><th>IVA</th></tr></thead>
+              <tbody><tr *ngFor="let riga of preview.righe">
+                <td>{{ riga['descrizione'] || '—' }}</td>
+                <td>{{ riga['quantita'] || '—' }} {{ riga['unitaMisura'] }}</td>
+                <td>{{ riga['prezzoUnitario'] || '—' }}</td>
+                <td>{{ riga['scontoMaggiorazione'] || '—' }}</td>
+                <td>{{ riga['prezzoTotale'] || '—' }}</td>
+                <td>{{ riga['aliquotaIva'] ? riga['aliquotaIva'] + '%' : '—' }} {{ riga['natura'] }}</td>
+              </tr></tbody></table></div>
+          </div>
+          <div class="wide extraction-details" *ngIf="preview.riepiloghiIva.length">
+            <h3>Riepilogo IVA</h3>
+            <p *ngFor="let r of preview.riepiloghiIva">Aliquota {{ r['aliquotaIva'] || '—' }}% {{ r['natura'] }} · Imponibile {{ r['imponibile'] || '—' }} · Imposta {{ r['imposta'] || '—' }}</p>
           </div>
           <div class="wide extraction-details" *ngIf="preview.pagamenti.length">
             <h3>Pagamenti riconosciuti</h3>
-            <p *ngFor="let pagamento of preview.pagamenti">{{ pagamento['modalita'] || 'Modalità non indicata' }} · {{ pagamento['dataScadenza'] || 'Scadenza non indicata' }} · {{ pagamento['importo'] || 'Importo non indicato' }}</p>
+            <p *ngFor="let pagamento of preview.pagamenti">{{ pagamento['modalita'] || 'Modalità non indicata' }} · {{ pagamento['dataScadenza'] || 'Scadenza non indicata' }} · {{ pagamento['importo'] || 'Importo non indicato' }}<ng-container *ngIf="pagamento['iban']"> · IBAN {{ pagamento['iban'] }}</ng-container></p>
           </div>
           <div class="wide extraction-details" *ngIf="preview.veicolo['targa'] || preview.veicolo['telaio'] || preview.veicolo['marca'] || preview.veicolo['modello']">
             <h3>Dati veicolo riconosciuti</h3>

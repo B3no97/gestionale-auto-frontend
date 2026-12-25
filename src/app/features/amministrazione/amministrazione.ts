@@ -4,6 +4,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { dataIso, nomeSoggetto, numeroImporto, primaScadenza, soggettoControparte, trovaAnagrafica } from './importazione';
 
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
@@ -92,6 +93,9 @@ export class AmministrazioneComponent implements OnInit {
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
   nuovoDocumento = this.formDocumentoVuoto();
+  /** dati del documento importato: separati dall'inserimento manuale */
+  documentoImportato = this.formDocumentoVuoto();
+  readonly nomeSoggetto = nomeSoggetto;
 
   async ngOnInit(): Promise<void> {
     await this.caricaTutto();
@@ -149,27 +153,21 @@ export class AmministrazioneComponent implements OnInit {
       const preview = await firstValueFrom(this.http.post<ImportazionePreview>(`${this.baseUrl}/importazioni/anteprima`, form));
       this.anteprimaImportazione = preview;
       const fields = preview.campiDocumento || {};
-      const imponibile = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imponibile']), 0);
-      const imposta = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imposta']), 0);
-      const totale = this.numeroImporto(fields['importoTotaleDocumento']) || (imponibile + imposta);
-      const partitaIva = preview.cedentePrestatore?.['partitaIva'];
-      const codiceFiscale = preview.cedentePrestatore?.['codiceFiscale'];
-      const controparte = this.anagrafiche.find(a =>
-        (partitaIva && a.partitaIva?.replace(/\D/g, '') === partitaIva.replace(/\D/g, '')) ||
-        (codiceFiscale && a.codiceFiscale?.toUpperCase() === codiceFiscale.toUpperCase())
-      );
-      this.nuovoDocumento = {
+      const xml = preview.formato === 'XML_FATTURAPA';
+      this.documentoImportato = {
         ...this.formDocumentoVuoto(),
         tipo: preview.tipoSuggerito,
         numeroDocumento: fields['numero'] || '',
-        dataDocumento: this.dataIso(fields['data']) || '',
-        imponibile: preview.riepiloghiIva.length ? imponibile : null,
-        imposta: preview.riepiloghiIva.length ? imposta : null,
-        totale: totale || this.numeroImporto(fields['prezzo']) || null,
+        dataDocumento: dataIso(fields['data']),
+        dataScadenza: primaScadenza(preview.pagamenti),
+        // somme dei riepiloghi IVA calcolate dal backend
+        imponibile: numeroImporto(fields['imponibile'], xml),
+        imposta: numeroImporto(fields['imposta'], xml),
+        totale: numeroImporto(fields['totale'] ?? fields['prezzo'], xml),
         valuta: fields['divisa'] || 'EUR',
         descrizione: fields['causale'] || (preview.formato === 'PDF_ATTO_PRIVATO' ? 'Atto di acquisto da privato' : '')
       };
-      this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
+      this.associaControparte();
     } catch (error: any) {
       this.errore = error?.error?.message || 'Analisi del documento non riuscita. Verifica il file e riprova.';
     } finally {
@@ -178,21 +176,13 @@ export class AmministrazioneComponent implements OnInit {
     }
   }
 
-  private numeroImporto(value?: string): number {
-    if (!value) return 0;
-    const normalized = value.includes(',')
-      ? value.replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '')
-      : value.replace(/[^0-9.-]/g, '');
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : 0;
+  /** Da richiamare anche quando cambia la tipologia (acquisto / vendita). */
+  associaControparte(): void {
+    const p = this.anteprimaImportazione;
+    if (!p) return;
+    const soggetto = soggettoControparte(this.documentoImportato.tipo, p.cedentePrestatore, p.cessionarioCommittente);
+    this.documentoImportato.anagraficaId = trovaAnagrafica(this.anagrafiche, soggetto ?? {})?.id ?? null;
   }
-
-  private dataIso(value?: string): string {
-    if (!value) return '';
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-    return '';
-  }
-
 
   async scaricaPdfVerificaXml(): Promise<void> {
     if (!this.fileImportazione || !this.anteprimaImportazione || this.anteprimaImportazione.formato !== 'XML_FATTURAPA') return;
@@ -206,7 +196,7 @@ export class AmministrazioneComponent implements OnInit {
       ));
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      const nome = this.fileImportazione.name.replace(/\\.xml$/i, '') || 'fattura';
+      const nome = this.fileImportazione.name.replace(/\.xml$/i, '') || 'fattura';
       link.href = url;
       link.download = `${nome}-verifica.pdf`;
       link.click();
@@ -219,15 +209,15 @@ export class AmministrazioneComponent implements OnInit {
   }
 
   async confermaImportazione(): Promise<void> {
-    if (!this.fileImportazione || !this.anteprimaImportazione || !this.nuovoDocumento.dataDocumento) return;
+    if (!this.fileImportazione || !this.anteprimaImportazione || !this.documentoImportato.dataDocumento) return;
     this.salvataggio = true;
     this.errore = '';
     const form = new FormData();
     form.append('file', this.fileImportazione);
     const documento = {
-      ...this.nuovoDocumento,
-      dataScadenza: this.nuovoDocumento.dataScadenza || null,
-      anagraficaId: this.nuovoDocumento.anagraficaId || null
+      ...this.documentoImportato,
+      dataScadenza: this.documentoImportato.dataScadenza || null,
+      anagraficaId: this.documentoImportato.anagraficaId || null
     };
     const snapshot = {
       ...this.anteprimaImportazione,
@@ -237,7 +227,6 @@ export class AmministrazioneComponent implements OnInit {
     try {
       await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, form));
       this.azzeraImportazione();
-      this.nuovoDocumento = this.formDocumentoVuoto();
       await this.caricaTutto();
       this.mostraSuccesso('Documento importato e file originale archiviato nello spazio privato.');
     } catch (error: any) {
@@ -250,7 +239,7 @@ export class AmministrazioneComponent implements OnInit {
   azzeraImportazione(): void {
     this.fileImportazione = null;
     this.anteprimaImportazione = null;
-    this.nuovoDocumento = this.formDocumentoVuoto();
+    this.documentoImportato = this.formDocumentoVuoto();
   }
 
   async salvaAnagrafica(): Promise<void> {
