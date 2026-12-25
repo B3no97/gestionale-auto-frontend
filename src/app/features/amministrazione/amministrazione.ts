@@ -378,6 +378,7 @@ export class AmministrazioneComponent implements OnInit {
       if (primoDisponibile >= 0) this.attivaImportazione(primoDisponibile);
       else {
         this.fileImportazione = null;
+        this.nomeFileImportazione = '';
         this.anteprimaImportazione = null;
         this.indiceImportazioneAttiva = -1;
       }
