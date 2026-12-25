@@ -182,7 +182,8 @@
         <table>
           <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
           <tbody>
-            <tr *ngFor="let d of documenti">
+            <ng-container *ngFor="let d of documenti">
+            <tr>
               <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
@@ -278,6 +279,7 @@
                 </div>
               </td>
             </tr>
+            </ng-container>
           </tbody>
         </table>
       </div>
