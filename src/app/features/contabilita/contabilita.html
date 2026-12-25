@@ -19,6 +19,7 @@
 
   <nav class="tabs" aria-label="Sezioni contabilità">
     <button type="button" [class.active]="sezione === 'conti'" (click)="sezione = 'conti'">Piano dei conti</button>
+    <button type="button" [class.active]="sezione === 'causali'" (click)="sezione = 'causali'">Causali automatiche</button>
     <button type="button" [class.active]="sezione === 'prima-nota'" (click)="sezione = 'prima-nota'">Prima nota</button>
     <button type="button" [class.active]="sezione === 'periodi'" (click)="sezione = 'periodi'">Periodi contabili</button>
     <button type="button" [class.active]="sezione === 'bilancio'" (click)="sezione = 'bilancio'">Bilancio e mastri</button>
@@ -73,6 +74,99 @@
               <td>{{ conto.contoPadreCodice || '—' }}</td>
               <td>{{ conto.movimentabile ? 'Movimentabile' : 'Gruppo' }}</td>
               <td>{{ conto.attivo ? 'Attivo' : 'Disattivato' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'causali'">
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>{{ nuovaCausale.id ? 'Modifica causale' : 'Nuova causale contabile' }}</h2>
+          <p>Definisci le regole Dare/Avere che VECTO riutilizza dopo aver riconosciuto il tipo di documento e la controparte.</p>
+        </div>
+      </div>
+      <form class="form-grid" #causaleForm="ngForm" (ngSubmit)="salvaCausale()">
+        <label>Codice
+          <input name="codiceCausale" [(ngModel)]="nuovaCausale.codice" maxlength="30" required>
+        </label>
+        <label>Tipo documento
+          <select name="tipoDocumentoCausale" [(ngModel)]="nuovaCausale.tipoDocumento" required>
+            <option *ngFor="let tipo of tipiDocumento" [ngValue]="tipo.valore">{{ tipo.etichetta }}</option>
+          </select>
+        </label>
+        <label class="wide">Descrizione
+          <input name="descrizioneCausale" [(ngModel)]="nuovaCausale.descrizione" maxlength="160" required>
+        </label>
+        <label class="wide">Controparte
+          <select name="anagraficaCausale" [(ngModel)]="nuovaCausale.anagraficaId">
+            <option [ngValue]="null">Regola generica · tutte le controparti</option>
+            <option *ngFor="let anagrafica of anagrafiche" [ngValue]="anagrafica.id">
+              {{ anagrafica.denominazione }} · {{ anagrafica.ruolo }}
+            </option>
+          </select>
+        </label>
+        <div class="wide">
+          <div class="causale-lines-heading"><strong>Righe contabili</strong><span>Gli importi sono ricavati dai dati estratti del documento.</span></div>
+          <div class="causale-line" *ngFor="let riga of nuovaCausale.righe; let i = index">
+            <label>Conto
+              <select [name]="'causaleConto' + i" [(ngModel)]="riga.contoId" required>
+                <option [ngValue]="null">Seleziona conto</option>
+                <option *ngFor="let conto of contiMovimentabili" [ngValue]="conto.id">{{ conto.codice }} · {{ conto.descrizione }}</option>
+              </select>
+            </label>
+            <label>Fonte importo
+              <select [name]="'causaleFonte' + i" [(ngModel)]="riga.fonteImporto" required>
+                <option *ngFor="let fonte of fontiImporto" [ngValue]="fonte.valore">{{ fonte.etichetta }}</option>
+              </select>
+            </label>
+            <label>Verso
+              <select [name]="'causaleVerso' + i" [(ngModel)]="riga.verso" required>
+                <option value="DARE">Dare</option>
+                <option value="AVERE">Avere</option>
+              </select>
+            </label>
+            <label>Descrizione riga
+              <input [name]="'causaleDescrizione' + i" [(ngModel)]="riga.descrizione" maxlength="160" required>
+            </label>
+            <label class="check"><input type="checkbox" [name]="'causaleAnagrafica' + i" [(ngModel)]="riga.associaAnagraficaDocumento"> Collega controparte al partitario</label>
+            <button type="button" class="icon-button" (click)="rimuoviRigaCausale(i)" [disabled]="nuovaCausale.righe.length <= 2" aria-label="Rimuovi riga causale">×</button>
+          </div>
+          <button type="button" class="secondary" (click)="aggiungiRigaCausale()">Aggiungi riga</button>
+        </div>
+        <label class="check"><input type="checkbox" name="causaleAttiva" [(ngModel)]="nuovaCausale.attiva"> Causale attiva</label>
+        <label class="check">
+          <input type="checkbox" name="autocontabilizza" [(ngModel)]="nuovaCausale.autocontabilizza" [disabled]="!nuovaCausale.anagraficaId">
+          Autocontabilizza questa causale specifica
+        </label>
+        <p class="notice warning wide" *ngIf="nuovaCausale.autocontabilizza">
+          La scrittura verrà contabilizzata definitivamente solo se supera tutti i controlli (quadratura, periodo aperto e conti validi). Le causali generiche non possono essere autocontabilizzate.
+        </p>
+        <div class="form-actions wide">
+          <button class="primary" type="submit" [disabled]="!causaleForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : (nuovaCausale.id ? 'Salva modifiche' : 'Crea causale') }}</button>
+          <button class="secondary" type="button" *ngIf="nuovaCausale.id" (click)="nuovaCausaleVuota()">Annulla modifica</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><h2>Causali configurate</h2><p>Le regole specifiche hanno priorità su quelle generiche. Solo quelle specifiche possono essere abilitate alla contabilizzazione automatica.</p></div></div>
+      <div class="empty" *ngIf="!caricamento && causali.length === 0">Nessuna causale configurata. Crea una regola per iniziare ad automatizzare le registrazioni.</div>
+      <div class="table-wrap" *ngIf="causali.length">
+        <table>
+          <thead><tr><th>Codice</th><th>Tipo documento</th><th>Controparte</th><th>Righe</th><th>Autocontabilizzazione</th><th>Stato</th><th></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let causale of causali">
+              <td><strong>{{ causale.codice }}</strong><small>{{ causale.descrizione }} · v{{ causale.versione }}</small></td>
+              <td>{{ causale.tipoDocumento }}</td>
+              <td>{{ causale.anagraficaDenominazione || 'Generica' }}</td>
+              <td>{{ causale.righe.length }}</td>
+              <td>{{ causale.autocontabilizza ? 'Attiva' : 'Solo bozza' }}</td>
+              <td>{{ causale.attiva ? 'Attiva' : 'Disattivata' }}</td>
+              <td><button type="button" class="file-link" (click)="modificaCausale(causale)">Modifica</button></td>
             </tr>
           </tbody>
         </table>
