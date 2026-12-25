@@ -275,8 +275,6 @@ export class AmministrazioneComponent implements OnInit {
     if (!this.fileImportazione || !this.anteprimaImportazione || !this.nuovoDocumento.dataDocumento) return;
     this.salvataggio = true;
     this.errore = '';
-    const form = new FormData();
-    form.append('file', this.fileImportazione);
     const documento = {
       ...this.nuovoDocumento,
       dataScadenza: this.nuovoDocumento.dataScadenza || null,
@@ -286,13 +284,33 @@ export class AmministrazioneComponent implements OnInit {
       ...this.anteprimaImportazione,
       verificatoDallUtenteIl: new Date().toISOString()
     };
-    form.append('dati', new Blob([JSON.stringify({ documento, datiEstratti: JSON.stringify(snapshot) })], { type: 'application/json' }));
+    const payload = { documento, datiEstratti: JSON.stringify(snapshot) };
+    const file = this.fileImportazione;
     try {
-      await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, form));
-      this.azzeraImportazione();
+      if (this.anteprimaImportazione.formato === 'XML_FATTURAPA') {
+        // Il contenuto XML è già stato analizzato: si inviano solo i dati estratti e confermati.
+        await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, payload));
+      } else {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('dati', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+        await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, form));
+      }
+      const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
+      if (corrente) corrente.stato = 'COMPLETATO';
       this.nuovoDocumento = this.formDocumentoVuoto();
       await this.caricaTutto();
-      this.mostraSuccesso('Documento importato e file originale archiviato nello spazio privato.');
+      this.mostraSuccesso(this.anteprimaImportazione.formato === 'XML_FATTURAPA'
+        ? 'Documento registrato. Il file XML originale non è stato archiviato.'
+        : 'Documento registrato e PDF originale archiviato nello spazio privato.');
+      const prossimo = this.codaImportazioni.findIndex((item, index) => index > this.indiceImportazioneAttiva && item.stato === 'PRONTO');
+      const primoDisponibile = prossimo >= 0 ? prossimo : this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
+      if (primoDisponibile >= 0) this.attivaImportazione(primoDisponibile);
+      else {
+        this.fileImportazione = null;
+        this.anteprimaImportazione = null;
+        this.indiceImportazioneAttiva = -1;
+      }
     } catch (error: any) {
       this.errore = error?.error?.message || 'Registrazione dell’importazione non riuscita.';
     } finally {
@@ -303,6 +321,8 @@ export class AmministrazioneComponent implements OnInit {
   azzeraImportazione(): void {
     this.fileImportazione = null;
     this.anteprimaImportazione = null;
+    this.codaImportazioni = [];
+    this.indiceImportazioneAttiva = -1;
     this.nuovoDocumento = this.formDocumentoVuoto();
   }
 
