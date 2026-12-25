@@ -439,7 +439,14 @@ export class ContabilitaComponent implements OnInit {
       anagraficaId: this.nuovaCausale.anagraficaId,
       attiva: this.nuovaCausale.attiva,
       autocontabilizza: this.nuovaCausale.autocontabilizza,
-      righe: this.nuovaCausale.righe
+      righe: this.nuovaCausale.righe.map(riga => ({
+        numeroRiga: riga.numeroRiga,
+        contoId: riga.contoId,
+        fonteImporto: riga.fonteImporto,
+        verso: riga.verso,
+        descrizione: riga.descrizione,
+        associaAnagraficaDocumento: riga.associaAnagraficaDocumento
+      }))
     };
     try {
       if (this.nuovaCausale.id) {
