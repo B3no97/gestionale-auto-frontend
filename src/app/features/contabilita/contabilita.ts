@@ -426,6 +426,7 @@ export class ContabilitaComponent implements OnInit {
       this.errore = 'Completa almeno due righe indicando conto e descrizione.';
       return;
     }
+    // La verifica server-side resta autoritativa: il controllo UI evita configurazioni evidentemente incoerenti.
     if (this.nuovaCausale.autocontabilizza && !this.nuovaCausale.anagraficaId) {
       this.errore = "Per l'autocontabilizzazione devi associare una controparte specifica.";
       return;
