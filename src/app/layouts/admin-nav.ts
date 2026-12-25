@@ -27,5 +27,9 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     title: 'Amministrazione',
     items: [{ label: 'Documenti e anagrafiche', icon: 'file-text', path: '/admin/amministrazione' }],
   },
+  {
+    title: 'Contabilità',
+    items: [{ label: 'Piano dei conti e prima nota', icon: 'book', path: '/admin/contabilita' }],
+  },
   { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
 ];

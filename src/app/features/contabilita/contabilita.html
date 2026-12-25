@@ -1,0 +1,159 @@
+<div class="page accounting-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CONTABILITÀ GENERALE</p>
+      <h1>Contabilità</h1>
+      <p class="subtitle">Piano dei conti e prima nota in partita doppia.</p>
+    </div>
+    <div class="heading-meta">
+      <span>{{ conti.length }} conti</span>
+      <span>{{ primaNota.length }} scritture</span>
+    </div>
+  </header>
+
+  <div class="notice" role="note">
+    Le scritture contabilizzate devono essere quadrate. Questa prima versione non genera ancora automaticamente le registrazioni da fatture, pagamenti o IVA.
+  </div>
+  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
+  <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+
+  <nav class="tabs" aria-label="Sezioni contabilità">
+    <button type="button" [class.active]="sezione === 'conti'" (click)="sezione = 'conti'">Piano dei conti</button>
+    <button type="button" [class.active]="sezione === 'prima-nota'" (click)="sezione = 'prima-nota'">Prima nota</button>
+  </nav>
+
+  <ng-container *ngIf="sezione === 'conti'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Nuovo conto</h2><p>Configura il piano dei conti applicato da M&amp;C Auto. Non viene precaricato uno schema fiscale non verificato.</p></div>
+      </div>
+      <form class="form-grid" #contoForm="ngForm" (ngSubmit)="creaConto()">
+        <label>Codice
+          <input name="codice" [(ngModel)]="nuovoConto.codice" maxlength="20" required>
+        </label>
+        <label class="wide">Descrizione
+          <input name="descrizione" [(ngModel)]="nuovoConto.descrizione" maxlength="160" required>
+        </label>
+        <label>Classe
+          <select name="classe" [(ngModel)]="nuovoConto.classe" required>
+            <option value="ATTIVITA">Attività</option>
+            <option value="PASSIVITA">Passività</option>
+            <option value="PATRIMONIO_NETTO">Patrimonio netto</option>
+            <option value="COSTO">Costo</option>
+            <option value="RICAVO">Ricavo</option>
+          </select>
+        </label>
+        <label>Conto padre
+          <select name="contoPadreId" [(ngModel)]="nuovoConto.contoPadreId">
+            <option [ngValue]="null">Nessuno</option>
+            <option *ngFor="let conto of conti" [ngValue]="conto.id" [disabled]="conto.movimentabile">{{ conto.codice }} · {{ conto.descrizione }}</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" name="movimentabile" [(ngModel)]="nuovoConto.movimentabile"> Conto movimentabile</label>
+        <label class="check"><input type="checkbox" name="attivo" [(ngModel)]="nuovoConto.attivo"> Attivo</label>
+        <div class="form-actions wide">
+          <button class="primary" type="submit" [disabled]="!contoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Aggiungi conto' }}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><h2>Piano dei conti</h2><p>Conti di gruppo e conti movimentabili.</p></div></div>
+      <div class="empty" *ngIf="!caricamento && conti.length === 0">Il piano dei conti è vuoto. Inserisci prima i conti utilizzati dalla tua contabilità.</div>
+      <div class="table-wrap" *ngIf="conti.length">
+        <table>
+          <thead><tr><th>Codice</th><th>Descrizione</th><th>Classe</th><th>Padre</th><th>Tipo</th><th>Stato</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let conto of conti">
+              <td><strong>{{ conto.codice }}</strong></td>
+              <td>{{ conto.descrizione }}</td>
+              <td>{{ nomeClasse(conto.classe) }}</td>
+              <td>{{ conto.contoPadreCodice || '—' }}</td>
+              <td>{{ conto.movimentabile ? 'Movimentabile' : 'Gruppo' }}</td>
+              <td>{{ conto.attivo ? 'Attivo' : 'Disattivato' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'prima-nota'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Nuova scrittura</h2><p>Inserisci almeno due righe. Le bozze possono essere incomplete nella quadratura, ma non possono essere contabilizzate.</p></div>
+      </div>
+      <div class="empty" *ngIf="contiMovimentabili.length === 0">Prima di creare scritture, configura i conti movimentabili nel piano dei conti.</div>
+      <form *ngIf="contiMovimentabili.length" class="form-grid" #primaNotaForm="ngForm" (ngSubmit)="creaBozzaPrimaNota()">
+        <label>Data registrazione
+          <input type="date" name="dataRegistrazione" [(ngModel)]="nuovaScrittura.dataRegistrazione" required>
+        </label>
+        <label class="wide">Descrizione
+          <input name="descrizione" [(ngModel)]="nuovaScrittura.descrizione" maxlength="500" required>
+        </label>
+        <div class="wide journal-lines">
+          <div class="journal-line heading"><span>Conto</span><span>Descrizione riga</span><span>Dare (€)</span><span>Avere (€)</span><span></span></div>
+          <div class="journal-line" *ngFor="let riga of nuovaScrittura.righe; let i = index">
+            <select [name]="'conto' + i" [(ngModel)]="riga.contoId" required>
+              <option [ngValue]="null">Seleziona conto</option>
+              <option *ngFor="let conto of contiMovimentabili" [ngValue]="conto.id">{{ conto.codice }} · {{ conto.descrizione }}</option>
+            </select>
+            <input [name]="'descrizioneRiga' + i" [(ngModel)]="riga.descrizione" placeholder="Descrizione">
+            <input type="number" min="0" step="0.01" [name]="'dare' + i" [(ngModel)]="riga.dare">
+            <input type="number" min="0" step="0.01" [name]="'avere' + i" [(ngModel)]="riga.avere">
+            <button type="button" class="icon-button" (click)="rimuoviRiga(i)" [disabled]="nuovaScrittura.righe.length <= 2" aria-label="Rimuovi riga">×</button>
+          </div>
+          <button type="button" class="secondary" (click)="aggiungiRiga()">Aggiungi riga</button>
+        </div>
+        <div class="journal-totals wide">
+          <span>Dare <strong>{{ formattaEuro(totaleDareBozza) }}</strong></span>
+          <span>Avere <strong>{{ formattaEuro(totaleAvereBozza) }}</strong></span>
+          <span [class.unbalanced]="differenzaBozza !== 0">Differenza <strong>{{ formattaEuro(differenzaBozza) }}</strong></span>
+        </div>
+        <div class="form-actions wide">
+          <button class="primary" type="submit" [disabled]="!primaNotaForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva bozza' }}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading"><div><h2>Registro prima nota</h2><p>Le scritture contabilizzate sono bloccate; le bozze possono essere corrette.</p></div></div>
+      <div class="empty" *ngIf="!caricamento && primaNota.length === 0">Nessuna scrittura presente.</div>
+      <div class="table-wrap" *ngIf="primaNota.length">
+        <table>
+          <thead><tr><th>Data</th><th>Descrizione</th><th>Origine</th><th>Dare</th><th>Avere</th><th>Differenza</th><th>Stato</th><th></th></tr></thead>
+          <tbody>
+            <ng-container *ngFor="let entry of primaNota">
+            <tr>
+              <td>{{ entry.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
+              <td><strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small></td>
+              <td>{{ entry.origine }}</td>
+              <td>{{ formattaEuro(entry.totaleDare) }}</td>
+              <td>{{ formattaEuro(entry.totaleAvere) }}</td>
+              <td [class.unbalanced]="entry.differenza !== 0">{{ formattaEuro(entry.differenza) }}</td>
+              <td>{{ entry.stato }}</td>
+              <td><button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0">Contabilizza</button></td>
+            </tr>
+            <tr>
+              <td colspan="8">
+                <details class="journal-details">
+                  <summary>Dettaglio scrittura #{{ entry.id }} · {{ entry.righe.length }} righe</summary>
+                  <table>
+                    <thead><tr><th>Conto</th><th>Descrizione</th><th>Dare</th><th>Avere</th></tr></thead>
+                    <tbody><tr *ngFor="let riga of entry.righe">
+                      <td>{{ riga.contoCodice }} · {{ riga.contoDescrizione }}</td>
+                      <td>{{ riga.descrizione || '—' }}</td>
+                      <td>{{ formattaEuro(riga.dare) }}</td>
+                      <td>{{ formattaEuro(riga.avere) }}</td>
+                    </tr></tbody>
+                  </table>
+                </details>
+              </td>
+            </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+</div>
