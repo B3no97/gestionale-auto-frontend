@@ -9,6 +9,7 @@ type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RI
 type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
 type StatoPeriodo = 'APERTO' | 'CHIUSO';
 type RuoloAnagrafica = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
+type TipoPartitarioConto = 'NESSUNO' | 'CLIENTE' | 'FORNITORE';
 type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
 
 interface AnagraficaAmministrativa {
@@ -37,6 +38,7 @@ interface ContoContabile {
   codice: string;
   descrizione: string;
   classe: ClasseConto;
+  tipoPartitario: TipoPartitarioConto;
   contoPadreId?: number | null;
   contoPadreCodice?: string | null;
   movimentabile: boolean;
@@ -150,6 +152,7 @@ export class ContabilitaComponent implements OnInit {
     codice: '',
     descrizione: '',
     classe: 'ATTIVITA' as ClasseConto,
+    tipoPartitario: 'NESSUNO' as TipoPartitarioConto,
     contoPadreId: null as number | null,
     movimentabile: true,
     attivo: true
@@ -333,13 +336,41 @@ export class ContabilitaComponent implements OnInit {
     }
   }
 
+  aggiornaMovimentabilitaConto(movimentabile: boolean): void {
+    this.nuovoConto.movimentabile = movimentabile;
+    if (!movimentabile) this.nuovoConto.tipoPartitario = 'NESSUNO';
+  }
+
+  aggiornaContoRiga(riga: { contoId: number | null; anagraficaId: number | null }, contoId: number | null): void {
+    riga.contoId = contoId;
+    if (!this.anagraficheCompatibili(contoId).some(a => a.id === riga.anagraficaId)) {
+      riga.anagraficaId = null;
+    }
+  }
+
+  anagraficheCompatibili(contoId: number | null): AnagraficaAmministrativa[] {
+    const conto = this.conti.find(c => c.id === contoId);
+    if (!conto) return [];
+    if (conto.tipoPartitario === 'CLIENTE') {
+      return this.anagrafiche.filter(a => a.ruolo === 'CLIENTE' || a.ruolo === 'ENTRAMBI');
+    }
+    if (conto.tipoPartitario === 'FORNITORE') {
+      return this.anagrafiche.filter(a => a.ruolo === 'FORNITORE' || a.ruolo === 'ENTRAMBI');
+    }
+    return [];
+  }
+
+  nomeTipoPartitario(tipo: TipoPartitarioConto): string {
+    return tipo === 'CLIENTE' ? 'Clienti' : tipo === 'FORNITORE' ? 'Fornitori' : 'Non previsto';
+  }
+
   async creaConto(): Promise<void> {
     if (this.salvataggio) return;
     this.salvataggio = true;
     this.errore = '';
     try {
       await firstValueFrom(this.http.post<ContoContabile>(`${this.apiUrl}/contabilita/conti`, this.nuovoConto));
-      this.nuovoConto = { codice: '', descrizione: '', classe: 'ATTIVITA', contoPadreId: null, movimentabile: true, attivo: true };
+      this.nuovoConto = { codice: '', descrizione: '', classe: 'ATTIVITA', tipoPartitario: 'NESSUNO', contoPadreId: null, movimentabile: true, attivo: true };
       await this.carica();
       this.mostraSuccesso('Conto aggiunto al piano dei conti.');
     } catch (error: any) {
