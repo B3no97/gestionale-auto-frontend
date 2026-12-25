@@ -411,7 +411,7 @@ export class ContabilitaComponent implements OnInit {
     );
     if (dataRegistrazione === null) return;
     const data = new Date(`${dataRegistrazione}T00:00:00`);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dataRegistrazione)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataRegistrazione)
         || Number.isNaN(data.getTime()) || this.dataIsoLocale(data) !== dataRegistrazione) {
       this.errore = 'Inserisci una data valida nel formato AAAA-MM-GG.';
       return;
