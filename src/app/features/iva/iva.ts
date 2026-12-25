@@ -123,7 +123,7 @@ interface LiquidazioneMargineGlobale {
 
 interface LiquidazioneMargineSalvata {
   id: number;
-  stato: 'BOZZA' | 'CONFERMATA';
+  stato: 'BOZZA' | 'CONFERMATA' | 'ANNULLATA';
   prospetto: LiquidazioneMargineGlobale;
   creataDa: string;
   creataIl: string;
