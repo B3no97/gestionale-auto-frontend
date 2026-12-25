@@ -10,6 +10,7 @@ type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
 type StatoPeriodo = 'APERTO' | 'CHIUSO';
 type RuoloAnagrafica = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoPartitarioConto = 'NESSUNO' | 'CLIENTE' | 'FORNITORE';
+type TipoPartitarioOperativo = 'CLIENTE' | 'FORNITORE';
 type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
 
 interface AnagraficaAmministrativa {
@@ -130,6 +131,7 @@ export class ContabilitaComponent implements OnInit {
   conti: ContoContabile[] = [];
   anagrafiche: AnagraficaAmministrativa[] = [];
   anagraficaPartitarioId: number | null = null;
+  tipoPartitarioPartitario: TipoPartitarioOperativo = 'CLIENTE';
   partitario: RigaPartitario[] = [];
   primaNota: PrimaNota[] = [];
   periodi: PeriodoContabile[] = [];
@@ -308,12 +310,24 @@ export class ContabilitaComponent implements OnInit {
     this.partitario = [];
     try {
       this.partitario = await firstValueFrom(this.http.get<RigaPartitario[]>(
-        `${this.apiUrl}/contabilita/partitari/${this.anagraficaPartitarioId}`,
+        `${this.apiUrl}/contabilita/partitari/${this.tipoPartitarioPartitario}/${this.anagraficaPartitarioId}`,
         { params: { dal: this.reportDal, al: this.reportAl } }
       ));
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile caricare il partitario.';
     }
+  }
+
+  aggiornaTipoPartitario(tipo: TipoPartitarioOperativo): void {
+    this.tipoPartitarioPartitario = tipo;
+    if (!this.anagraficheCompatibiliPartitario().some(a => a.id === this.anagraficaPartitarioId)) {
+      this.anagraficaPartitarioId = null;
+    }
+    this.partitario = [];
+  }
+
+  anagraficheCompatibiliPartitario(): AnagraficaAmministrativa[] {
+    return this.anagrafiche.filter(a => a.ruolo === this.tipoPartitarioPartitario || a.ruolo === 'ENTRAMBI');
   }
 
   get saldoFinalePartitario(): number {
