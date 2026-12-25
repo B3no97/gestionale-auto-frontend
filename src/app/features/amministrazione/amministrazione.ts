@@ -97,6 +97,7 @@ export class AmministrazioneComponent implements OnInit {
   indiceImportazioneAttiva = -1;
   analisiInCorso = false;
   pdfVerificaInCorso = false;
+  direzioneDocumento: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' = 'DA_VERIFICARE';
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -203,6 +204,7 @@ export class AmministrazioneComponent implements OnInit {
     const imposta = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imposta']), 0);
     const totale = this.numeroImporto(fields['importoTotaleDocumento']) || (imponibile + imposta);
     const direzione = fields['direzioneSuggerita'];
+    this.direzioneDocumento = direzione === 'VENDITA' || direzione === 'ACQUISTO' ? direzione : 'DA_VERIFICARE';
     const controparteXml = direzione === 'VENDITA' ? preview.cessionarioCommittente : preview.cedentePrestatore;
     const partitaIva = controparteXml?.['partitaIva'];
     const codiceFiscale = controparteXml?.['codiceFiscale'];
@@ -292,6 +294,7 @@ export class AmministrazioneComponent implements OnInit {
     };
     const snapshot = {
       ...this.anteprimaImportazione,
+      direzioneConfermata: this.direzioneDocumento,
       verificatoDallUtenteIl: new Date().toISOString()
     };
     const payload = { documento, datiEstratti: JSON.stringify(snapshot) };
@@ -333,6 +336,7 @@ export class AmministrazioneComponent implements OnInit {
     this.anteprimaImportazione = null;
     this.codaImportazioni = [];
     this.indiceImportazioneAttiva = -1;
+    this.direzioneDocumento = 'DA_VERIFICARE';
     this.nuovoDocumento = this.formDocumentoVuoto();
   }
 
