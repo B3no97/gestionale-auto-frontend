@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
-type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA';
+type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
 type StatoPeriodo = 'APERTO' | 'CHIUSO';
 type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
 
@@ -45,6 +45,12 @@ interface PrimaNota {
   utenteCreazione: string;
   utenteContabilizzazione?: string | null;
   contabilizzataIl?: string | null;
+  stornoDiId?: number | null;
+  stornoId?: number | null;
+  motivoStorno?: string | null;
+  motivoAnnullamento?: string | null;
+  utenteAnnullamento?: string | null;
+  annullataIl?: string | null;
   righe: RigaPrimaNota[];
 }
 
@@ -373,6 +379,56 @@ export class ContabilitaComponent implements OnInit {
       this.mostraSuccesso('Scrittura contabilizzata.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile contabilizzare la scrittura.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async annullaBozza(entry: PrimaNota): Promise<void> {
+    if (entry.stato !== 'BOZZA' || this.salvataggio) return;
+    const motivo = window.prompt(`Motivo dell'annullamento della bozza #${entry.id}:`, 'Bozza inserita per errore');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<PrimaNota>(
+        `${this.apiUrl}/contabilita/prima-nota/${entry.id}/annulla`, { motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Bozza annullata e conservata nello storico.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async storna(entry: PrimaNota): Promise<void> {
+    if (entry.stato !== 'CONTABILIZZATA' || entry.stornoId != null || this.salvataggio) return;
+    const dataRegistrazione = window.prompt(
+      `Data di registrazione dello storno per la scrittura #${entry.id} (AAAA-MM-GG):`,
+      this.dataIsoLocale(new Date())
+    );
+    if (dataRegistrazione === null) return;
+    const data = new Date(`${dataRegistrazione}T00:00:00`);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dataRegistrazione)
+        || Number.isNaN(data.getTime()) || this.dataIsoLocale(data) !== dataRegistrazione) {
+      this.errore = 'Inserisci una data valida nel formato AAAA-MM-GG.';
+      return;
+    }
+    const motivo = window.prompt(`Motivo dello storno della scrittura #${entry.id}:`, 'Correzione della registrazione');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<PrimaNota>(
+        `${this.apiUrl}/contabilita/prima-nota/${entry.id}/storna`,
+        { dataRegistrazione, motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Scrittura inversa generata e collegata alla registrazione originaria.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile generare lo storno.';
     } finally {
       this.salvataggio = false;
     }
