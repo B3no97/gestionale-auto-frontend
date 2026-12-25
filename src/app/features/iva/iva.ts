@@ -421,6 +421,10 @@ export class IvaComponent implements OnInit {
   }
 
 
+  get haLiquidazioneIvaPrecedente(): boolean {
+    return this.liquidazioniPeriodiche.some(l => l.stato !== 'ANNULLATA');
+  }
+
   async caricaLiquidazioniPeriodiche(): Promise<void> {
     try {
       this.liquidazioniPeriodiche = await firstValueFrom(this.http.get<LiquidazionePeriodicaIvaSalvata[]>(
