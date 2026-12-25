@@ -70,6 +70,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/contabilita/contabilita').then(m => m.ContabilitaComponent)
       },
       {
+        path: 'iva',
+        loadComponent: () => import('./features/iva/iva').then(m => m.IvaComponent)
+      },
+      {
         path: 'marketing',
         loadComponent: () => import('./features/gestionale/marketing/marketing').then(m => m.MarketingComponent)
       },
