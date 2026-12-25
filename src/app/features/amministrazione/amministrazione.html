@@ -180,13 +180,29 @@
       <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
       <div class="table-wrap" *ngIf="documenti.length > 0">
         <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Allegati</th></tr></thead>
+          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
           <tbody>
             <tr *ngFor="let d of documenti">
               <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
+              <td class="iva-cell">
+                <ng-container *ngIf="registrazioniIva.get(d.id) as iva; else creaBozza">
+                  <strong class="iva-status">{{ nomeStatoRegistrazioneIva(iva.stato) }}</strong>
+                  <small>{{ iva.direzione === 'DA_VERIFICARE' ? 'Direzione da verificare' : iva.direzione === 'ACQUISTO' ? 'Acquisto' : 'Vendita' }}</small>
+                  <small *ngFor="let riga of iva.righe">
+                    {{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · imponibile {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}
+                  </small>
+                  <small class="iva-warning" *ngIf="iva.avvisi">{{ iva.avvisi }}</small>
+                </ng-container>
+                <ng-template #creaBozza>
+                  <button type="button" class="file-link" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
+                    {{ documentoIvaInCorso === d.id ? 'Generazione…' : 'Crea bozza IVA' }}
+                  </button>
+                  <small>Disponibile per fatture XML con riepiloghi IVA.</small>
+                </ng-template>
+              </td>
               <td>
                 <button type="button" class="file-link" (click)="toggleAllegati(d.id)">
                   {{ documentoSelezionato === d.id ? 'Nascondi allegati' : 'Gestisci allegati' }}
