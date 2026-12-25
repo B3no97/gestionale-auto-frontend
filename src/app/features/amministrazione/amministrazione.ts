@@ -133,7 +133,7 @@ export class AmministrazioneComponent implements OnInit {
     this.salvataggio = true;
     this.errore = '';
     try {
-      const payload = { ...this.nuovoDocumento, anagraficaId: this.nuovoDocumento.anagraficaId || null };
+      const payload = { ...this.nuovoDocumento, dataScadenza: this.nuovoDocumento.dataScadenza || null, anagraficaId: this.nuovoDocumento.anagraficaId || null };
       await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/documenti`, payload));
       this.nuovoDocumento = this.formDocumentoVuoto();
       await this.caricaTutto();
