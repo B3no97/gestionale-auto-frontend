@@ -168,6 +168,24 @@ interface LiquidazionePeriodicaIvaSalvata {
   motivoAnnullamento?: string | null;
 }
 
+interface MovimentoF24 {
+  id: number;
+  dataPagamento: string;
+  protocollo?: string | null;
+  codiceTributo: string;
+  annoRiferimento: number;
+  importoDebito: number;
+  importoCredito: number;
+  saldoNetto: number;
+  liquidazioneId?: number | null;
+  periodoDal?: string | null;
+  periodoAl?: string | null;
+  stato: 'DA_VERIFICARE' | 'VALIDATO' | 'ANNULLATO';
+  note?: string | null;
+  validatoIl?: string | null;
+  motivoAnnullamento?: string | null;
+}
+
 interface RegistroIva {
   dal: string;
   al: string;
@@ -191,7 +209,7 @@ export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'liquidazione' = 'configurazione';
+  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'liquidazione' | 'f24' = 'configurazione';
   caricamento = false;
   salvataggio = false;
   errore = '';
@@ -221,6 +239,17 @@ export class IvaComponent implements OnInit {
   riportoNegativoIniziale: number | null = null;
   liquidazioniPeriodiche: LiquidazionePeriodicaIvaSalvata[] = [];
   creditoIvaPrecedente: number | null = null;
+  movimentiF24: MovimentoF24[] = [];
+  nuovoF24 = {
+    dataPagamento: new Date().toISOString().slice(0, 10),
+    protocollo: '',
+    codiceTributo: '6001',
+    annoRiferimento: new Date().getFullYear(),
+    importoDebito: 0,
+    importoCredito: 0,
+    liquidazioneId: null as number | null,
+    note: ''
+  };
   registroDal = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
   registroAl = new Date().toISOString().slice(0, 10);
 
@@ -276,6 +305,7 @@ export class IvaComponent implements OnInit {
       this.registrazioni = registrazioni;
       void this.caricaLiquidazioniMargine();
       void this.caricaLiquidazioniPeriodiche();
+      void this.caricaMovimentiF24();
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile caricare i dati IVA.';
     } finally {
@@ -490,6 +520,76 @@ export class IvaComponent implements OnInit {
       this.mostraSuccesso('Bozza IVA annullata con motivazione registrata.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza IVA.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async caricaMovimentiF24(): Promise<void> {
+    try {
+      this.movimentiF24 = await firstValueFrom(this.http.get<MovimentoF24[]>(`${this.apiUrl}/iva/f24`));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare il registro F24.';
+    }
+  }
+
+  async creaMovimentoF24(): Promise<void> {
+    if (this.salvataggio) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<MovimentoF24>(`${this.apiUrl}/iva/f24`, {
+        ...this.nuovoF24,
+        protocollo: this.nuovoF24.protocollo || null,
+        note: this.nuovoF24.note || null
+      }));
+      this.nuovoF24 = {
+        dataPagamento: new Date().toISOString().slice(0, 10),
+        protocollo: '',
+        codiceTributo: '6001',
+        annoRiferimento: new Date().getFullYear(),
+        importoDebito: 0,
+        importoCredito: 0,
+        liquidazioneId: null,
+        note: ''
+      };
+      await this.caricaMovimentiF24();
+      this.mostraSuccesso('Riga F24 registrata come da verificare.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile registrare il movimento F24.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async validaMovimentoF24(movimento: MovimentoF24): Promise<void> {
+    if (movimento.stato !== 'DA_VERIFICARE' || this.salvataggio) return;
+    if (!window.confirm('Hai verificato la ricevuta e gli importi di questa riga F24?')) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/valida`, {}));
+      await this.caricaMovimentiF24();
+      this.mostraSuccesso('Movimento F24 validato.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile validare il movimento F24.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
+    if (movimento.stato === 'ANNULLATO' || this.salvataggio) return;
+    const motivo = window.prompt('Motivo dell’annullamento del movimento F24:');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/annulla`, { motivo }));
+      await this.caricaMovimentiF24();
+      this.mostraSuccesso('Movimento F24 annullato con motivazione.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile annullare il movimento F24.';
     } finally {
       this.salvataggio = false;
     }
