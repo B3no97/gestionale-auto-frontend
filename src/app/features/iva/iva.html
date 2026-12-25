@@ -25,6 +25,7 @@
     <button type="button" [class.active]="sezione === 'registrazioni'" (click)="sezione = 'registrazioni'">Registrazioni IVA</button>
     <button type="button" [class.active]="sezione === 'registro'" (click)="sezione = 'registro'">Registro IVA</button>
     <button type="button" [class.active]="sezione === 'liquidazione'" (click)="sezione = 'liquidazione'">Liquidazione IVA</button>
+    <button type="button" [class.active]="sezione === 'f24'" (click)="sezione = 'f24'">Registro F24</button>
   </nav>
 
   <ng-container *ngIf="sezione === 'configurazione'">
@@ -409,6 +410,74 @@
             <td>{{ formattaEuro(r.imponibile) }}</td>
             <td>{{ formattaEuro(r.imposta) }}</td>
             <td>{{ formattaEuro(r.impostaDetraibile) }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'f24'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Registra una riga F24</h2><p>Inserisci i dati della singola riga del modello F24. Se il versamento riguarda una liquidazione IVA, collegalo al periodo confermato.</p></div>
+      </div>
+      <div class="notice warning">La registrazione resta DA_VERIFICARE finché non controlli la ricevuta F24. La validazione è manuale e non equivale a una verifica bancaria automatica. Ogni riga F24 va inserita separatamente: non inserire qui il totale complessivo del modello se contiene più codici tributo.</div>
+      <form class="form-grid" #f24Form="ngForm" (ngSubmit)="creaMovimentoF24()">
+        <label>Data pagamento
+          <input type="date" name="f24Data" [(ngModel)]="nuovoF24.dataPagamento" required>
+        </label>
+        <label>Protocollo telematico
+          <input name="f24Protocollo" [(ngModel)]="nuovoF24.protocollo" maxlength="100">
+        </label>
+        <label>Codice tributo
+          <input name="f24Codice" [(ngModel)]="nuovoF24.codiceTributo" maxlength="10" required>
+        </label>
+        <label>Anno di riferimento
+          <input type="number" name="f24Anno" [(ngModel)]="nuovoF24.annoRiferimento" min="2000" max="2100" step="1" required>
+        </label>
+        <label>Importo a debito (€)
+          <input type="number" name="f24Debito" [(ngModel)]="nuovoF24.importoDebito" min="0" step="0.01" required>
+        </label>
+        <label>Importo a credito (€)
+          <input type="number" name="f24Credito" [(ngModel)]="nuovoF24.importoCredito" min="0" step="0.01" required>
+        </label>
+        <label class="wide">Liquidazione IVA collegata
+          <select name="f24Liquidazione" [(ngModel)]="nuovoF24.liquidazioneId">
+            <option [ngValue]="null">Non collegata</option>
+            <option *ngFor="let l of liquidazioniPeriodiche" [hidden]="l.stato !== 'CONFERMATA'" [ngValue]="l.id">
+              {{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }} · {{ formattaEuro(l.prospetto.importoDaVersare) }} da versare
+            </option>
+          </select>
+        </label>
+        <label class="wide">Note
+          <textarea name="f24Note" rows="2" maxlength="1000" [(ngModel)]="nuovoF24.note"></textarea>
+        </label>
+        <div class="form-actions wide">
+          <button type="submit" class="primary" [disabled]="!f24Form.valid || salvataggio || (nuovoF24.importoDebito <= 0 && nuovoF24.importoCredito <= 0)">Registra movimento F24</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Registro dei movimenti F24</h2><p>Gli importi sono esposti per singolo codice tributo, con eventuale collegamento alla liquidazione IVA.</p></div></div>
+      <div class="empty" *ngIf="movimentiF24.length === 0">Nessun movimento F24 registrato.</div>
+      <div class="table-wrap" *ngIf="movimentiF24.length">
+        <table>
+          <thead><tr><th>Pagamento</th><th>Protocollo</th><th>Codice / anno</th><th>Debito</th><th>Credito</th><th>Saldo</th><th>Liquidazione</th><th>Stato</th><th>Azioni</th></tr></thead>
+          <tbody><tr *ngFor="let m of movimentiF24">
+            <td>{{ m.dataPagamento | date:'dd/MM/yyyy' }}</td>
+            <td>{{ m.protocollo || '—' }}</td>
+            <td><strong>{{ m.codiceTributo }}</strong><small>{{ m.annoRiferimento }}</small></td>
+            <td>{{ formattaEuro(m.importoDebito) }}</td>
+            <td>{{ formattaEuro(m.importoCredito) }}</td>
+            <td>{{ formattaEuro(m.saldoNetto) }}</td>
+            <td>{{ m.periodoDal ? ((m.periodoDal | date:'dd/MM/yyyy') + ' – ' + (m.periodoAl | date:'dd/MM/yyyy')) : 'Non collegata' }}</td>
+            <td>{{ m.stato }}</td>
+            <td>
+              <button type="button" class="file-link" *ngIf="m.stato === 'DA_VERIFICARE'" (click)="validaMovimentoF24(m)" [disabled]="salvataggio">Valida</button>
+              <button type="button" class="file-link danger-link" *ngIf="m.stato !== 'ANNULLATO'" (click)="annullaMovimentoF24(m)" [disabled]="salvataggio">Annulla</button>
+              <small *ngIf="m.validatoIl">Validato il {{ m.validatoIl | date:'dd/MM/yyyy HH:mm' }}</small>
+              <small *ngIf="m.motivoAnnullamento">Motivo: {{ m.motivoAnnullamento }}</small>
+            </td>
           </tr></tbody>
         </table>
       </div>
