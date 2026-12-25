@@ -87,6 +87,7 @@ export class AmministrazioneComponent implements OnInit {
   fileImportazione: File | null = null;
   anteprimaImportazione: ImportazionePreview | null = null;
   analisiInCorso = false;
+  pdfVerificaInCorso = false;
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -190,6 +191,31 @@ export class AmministrazioneComponent implements OnInit {
     if (!value) return '';
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
     return '';
+  }
+
+
+  async scaricaPdfVerificaXml(): Promise<void> {
+    if (!this.fileImportazione || !this.anteprimaImportazione || this.anteprimaImportazione.formato !== 'XML_FATTURAPA') return;
+    this.pdfVerificaInCorso = true;
+    this.errore = '';
+    const data = new FormData();
+    data.append('file', this.fileImportazione);
+    try {
+      const blob = await firstValueFrom(this.http.post(
+        `${this.baseUrl}/importazioni/verifica-pdf`, data, { responseType: 'blob' }
+      ));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const nome = this.fileImportazione.name.replace(/\\.xml$/i, '') || 'fattura';
+      link.href = url;
+      link.download = `${nome}-verifica.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      this.errore = 'Generazione del PDF di verifica non riuscita. Riprova.';
+    } finally {
+      this.pdfVerificaInCorso = false;
+    }
   }
 
   async confermaImportazione(): Promise<void> {
