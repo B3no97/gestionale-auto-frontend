@@ -196,28 +196,36 @@
 
   <ng-container *ngIf="sezione === 'bilancio'">
     <section class="panel">
-      <div class="section-heading"><div><h2>Bilancio di verifica</h2><p>Totali delle sole scritture contabilizzate nell'intervallo selezionato.</p></div></div>
+      <div class="section-heading"><div><h2>Bilancio di verifica</h2><p>Saldi di apertura prima dell'intervallo, movimenti del periodo e saldi finali per conto.</p></div></div>
       <div class="report-filters">
         <label>Dal<input type="date" name="reportDal" [(ngModel)]="reportDal"></label>
         <label>Al<input type="date" name="reportAl" [(ngModel)]="reportAl"></label>
         <button type="button" class="primary" (click)="caricaBilancio()">Genera report</button>
       </div>
       <div class="journal-totals" *ngIf="bilancio.length">
-        <span>Totale Dare <strong>{{ formattaEuro(totaleDareBilancio) }}</strong></span>
-        <span>Totale Avere <strong>{{ formattaEuro(totaleAvereBilancio) }}</strong></span>
-        <span [class.unbalanced]="differenzaBilancio !== 0">Differenza <strong>{{ formattaEuro(differenzaBilancio) }}</strong></span>
+        <span>Saldo iniziale Dare <strong>{{ formattaEuro(totaleAperturaDare) }}</strong></span>
+        <span>Saldo iniziale Avere <strong>{{ formattaEuro(totaleAperturaAvere) }}</strong></span>
+        <span [class.unbalanced]="differenzaAperturaBilancio !== 0">Quadratura apertura <strong>{{ formattaEuro(differenzaAperturaBilancio) }}</strong></span>
+        <span>Movimenti Dare <strong>{{ formattaEuro(totaleMovimentiDare) }}</strong></span>
+        <span>Movimenti Avere <strong>{{ formattaEuro(totaleMovimentiAvere) }}</strong></span>
+        <span [class.unbalanced]="differenzaMovimentiBilancio !== 0">Quadratura movimenti <strong>{{ formattaEuro(differenzaMovimentiBilancio) }}</strong></span>
+        <span>Saldo finale Dare <strong>{{ formattaEuro(totaleSaldoFinaleDare) }}</strong></span>
+        <span>Saldo finale Avere <strong>{{ formattaEuro(totaleSaldoFinaleAvere) }}</strong></span>
+        <span [class.unbalanced]="differenzaSaldoFinaleBilancio !== 0">Quadratura finale <strong>{{ formattaEuro(differenzaSaldoFinaleBilancio) }}</strong></span>
       </div>
-      <div class="empty" *ngIf="bilancio.length === 0">Nessun movimento contabilizzato nell'intervallo. Seleziona le date e genera il report.</div>
+      <div class="empty" *ngIf="bilancio.length === 0">Nessun saldo o movimento contabilizzato fino alla data finale. Seleziona le date e genera il report.</div>
       <div class="table-wrap" *ngIf="bilancio.length">
         <table>
-          <thead><tr><th>Conto</th><th>Classe</th><th>Totale Dare</th><th>Totale Avere</th><th>Saldo Dare</th><th>Saldo Avere</th></tr></thead>
+          <thead><tr><th>Conto</th><th>Classe</th><th>Apertura Dare</th><th>Apertura Avere</th><th>Movimenti Dare</th><th>Movimenti Avere</th><th>Saldo finale Dare</th><th>Saldo finale Avere</th></tr></thead>
           <tbody><tr *ngFor="let riga of bilancio">
             <td><strong>{{ riga.codice }}</strong><small>{{ riga.descrizione }}</small></td>
             <td>{{ nomeClasse(riga.classe) }}</td>
-            <td>{{ formattaEuro(riga.totaleDare) }}</td>
-            <td>{{ formattaEuro(riga.totaleAvere) }}</td>
-            <td>{{ formattaEuro(riga.saldoDare) }}</td>
-            <td>{{ formattaEuro(riga.saldoAvere) }}</td>
+            <td>{{ formattaEuro(riga.aperturaDare) }}</td>
+            <td>{{ formattaEuro(riga.aperturaAvere) }}</td>
+            <td>{{ formattaEuro(riga.movimentiDare) }}</td>
+            <td>{{ formattaEuro(riga.movimentiAvere) }}</td>
+            <td>{{ formattaEuro(riga.saldoFinaleDare) }}</td>
+            <td>{{ formattaEuro(riga.saldoFinaleAvere) }}</td>
           </tr></tbody>
         </table>
       </div>
@@ -239,7 +247,10 @@
           <thead><tr><th>Data</th><th>Scrittura</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>
           <tbody><tr *ngFor="let riga of mastro">
             <td>{{ riga.data | date:'dd/MM/yyyy' }}</td>
-            <td>#{{ riga.primaNotaId }} · {{ riga.descrizione }}</td>
+            <td>
+              <ng-container *ngIf="riga.primaNotaId !== null; else saldoIniziale">#{{ riga.primaNotaId }} · {{ riga.descrizione }}</ng-container>
+              <ng-template #saldoIniziale><strong>{{ riga.descrizione }}</strong></ng-template>
+            </td>
             <td>{{ riga.numeroDocumento || '—' }}</td>
             <td>{{ formattaEuro(riga.dare) }}</td>
             <td>{{ formattaEuro(riga.avere) }}</td>
