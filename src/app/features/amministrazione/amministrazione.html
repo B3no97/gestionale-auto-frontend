@@ -24,6 +24,65 @@
   </nav>
 
   <ng-container *ngIf="sezione === 'documenti'">
+    <section class="panel import-panel">
+      <div class="section-heading">
+        <div><h2>Importazione automatica</h2><p>XML FatturaPA con lettura strutturata; PDF di atti di acquisto con estrazione testo e OCR locale.</p></div>
+      </div>
+      <label class="import-picker">Seleziona XML FatturaPA o PDF
+        <input type="file" accept=".xml,.pdf,application/xml,text/xml,application/pdf" (change)="analizzaFileImportazione($event)">
+      </label>
+      <p class="helper" *ngIf="analisiInCorso">Analisi del documento in corso…</p>
+      <ng-container *ngIf="anteprimaImportazione as preview">
+        <div class="preview-heading">
+          <strong>{{ preview.formato === 'XML_FATTURAPA' ? 'Fattura elettronica XML' : 'Atto PDF' }}</strong>
+          <span>{{ preview.metodoEstrazione === 'TESSERACT_OCR' ? 'OCR locale' : preview.metodoEstrazione === 'PDF_TEXT' ? 'Testo PDF' : 'Lettura XML strutturata' }}</span>
+        </div>
+        <div class="feedback warning" *ngFor="let avviso of preview.avvisi">{{ avviso }}</div>
+        <form class="form-grid review-grid" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
+          <label>Tipologia
+            <select name="tipoImport" [(ngModel)]="nuovoDocumento.tipo" required>
+              <option value="FATTURA_ACQUISTO">Fattura di acquisto</option><option value="FATTURA_VENDITA">Fattura di vendita</option>
+              <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
+              <option value="ATTO_ACQUISTO">Atto di acquisto</option><option value="ATTO_VENDITA">Atto di vendita</option>
+              <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
+            </select>
+          </label>
+          <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" maxlength="80"></label>
+          <label>Data documento<input type="date" name="dataImport" [(ngModel)]="nuovoDocumento.dataDocumento" required></label>
+          <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="nuovoDocumento.dataScadenza"></label>
+          <label>Controparte
+            <select name="controparteImport" [(ngModel)]="nuovoDocumento.anagraficaId">
+              <option [ngValue]="null">Da associare successivamente</option>
+              <option *ngFor="let a of anagrafiche" [ngValue]="a.id">{{ a.denominazione }}</option>
+            </select>
+          </label>
+          <label>Imponibile (€)<input type="number" name="imponibileImport" [(ngModel)]="nuovoDocumento.imponibile" step="0.01"></label>
+          <label>Imposta (€)<input type="number" name="impostaImport" [(ngModel)]="nuovoDocumento.imposta" step="0.01"></label>
+          <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" step="0.01"></label>
+          <label>Valuta<input name="valutaImport" [(ngModel)]="nuovoDocumento.valuta" maxlength="3"></label>
+          <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="nuovoDocumento.descrizione" rows="2"></textarea></label>
+          <div class="wide extraction-details" *ngIf="preview.righe.length">
+            <h3>Righe fattura riconosciute ({{ preview.righe.length }})</h3>
+            <div class="table-wrap"><table><thead><tr><th>Descrizione</th><th>Quantità</th><th>Prezzo</th><th>IVA</th></tr></thead>
+              <tbody><tr *ngFor="let riga of preview.righe"><td>{{ riga['descrizione'] || '—' }}</td><td>{{ riga['quantita'] || '—' }}</td><td>{{ riga['prezzoTotale'] || '—' }}</td><td>{{ riga['aliquotaIva'] || '—' }}%</td></tr></tbody></table></div>
+          </div>
+          <div class="wide extraction-details" *ngIf="preview.pagamenti.length">
+            <h3>Pagamenti riconosciuti</h3>
+            <p *ngFor="let pagamento of preview.pagamenti">{{ pagamento['modalita'] || 'Modalità non indicata' }} · {{ pagamento['dataScadenza'] || 'Scadenza non indicata' }} · {{ pagamento['importo'] || 'Importo non indicato' }}</p>
+          </div>
+          <div class="wide extraction-details" *ngIf="preview.veicolo['targa'] || preview.veicolo['telaio']">
+            <h3>Dati veicolo riconosciuti</h3>
+            <p>Targa: {{ preview.veicolo['targa'] || '—' }} · Telaio: {{ preview.veicolo['telaio'] || '—' }}</p>
+          </div>
+          <details class="wide" *ngIf="preview.testoEstratto"><summary>Testo letto dal PDF</summary><pre>{{ preview.testoEstratto }}</pre></details>
+          <div class="form-actions wide">
+            <button class="primary" type="submit" [disabled]="!importForm.valid || salvataggio">{{ salvataggio ? 'Registrazione…' : 'Conferma e registra documento' }}</button>
+            <button class="secondary" type="button" (click)="azzeraImportazione()">Annulla importazione</button>
+          </div>
+        </form>
+      </ng-container>
+    </section>
+
     <section class="panel">
       <div class="section-heading">
         <div><h2>Nuovo documento</h2><p>Inserisci i dati principali. Il file originale può essere allegato dopo il salvataggio.</p></div>
