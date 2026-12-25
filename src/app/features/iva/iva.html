@@ -260,11 +260,11 @@
           <div><small>Operazioni considerate</small><strong>{{ lm.operazioniConsiderate }}</strong></div>
         </div>
         <p class="warning-text">{{ lm.avvertenza }}</p>
-        <div class="table-wrap" *ngIf="lm.ripartizioneAliquote.length">
+        <div class="table-wrap" *ngIf="lm.ripartizioneAliquote?.length">
           <h3>Ripartizione del margine per aliquota</h3>
           <table>
             <thead><tr><th>Aliquota</th><th>Corrispettivi</th><th>Quota %</th><th>Margine lordo</th><th>Imponibile</th><th>IVA</th></tr></thead>
-            <tbody><tr *ngFor="let a of lm.ripartizioneAliquote">
+            <tbody><tr *ngFor="let a of lm.ripartizioneAliquote || []">
               <td>{{ a.aliquotaIva }}%</td><td>{{ formattaEuro(a.corrispettivi) }}</td>
               <td>{{ a.percentualeRipartizione }}%</td><td>{{ formattaEuro(a.margineLordo) }}</td>
               <td>{{ formattaEuro(a.imponibile) }}</td><td>{{ formattaEuro(a.imposta) }}</td>
