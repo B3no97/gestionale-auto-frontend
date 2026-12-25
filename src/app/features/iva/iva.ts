@@ -302,6 +302,7 @@ export class IvaComponent implements OnInit {
         `${this.apiUrl}/iva/configurazione`,
         { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note }
       ));
+      this.inizializzaPeriodoMargine();
       this.mostraSuccesso('Configurazione IVA salvata. Lo stato fiscale resta quello selezionato.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile salvare la configurazione IVA.';
