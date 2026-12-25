@@ -65,6 +65,7 @@ interface OperazioneMargine {
   tipo: TipoOperazioneMargine;
   dataOperazione: string;
   importoLordo: number;
+  aliquotaIva?: number | null;
   riferimentoRiga?: string | null;
   note?: string | null;
   stato: 'DA_VERIFICARE' | 'VALIDATA' | 'STORNATA';
@@ -115,9 +116,12 @@ interface LiquidazioneMargineGlobale {
   eccedenzaNegativaIniziale: number;
   margineDopoRiporto: number;
   marginePositivoLordo: number;
+  imponibileMargineTotale: number;
+  ivaMargineTotale: number;
   eccedenzaNegativaDaRiportare: number;
   operazioniConsiderate: number;
-  dettagli: { operazioneId: number; autoId: number; targa: string; documentoId: number; numeroDocumento?: string | null; dataOperazione: string; tipo: TipoOperazioneMargine; importo: number; effettoSulCalcolo: string }[];
+  dettagli: { operazioneId: number; autoId: number; targa: string; documentoId: number; numeroDocumento?: string | null; dataOperazione: string; tipo: TipoOperazioneMargine; importo: number; aliquotaIva?: number | null; effettoSulCalcolo: string }[];
+  ripartizioneAliquote?: { aliquotaIva: number; corrispettivi: number; percentualeRipartizione: number; margineLordo: number; imponibile: number; imposta: number }[];
   avvertenza: string;
 }
 
@@ -204,6 +208,7 @@ export class IvaComponent implements OnInit {
     documentoId: null as number | null,
     tipo: 'ACQUISTO' as TipoOperazioneMargine,
     importoLordo: null as number | null,
+    aliquotaIva: null as number | null,
     riferimentoRiga: '',
     note: ''
   };
@@ -248,6 +253,16 @@ export class IvaComponent implements OnInit {
   get documentiAcquisto(): Documento[] {
     return this.documenti.filter(d => d.stato !== 'BOZZA'
       && (d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO'));
+  }
+
+  richiedeAliquotaVendita(): boolean {
+    return this.nuovaOperazione.tipo === 'VENDITA'
+      || this.nuovaOperazione.tipo === 'RETTIFICA_VENDITA'
+      || this.nuovaOperazione.tipo === 'INTEGRAZIONE_VENDITA';
+  }
+
+  aggiornaAliquotaOperazione(): void {
+    if (!this.richiedeAliquotaVendita()) this.nuovaOperazione.aliquotaIva = null;
   }
 
   get documentiOperazione(): Documento[] {
@@ -446,14 +461,15 @@ export class IvaComponent implements OnInit {
   }
 
   async creaOperazione(): Promise<void> {
-    if (!this.nuovaOperazione.autoId || !this.nuovaOperazione.documentoId || !this.nuovaOperazione.importoLordo || this.salvataggio) return;
+    if (!this.nuovaOperazione.autoId || !this.nuovaOperazione.documentoId || !this.nuovaOperazione.importoLordo || this.salvataggio
+        || (this.richiedeAliquotaVendita() && !this.nuovaOperazione.aliquotaIva)) return;
     this.salvataggio = true;
     this.errore = '';
     try {
       await firstValueFrom(this.http.post<OperazioneMargine>(
         `${this.apiUrl}/iva/margine/operazioni`, this.nuovaOperazione
       ));
-      this.nuovaOperazione = { autoId: null, documentoId: null, tipo: 'ACQUISTO', importoLordo: null, riferimentoRiga: '', note: '' };
+      this.nuovaOperazione = { autoId: null, documentoId: null, tipo: 'ACQUISTO', importoLordo: null, aliquotaIva: null, riferimentoRiga: '', note: '' };
       await this.carica();
       this.mostraSuccesso('Operazione aggiunta al registro del margine, in attesa di verifica.');
     } catch (error: any) {
