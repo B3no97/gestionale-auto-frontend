@@ -70,6 +70,7 @@ export class AmministrazioneComponent implements OnInit {
   successo = '';
   documentoSelezionato: number | null = null;
 
+  anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
   nuovoDocumento = this.formDocumentoVuoto();
 
@@ -100,7 +101,6 @@ export class AmministrazioneComponent implements OnInit {
       ]);
       this.anagrafiche = anagrafiche;
       this.documenti = documenti;
-      await Promise.all(documenti.map(d => this.caricaAllegati(d.id)));
     } catch {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
@@ -139,6 +139,30 @@ export class AmministrazioneComponent implements OnInit {
     } finally {
       this.salvataggio = false;
     }
+  }
+
+  modificaAnagrafica(a: Anagrafica): void {
+    this.anagraficaInModifica = a.id;
+    this.nuovaAnagrafica = { denominazione: a.denominazione, ruolo: a.ruolo,
+      partitaIva: a.partitaIva || '', codiceFiscale: a.codiceFiscale || '', email: a.email || '',
+      telefono: a.telefono || '', pec: a.pec || '', codiceSdi: a.codiceSdi || '',
+      indirizzo: a.indirizzo || '', comune: a.comune || '', cap: a.cap || '',
+      provincia: a.provincia || '', note: a.note || '' };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  annullaModificaAnagrafica(): void {
+    this.anagraficaInModifica = null;
+    this.nuovaAnagrafica = this.formAnagraficaVuoto();
+  }
+
+  async toggleAllegati(documentoId: number): Promise<void> {
+    if (this.documentoSelezionato === documentoId) {
+      this.documentoSelezionato = null;
+      return;
+    }
+    this.documentoSelezionato = documentoId;
+    await this.caricaAllegati(documentoId);
   }
 
   async caricaAllegati(documentoId: number): Promise<void> {
