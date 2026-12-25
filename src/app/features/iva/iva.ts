@@ -9,7 +9,7 @@ type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABIL
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
 type TrattamentoIva = 'DA_VERIFICARE' | 'REGIME_MARGINE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REVERSE_CHARGE';
 type TrattamentoRigaIva = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
-type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA';
+type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA' | 'INTEGRAZIONE_ACQUISTO' | 'INTEGRAZIONE_VENDITA';
 
 interface Auto {
   id: number;
@@ -100,6 +100,27 @@ interface RigaRegistroIva {
   esigibilitaIva?: string | null;
 }
 
+
+interface LiquidazioneMargineGlobale {
+  dal: string;
+  al: string;
+  periodicita: string;
+  corrispettiviVendita: number;
+  acquisti: number;
+  riparazioni: number;
+  speseAccessorie: number;
+  rettificheAcquisti: number;
+  rettificheVendite: number;
+  margineDelPeriodo: number;
+  eccedenzaNegativaIniziale: number;
+  margineDopoRiporto: number;
+  marginePositivoLordo: number;
+  eccedenzaNegativaDaRiportare: number;
+  operazioniConsiderate: number;
+  dettagli: { operazioneId: number; autoId: number; targa: string; documentoId: number; numeroDocumento?: string | null; dataOperazione: string; tipo: TipoOperazioneMargine; importo: number; effettoSulCalcolo: string }[];
+  avvertenza: string;
+}
+
 interface RegistroIva {
   dal: string;
   al: string;
@@ -146,6 +167,9 @@ export class IvaComponent implements OnInit {
   operazioni: OperazioneMargine[] = [];
   registrazioni: RegistrazioneIva[] = [];
   registro: RegistroIva | null = null;
+  liquidazioneMargine: LiquidazioneMargineGlobale | null = null;
+  liquidazioneMargineDal = '';
+  liquidazioneMargineAl = '';
   registroDal = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
   registroAl = new Date().toISOString().slice(0, 10);
 
@@ -186,6 +210,13 @@ export class IvaComponent implements OnInit {
         firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`))
       ]);
       this.configurazione = { ...config };
+      if (this.configurazione.stato !== 'CONFERMATA'
+          && this.configurazione.regimeFiscale === 'MARGINE'
+          && this.configurazione.metodoMargine === 'DA_VERIFICARE') {
+        this.configurazione.metodoMargine = 'GLOBALE';
+        this.configurazione.note = 'Metodo globale indicato dall’azienda; periodicità, decorrenza e documentazione fiscale da confermare.';
+      }
+      this.inizializzaPeriodoMargine();
       this.auto = auto;
       this.documenti = documenti;
       this.regimi = regimi;
@@ -216,9 +247,40 @@ export class IvaComponent implements OnInit {
           return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'SPESE';
         case 'RETTIFICA_ACQUISTO':
         case 'RETTIFICA_VENDITA':
-          return d.tipo === 'NOTA_CREDITO' || d.tipo === 'NOTA_DEBITO';
+          return d.tipo === 'NOTA_CREDITO';
+        case 'INTEGRAZIONE_ACQUISTO':
+        case 'INTEGRAZIONE_VENDITA':
+          return d.tipo === 'NOTA_DEBITO';
       }
     });
+  }
+
+
+  inizializzaPeriodoMargine(): void {
+    const oggi = new Date();
+    const inizio = this.configurazione.periodicita === 'TRIMESTRALE'
+      ? new Date(oggi.getFullYear(), Math.floor(oggi.getMonth() / 3) * 3, 1)
+      : new Date(oggi.getFullYear(), oggi.getMonth(), 1);
+    const fine = this.configurazione.periodicita === 'TRIMESTRALE'
+      ? new Date(inizio.getFullYear(), inizio.getMonth() + 3, 0)
+      : new Date(inizio.getFullYear(), inizio.getMonth() + 1, 0);
+    const isoLocale = (data: Date) => `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+    this.liquidazioneMargineDal = isoLocale(inizio);
+    this.liquidazioneMargineAl = isoLocale(fine);
+    this.liquidazioneMargine = null;
+  }
+
+  async calcolaMargineGlobale(): Promise<void> {
+    this.errore = '';
+    this.liquidazioneMargine = null;
+    try {
+      this.liquidazioneMargine = await firstValueFrom(this.http.get<LiquidazioneMargineGlobale>(
+        `${this.apiUrl}/iva/margine/liquidazione`,
+        { params: { dal: this.liquidazioneMargineDal, al: this.liquidazioneMargineAl } }
+      ));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile calcolare il prospetto del margine globale.';
+    }
   }
 
   async caricaRegistro(): Promise<void> {
@@ -243,6 +305,7 @@ export class IvaComponent implements OnInit {
         `${this.apiUrl}/iva/configurazione`,
         { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note }
       ));
+      this.inizializzaPeriodoMargine();
       this.mostraSuccesso('Configurazione IVA salvata. Lo stato fiscale resta quello selezionato.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile salvare la configurazione IVA.';

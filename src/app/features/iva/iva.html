@@ -13,7 +13,7 @@
   </header>
 
   <div class="notice warning">
-    Il regime del margine è attualmente un'ipotesi da verificare. Le operazioni validate sono dati documentali: non vengono ancora calcolate imposte, liquidazioni o LIPE.
+    M&C Auto ha indicato il metodo del margine globale. La periodicità e la documentazione fiscale devono essere confermate; il prospetto disponibile è una simulazione gestionale, non una liquidazione IVA ufficiale.
   </div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
@@ -177,8 +177,10 @@
             <option value="VENDITA">Vendita veicolo</option>
             <option value="RIPARAZIONE">Riparazione</option>
             <option value="SPESA_ACCESSORIA">Spesa accessoria</option>
-            <option value="RETTIFICA_ACQUISTO">Rettifica acquisto</option>
-            <option value="RETTIFICA_VENDITA">Rettifica vendita</option>
+            <option value="RETTIFICA_ACQUISTO">Nota di credito su acquisto</option>
+            <option value="RETTIFICA_VENDITA">Nota di credito su vendita</option>
+            <option value="INTEGRAZIONE_ACQUISTO">Nota di debito su acquisto</option>
+            <option value="INTEGRAZIONE_VENDITA">Nota di debito su vendita</option>
           </select>
         </label>
         <label class="wide">Documento
@@ -222,6 +224,49 @@
           </tr></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Simulazione del margine globale</h2><p>Calcolo aggregato per periodo, con riporto delle eccedenze negative precedenti.</p></div>
+      </div>
+      <div class="notice warning">Prospetto di simulazione: non è una liquidazione IVA definitiva e non determina l'imposta da versare. La configurazione aziendale deve essere confermata e tutte le operazioni devono essere validate.</div>
+      <div class="report-filters">
+        <label>Dal<input type="date" name="liquidazioneMargineDal" [(ngModel)]="liquidazioneMargineDal"></label>
+        <label>Al<input type="date" name="liquidazioneMargineAl" [(ngModel)]="liquidazioneMargineAl"></label>
+        <button type="button" class="primary" (click)="calcolaMargineGlobale()">Calcola prospetto</button>
+      </div>
+      <ng-container *ngIf="liquidazioneMargine as lm">
+        <div class="summary-grid margin-summary">
+          <div><small>Corrispettivi vendita</small><strong>{{ formattaEuro(lm.corrispettiviVendita) }}</strong></div>
+          <div><small>Acquisti</small><strong>{{ formattaEuro(lm.acquisti) }}</strong></div>
+          <div><small>Riparazioni</small><strong>{{ formattaEuro(lm.riparazioni) }}</strong></div>
+          <div><small>Spese accessorie</small><strong>{{ formattaEuro(lm.speseAccessorie) }}</strong></div>
+          <div><small>Rettifiche acquisti</small><strong>{{ formattaEuro(lm.rettificheAcquisti) }}</strong></div>
+          <div><small>Rettifiche vendite</small><strong>{{ formattaEuro(lm.rettificheVendite) }}</strong></div>
+          <div><small>Margine del periodo</small><strong>{{ formattaEuro(lm.margineDelPeriodo) }}</strong></div>
+          <div><small>Riporto negativo iniziale</small><strong>{{ formattaEuro(lm.eccedenzaNegativaIniziale) }}</strong></div>
+          <div><small>Margine dopo riporto</small><strong>{{ formattaEuro(lm.margineDopoRiporto) }}</strong></div>
+          <div><small>Margine positivo lordo</small><strong>{{ formattaEuro(lm.marginePositivoLordo) }}</strong></div>
+          <div><small>Eccedenza negativa da riportare</small><strong>{{ formattaEuro(lm.eccedenzaNegativaDaRiportare) }}</strong></div>
+          <div><small>Operazioni considerate</small><strong>{{ lm.operazioniConsiderate }}</strong></div>
+        </div>
+        <p class="warning-text">{{ lm.avvertenza }}</p>
+        <div class="table-wrap" *ngIf="lm.dettagli.length">
+          <table>
+            <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo</th><th>Effetto</th></tr></thead>
+            <tbody><tr *ngFor="let d of lm.dettagli">
+              <td>{{ d.dataOperazione | date:'dd/MM/yyyy' }}</td>
+              <td><strong>{{ d.targa }}</strong></td>
+              <td>#{{ d.documentoId }}<small>{{ d.numeroDocumento || 'Numero non indicato' }}</small></td>
+              <td>{{ d.tipo }}</td>
+              <td>{{ formattaEuro(d.importo) }}</td>
+              <td>{{ d.effettoSulCalcolo }}</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <div class="empty" *ngIf="!lm.dettagli.length">Nessuna operazione validata nel periodo.</div>
+      </ng-container>
     </section>
   </ng-container>
 
