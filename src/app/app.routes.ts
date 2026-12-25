@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { AdminLayoutComponent } from '../app/layouts/admin-layout';
-import { PublicLayoutComponent } from '../app/public-layout';
+import { AdminLayoutComponent } from './layouts/admin-layout';
+import { PublicLayoutComponent } from './layouts/public-layout';
 import { authGuard, publicGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
