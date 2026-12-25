@@ -35,7 +35,7 @@ td small { margin-top: 3px; color: var(--muted); font-size: 11px; }
 .attachments { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
 .file-link, .upload-link { padding: 0; color: var(--primary); background: transparent; border: 0; font: inherit; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer; }
 .upload-link { display: inline-block; margin-top: 4px; }
-.upload-link input { display: none; }
+.upload-link input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 1000px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .page-heading { align-items: flex-start; flex-direction: column; }
