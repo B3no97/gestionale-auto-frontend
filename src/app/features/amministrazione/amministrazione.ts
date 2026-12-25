@@ -55,6 +55,13 @@ interface ImportazionePreview {
   avvisi: string[];
 }
 
+interface ElementoCodaImportazione {
+  file: File;
+  stato: 'ANALISI' | 'PRONTO' | 'ERRORE' | 'COMPLETATO' | 'IGNORATO';
+  preview?: ImportazionePreview;
+  errore?: string;
+}
+
 interface Allegato {
   id: number;
   nomeOriginale: string;
@@ -86,6 +93,8 @@ export class AmministrazioneComponent implements OnInit {
   documentoSelezionato: number | null = null;
   fileImportazione: File | null = null;
   anteprimaImportazione: ImportazionePreview | null = null;
+  codaImportazioni: ElementoCodaImportazione[] = [];
+  indiceImportazioneAttiva = -1;
   analisiInCorso = false;
   pdfVerificaInCorso = false;
 
@@ -128,53 +137,97 @@ export class AmministrazioneComponent implements OnInit {
   }
 
   async analizzaFileImportazione(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
-    this.fileImportazione = file;
-    this.anteprimaImportazione = null;
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    this.azzeraImportazione();
     this.errore = '';
-    if (!file) return;
-    const estensione = file.name.toLowerCase();
-    if (!estensione.endsWith('.xml') && !estensione.endsWith('.pdf')) {
-      this.errore = 'Seleziona un file XML FatturaPA o un PDF.';
-      return;
+    input.value = '';
+    if (!files.length) return;
+
+    const validi: ElementoCodaImportazione[] = [];
+    for (const file of files) {
+      const nome = file.name.toLowerCase();
+      if (!nome.endsWith('.xml') && !nome.endsWith('.pdf')) {
+        this.errore = `Il file "${file.name}" non è XML o PDF ed è stato escluso.`;
+        continue;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        this.errore = `Il file "${file.name}" supera il limite di 15 MB ed è stato escluso.`;
+        continue;
+      }
+      validi.push({ file, stato: 'ANALISI' });
     }
-    if (file.size > 15 * 1024 * 1024) {
-      this.errore = 'Il file non può superare 15 MB.';
-      return;
-    }
-    const form = new FormData();
-    form.append('file', file);
+    this.codaImportazioni = validi;
+    if (!validi.length) return;
+
     this.analisiInCorso = true;
     try {
-      const preview = await firstValueFrom(this.http.post<ImportazionePreview>(`${this.baseUrl}/importazioni/anteprima`, form));
-      this.anteprimaImportazione = preview;
-      const fields = preview.campiDocumento || {};
-      const imponibile = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imponibile']), 0);
-      const imposta = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imposta']), 0);
-      const totale = this.numeroImporto(fields['importoTotaleDocumento']) || (imponibile + imposta);
-      const partitaIva = preview.cedentePrestatore?.['partitaIva'];
-      const codiceFiscale = preview.cedentePrestatore?.['codiceFiscale'];
-      const controparte = this.anagrafiche.find(a =>
-        (partitaIva && a.partitaIva?.replace(/\D/g, '') === partitaIva.replace(/\D/g, '')) ||
-        (codiceFiscale && a.codiceFiscale?.toUpperCase() === codiceFiscale.toUpperCase())
-      );
-      this.nuovoDocumento = {
-        ...this.formDocumentoVuoto(),
-        tipo: preview.tipoSuggerito,
-        numeroDocumento: fields['numero'] || '',
-        dataDocumento: this.dataIso(fields['data']) || '',
-        imponibile: preview.riepiloghiIva.length ? imponibile : null,
-        imposta: preview.riepiloghiIva.length ? imposta : null,
-        totale: totale || this.numeroImporto(fields['prezzo']) || null,
-        valuta: fields['divisa'] || 'EUR',
-        descrizione: fields['causale'] || (preview.formato === 'PDF_ATTO_PRIVATO' ? 'Atto di acquisto da privato' : '')
-      };
-      this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Analisi del documento non riuscita. Verifica il file e riprova.';
+      // Richieste sequenziali: si evita di saturare il server con più parsing/OCR contemporanei.
+      for (const elemento of this.codaImportazioni) {
+        const form = new FormData();
+        form.append('file', elemento.file);
+        try {
+          elemento.preview = await firstValueFrom(this.http.post<ImportazionePreview>(`${this.baseUrl}/importazioni/anteprima`, form));
+          elemento.stato = 'PRONTO';
+        } catch (error: any) {
+          elemento.stato = 'ERRORE';
+          elemento.errore = error?.error?.message || 'Analisi non riuscita.';
+        }
+      }
+      const primoPronto = this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
+      if (primoPronto >= 0) this.attivaImportazione(primoPronto);
+      else this.errore = 'Nessun documento è stato analizzato correttamente. Controlla gli errori nella coda.';
     } finally {
       this.analisiInCorso = false;
-      (event.target as HTMLInputElement).value = '';
+    }
+  }
+
+  private attivaImportazione(indice: number): void {
+    const elemento = this.codaImportazioni[indice];
+    if (!elemento || elemento.stato !== 'PRONTO' || !elemento.preview) return;
+    this.indiceImportazioneAttiva = indice;
+    this.fileImportazione = elemento.file;
+    this.anteprimaImportazione = elemento.preview;
+    const preview = elemento.preview;
+    const fields = preview.campiDocumento || {};
+    const imponibile = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imponibile']), 0);
+    const imposta = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imposta']), 0);
+    const totale = this.numeroImporto(fields['importoTotaleDocumento']) || (imponibile + imposta);
+    const direzione = fields['direzioneSuggerita'];
+    const controparteXml = direzione === 'VENDITA' ? preview.cessionarioCommittente : preview.cedentePrestatore;
+    const partitaIva = controparteXml?.['partitaIva'];
+    const codiceFiscale = controparteXml?.['codiceFiscale'];
+    const controparte = this.anagrafiche.find(a =>
+      (partitaIva && a.partitaIva?.replace(/\\D/g, '') === partitaIva.replace(/\\D/g, '')) ||
+      (codiceFiscale && a.codiceFiscale?.toUpperCase() === codiceFiscale.toUpperCase())
+    );
+    this.nuovoDocumento = {
+      ...this.formDocumentoVuoto(),
+      tipo: preview.tipoSuggerito,
+      numeroDocumento: fields['numero'] || '',
+      dataDocumento: this.dataIso(fields['data']) || '',
+      imponibile: preview.riepiloghiIva.length ? imponibile : null,
+      imposta: preview.riepiloghiIva.length ? imposta : null,
+      totale: totale || this.numeroImporto(fields['prezzo']) || null,
+      valuta: fields['divisa'] || 'EUR',
+      descrizione: fields['causale'] || (preview.formato === 'PDF_ATTO_PRIVATO' ? 'Atto di acquisto da privato' : '')
+    };
+    this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
+  }
+
+  passaAllaProssimaImportazione(): void {
+    if (this.indiceImportazioneAttiva >= 0) {
+      const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
+      if (corrente?.stato === 'PRONTO') corrente.stato = 'IGNORATO';
+    }
+    const prossimo = this.codaImportazioni.findIndex((item, index) => index > this.indiceImportazioneAttiva && item.stato === 'PRONTO');
+    const primoDisponibile = prossimo >= 0 ? prossimo : this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
+    if (primoDisponibile >= 0) this.attivaImportazione(primoDisponibile);
+    else {
+      this.fileImportazione = null;
+      this.anteprimaImportazione = null;
+      this.indiceImportazioneAttiva = -1;
+      this.mostraSuccesso('Revisione della coda completata.');
     }
   }
 
