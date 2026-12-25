@@ -29,7 +29,10 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
   },
   {
     title: 'Contabilità',
-    items: [{ label: 'Piano dei conti e prima nota', icon: 'book', path: '/admin/contabilita' }],
+    items: [
+      { label: 'Piano dei conti e prima nota', icon: 'book', path: '/admin/contabilita' },
+      { label: 'IVA e regime del margine', icon: 'file-text', path: '/admin/iva' },
+    ],
   },
   { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
 ];

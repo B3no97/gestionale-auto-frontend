@@ -1,0 +1,317 @@
+import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+
+type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
+type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
+type TrattamentoIva = 'DA_VERIFICARE' | 'REGIME_MARGINE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REVERSE_CHARGE';
+type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA';
+
+interface Auto {
+  id: number;
+  targa: string;
+  marca: string;
+  modello: string;
+  stato: 'Disponibile' | 'Venduta';
+}
+
+interface Documento {
+  id: number;
+  tipo: string;
+  stato: string;
+  numeroDocumento?: string;
+  dataDocumento: string;
+  totale?: number | null;
+}
+
+interface ConfigurazioneIva {
+  id: number;
+  partitaIva: string;
+  regimeFiscale: 'DA_VERIFICARE' | 'MARGINE' | 'ORDINARIO' | 'MISTO';
+  metodoMargine: MetodoMargine;
+  periodicita: 'DA_VERIFICARE' | 'MENSILE' | 'TRIMESTRALE';
+  stato: 'DA_CONFERMARE' | 'CONFERMATA';
+  validaDal?: string | null;
+  note?: string | null;
+}
+
+interface RegimeVeicolo {
+  id: number;
+  autoId: number;
+  targa: string;
+  marca: string;
+  modello: string;
+  documentoAcquistoId?: number | null;
+  provenienzaAcquisto: ProvenienzaAcquisto;
+  trattamento: TrattamentoIva;
+  metodoMargine: MetodoMargine;
+  statoVerifica: 'DA_VERIFICARE' | 'VALIDATO';
+  riferimentoDocumentale?: string | null;
+  noteVerifica?: string | null;
+}
+
+interface OperazioneMargine {
+  id: number;
+  autoId: number;
+  targa: string;
+  veicolo: string;
+  documentoId: number;
+  numeroDocumento?: string | null;
+  dataDocumento: string;
+  tipo: TipoOperazioneMargine;
+  dataOperazione: string;
+  importoLordo: number;
+  riferimentoRiga?: string | null;
+  note?: string | null;
+  stato: 'DA_VERIFICARE' | 'VALIDATA' | 'STORNATA';
+  metodoMargineSnapshot?: MetodoMargine | null;
+  riferimentoNormativo?: string | null;
+}
+
+interface RegistrazioneIva {
+  id: number;
+  documentoId: number;
+  numeroDocumento?: string | null;
+  dataDocumento?: string | null;
+  direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
+  stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
+  righe: { aliquotaIva?: number | null; natura?: string | null; imponibile?: number | null; imposta?: number | null }[];
+}
+
+@Component({
+  selector: 'app-iva',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './iva.html',
+  styleUrl: './iva.scss'
+})
+export class IvaComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = environment.apiUrl;
+
+  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' = 'configurazione';
+  caricamento = false;
+  salvataggio = false;
+  errore = '';
+  successo = '';
+
+  configurazione: ConfigurazioneIva = {
+    id: 1,
+    partitaIva: '02774460204',
+    regimeFiscale: 'MARGINE',
+    metodoMargine: 'DA_VERIFICARE',
+    periodicita: 'DA_VERIFICARE',
+    stato: 'DA_CONFERMARE',
+    validaDal: null,
+    note: 'Regime del margine indicato dall’azienda, da verificare documentalmente.'
+  };
+
+  auto: Auto[] = [];
+  documenti: Documento[] = [];
+  regimi: RegimeVeicolo[] = [];
+  operazioni: OperazioneMargine[] = [];
+  registrazioni: RegistrazioneIva[] = [];
+
+  classificazione = {
+    autoId: null as number | null,
+    provenienzaAcquisto: 'DA_VERIFICARE' as ProvenienzaAcquisto,
+    trattamento: 'DA_VERIFICARE' as TrattamentoIva,
+    metodoMargine: 'DA_VERIFICARE' as MetodoMargine,
+    statoVerifica: 'DA_VERIFICARE' as 'DA_VERIFICARE' | 'VALIDATO',
+    documentoAcquistoId: null as number | null,
+    riferimentoDocumentale: '',
+    noteVerifica: ''
+  };
+
+  nuovaOperazione = {
+    autoId: null as number | null,
+    documentoId: null as number | null,
+    tipo: 'ACQUISTO' as TipoOperazioneMargine,
+    importoLordo: null as number | null,
+    riferimentoRiga: '',
+    note: ''
+  };
+
+  ngOnInit(): void {
+    void this.carica();
+  }
+
+  async carica(): Promise<void> {
+    this.caricamento = true;
+    this.errore = '';
+    try {
+      const [config, auto, documenti, regimi, operazioni, registrazioni] = await Promise.all([
+        firstValueFrom(this.http.get<ConfigurazioneIva>(`${this.apiUrl}/iva/configurazione`)),
+        firstValueFrom(this.http.get<Auto[]>(`${this.apiUrl}/auto`)),
+        firstValueFrom(this.http.get<Documento[]>(`${this.apiUrl}/amministrazione/documenti`)),
+        firstValueFrom(this.http.get<RegimeVeicolo[]>(`${this.apiUrl}/iva/veicoli`)),
+        firstValueFrom(this.http.get<OperazioneMargine[]>(`${this.apiUrl}/iva/margine/operazioni`)),
+        firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`))
+      ]);
+      this.configurazione = { ...config };
+      this.auto = auto;
+      this.documenti = documenti;
+      this.regimi = regimi;
+      this.operazioni = operazioni;
+      this.registrazioni = registrazioni;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare i dati IVA.';
+    } finally {
+      this.caricamento = false;
+    }
+  }
+
+  get documentiAcquisto(): Documento[] {
+    return this.documenti.filter(d => d.stato !== 'BOZZA'
+      && (d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO'));
+  }
+
+  get documentiOperazione(): Documento[] {
+    return this.documenti.filter(d => {
+      if (d.stato === 'BOZZA') return false;
+      switch (this.nuovaOperazione.tipo) {
+        case 'ACQUISTO':
+          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO';
+        case 'VENDITA':
+          return d.tipo === 'FATTURA_VENDITA' || d.tipo === 'ATTO_VENDITA';
+        case 'RIPARAZIONE':
+        case 'SPESA_ACCESSORIA':
+          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'SPESE';
+        case 'RETTIFICA_ACQUISTO':
+        case 'RETTIFICA_VENDITA':
+          return d.tipo === 'NOTA_CREDITO' || d.tipo === 'NOTA_DEBITO';
+      }
+    });
+  }
+
+  async salvaConfigurazione(): Promise<void> {
+    if (this.salvataggio) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      const { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note } = this.configurazione;
+      this.configurazione = await firstValueFrom(this.http.put<ConfigurazioneIva>(
+        `${this.apiUrl}/iva/configurazione`,
+        { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note }
+      ));
+      this.mostraSuccesso('Configurazione IVA salvata. Lo stato fiscale resta quello selezionato.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile salvare la configurazione IVA.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  selezionaVeicolo(): void {
+    if (!this.classificazione.autoId) return;
+    const esistente = this.regimi.find(r => r.autoId === this.classificazione.autoId);
+    this.classificazione = esistente ? {
+      autoId: esistente.autoId,
+      provenienzaAcquisto: esistente.provenienzaAcquisto,
+      trattamento: esistente.trattamento,
+      metodoMargine: esistente.metodoMargine,
+      statoVerifica: esistente.statoVerifica,
+      documentoAcquistoId: esistente.documentoAcquistoId ?? null,
+      riferimentoDocumentale: esistente.riferimentoDocumentale || '',
+      noteVerifica: esistente.noteVerifica || ''
+    } : {
+      autoId: this.classificazione.autoId,
+      provenienzaAcquisto: 'DA_VERIFICARE',
+      trattamento: 'DA_VERIFICARE',
+      metodoMargine: 'DA_VERIFICARE',
+      statoVerifica: 'DA_VERIFICARE',
+      documentoAcquistoId: null,
+      riferimentoDocumentale: '',
+      noteVerifica: ''
+    };
+  }
+
+  async salvaClassificazione(): Promise<void> {
+    if (!this.classificazione.autoId || this.salvataggio) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      const { autoId, ...request } = this.classificazione;
+      await firstValueFrom(this.http.put<RegimeVeicolo>(
+        `${this.apiUrl}/iva/veicoli/${autoId}/regime`, request
+      ));
+      await this.carica();
+      this.mostraSuccesso('Classificazione IVA del veicolo salvata.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile salvare la classificazione IVA.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async creaOperazione(): Promise<void> {
+    if (!this.nuovaOperazione.autoId || !this.nuovaOperazione.documentoId || !this.nuovaOperazione.importoLordo || this.salvataggio) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<OperazioneMargine>(
+        `${this.apiUrl}/iva/margine/operazioni`, this.nuovaOperazione
+      ));
+      this.nuovaOperazione = { autoId: null, documentoId: null, tipo: 'ACQUISTO', importoLordo: null, riferimentoRiga: '', note: '' };
+      await this.carica();
+      this.mostraSuccesso('Operazione aggiunta al registro del margine, in attesa di verifica.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile inserire l’operazione nel registro del margine.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async validaOperazione(operazione: OperazioneMargine): Promise<void> {
+    if (!window.confirm('Confermi la verifica del documento, del veicolo e dell’importo?')) return;
+    const motivo = window.prompt('Nota di validazione (facoltativa):', 'Verificato con documento originale');
+    if (motivo === null) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<OperazioneMargine>(
+        `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/valida`, { motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Operazione del margine validata.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile validare l’operazione.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async stornaOperazione(operazione: OperazioneMargine): Promise<void> {
+    const motivo = window.prompt('Motivo dello storno:');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<OperazioneMargine>(
+        `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/storna`, { motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Operazione stornata e conservata nello storico.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile stornare l’operazione.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  targaVeicolo(autoId: number): string {
+    return this.auto.find(a => a.id === autoId)?.targa || String(autoId);
+  }
+
+  formattaEuro(value?: number | null): string {
+    return value == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
+  }
+
+  private mostraSuccesso(messaggio: string): void {
+    this.successo = messaggio;
+    window.setTimeout(() => this.successo = '', 4500);
+  }
+}

@@ -1,0 +1,245 @@
+<div class="page iva-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">FISCALITÀ E REGISTRI</p>
+      <h1>IVA</h1>
+      <p class="subtitle">Configurazione fiscale, classificazione dei veicoli e registro del margine.</p>
+    </div>
+    <div class="heading-meta">
+      <span>{{ regimi.length }} veicoli classificati</span>
+      <span>{{ operazioni.length }} operazioni margine</span>
+      <span>{{ registrazioni.length }} registrazioni IVA</span>
+    </div>
+  </header>
+
+  <div class="notice warning">
+    Il regime del margine è attualmente un'ipotesi da verificare. Le operazioni validate sono dati documentali: non vengono ancora calcolate imposte, liquidazioni o LIPE.
+  </div>
+  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
+  <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+
+  <nav class="tabs" aria-label="Sezioni IVA">
+    <button type="button" [class.active]="sezione === 'configurazione'" (click)="sezione = 'configurazione'">Configurazione</button>
+    <button type="button" [class.active]="sezione === 'veicoli'" (click)="sezione = 'veicoli'">Veicoli</button>
+    <button type="button" [class.active]="sezione === 'margine'" (click)="sezione = 'margine'">Registro margine</button>
+    <button type="button" [class.active]="sezione === 'registrazioni'" (click)="sezione = 'registrazioni'">Registrazioni IVA</button>
+  </nav>
+
+  <ng-container *ngIf="sezione === 'configurazione'">
+    <section class="panel">
+      <div class="section-heading"><div><h2>Profilo fiscale aziendale</h2><p>La conferma va effettuata solo dopo aver verificato la documentazione fiscale e il comportamento adottato.</p></div></div>
+      <form class="form-grid" #configForm="ngForm" (ngSubmit)="salvaConfigurazione()">
+        <label>Partita IVA
+          <input name="partitaIva" [(ngModel)]="configurazione.partitaIva" maxlength="11" pattern="[0-9]{11}" required>
+        </label>
+        <label>Regime fiscale
+          <select name="regimeFiscale" [(ngModel)]="configurazione.regimeFiscale" required>
+            <option value="MARGINE">Regime del margine</option>
+            <option value="ORDINARIO">IVA ordinaria</option>
+            <option value="MISTO">Regime misto</option>
+            <option value="DA_VERIFICARE">Da verificare</option>
+          </select>
+        </label>
+        <label>Metodo del margine
+          <select name="metodoMargine" [(ngModel)]="configurazione.metodoMargine" required>
+            <option value="DA_VERIFICARE">Da verificare</option>
+            <option value="GLOBALE">Globale</option>
+            <option value="ANALITICO">Analitico</option>
+            <option value="NON_APPLICABILE">Non applicabile</option>
+          </select>
+        </label>
+        <label>Periodicità liquidazione
+          <select name="periodicita" [(ngModel)]="configurazione.periodicita" required>
+            <option value="DA_VERIFICARE">Da verificare</option>
+            <option value="MENSILE">Mensile</option>
+            <option value="TRIMESTRALE">Trimestrale</option>
+          </select>
+        </label>
+        <label>Decorrenza
+          <input type="date" name="validaDal" [(ngModel)]="configurazione.validaDal">
+        </label>
+        <label>Stato configurazione
+          <select name="stato" [(ngModel)]="configurazione.stato" required>
+            <option value="DA_CONFERMARE">Da confermare</option>
+            <option value="CONFERMATA">Confermata</option>
+          </select>
+        </label>
+        <label class="wide">Note e riferimenti
+          <textarea name="note" rows="3" maxlength="4000" [(ngModel)]="configurazione.note"></textarea>
+        </label>
+        <div class="form-actions wide">
+          <button type="submit" class="primary" [disabled]="!configForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva configurazione' }}</button>
+        </div>
+      </form>
+      <p class="warning-text" *ngIf="configurazione.stato !== 'CONFERMATA'">Finché la configurazione non è confermata, VECTO non deve generare calcoli fiscali definitivi.</p>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'veicoli'">
+    <section class="panel">
+      <div class="section-heading"><div><h2>Classificazione IVA del veicolo</h2><p>La provenienza e il trattamento vanno verificati sul documento di acquisto, non dedotti solo dal tipo di venditore.</p></div></div>
+      <form class="form-grid" #veicoloForm="ngForm" (ngSubmit)="salvaClassificazione()">
+        <label class="wide">Veicolo
+          <select name="autoId" [(ngModel)]="classificazione.autoId" (ngModelChange)="selezionaVeicolo()" required>
+            <option [ngValue]="null">Seleziona un veicolo</option>
+            <option *ngFor="let a of auto" [ngValue]="a.id">{{ a.targa }} · {{ a.marca }} {{ a.modello }} · {{ a.stato }}</option>
+          </select>
+        </label>
+        <label>Provenienza acquisto
+          <select name="provenienza" [(ngModel)]="classificazione.provenienzaAcquisto" required>
+            <option value="DA_VERIFICARE">Da verificare</option>
+            <option value="PRIVATO">Privato</option>
+            <option value="REGIME_MARGINE">Cedente in regime del margine</option>
+            <option value="FRANCHIGIA_UE">Franchigia UE</option>
+            <option value="IVA_NON_DETRATTA">IVA non detratta</option>
+            <option value="ESENTE_ART_10_27_QUINQUIES">Esente art. 10 n. 27-quinquies</option>
+            <option value="ACQUISTO_IVA_DETRAIBILE">Acquisto con IVA detraibile</option>
+            <option value="IVA_ORDINARIA">IVA ordinaria</option>
+            <option value="INTRACOMUNITARIO">Intracomunitario da verificare</option>
+            <option value="EXTRA_UE">Extra UE</option>
+            <option value="ALTRO">Altro</option>
+          </select>
+        </label>
+        <label>Trattamento IVA
+          <select name="trattamento" [(ngModel)]="classificazione.trattamento" required>
+            <option value="DA_VERIFICARE">Da verificare</option>
+            <option value="REGIME_MARGINE">Regime del margine</option>
+            <option value="ORDINARIO">Ordinario</option>
+            <option value="ESENTE">Esente</option>
+            <option value="NON_IMPONIBILE">Non imponibile</option>
+            <option value="FUORI_CAMPO">Fuori campo</option>
+            <option value="REVERSE_CHARGE">Reverse charge</option>
+          </select>
+        </label>
+        <label>Metodo applicato
+          <select name="metodoVeicolo" [(ngModel)]="classificazione.metodoMargine" required>
+            <option value="DA_VERIFICARE">Da verificare</option>
+            <option value="GLOBALE">Globale</option>
+            <option value="ANALITICO">Analitico</option>
+            <option value="NON_APPLICABILE">Non applicabile</option>
+          </select>
+        </label>
+        <label>Documento acquisto
+          <select name="documentoAcquistoId" [(ngModel)]="classificazione.documentoAcquistoId">
+            <option [ngValue]="null">Seleziona documento</option>
+            <option *ngFor="let d of documentiAcquisto" [ngValue]="d.id">{{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</option>
+          </select>
+        </label>
+        <label>Stato verifica
+          <select name="statoVerifica" [(ngModel)]="classificazione.statoVerifica">
+            <option value="DA_VERIFICARE">Da verificare</option>
+            <option value="VALIDATO">Validato</option>
+          </select>
+        </label>
+        <label>Riferimento documentale
+          <input name="riferimentoDocumentale" [(ngModel)]="classificazione.riferimentoDocumentale" maxlength="255">
+        </label>
+        <label class="wide">Note verifica
+          <textarea name="noteVerifica" rows="3" maxlength="4000" [(ngModel)]="classificazione.noteVerifica"></textarea>
+        </label>
+        <div class="form-actions wide">
+          <button type="submit" class="primary" [disabled]="!classificazione.autoId || !veicoloForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva classificazione' }}</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Veicoli classificati</h2><p>Solo i veicoli validati con trattamento margine possono avere operazioni del margine validate.</p></div></div>
+      <div class="empty" *ngIf="regimi.length === 0">Nessun veicolo classificato.</div>
+      <div class="table-wrap" *ngIf="regimi.length">
+        <table>
+          <thead><tr><th>Veicolo</th><th>Provenienza</th><th>Trattamento</th><th>Metodo</th><th>Verifica</th></tr></thead>
+          <tbody><tr *ngFor="let r of regimi">
+            <td><strong>{{ r.targa }}</strong><small>{{ r.marca }} {{ r.modello }}</small></td>
+            <td>{{ r.provenienzaAcquisto }}</td>
+            <td>{{ r.trattamento }}</td>
+            <td>{{ r.metodoMargine }}</td>
+            <td>{{ r.statoVerifica }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'margine'">
+    <section class="panel">
+      <div class="section-heading"><div><h2>Nuova operazione del margine</h2><p>Collega ogni acquisto, vendita o costo al veicolo e al documento originale. L'importo è lordo.</p></div></div>
+      <form class="form-grid" #operazioneForm="ngForm" (ngSubmit)="creaOperazione()">
+        <label>Veicolo
+          <select name="operazioneAuto" [(ngModel)]="nuovaOperazione.autoId" required>
+            <option [ngValue]="null">Seleziona veicolo</option>
+            <option *ngFor="let a of auto" [ngValue]="a.id">{{ a.targa }} · {{ a.marca }} {{ a.modello }}</option>
+          </select>
+        </label>
+        <label>Tipo operazione
+          <select name="tipoOperazione" [(ngModel)]="nuovaOperazione.tipo" (ngModelChange)="nuovaOperazione.documentoId = null" required>
+            <option value="ACQUISTO">Acquisto veicolo</option>
+            <option value="VENDITA">Vendita veicolo</option>
+            <option value="RIPARAZIONE">Riparazione</option>
+            <option value="SPESA_ACCESSORIA">Spesa accessoria</option>
+            <option value="RETTIFICA_ACQUISTO">Rettifica acquisto</option>
+            <option value="RETTIFICA_VENDITA">Rettifica vendita</option>
+          </select>
+        </label>
+        <label class="wide">Documento
+          <select name="documentoOperazione" [(ngModel)]="nuovaOperazione.documentoId" required>
+            <option [ngValue]="null">Seleziona documento</option>
+            <option *ngFor="let d of documentiOperazione" [ngValue]="d.id">{{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</option>
+          </select>
+        </label>
+        <label>Importo lordo (€)
+          <input type="number" name="importoLordo" min="0.01" step="0.01" [(ngModel)]="nuovaOperazione.importoLordo" required>
+        </label>
+        <label>Riferimento riga
+          <input name="riferimentoRiga" maxlength="120" [(ngModel)]="nuovaOperazione.riferimentoRiga" placeholder="Es. veicolo / riga documento">
+        </label>
+        <label class="wide">Note
+          <textarea name="noteOperazione" rows="2" maxlength="1000" [(ngModel)]="nuovaOperazione.note"></textarea>
+        </label>
+        <div class="form-actions wide">
+          <button type="submit" class="primary" [disabled]="!operazioneForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Aggiungi al registro' }}</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Registro margine</h2><p>Le operazioni validate sono pronte per il successivo motore di calcolo, ma non producono ancora liquidazioni.</p></div></div>
+      <div class="empty" *ngIf="operazioni.length === 0">Nessuna operazione inserita.</div>
+      <div class="table-wrap" *ngIf="operazioni.length">
+        <table>
+          <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo lordo</th><th>Stato</th><th>Azioni</th></tr></thead>
+          <tbody><tr *ngFor="let op of operazioni">
+            <td>{{ op.dataOperazione | date:'dd/MM/yyyy' }}</td>
+            <td><strong>{{ op.targa }}</strong><small>{{ op.veicolo }}</small></td>
+            <td>{{ op.numeroDocumento || ('#' + op.documentoId) }}<small>{{ op.dataDocumento | date:'dd/MM/yyyy' }}</small></td>
+            <td>{{ op.tipo }}</td>
+            <td>{{ formattaEuro(op.importoLordo) }}</td>
+            <td>{{ op.stato }}</td>
+            <td>
+              <button type="button" class="file-link" *ngIf="op.stato === 'DA_VERIFICARE'" (click)="validaOperazione(op)" [disabled]="salvataggio">Valida</button>
+              <button type="button" class="file-link danger-link" *ngIf="op.stato !== 'STORNATA'" (click)="stornaOperazione(op)" [disabled]="salvataggio">Storna</button>
+              <small *ngIf="op.riferimentoNormativo">{{ op.riferimentoNormativo }}</small>
+            </td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'registrazioni'">
+    <section class="panel">
+      <div class="section-heading"><div><h2>Registrazioni IVA da fatture</h2><p>Riepiloghi importati dalle fatture elettroniche. La validazione fiscale e la liquidazione saranno sviluppate nelle fasi successive.</p></div></div>
+      <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Dalla sezione Amministrazione puoi creare una bozza per una fattura XML.</div>
+      <div class="table-wrap" *ngIf="registrazioni.length">
+        <table>
+          <thead><tr><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th></tr></thead>
+          <tbody><tr *ngFor="let r of registrazioni">
+            <td><strong>#{{ r.documentoId }}</strong><small>{{ r.numeroDocumento || 'Numero non indicato' }}</small></td>
+            <td>{{ r.dataDocumento | date:'dd/MM/yyyy' }}</td>
+            <td>{{ r.direzione }}</td>
+            <td>{{ r.stato }}</td>
+            <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}</small></td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+</div>
