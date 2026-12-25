@@ -161,7 +161,7 @@ export class AmministrazioneComponent implements OnInit {
         ...this.formDocumentoVuoto(),
         tipo: preview.tipoSuggerito,
         numeroDocumento: fields['numero'] || '',
-        dataDocumento: this.dataIso(fields['data']) || this.formDocumentoVuoto().dataDocumento,
+        dataDocumento: this.dataIso(fields['data']) || '',
         imponibile: preview.riepiloghiIva.length ? imponibile : null,
         imposta: preview.riepiloghiIva.length ? imposta : null,
         totale: totale || this.numeroImporto(fields['prezzo']) || null,
