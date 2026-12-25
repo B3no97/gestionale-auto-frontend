@@ -67,7 +67,7 @@
             </select>
           </label>
           <label>Direzione contabile
-            <select name="direzioneImport" [(ngModel)]="direzioneDocumento" required>
+            <select name="direzioneImport" [(ngModel)]="direzioneDocumento" (ngModelChange)="aggiornaControparteDaDirezione()" required>
               <option value="ACQUISTO">Acquisto</option>
               <option value="VENDITA">Vendita</option>
               <option value="DA_VERIFICARE">Da verificare</option>
