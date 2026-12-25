@@ -56,10 +56,17 @@ interface ImportazionePreview {
 }
 
 interface ElementoCodaImportazione {
-  file: File;
+  file: File | null;
+  nomeFile: string;
   stato: 'ANALISI' | 'PRONTO' | 'ERRORE' | 'COMPLETATO' | 'IGNORATO';
   preview?: ImportazionePreview;
   errore?: string;
+}
+
+interface ImportazioneZipElemento {
+  nomeFile: string;
+  preview: ImportazionePreview | null;
+  errore: string | null;
 }
 
 interface Allegato {
@@ -92,6 +99,7 @@ export class AmministrazioneComponent implements OnInit {
   successo = '';
   documentoSelezionato: number | null = null;
   fileImportazione: File | null = null;
+  nomeFileImportazione = '';
   anteprimaImportazione: ImportazionePreview | null = null;
   codaImportazioni: ElementoCodaImportazione[] = [];
   indiceImportazioneAttiva = -1;
@@ -146,7 +154,7 @@ export class AmministrazioneComponent implements OnInit {
     if (!files.length) return;
 
     if (files.length > 20) {
-      this.errore = 'Puoi analizzare al massimo 20 documenti per coda.';
+      this.errore = 'Puoi selezionare al massimo 20 file per operazione.';
       return;
     }
     const dimensioneTotale = files.reduce((totale, file) => totale + file.size, 0);
@@ -154,36 +162,61 @@ export class AmministrazioneComponent implements OnInit {
       this.errore = 'La dimensione complessiva della selezione non può superare 100 MB.';
       return;
     }
-    const validi: ElementoCodaImportazione[] = [];
-    for (const file of files) {
-      const nome = file.name.toLowerCase();
-      if (!nome.endsWith('.xml') && !nome.endsWith('.pdf')) {
-        this.errore = `Il file "${file.name}" non è XML o PDF ed è stato escluso.`;
-        continue;
-      }
-      if (file.size > 15 * 1024 * 1024) {
-        this.errore = `Il file "${file.name}" supera il limite di 15 MB ed è stato escluso.`;
-        continue;
-      }
-      validi.push({ file, stato: 'ANALISI' });
-    }
-    this.codaImportazioni = validi;
-    if (!validi.length) return;
 
     this.analisiInCorso = true;
     try {
-      // Richieste sequenziali: si evita di saturare il server con più parsing/OCR contemporanei.
-      for (const elemento of this.codaImportazioni) {
+      // ZIP e file singoli vengono elaborati in sequenza per non saturare il server.
+      for (const file of files) {
+        const nome = file.name.toLowerCase();
+        if (nome.endsWith('.zip')) {
+          const form = new FormData();
+          form.append('file', file);
+          try {
+            const elementi = await firstValueFrom(this.http.post<ImportazioneZipElemento[]>(
+              `${this.baseUrl}/importazioni/anteprima-zip`, form
+            ));
+            for (const elemento of elementi) {
+              this.codaImportazioni.push({
+                file: null,
+                nomeFile: `${file.name} / ${elemento.nomeFile}`,
+                stato: elemento.preview ? 'PRONTO' : 'ERRORE',
+                preview: elemento.preview || undefined,
+                errore: elemento.errore || undefined
+              });
+            }
+          } catch (error: any) {
+            this.codaImportazioni.push({
+              file: null, nomeFile: file.name, stato: 'ERRORE',
+              errore: error?.error?.message || 'Impossibile leggere l’archivio ZIP.'
+            });
+          }
+          continue;
+        }
+
+        if (!nome.endsWith('.xml') && !nome.endsWith('.pdf')) {
+          this.codaImportazioni.push({ file, nomeFile: file.name, stato: 'ERRORE', errore: 'Formato non supportato: seleziona XML, PDF o ZIP.' });
+          continue;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          this.codaImportazioni.push({ file, nomeFile: file.name, stato: 'ERRORE', errore: 'Il file supera il limite di 15 MB.' });
+          continue;
+        }
+
+        const elemento: ElementoCodaImportazione = { file, nomeFile: file.name, stato: 'ANALISI' };
+        this.codaImportazioni.push(elemento);
         const form = new FormData();
-        form.append('file', elemento.file);
+        form.append('file', file);
         try {
-          elemento.preview = await firstValueFrom(this.http.post<ImportazionePreview>(`${this.baseUrl}/importazioni/anteprima`, form));
+          elemento.preview = await firstValueFrom(this.http.post<ImportazionePreview>(
+            `${this.baseUrl}/importazioni/anteprima`, form
+          ));
           elemento.stato = 'PRONTO';
         } catch (error: any) {
           elemento.stato = 'ERRORE';
           elemento.errore = error?.error?.message || 'Analisi non riuscita.';
         }
       }
+
       const primoPronto = this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
       if (primoPronto >= 0) this.attivaImportazione(primoPronto);
       else this.errore = 'Nessun documento è stato analizzato correttamente. Controlla gli errori nella coda.';
@@ -197,6 +230,7 @@ export class AmministrazioneComponent implements OnInit {
     if (!elemento || elemento.stato !== 'PRONTO' || !elemento.preview) return;
     this.indiceImportazioneAttiva = indice;
     this.fileImportazione = elemento.file;
+    this.nomeFileImportazione = elemento.nomeFile;
     this.anteprimaImportazione = elemento.preview;
     const preview = elemento.preview;
     const fields = preview.campiDocumento || {};
@@ -257,6 +291,7 @@ export class AmministrazioneComponent implements OnInit {
     if (primoDisponibile >= 0) this.attivaImportazione(primoDisponibile);
     else {
       this.fileImportazione = null;
+      this.nomeFileImportazione = '';
       this.anteprimaImportazione = null;
       this.indiceImportazioneAttiva = -1;
       this.mostraSuccesso('Revisione della coda completata.');
@@ -304,7 +339,8 @@ export class AmministrazioneComponent implements OnInit {
   }
 
   async confermaImportazione(): Promise<void> {
-    if (!this.fileImportazione || !this.anteprimaImportazione || !this.nuovoDocumento.dataDocumento) return;
+    if (!this.anteprimaImportazione || !this.nuovoDocumento.dataDocumento) return;
+    if (this.anteprimaImportazione.formato !== 'XML_FATTURAPA' && !this.fileImportazione) return;
     this.salvataggio = true;
     this.errore = '';
     const documento = {
@@ -324,6 +360,7 @@ export class AmministrazioneComponent implements OnInit {
         // Il contenuto XML è già stato analizzato: si inviano solo i dati estratti e confermati.
         await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, payload));
       } else {
+        if (!file) throw new Error('File PDF non disponibile per la registrazione.');
         const form = new FormData();
         form.append('file', file);
         form.append('dati', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
@@ -353,6 +390,7 @@ export class AmministrazioneComponent implements OnInit {
 
   azzeraImportazione(): void {
     this.fileImportazione = null;
+    this.nomeFileImportazione = '';
     this.anteprimaImportazione = null;
     this.codaImportazioni = [];
     this.indiceImportazioneAttiva = -1;
