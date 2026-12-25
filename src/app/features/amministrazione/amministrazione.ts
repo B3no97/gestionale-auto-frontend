@@ -706,7 +706,7 @@ export class AmministrazioneComponent implements OnInit {
     } as Record<TipoDocumento, string>)[tipo];
   }
 
-  formattaEuro(value?: number): string {
+  formattaEuro(value?: number | null): string {
     return value == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
   }
 
