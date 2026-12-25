@@ -138,6 +138,36 @@ interface LiquidazioneMargineSalvata {
   motivoAnnullamento?: string | null;
 }
 
+
+interface LiquidazionePeriodicaIvaProspetto {
+  dal: string;
+  al: string;
+  periodicita: string;
+  ivaVenditeOrdinarie: number;
+  ivaMargine: number;
+  ivaVenditeTotali: number;
+  ivaDetraibile: number;
+  creditoPrecedente: number;
+  saldo: number;
+  importoDaVersare: number;
+  creditoDaRiportare: number;
+  righeRegistro: RigaRegistroIva[];
+  avvertenza: string;
+}
+
+interface LiquidazionePeriodicaIvaSalvata {
+  id: number;
+  stato: 'BOZZA' | 'CONFERMATA' | 'ANNULLATA';
+  prospetto: LiquidazionePeriodicaIvaProspetto;
+  creataDa: string;
+  creataIl: string;
+  confermataDa?: string | null;
+  confermataIl?: string | null;
+  annullataDa?: string | null;
+  annullataIl?: string | null;
+  motivoAnnullamento?: string | null;
+}
+
 interface RegistroIva {
   dal: string;
   al: string;
@@ -161,7 +191,7 @@ export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' = 'configurazione';
+  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'liquidazione' = 'configurazione';
   caricamento = false;
   salvataggio = false;
   errore = '';
@@ -189,6 +219,8 @@ export class IvaComponent implements OnInit {
   liquidazioneMargineAl = '';
   liquidazioniMargine: LiquidazioneMargineSalvata[] = [];
   riportoNegativoIniziale: number | null = null;
+  liquidazioniPeriodiche: LiquidazionePeriodicaIvaSalvata[] = [];
+  creditoIvaPrecedente: number | null = null;
   registroDal = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
   registroAl = new Date().toISOString().slice(0, 10);
 
@@ -243,6 +275,7 @@ export class IvaComponent implements OnInit {
       this.operazioni = operazioni;
       this.registrazioni = registrazioni;
       void this.caricaLiquidazioniMargine();
+      void this.caricaLiquidazioniPeriodiche();
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile caricare i dati IVA.';
     } finally {
@@ -384,6 +417,81 @@ export class IvaComponent implements OnInit {
       ));
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile calcolare il prospetto del margine globale.';
+    }
+  }
+
+
+  get haLiquidazioneIvaPrecedente(): boolean {
+    return this.liquidazioniPeriodiche.some(l => l.stato !== 'ANNULLATA');
+  }
+
+  async caricaLiquidazioniPeriodiche(): Promise<void> {
+    try {
+      this.liquidazioniPeriodiche = await firstValueFrom(this.http.get<LiquidazionePeriodicaIvaSalvata[]>(
+        `${this.apiUrl}/iva/liquidazioni-periodiche`
+      ));
+    } catch {
+      this.liquidazioniPeriodiche = [];
+    }
+  }
+
+  async creaBozzaLiquidazionePeriodica(): Promise<void> {
+    if (this.salvataggio) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
+        `${this.apiUrl}/iva/liquidazioni-periodiche/bozza`,
+        {
+          dal: this.liquidazioneMargineDal,
+          al: this.liquidazioneMargineAl,
+          creditoPrecedente: this.creditoIvaPrecedente
+        }
+      ));
+      await this.caricaLiquidazioniPeriodiche();
+      this.creditoIvaPrecedente = null;
+      this.mostraSuccesso('Bozza di liquidazione IVA salvata. Verifica i dati prima della conferma.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile creare la bozza di liquidazione IVA.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async confermaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
+    if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
+    if (!window.confirm('Confermi la liquidazione IVA del periodo? Le registrazioni del periodo non potranno più essere modificate o riaperte.')) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
+        `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/conferma`, {}
+      ));
+      await this.caricaLiquidazioniPeriodiche();
+      this.mostraSuccesso('Liquidazione IVA confermata e periodo congelato.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile confermare la liquidazione IVA.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async annullaBozzaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
+    if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
+    const motivo = window.prompt('Motivo dell’annullamento della bozza IVA:');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
+        `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/annulla`, { motivo }
+      ));
+      await this.caricaLiquidazioniPeriodiche();
+      this.mostraSuccesso('Bozza IVA annullata con motivazione registrata.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza IVA.';
+    } finally {
+      this.salvataggio = false;
     }
   }
 

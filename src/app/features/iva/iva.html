@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">FISCALITÀ E REGISTRI</p>
       <h1>IVA</h1>
-      <p class="subtitle">Configurazione fiscale, classificazione dei veicoli e registro del margine.</p>
+      <p class="subtitle">Configurazione fiscale, registri, margine globale e liquidazioni periodiche.</p>
     </div>
     <div class="heading-meta">
       <span>{{ regimi.length }} veicoli classificati</span>
@@ -24,6 +24,7 @@
     <button type="button" [class.active]="sezione === 'margine'" (click)="sezione = 'margine'">Registro margine</button>
     <button type="button" [class.active]="sezione === 'registrazioni'" (click)="sezione = 'registrazioni'">Registrazioni IVA</button>
     <button type="button" [class.active]="sezione === 'registro'" (click)="sezione = 'registro'">Registro IVA</button>
+    <button type="button" [class.active]="sezione === 'liquidazione'" (click)="sezione = 'liquidazione'">Liquidazione IVA</button>
   </nav>
 
   <ng-container *ngIf="sezione === 'configurazione'">
@@ -327,6 +328,48 @@
             <td>{{ r.direzione }}</td>
             <td>{{ r.stato }}</td>
             <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ riga.trattamento || 'DA_VERIFICARE' }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}<ng-container *ngIf="r.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container></small></td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+
+  <ng-container *ngIf="sezione === 'liquidazione'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Nuova liquidazione IVA periodica</h2><p>Combina IVA sulle vendite ordinarie, IVA sul margine globale e IVA detraibile sugli acquisti.</p></div>
+      </div>
+      <div class="notice warning">Prospetto gestionale: non è una liquidazione ufficiale. La prima liquidazione richiede il credito iniziale riconciliato con la contabilità precedente; i periodi successivi ereditano automaticamente il credito dalla liquidazione confermata precedente. Le registrazioni vengono bloccate dopo la conferma.</div>
+      <div class="report-filters">
+        <label>Dal<input type="date" name="liquidazioneIvaDal" [(ngModel)]="liquidazioneMargineDal"></label>
+        <label>Al<input type="date" name="liquidazioneIvaAl" [(ngModel)]="liquidazioneMargineAl"></label>
+        <label *ngIf="!haLiquidazioneIvaPrecedente">Credito IVA iniziale (€)<input type="number" name="creditoIvaPrecedente" min="0" step="0.01" [(ngModel)]="creditoIvaPrecedente" placeholder="Inserire anche 0, se assente" required></label>
+        <p *ngIf="haLiquidazioneIvaPrecedente" class="muted">Il credito sarà riportato automaticamente dalla liquidazione precedente confermata.</p>
+        <button type="button" class="primary" (click)="creaBozzaLiquidazionePeriodica()" [disabled]="salvataggio || (!haLiquidazioneIvaPrecedente && creditoIvaPrecedente == null)">Calcola e salva bozza</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Storico liquidazioni IVA</h2><p>Ogni periodo deve essere confermato in sequenza, senza salti.</p></div></div>
+      <div class="empty" *ngIf="liquidazioniPeriodiche.length === 0">Nessuna liquidazione IVA salvata.</div>
+      <div class="table-wrap" *ngIf="liquidazioniPeriodiche.length">
+        <table>
+          <thead><tr><th>Periodo</th><th>Stato</th><th>IVA vendite ordinarie</th><th>IVA margine</th><th>IVA detraibile</th><th>Credito precedente</th><th>Da versare</th><th>Credito da riportare</th><th>Azioni</th></tr></thead>
+          <tbody><tr *ngFor="let l of liquidazioniPeriodiche">
+            <td>{{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }}<small>{{ l.prospetto.periodicita }}</small></td>
+            <td>{{ l.stato }}</td>
+            <td>{{ formattaEuro(l.prospetto.ivaVenditeOrdinarie) }}</td>
+            <td>{{ formattaEuro(l.prospetto.ivaMargine) }}</td>
+            <td>{{ formattaEuro(l.prospetto.ivaDetraibile) }}</td>
+            <td>{{ formattaEuro(l.prospetto.creditoPrecedente) }}</td>
+            <td><strong>{{ formattaEuro(l.prospetto.importoDaVersare) }}</strong></td>
+            <td>{{ formattaEuro(l.prospetto.creditoDaRiportare) }}</td>
+            <td>
+              <button type="button" class="file-link" *ngIf="l.stato === 'BOZZA'" (click)="confermaLiquidazionePeriodica(l)" [disabled]="salvataggio">Conferma</button>
+              <button type="button" class="file-link danger-link" *ngIf="l.stato === 'BOZZA'" (click)="annullaBozzaLiquidazionePeriodica(l)" [disabled]="salvataggio">Annulla</button>
+              <small *ngIf="l.confermataIl">Confermata il {{ l.confermataIl | date:'dd/MM/yyyy HH:mm' }}</small>
+              <small *ngIf="l.motivoAnnullamento">Annullata: {{ l.motivoAnnullamento }}</small>
+            </td>
           </tr></tbody>
         </table>
       </div>
