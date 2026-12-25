@@ -164,7 +164,7 @@ export class AmministrazioneComponent implements OnInit {
         dataDocumento: this.dataIso(fields['data']) || this.formDocumentoVuoto().dataDocumento,
         imponibile: preview.riepiloghiIva.length ? imponibile : null,
         imposta: preview.riepiloghiIva.length ? imposta : null,
-        totale: totale || null,
+        totale: totale || this.numeroImporto(fields['prezzo']) || null,
         valuta: fields['divisa'] || 'EUR',
         descrizione: fields['causale'] || (preview.formato === 'PDF_ATTO_PRIVATO' ? 'Atto di acquisto da privato' : '')
       };
@@ -224,6 +224,7 @@ export class AmministrazioneComponent implements OnInit {
   azzeraImportazione(): void {
     this.fileImportazione = null;
     this.anteprimaImportazione = null;
+    this.nuovoDocumento = this.formDocumentoVuoto();
   }
 
   async salvaAnagrafica(): Promise<void> {
