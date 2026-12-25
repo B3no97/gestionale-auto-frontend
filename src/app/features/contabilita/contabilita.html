@@ -20,6 +20,8 @@
   <nav class="tabs" aria-label="Sezioni contabilità">
     <button type="button" [class.active]="sezione === 'conti'" (click)="sezione = 'conti'">Piano dei conti</button>
     <button type="button" [class.active]="sezione === 'prima-nota'" (click)="sezione = 'prima-nota'">Prima nota</button>
+    <button type="button" [class.active]="sezione === 'periodi'" (click)="sezione = 'periodi'">Periodi contabili</button>
+    <button type="button" [class.active]="sezione === 'bilancio'" (click)="sezione = 'bilancio'">Bilancio e mastri</button>
   </nav>
 
   <ng-container *ngIf="sezione === 'conti'">
@@ -83,6 +85,9 @@
       <div class="section-heading">
         <div><h2>Nuova scrittura</h2><p>Inserisci almeno due righe. Le bozze possono essere incomplete nella quadratura, ma non possono essere contabilizzate.</p></div>
       </div>
+      <div class="notice warning" *ngIf="!periodoApertoPerData(nuovaScrittura.dataRegistrazione)">
+        Non esiste un periodo contabile aperto per la data selezionata. Puoi salvare la bozza, ma non contabilizzarla finché non apri il periodo corretto.
+      </div>
       <div class="empty" *ngIf="contiMovimentabili.length === 0">Prima di creare scritture, configura i conti movimentabili nel piano dei conti.</div>
       <form *ngIf="contiMovimentabili.length" class="form-grid" #primaNotaForm="ngForm" (ngSubmit)="creaBozzaPrimaNota()">
         <label>Data registrazione
@@ -132,7 +137,7 @@
               <td>{{ formattaEuro(entry.totaleAvere) }}</td>
               <td [class.unbalanced]="entry.differenza !== 0">{{ formattaEuro(entry.differenza) }}</td>
               <td>{{ entry.stato }}</td>
-              <td><button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0">Contabilizza</button></td>
+              <td><button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0 || !periodoApertoPerData(entry.dataRegistrazione)">Contabilizza</button></td>
             </tr>
             <tr>
               <td colspan="8">
@@ -152,6 +157,94 @@
             </tr>
             </ng-container>
           </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'periodi'">
+    <section class="panel">
+      <div class="section-heading"><div><h2>Apri periodo contabile</h2><p>Definisci date di inizio e fine. I periodi non possono sovrapporsi.</p></div></div>
+      <form class="form-grid" #periodoForm="ngForm" (ngSubmit)="creaPeriodo()">
+        <label>Anno esercizio<input type="number" name="annoPeriodo" [(ngModel)]="nuovoPeriodo.anno" min="2000" max="2100" required></label>
+        <label>Data inizio<input type="date" name="dataInizioPeriodo" [(ngModel)]="nuovoPeriodo.dataInizio" required></label>
+        <label>Data fine<input type="date" name="dataFinePeriodo" [(ngModel)]="nuovoPeriodo.dataFine" required></label>
+        <div class="form-actions wide"><button class="primary" type="submit" [disabled]="!periodoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Apri periodo' }}</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Periodi registrati</h2><p>Le contabilizzazioni sono ammesse solo nelle date comprese in un periodo aperto.</p></div></div>
+      <div class="empty" *ngIf="periodi.length === 0">Nessun periodo contabile configurato.</div>
+      <div class="table-wrap" *ngIf="periodi.length">
+        <table>
+          <thead><tr><th>Esercizio</th><th>Dal</th><th>Al</th><th>Stato</th><th>Chiuso da</th><th>Azioni</th></tr></thead>
+          <tbody><tr *ngFor="let periodo of periodi">
+            <td><strong>{{ periodo.anno }}</strong></td>
+            <td>{{ periodo.dataInizio | date:'dd/MM/yyyy' }}</td>
+            <td>{{ periodo.dataFine | date:'dd/MM/yyyy' }}</td>
+            <td><span [class.period-closed]="periodo.stato === 'CHIUSO'">{{ periodo.stato === 'APERTO' ? 'Aperto' : 'Chiuso' }}</span></td>
+            <td>{{ periodo.chiusoDa || '—' }}</td>
+            <td>
+              <button type="button" class="file-link" *ngIf="periodo.stato === 'APERTO'" (click)="chiudiPeriodo(periodo)" [disabled]="salvataggio">Chiudi</button>
+              <button type="button" class="file-link" *ngIf="periodo.stato === 'CHIUSO'" (click)="riapriPeriodo(periodo)" [disabled]="salvataggio">Riapri</button>
+            </td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'bilancio'">
+    <section class="panel">
+      <div class="section-heading"><div><h2>Bilancio di verifica</h2><p>Totali delle sole scritture contabilizzate nell'intervallo selezionato.</p></div></div>
+      <div class="report-filters">
+        <label>Dal<input type="date" name="reportDal" [(ngModel)]="reportDal"></label>
+        <label>Al<input type="date" name="reportAl" [(ngModel)]="reportAl"></label>
+        <button type="button" class="primary" (click)="caricaBilancio()">Genera report</button>
+      </div>
+      <div class="journal-totals" *ngIf="bilancio.length">
+        <span>Totale Dare <strong>{{ formattaEuro(totaleDareBilancio) }}</strong></span>
+        <span>Totale Avere <strong>{{ formattaEuro(totaleAvereBilancio) }}</strong></span>
+        <span [class.unbalanced]="differenzaBilancio !== 0">Differenza <strong>{{ formattaEuro(differenzaBilancio) }}</strong></span>
+      </div>
+      <div class="empty" *ngIf="bilancio.length === 0">Nessun movimento contabilizzato nell'intervallo. Seleziona le date e genera il report.</div>
+      <div class="table-wrap" *ngIf="bilancio.length">
+        <table>
+          <thead><tr><th>Conto</th><th>Classe</th><th>Totale Dare</th><th>Totale Avere</th><th>Saldo Dare</th><th>Saldo Avere</th></tr></thead>
+          <tbody><tr *ngFor="let riga of bilancio">
+            <td><strong>{{ riga.codice }}</strong><small>{{ riga.descrizione }}</small></td>
+            <td>{{ nomeClasse(riga.classe) }}</td>
+            <td>{{ formattaEuro(riga.totaleDare) }}</td>
+            <td>{{ formattaEuro(riga.totaleAvere) }}</td>
+            <td>{{ formattaEuro(riga.saldoDare) }}</td>
+            <td>{{ formattaEuro(riga.saldoAvere) }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Mastro conto</h2><p>Movimenti in ordine cronologico e saldo progressivo Dare meno Avere nel periodo.</p></div></div>
+      <div class="report-filters">
+        <label>Conto
+          <select name="contoMastroId" [(ngModel)]="contoMastroId">
+            <option [ngValue]="null">Seleziona un conto</option>
+            <option *ngFor="let conto of conti" [ngValue]="conto.id">{{ conto.codice }} · {{ conto.descrizione }}</option>
+          </select>
+        </label>
+        <button type="button" class="secondary" (click)="caricaMastro()" [disabled]="!contoMastroId">Carica mastro</button>
+      </div>
+      <div class="empty" *ngIf="mastro.length === 0">Seleziona un conto per visualizzarne il mastro.</div>
+      <div class="table-wrap" *ngIf="mastro.length">
+        <table>
+          <thead><tr><th>Data</th><th>Scrittura</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>
+          <tbody><tr *ngFor="let riga of mastro">
+            <td>{{ riga.data | date:'dd/MM/yyyy' }}</td>
+            <td>#{{ riga.primaNotaId }} · {{ riga.descrizione }}</td>
+            <td>{{ riga.numeroDocumento || '—' }}</td>
+            <td>{{ formattaEuro(riga.dare) }}</td>
+            <td>{{ formattaEuro(riga.avere) }}</td>
+            <td>{{ formattaEuro(riga.saldoProgressivo) }}</td>
+          </tr></tbody>
         </table>
       </div>
     </section>
