@@ -170,7 +170,7 @@ export class AmministrazioneComponent implements OnInit {
   private async caricaRegistrazioniIva(): Promise<void> {
     try {
       const items = await firstValueFrom(this.http.get<RegistrazioneIva[]>(`${environment.apiUrl}/iva/registrazioni`));
-      this.registrazioniIva = new Map(items.map(item => [item.documentoId, item]));
+      this.registrazioniIva = new Map<number, RegistrazioneIva>(items.map(item => [item.documentoId, item] as const));
     } catch {
       // Mantiene utilizzabile l'archivio documenti anche durante il deploy coordinato del backend IVA.
       this.registrazioniIva = new Map();
