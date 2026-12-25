@@ -93,9 +93,27 @@
         <label>Data registrazione
           <input type="date" name="dataRegistrazione" [(ngModel)]="nuovaScrittura.dataRegistrazione" required>
         </label>
+        <label>Tipo scrittura
+          <select name="origine" [(ngModel)]="nuovaScrittura.origine" required>
+            <option value="MANUALE">Registrazione manuale</option>
+            <option value="APERTURA">Scrittura di apertura</option>
+            <option value="RETTIFICA">Rettifica</option>
+          </select>
+        </label>
+        <label class="wide">Riferimento
+          <input name="riferimentoOrigine" [(ngModel)]="nuovaScrittura.riferimentoOrigine"
+            maxlength="120" [required]="nuovaScrittura.origine !== 'MANUALE'"
+            [placeholder]="nuovaScrittura.origine === 'APERTURA' ? 'Es. Saldi iniziali al 01/01/2027' : 'Motivo o riferimento della rettifica'">
+        </label>
         <label class="wide">Descrizione
           <input name="descrizione" [(ngModel)]="nuovaScrittura.descrizione" maxlength="500" required>
         </label>
+        <div class="notice warning wide" *ngIf="nuovaScrittura.origine === 'APERTURA'">
+          La scrittura di apertura deve riportare i saldi iniziali alla data di inizio dell'esercizio. Inserisci una sola scrittura complessiva e quadrata, includendo il conto di contropartita patrimoniale necessario. Non duplicare movimenti già registrati nell'esercizio.
+        </div>
+        <div class="notice wide" *ngIf="nuovaScrittura.origine === 'RETTIFICA'">
+          Indica un riferimento che consenta di ricostruire il motivo della rettifica. Le registrazioni già contabilizzate non devono essere modificate direttamente: l'eventuale correzione deve avvenire con una nuova scrittura tracciata.
+        </div>
         <div class="wide journal-lines">
           <div class="journal-line heading"><span>Conto</span><span>Descrizione riga</span><span>Dare (€)</span><span>Avere (€)</span><span></span></div>
           <div class="journal-line" *ngFor="let riga of nuovaScrittura.righe; let i = index">
@@ -132,7 +150,7 @@
             <tr>
               <td>{{ entry.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
               <td><strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small></td>
-              <td>{{ entry.origine }}</td>
+              <td>{{ entry.origine }}<small *ngIf="entry.riferimentoOrigine">{{ entry.riferimentoOrigine }}</small></td>
               <td>{{ formattaEuro(entry.totaleDare) }}</td>
               <td>{{ formattaEuro(entry.totaleAvere) }}</td>
               <td [class.unbalanced]="entry.differenza !== 0">{{ formattaEuro(entry.differenza) }}</td>
