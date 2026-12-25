@@ -192,8 +192,10 @@ export class IvaComponent implements OnInit {
     this.salvataggio = true;
     this.errore = '';
     try {
+      const { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note } = this.configurazione;
       this.configurazione = await firstValueFrom(this.http.put<ConfigurazioneIva>(
-        `${this.apiUrl}/iva/configurazione`, this.configurazione
+        `${this.apiUrl}/iva/configurazione`,
+        { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note }
       ));
       this.mostraSuccesso('Configurazione IVA salvata. Lo stato fiscale resta quello selezionato.');
     } catch (error: any) {
@@ -232,8 +234,9 @@ export class IvaComponent implements OnInit {
     this.salvataggio = true;
     this.errore = '';
     try {
+      const { autoId, ...request } = this.classificazione;
       await firstValueFrom(this.http.put<RegimeVeicolo>(
-        `${this.apiUrl}/iva/veicoli/${this.classificazione.autoId}/regime`, this.classificazione
+        `${this.apiUrl}/iva/veicoli/${autoId}/regime`, request
       ));
       await this.carica();
       this.mostraSuccesso('Classificazione IVA del veicolo salvata.');
