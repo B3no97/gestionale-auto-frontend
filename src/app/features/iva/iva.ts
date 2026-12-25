@@ -9,7 +9,7 @@ type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABIL
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
 type TrattamentoIva = 'DA_VERIFICARE' | 'REGIME_MARGINE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REVERSE_CHARGE';
 type TrattamentoRigaIva = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
-type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA';
+type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA' | 'INTEGRAZIONE_ACQUISTO' | 'INTEGRAZIONE_VENDITA';
 
 interface Auto {
   id: number;
@@ -247,7 +247,10 @@ export class IvaComponent implements OnInit {
           return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'SPESE';
         case 'RETTIFICA_ACQUISTO':
         case 'RETTIFICA_VENDITA':
-          return d.tipo === 'NOTA_CREDITO' || d.tipo === 'NOTA_DEBITO';
+          return d.tipo === 'NOTA_CREDITO';
+        case 'INTEGRAZIONE_ACQUISTO':
+        case 'INTEGRAZIONE_VENDITA':
+          return d.tipo === 'NOTA_DEBITO';
       }
     });
   }
