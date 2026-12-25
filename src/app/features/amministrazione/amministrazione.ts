@@ -86,7 +86,7 @@ export class AmministrazioneComponent implements OnInit {
 
   private formDocumentoVuoto() {
     return { tipo: 'FATTURA_ACQUISTO' as TipoDocumento, stato: 'BOZZA' as const,
-      numeroDocumento: '', dataDocumento: new Date().toISOString().slice(0, 10),
+      numeroDocumento: '', dataDocumento: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
       dataScadenza: '', anagraficaId: null as number | null, imponibile: null as number | null,
       imposta: null as number | null, totale: null as number | null, valuta: 'EUR', descrizione: '' };
   }
@@ -113,8 +113,12 @@ export class AmministrazioneComponent implements OnInit {
     this.salvataggio = true;
     this.errore = '';
     try {
-      await firstValueFrom(this.http.post<Anagrafica>(`${this.baseUrl}/anagrafiche`, this.nuovaAnagrafica));
-      this.nuovaAnagrafica = this.formAnagraficaVuoto();
+      if (this.anagraficaInModifica === null) {
+        await firstValueFrom(this.http.post<Anagrafica>(`${this.baseUrl}/anagrafiche`, this.nuovaAnagrafica));
+      } else {
+        await firstValueFrom(this.http.put<Anagrafica>(`${this.baseUrl}/anagrafiche/${this.anagraficaInModifica}`, this.nuovaAnagrafica));
+      }
+      this.annullaModificaAnagrafica();
       await this.caricaTutto();
       this.mostraSuccesso('Anagrafica salvata.');
     } catch {
