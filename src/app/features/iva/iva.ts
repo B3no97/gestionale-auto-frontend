@@ -121,7 +121,7 @@ interface LiquidazioneMargineGlobale {
   eccedenzaNegativaDaRiportare: number;
   operazioniConsiderate: number;
   dettagli: { operazioneId: number; autoId: number; targa: string; documentoId: number; numeroDocumento?: string | null; dataOperazione: string; tipo: TipoOperazioneMargine; importo: number; aliquotaIva?: number | null; effettoSulCalcolo: string }[];
-  ripartizioneAliquote: { aliquotaIva: number; corrispettivi: number; percentualeRipartizione: number; margineLordo: number; imponibile: number; imposta: number }[];
+  ripartizioneAliquote?: { aliquotaIva: number; corrispettivi: number; percentualeRipartizione: number; margineLordo: number; imponibile: number; imposta: number }[];
   avvertenza: string;
 }
 
