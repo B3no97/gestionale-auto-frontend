@@ -172,7 +172,7 @@
           </select>
         </label>
         <label>Tipo operazione
-          <select name="tipoOperazione" [(ngModel)]="nuovaOperazione.tipo" (ngModelChange)="nuovaOperazione.documentoId = null" required>
+          <select name="tipoOperazione" [(ngModel)]="nuovaOperazione.tipo" (ngModelChange)="nuovaOperazione.documentoId = null; aggiornaAliquotaOperazione()" required>
             <option value="ACQUISTO">Acquisto veicolo</option>
             <option value="VENDITA">Vendita veicolo</option>
             <option value="RIPARAZIONE">Riparazione</option>
@@ -192,6 +192,9 @@
         <label>Importo lordo (€)
           <input type="number" name="importoLordo" min="0.01" step="0.01" [(ngModel)]="nuovaOperazione.importoLordo" required>
         </label>
+        <label *ngIf="richiedeAliquotaVendita()">Aliquota IVA applicabile al margine (%)
+          <input type="number" name="aliquotaIva" min="0.01" max="100" step="0.01" [(ngModel)]="nuovaOperazione.aliquotaIva" required>
+        </label>
         <label>Riferimento riga
           <input name="riferimentoRiga" maxlength="120" [(ngModel)]="nuovaOperazione.riferimentoRiga" placeholder="Es. veicolo / riga documento">
         </label>
@@ -208,13 +211,14 @@
       <div class="empty" *ngIf="operazioni.length === 0">Nessuna operazione inserita.</div>
       <div class="table-wrap" *ngIf="operazioni.length">
         <table>
-          <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo lordo</th><th>Stato</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo lordo</th><th>Aliquota</th><th>Stato</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let op of operazioni">
             <td>{{ op.dataOperazione | date:'dd/MM/yyyy' }}</td>
             <td><strong>{{ op.targa }}</strong><small>{{ op.veicolo }}</small></td>
             <td>{{ op.numeroDocumento || ('#' + op.documentoId) }}<small>{{ op.dataDocumento | date:'dd/MM/yyyy' }}</small></td>
             <td>{{ op.tipo }}</td>
             <td>{{ formattaEuro(op.importoLordo) }}</td>
+            <td>{{ op.aliquotaIva != null ? (op.aliquotaIva + '%') : '—' }}</td>
             <td>{{ op.stato }}</td>
             <td>
               <button type="button" class="file-link" *ngIf="op.stato === 'DA_VERIFICARE'" (click)="validaOperazione(op)" [disabled]="salvataggio">Valida</button>
@@ -250,19 +254,33 @@
           <div><small>Riporto negativo iniziale</small><strong>{{ formattaEuro(lm.eccedenzaNegativaIniziale) }}</strong></div>
           <div><small>Margine dopo riporto</small><strong>{{ formattaEuro(lm.margineDopoRiporto) }}</strong></div>
           <div><small>Margine positivo lordo</small><strong>{{ formattaEuro(lm.marginePositivoLordo) }}</strong></div>
+          <div><small>Imponibile sul margine</small><strong>{{ formattaEuro(lm.imponibileMargineTotale) }}</strong></div>
+          <div><small>IVA inclusa nel margine</small><strong>{{ formattaEuro(lm.ivaMargineTotale) }}</strong></div>
           <div><small>Eccedenza negativa da riportare</small><strong>{{ formattaEuro(lm.eccedenzaNegativaDaRiportare) }}</strong></div>
           <div><small>Operazioni considerate</small><strong>{{ lm.operazioniConsiderate }}</strong></div>
         </div>
         <p class="warning-text">{{ lm.avvertenza }}</p>
+        <div class="table-wrap" *ngIf="lm.ripartizioneAliquote.length">
+          <h3>Ripartizione del margine per aliquota</h3>
+          <table>
+            <thead><tr><th>Aliquota</th><th>Corrispettivi</th><th>Quota %</th><th>Margine lordo</th><th>Imponibile</th><th>IVA</th></tr></thead>
+            <tbody><tr *ngFor="let a of lm.ripartizioneAliquote">
+              <td>{{ a.aliquotaIva }}%</td><td>{{ formattaEuro(a.corrispettivi) }}</td>
+              <td>{{ a.percentualeRipartizione }}%</td><td>{{ formattaEuro(a.margineLordo) }}</td>
+              <td>{{ formattaEuro(a.imponibile) }}</td><td>{{ formattaEuro(a.imposta) }}</td>
+            </tr></tbody>
+          </table>
+        </div>
         <div class="table-wrap" *ngIf="lm.dettagli.length">
           <table>
-            <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo</th><th>Effetto</th></tr></thead>
+            <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo</th><th>Aliquota</th><th>Effetto</th></tr></thead>
             <tbody><tr *ngFor="let d of lm.dettagli">
               <td>{{ d.dataOperazione | date:'dd/MM/yyyy' }}</td>
               <td><strong>{{ d.targa }}</strong></td>
               <td>#{{ d.documentoId }}<small>{{ d.numeroDocumento || 'Numero non indicato' }}</small></td>
               <td>{{ d.tipo }}</td>
               <td>{{ formattaEuro(d.importo) }}</td>
+              <td>{{ d.aliquotaIva != null ? (d.aliquotaIva + '%') : '—' }}</td>
               <td>{{ d.effettoSulCalcolo }}</td>
             </tr></tbody>
           </table>
