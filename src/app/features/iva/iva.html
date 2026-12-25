@@ -171,7 +171,7 @@
           </select>
         </label>
         <label>Tipo operazione
-          <select name="tipoOperazione" [(ngModel)]="nuovaOperazione.tipo" required>
+          <select name="tipoOperazione" [(ngModel)]="nuovaOperazione.tipo" (ngModelChange)="nuovaOperazione.documentoId = null" required>
             <option value="ACQUISTO">Acquisto veicolo</option>
             <option value="VENDITA">Vendita veicolo</option>
             <option value="RIPARAZIONE">Riparazione</option>
