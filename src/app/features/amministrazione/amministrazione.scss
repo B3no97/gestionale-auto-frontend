@@ -62,3 +62,11 @@ details pre { max-height: 260px; overflow: auto; padding: 10px; white-space: pre
 .verification-pdf { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0 16px; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .verification-pdf p { flex: 1 1 100%; margin: 0; color: var(--ink); font-size: 13px; }
 .verification-pdf small { color: var(--muted); font-size: 11px; }
+
+.import-queue { margin-top: 14px; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.import-queue > strong { display: block; margin-bottom: 8px; color: var(--ink); font-size: 13px; }
+.queue-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px; padding: 7px 8px; border-top: 1px solid var(--line); font-size: 12px; }
+.queue-item span { flex: 1 1 220px; overflow-wrap: anywhere; color: var(--ink); }
+.queue-item small { color: var(--muted); }
+.queue-item.active { background: #eaf2f5; border-radius: 5px; }
+.queue-item .queue-error { flex-basis: 100%; color: var(--negative); }
