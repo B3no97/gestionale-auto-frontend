@@ -8,7 +8,29 @@ import { environment } from '../../../environments/environment';
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
 type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
 type StatoPeriodo = 'APERTO' | 'CHIUSO';
+type RuoloAnagrafica = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
+
+interface AnagraficaAmministrativa {
+  id: number;
+  denominazione: string;
+  ruolo: RuoloAnagrafica;
+}
+
+interface RigaPartitario {
+  data: string;
+  primaNotaId: number | null;
+  descrizionePrimaNota: string;
+  contoCodice: string | null;
+  contoDescrizione: string | null;
+  numeroRiga: number | null;
+  descrizioneRiga: string | null;
+  documentoId: number | null;
+  numeroDocumento: string | null;
+  dare: number;
+  avere: number;
+  saldoProgressivo: number;
+}
 
 interface ContoContabile {
   id: number;
@@ -30,6 +52,8 @@ interface RigaPrimaNota {
   descrizione?: string;
   dare: number | null;
   avere: number | null;
+  anagraficaId?: number | null;
+  anagraficaDenominazione?: string | null;
 }
 
 interface PrimaNota {
@@ -100,8 +124,11 @@ export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'conti' | 'prima-nota' | 'periodi' | 'bilancio' = 'conti';
+  sezione: 'conti' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' = 'conti';
   conti: ContoContabile[] = [];
+  anagrafiche: AnagraficaAmministrativa[] = [];
+  anagraficaPartitarioId: number | null = null;
+  partitario: RigaPartitario[] = [];
   primaNota: PrimaNota[] = [];
   periodi: PeriodoContabile[] = [];
   bilancio: RigaBilancio[] = [];
@@ -134,9 +161,9 @@ export class ContabilitaComponent implements OnInit {
     riferimentoOrigine: '',
     descrizione: '',
     righe: [
-      { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
-      { numeroRiga: 2, contoId: null, descrizione: '', dare: null, avere: null }
-    ] as { numeroRiga: number; contoId: number | null; descrizione: string; dare: number | null; avere: number | null }[]
+      { numeroRiga: 1, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null },
+      { numeroRiga: 2, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null }
+    ] as { numeroRiga: number; contoId: number | null; anagraficaId: number | null; descrizione: string; dare: number | null; avere: number | null }[]
   };
 
   ngOnInit(): void {
@@ -147,14 +174,16 @@ export class ContabilitaComponent implements OnInit {
     this.caricamento = true;
     this.errore = '';
     try {
-      const [conti, primaNota, periodi] = await Promise.all([
+      const [conti, primaNota, periodi, anagrafiche] = await Promise.all([
         firstValueFrom(this.http.get<ContoContabile[]>(`${this.apiUrl}/contabilita/conti`)),
         firstValueFrom(this.http.get<PrimaNota[]>(`${this.apiUrl}/contabilita/prima-nota`)),
-        firstValueFrom(this.http.get<PeriodoContabile[]>(`${this.apiUrl}/contabilita/periodi`))
+        firstValueFrom(this.http.get<PeriodoContabile[]>(`${this.apiUrl}/contabilita/periodi`)),
+        firstValueFrom(this.http.get<AnagraficaAmministrativa[]>(`${this.apiUrl}/amministrazione/anagrafiche`))
       ]);
       this.conti = conti;
       this.primaNota = primaNota;
       this.periodi = periodi;
+      this.anagrafiche = anagrafiche;
     } catch {
       this.errore = 'Non è stato possibile caricare il piano dei conti e la prima nota.';
     } finally {
@@ -266,6 +295,30 @@ export class ContabilitaComponent implements OnInit {
     }
   }
 
+  async caricaPartitario(): Promise<void> {
+    if (!this.anagraficaPartitarioId) {
+      this.partitario = [];
+      this.errore = 'Seleziona un cliente o fornitore per consultare il partitario.';
+      return;
+    }
+    this.errore = '';
+    this.partitario = [];
+    try {
+      this.partitario = await firstValueFrom(this.http.get<RigaPartitario[]>(
+        `${this.apiUrl}/contabilita/partitari/${this.anagraficaPartitarioId}`,
+        { params: { dal: this.reportDal, al: this.reportAl } }
+      ));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare il partitario.';
+    }
+  }
+
+  get saldoFinalePartitario(): number {
+    return this.partitario.length
+      ? this.partitario[this.partitario.length - 1].saldoProgressivo
+      : 0;
+  }
+
   async caricaMastro(): Promise<void> {
     if (!this.contoMastroId) return;
     this.errore = '';
@@ -300,6 +353,7 @@ export class ContabilitaComponent implements OnInit {
     this.nuovaScrittura.righe.push({
       numeroRiga: this.nuovaScrittura.righe.length + 1,
       contoId: null,
+      anagraficaId: null,
       descrizione: '',
       dare: null,
       avere: null
@@ -342,6 +396,7 @@ export class ContabilitaComponent implements OnInit {
       righe: this.nuovaScrittura.righe.map(riga => ({
         contoId: riga.contoId,
         numeroRiga: riga.numeroRiga,
+        anagraficaId: riga.anagraficaId,
         descrizione: riga.descrizione,
         dare: riga.dare,
         avere: riga.avere
@@ -355,8 +410,8 @@ export class ContabilitaComponent implements OnInit {
         riferimentoOrigine: '',
         descrizione: '',
         righe: [
-          { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
-          { numeroRiga: 2, contoId: null, descrizione: '', dare: null, avere: null }
+          { numeroRiga: 1, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null },
+          { numeroRiga: 2, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null }
         ]
       };
       await this.carica();
