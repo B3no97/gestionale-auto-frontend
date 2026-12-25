@@ -179,7 +179,9 @@ export class AmministrazioneComponent implements OnInit {
 
   private numeroImporto(value?: string): number {
     if (!value) return 0;
-    const normalized = value.replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '');
+    const normalized = value.includes(',')
+      ? value.replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '')
+      : value.replace(/[^0-9.-]/g, '');
     const parsed = Number(normalized);
     return Number.isFinite(parsed) ? parsed : 0;
   }
