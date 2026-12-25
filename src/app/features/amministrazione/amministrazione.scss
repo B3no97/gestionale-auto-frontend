@@ -76,3 +76,18 @@ details pre { max-height: 260px; overflow: auto; padding: 10px; white-space: pre
 .iva-cell .iva-status { display: block; color: var(--ink); font-size: 12px; }
 .iva-cell small { display: block; margin-top: 4px; color: var(--muted); line-height: 1.4; }
 .iva-cell .iva-warning { color: var(--negative); white-space: pre-line; }
+
+
+.iva-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.iva-history { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.iva-history p { margin: 5px 0; font-size: 11px; }
+.iva-history small { display: block; }
+.iva-editor { padding: 16px; background: var(--surface-subtle); border: 1px solid var(--line); border-radius: var(--radius); }
+.iva-edit-grid { display: grid; grid-template-columns: repeat(2, minmax(160px, 1fr)); gap: 12px; max-width: 600px; margin-bottom: 14px; }
+.iva-edit-row { display: grid; grid-template-columns: 90px repeat(5, minmax(100px, 1fr)); gap: 10px; align-items: end; padding: 10px 0; border-top: 1px solid var(--line); }
+.iva-edit-row strong { align-self: center; }
+.iva-editor label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.iva-editor input, .iva-editor select { width: 100%; min-width: 0; padding: 8px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.iva-reason { max-width: 600px; margin-top: 12px; }
+@media (max-width: 900px) { .iva-edit-row { grid-template-columns: repeat(2, minmax(120px, 1fr)); } }
+@media (max-width: 560px) { .iva-edit-grid { grid-template-columns: 1fr; } .iva-edit-row { grid-template-columns: 1fr 1fr; } }
