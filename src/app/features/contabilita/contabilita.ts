@@ -427,7 +427,7 @@ export class ContabilitaComponent implements OnInit {
       return;
     }
     if (this.nuovaCausale.autocontabilizza && !this.nuovaCausale.anagraficaId) {
-      this.errore = 'Per l'autocontabilizzazione devi associare una controparte specifica.';
+      this.errore = "Per l'autocontabilizzazione devi associare una controparte specifica.";
       return;
     }
     this.salvataggio = true;
