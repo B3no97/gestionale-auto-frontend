@@ -144,6 +144,15 @@ export class AmministrazioneComponent implements OnInit {
     input.value = '';
     if (!files.length) return;
 
+    if (files.length > 20) {
+      this.errore = 'Puoi analizzare al massimo 20 documenti per coda.';
+      return;
+    }
+    const dimensioneTotale = files.reduce((totale, file) => totale + file.size, 0);
+    if (dimensioneTotale > 100 * 1024 * 1024) {
+      this.errore = 'La dimensione complessiva della selezione non può superare 100 MB.';
+      return;
+    }
     const validi: ElementoCodaImportazione[] = [];
     for (const file of files) {
       const nome = file.name.toLowerCase();
