@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
 type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA';
 type StatoPeriodo = 'APERTO' | 'CHIUSO';
+type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
 
 interface ContoContabile {
   id: number;
@@ -35,7 +36,8 @@ interface PrimaNota {
   id: number;
   dataRegistrazione: string;
   descrizione: string;
-  origine: string;
+  origine: OrigineScrittura | string;
+  riferimentoOrigine?: string | null;
   stato: StatoPrimaNota;
   totaleDare: number;
   totaleAvere: number;
@@ -122,6 +124,8 @@ export class ContabilitaComponent implements OnInit {
 
   nuovaScrittura = {
     dataRegistrazione: this.dataIsoLocale(new Date()),
+    origine: 'MANUALE' as OrigineScrittura,
+    riferimentoOrigine: '',
     descrizione: '',
     righe: [
       { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
@@ -326,8 +330,8 @@ export class ContabilitaComponent implements OnInit {
       dataRegistrazione: this.nuovaScrittura.dataRegistrazione,
       descrizione: this.nuovaScrittura.descrizione,
       documentoId: null,
-      origine: 'MANUALE',
-      riferimentoOrigine: null,
+      origine: this.nuovaScrittura.origine,
+      riferimentoOrigine: this.nuovaScrittura.riferimentoOrigine.trim() || null,
       chiaveIdempotenza: null,
       righe: this.nuovaScrittura.righe.map(riga => ({
         contoId: riga.contoId,
@@ -341,6 +345,8 @@ export class ContabilitaComponent implements OnInit {
       await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/bozze`, payload));
       this.nuovaScrittura = {
         dataRegistrazione: this.dataIsoLocale(new Date()),
+        origine: 'MANUALE',
+        riferimentoOrigine: '',
         descrizione: '',
         righe: [
           { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
