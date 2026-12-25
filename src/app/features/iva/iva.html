@@ -234,7 +234,9 @@
       <div class="report-filters">
         <label>Dal<input type="date" name="liquidazioneMargineDal" [(ngModel)]="liquidazioneMargineDal"></label>
         <label>Al<input type="date" name="liquidazioneMargineAl" [(ngModel)]="liquidazioneMargineAl"></label>
+        <label>Saldo negativo iniziale (€)<input type="number" name="riportoNegativoIniziale" min="0" step="0.01" [(ngModel)]="riportoNegativoIniziale" placeholder="Solo prima chiusura"></label>
         <button type="button" class="primary" (click)="calcolaMargineGlobale()">Calcola prospetto</button>
+        <button type="button" class="secondary" (click)="creaBozzaLiquidazioneMargine()" [disabled]="salvataggio">Salva bozza periodo</button>
       </div>
       <ng-container *ngIf="liquidazioneMargine as lm">
         <div class="summary-grid margin-summary">
@@ -267,6 +269,28 @@
         </div>
         <div class="empty" *ngIf="!lm.dettagli.length">Nessuna operazione validata nel periodo.</div>
       </ng-container>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Chiusure periodiche del margine</h2><p>Le bozze restano modificabili tramite le operazioni ancora aperte. La conferma congela definitivamente il periodo.</p></div></div>
+      <div class="notice warning">La prima chiusura richiede il saldo negativo iniziale riconciliato con la contabilità precedente. I periodi successivi ereditano automaticamente il riporto dalla chiusura immediatamente precedente. Una volta confermato, il periodo non può essere modificato o stornato.</div>
+      <div class="empty" *ngIf="liquidazioniMargine.length === 0">Nessuna chiusura periodica salvata.</div>
+      <div class="table-wrap" *ngIf="liquidazioniMargine.length">
+        <table>
+          <thead><tr><th>Periodo</th><th>Stato</th><th>Margine periodo</th><th>Riporto iniziale</th><th>Margine positivo</th><th>Negativo da riportare</th><th>Azioni</th></tr></thead>
+          <tbody><tr *ngFor="let l of liquidazioniMargine">
+            <td>{{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }}<small>{{ l.prospetto.periodicita }}</small></td>
+            <td>{{ l.stato }}</td>
+            <td>{{ formattaEuro(l.prospetto.margineDelPeriodo) }}</td>
+            <td>{{ formattaEuro(l.prospetto.eccedenzaNegativaIniziale) }}</td>
+            <td>{{ formattaEuro(l.prospetto.marginePositivoLordo) }}</td>
+            <td>{{ formattaEuro(l.prospetto.eccedenzaNegativaDaRiportare) }}</td>
+            <td>
+              <button type="button" class="file-link" *ngIf="l.stato === 'BOZZA'" (click)="confermaLiquidazioneMargine(l)" [disabled]="salvataggio">Conferma periodo</button>
+              <small *ngIf="l.confermataIl">Confermata il {{ l.confermataIl | date:'dd/MM/yyyy HH:mm' }}</small>
+            </td>
+          </tr></tbody>
+        </table>
+      </div>
     </section>
   </ng-container>
 
