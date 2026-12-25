@@ -286,7 +286,9 @@
             <td>{{ formattaEuro(l.prospetto.eccedenzaNegativaDaRiportare) }}</td>
             <td>
               <button type="button" class="file-link" *ngIf="l.stato === 'BOZZA'" (click)="confermaLiquidazioneMargine(l)" [disabled]="salvataggio">Conferma periodo</button>
+              <button type="button" class="file-link danger-link" *ngIf="l.stato === 'BOZZA'" (click)="annullaBozzaLiquidazioneMargine(l)" [disabled]="salvataggio">Annulla bozza</button>
               <small *ngIf="l.confermataIl">Confermata il {{ l.confermataIl | date:'dd/MM/yyyy HH:mm' }}</small>
+              <small *ngIf="l.motivoAnnullamento">Annullata: {{ l.motivoAnnullamento }}</small>
             </td>
           </tr></tbody>
         </table>
