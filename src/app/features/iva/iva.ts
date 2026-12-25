@@ -165,15 +165,26 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiAcquisto(): Documento[] {
-    return this.documenti.filter(d => d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO' || d.tipo === 'SPESE');
+    return this.documenti.filter(d => d.stato !== 'BOZZA'
+      && (d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO'));
   }
 
-  get documentiVendita(): Documento[] {
-    return this.documenti.filter(d => d.tipo === 'FATTURA_VENDITA' || d.tipo === 'ATTO_VENDITA');
-  }
-
-  get autoVendute(): Auto[] {
-    return this.auto.filter(a => a.stato === 'Venduta');
+  get documentiOperazione(): Documento[] {
+    return this.documenti.filter(d => {
+      if (d.stato === 'BOZZA') return false;
+      switch (this.nuovaOperazione.tipo) {
+        case 'ACQUISTO':
+          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO';
+        case 'VENDITA':
+          return d.tipo === 'FATTURA_VENDITA' || d.tipo === 'ATTO_VENDITA';
+        case 'RIPARAZIONE':
+        case 'SPESA_ACCESSORIA':
+          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'SPESE';
+        case 'RETTIFICA_ACQUISTO':
+        case 'RETTIFICA_VENDITA':
+          return d.tipo === 'NOTA_CREDITO' || d.tipo === 'NOTA_DEBITO';
+      }
+    });
   }
 
   async salvaConfigurazione(): Promise<void> {
