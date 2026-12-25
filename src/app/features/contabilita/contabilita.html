@@ -102,7 +102,7 @@
           <input name="descrizioneCausale" [(ngModel)]="nuovaCausale.descrizione" maxlength="160" required>
         </label>
         <label class="wide">Controparte
-          <select name="anagraficaCausale" [(ngModel)]="nuovaCausale.anagraficaId">
+          <select name="anagraficaCausale" [(ngModel)]="nuovaCausale.anagraficaId" (ngModelChange)="cambiaAnagraficaCausale($event)">
             <option [ngValue]="null">Regola generica · tutte le controparti</option>
             <option *ngFor="let anagrafica of anagrafiche" [ngValue]="anagrafica.id">
               {{ anagrafica.denominazione }} · {{ anagrafica.ruolo }}
