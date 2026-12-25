@@ -198,7 +198,7 @@ export class AmministrazioneComponent implements OnInit {
     const partitaIva = controparteXml?.['partitaIva'];
     const codiceFiscale = controparteXml?.['codiceFiscale'];
     const controparte = this.anagrafiche.find(a =>
-      (partitaIva && a.partitaIva?.replace(/\\D/g, '') === partitaIva.replace(/\\D/g, '')) ||
+      (partitaIva && a.partitaIva?.replace(/\D/g, '') === partitaIva.replace(/\D/g, '')) ||
       (codiceFiscale && a.codiceFiscale?.toUpperCase() === codiceFiscale.toUpperCase())
     );
     this.nuovoDocumento = {
