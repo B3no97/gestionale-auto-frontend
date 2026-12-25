@@ -12,7 +12,7 @@
   </header>
 
   <div class="notice" role="note">
-    Le scritture contabilizzate devono essere quadrate. Questa prima versione non genera ancora automaticamente le registrazioni da fatture, pagamenti o IVA.
+    Le causali configurate vengono applicate automaticamente ai documenti importati. Solo le causali specifiche per controparte, esplicitamente abilitate, possono contabilizzare in automatico dopo i controlli; le altre generano bozze da verificare.
   </div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
