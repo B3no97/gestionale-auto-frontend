@@ -121,6 +121,19 @@ interface LiquidazioneMargineGlobale {
   avvertenza: string;
 }
 
+interface LiquidazioneMargineSalvata {
+  id: number;
+  stato: 'BOZZA' | 'CONFERMATA' | 'ANNULLATA';
+  prospetto: LiquidazioneMargineGlobale;
+  creataDa: string;
+  creataIl: string;
+  confermataDa?: string | null;
+  confermataIl?: string | null;
+  annullataDa?: string | null;
+  annullataIl?: string | null;
+  motivoAnnullamento?: string | null;
+}
+
 interface RegistroIva {
   dal: string;
   al: string;
@@ -170,6 +183,8 @@ export class IvaComponent implements OnInit {
   liquidazioneMargine: LiquidazioneMargineGlobale | null = null;
   liquidazioneMargineDal = '';
   liquidazioneMargineAl = '';
+  liquidazioniMargine: LiquidazioneMargineSalvata[] = [];
+  riportoNegativoIniziale: number | null = null;
   registroDal = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
   registroAl = new Date().toISOString().slice(0, 10);
 
@@ -222,6 +237,7 @@ export class IvaComponent implements OnInit {
       this.regimi = regimi;
       this.operazioni = operazioni;
       this.registrazioni = registrazioni;
+      void this.caricaLiquidazioniMargine();
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile caricare i dati IVA.';
     } finally {
@@ -268,6 +284,79 @@ export class IvaComponent implements OnInit {
     this.liquidazioneMargineDal = isoLocale(inizio);
     this.liquidazioneMargineAl = isoLocale(fine);
     this.liquidazioneMargine = null;
+  }
+
+
+  async caricaLiquidazioniMargine(): Promise<void> {
+    try {
+      this.liquidazioniMargine = await firstValueFrom(this.http.get<LiquidazioneMargineSalvata[]>(
+        `${this.apiUrl}/iva/margine/liquidazioni`
+      ));
+    } catch {
+      // Il backend può non avere ancora ricevuto il modulo di chiusura periodica.
+      this.liquidazioniMargine = [];
+    }
+  }
+
+  async creaBozzaLiquidazioneMargine(): Promise<void> {
+    if (this.salvataggio) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+        `${this.apiUrl}/iva/margine/liquidazioni/bozza`,
+        {
+          dal: this.liquidazioneMargineDal,
+          al: this.liquidazioneMargineAl,
+          riportoNegativoIniziale: this.riportoNegativoIniziale
+        }
+      ));
+      await this.caricaLiquidazioniMargine();
+      this.riportoNegativoIniziale = null;
+      this.mostraSuccesso('Bozza di chiusura del periodo salvata. Puoi confermarla dopo aver verificato il prospetto.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile salvare la bozza di chiusura.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+
+  async annullaBozzaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
+    if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
+    const motivo = window.prompt('Motivo dell’annullamento della bozza:');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+        `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/annulla`, { motivo }
+      ));
+      await this.caricaLiquidazioniMargine();
+      this.mostraSuccesso('Bozza annullata. Il periodo può essere nuovamente elaborato.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async confermaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
+    if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
+    if (!window.confirm('Confermi la chiusura del periodo? Dopo la conferma le operazioni di quel periodo non potranno più essere modificate o stornate.')) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+        `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/conferma`, {}
+      ));
+      await this.caricaLiquidazioniMargine();
+      this.mostraSuccesso('Periodo confermato e congelato nello storico.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile confermare il periodo.';
+    } finally {
+      this.salvataggio = false;
+    }
   }
 
   async calcolaMargineGlobale(): Promise<void> {
