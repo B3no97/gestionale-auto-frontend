@@ -78,6 +78,36 @@ interface Allegato {
   caricatoIl: string;
 }
 
+interface RigaRegistrazioneIva {
+  id: number;
+  numeroRiga: number;
+  aliquotaIva?: number | null;
+  natura?: string | null;
+  imponibile?: number | null;
+  imposta?: number | null;
+  esigibilitaIva?: string | null;
+}
+
+interface RegistrazioneIva {
+  id: number;
+  documentoId: number;
+  dataRegistrazione: string;
+  direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
+  stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
+  righe: RigaRegistrazioneIva[];
+  avvisi?: string | null;
+}
+
+interface EventoRegistrazioneIva {
+  id: number;
+  tipo: 'CREAZIONE_BOZZA' | 'MODIFICA_DATI' | 'VALIDAZIONE' | 'RIAPERTURA';
+  utente: string;
+  motivo?: string | null;
+  datiPrecedenti?: string | null;
+  datiSuccessivi?: string | null;
+  creatoIl: string;
+}
+
 @Component({
   selector: 'app-amministrazione',
   standalone: true,
@@ -92,6 +122,13 @@ export class AmministrazioneComponent implements OnInit {
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
   anagrafiche: Anagrafica[] = [];
   documenti: Documento[] = [];
+  registrazioniIva = new Map<number, RegistrazioneIva>();
+  documentoIvaInCorso: number | null = null;
+  registrazioneInModifica: RegistrazioneIva | null = null;
+  motivoModificaIva = '';
+  motivoAzioneIva = '';
+  eventiIva = new Map<number, EventoRegistrazioneIva[]>();
+  storicoIvaAperto: number | null = null;
   allegati = new Map<number, Allegato[]>();
   caricamento = false;
   salvataggio = false;
@@ -138,11 +175,156 @@ export class AmministrazioneComponent implements OnInit {
       ]);
       this.anagrafiche = anagrafiche;
       this.documenti = documenti;
+      await this.caricaRegistrazioniIva();
     } catch {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
       this.caricamento = false;
     }
+  }
+
+  private async caricaRegistrazioniIva(): Promise<void> {
+    try {
+      const items = await firstValueFrom(this.http.get<RegistrazioneIva[]>(`${environment.apiUrl}/iva/registrazioni`));
+      this.registrazioniIva = new Map<number, RegistrazioneIva>(items.map(item => [item.documentoId, item] as const));
+    } catch {
+      // Mantiene utilizzabile l'archivio documenti anche durante il deploy coordinato del backend IVA.
+      this.registrazioniIva = new Map();
+    }
+  }
+
+  async generaBozzaIva(documento: Documento): Promise<void> {
+    if (this.documentoIvaInCorso !== null || this.registrazioniIva.has(documento.id)) return;
+    this.documentoIvaInCorso = documento.id;
+    this.errore = '';
+    try {
+      const registrazione = await firstValueFrom(this.http.post<RegistrazioneIva>(
+        `${environment.apiUrl}/iva/documenti/${documento.id}/registrazione/bozza`, {}
+      ));
+      this.registrazioniIva.set(documento.id, registrazione);
+      this.mostraSuccesso('Bozza IVA creata. I dati sono ancora da verificare e non alimentano la liquidazione.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile generare la bozza IVA. Verifica che il documento contenga i riepiloghi fiscali XML.';
+    } finally {
+      this.documentoIvaInCorso = null;
+    }
+  }
+
+  modificaRegistrazioneIva(registrazione: RegistrazioneIva): void {
+    this.registrazioneInModifica = {
+      ...registrazione,
+      righe: registrazione.righe.map(riga => ({ ...riga }))
+    };
+    this.motivoModificaIva = '';
+  }
+
+  annullaModificaIva(): void {
+    this.registrazioneInModifica = null;
+    this.motivoModificaIva = '';
+  }
+
+  async salvaModificaRegistrazioneIva(): Promise<void> {
+    const corrente = this.registrazioneInModifica;
+    if (!corrente) return;
+    this.documentoIvaInCorso = corrente.documentoId;
+    this.errore = '';
+    try {
+      const aggiornata = await firstValueFrom(this.http.put<RegistrazioneIva>(
+        `${environment.apiUrl}/iva/registrazioni/${corrente.id}`,
+        {
+          dataRegistrazione: corrente.dataRegistrazione,
+          direzione: corrente.direzione,
+          righe: corrente.righe,
+          motivoModifica: this.motivoModificaIva
+        }
+      ));
+      this.registrazioniIva.set(aggiornata.documentoId, aggiornata);
+      this.annullaModificaIva();
+      await this.caricaEventiIva(aggiornata.id);
+      this.mostraSuccesso('Registrazione IVA aggiornata. Rimane da validare.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile aggiornare la registrazione IVA.';
+    } finally {
+      this.documentoIvaInCorso = null;
+    }
+  }
+
+  async validaRegistrazioneIva(registrazione: RegistrazioneIva): Promise<void> {
+    if (!window.confirm('Confermi di aver verificato la registrazione rispetto al documento originale?')) return;
+    this.documentoIvaInCorso = registrazione.documentoId;
+    this.errore = '';
+    try {
+      const aggiornata = await firstValueFrom(this.http.post<RegistrazioneIva>(
+        `${environment.apiUrl}/iva/registrazioni/${registrazione.id}/valida`,
+        { motivo: this.motivoAzioneIva || 'Validazione operatore' }
+      ));
+      this.registrazioniIva.set(aggiornata.documentoId, aggiornata);
+      this.motivoAzioneIva = '';
+      await this.caricaEventiIva(aggiornata.id);
+      this.mostraSuccesso('Registrazione IVA validata. Non è ancora contabilizzata né inclusa nella liquidazione.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile validare la registrazione IVA.';
+    } finally {
+      this.documentoIvaInCorso = null;
+    }
+  }
+
+  async riapriRegistrazioneIva(registrazione: RegistrazioneIva): Promise<void> {
+    const motivo = window.prompt('Motivo della riapertura (facoltativo):', 'Correzione dati');
+    if (motivo === null) return;
+    this.documentoIvaInCorso = registrazione.documentoId;
+    this.errore = '';
+    try {
+      const aggiornata = await firstValueFrom(this.http.post<RegistrazioneIva>(
+        `${environment.apiUrl}/iva/registrazioni/${registrazione.id}/riapri`,
+        { motivo }
+      ));
+      this.registrazioniIva.set(aggiornata.documentoId, aggiornata);
+      await this.caricaEventiIva(aggiornata.id);
+      this.mostraSuccesso('Registrazione riaperta per la revisione.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile riaprire la registrazione.';
+    } finally {
+      this.documentoIvaInCorso = null;
+    }
+  }
+
+  async caricaEventiIva(registrazioneId: number): Promise<void> {
+    try {
+      const eventi = await firstValueFrom(this.http.get<EventoRegistrazioneIva[]>(
+        `${environment.apiUrl}/iva/registrazioni/${registrazioneId}/eventi`
+      ));
+      this.eventiIva.set(registrazioneId, eventi);
+    } catch {
+      this.errore = 'Storico modifiche IVA non disponibile.';
+    }
+  }
+
+  async toggleStoricoIva(registrazioneId: number): Promise<void> {
+    if (this.storicoIvaAperto === registrazioneId) {
+      this.storicoIvaAperto = null;
+      return;
+    }
+    this.storicoIvaAperto = registrazioneId;
+    await this.caricaEventiIva(registrazioneId);
+  }
+
+  nomeEventoIva(tipo: EventoRegistrazioneIva['tipo']): string {
+    return ({
+      CREAZIONE_BOZZA: 'Bozza creata',
+      MODIFICA_DATI: 'Dati modificati',
+      VALIDAZIONE: 'Validazione',
+      RIAPERTURA: 'Riapertura'
+    } as Record<EventoRegistrazioneIva['tipo'], string>)[tipo];
+  }
+
+  nomeStatoRegistrazioneIva(stato: RegistrazioneIva['stato']): string {
+    return ({
+      DA_VERIFICARE: 'Da verificare',
+      VALIDATA: 'Validata',
+      CONTABILIZZATA: 'Contabilizzata',
+      STORNATA: 'Stornata'
+    } as Record<RegistrazioneIva['stato'], string>)[stato];
   }
 
   async analizzaFileImportazione(event: Event): Promise<void> {
@@ -524,7 +706,7 @@ export class AmministrazioneComponent implements OnInit {
     } as Record<TipoDocumento, string>)[tipo];
   }
 
-  formattaEuro(value?: number): string {
+  formattaEuro(value?: number | null): string {
     return value == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
   }
 

@@ -180,13 +180,42 @@
       <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
       <div class="table-wrap" *ngIf="documenti.length > 0">
         <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Allegati</th></tr></thead>
+          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
           <tbody>
-            <tr *ngFor="let d of documenti">
+            <ng-container *ngFor="let d of documenti">
+            <tr>
               <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
+              <td class="iva-cell">
+                <ng-container *ngIf="registrazioniIva.get(d.id) as iva; else creaBozza">
+                  <strong class="iva-status">{{ nomeStatoRegistrazioneIva(iva.stato) }}</strong>
+                  <small>{{ iva.direzione === 'DA_VERIFICARE' ? 'Direzione da verificare' : iva.direzione === 'ACQUISTO' ? 'Acquisto' : 'Vendita' }}</small>
+                  <small *ngFor="let riga of iva.righe">
+                    {{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · imponibile {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}
+                  </small>
+                  <small class="iva-warning" *ngIf="iva.avvisi">{{ iva.avvisi }}</small>
+                  <div class="iva-actions">
+                    <button type="button" class="file-link" *ngIf="iva.stato === 'DA_VERIFICARE'" (click)="modificaRegistrazioneIva(iva)">Correggi</button>
+                    <button type="button" class="file-link" *ngIf="iva.stato === 'DA_VERIFICARE'" (click)="validaRegistrazioneIva(iva)" [disabled]="documentoIvaInCorso !== null">Valida</button>
+                    <button type="button" class="file-link" *ngIf="iva.stato === 'VALIDATA'" (click)="riapriRegistrazioneIva(iva)" [disabled]="documentoIvaInCorso !== null">Riapri</button>
+                    <button type="button" class="file-link" (click)="toggleStoricoIva(iva.id)">Storico</button>
+                  </div>
+                  <div class="iva-history" *ngIf="storicoIvaAperto === iva.id">
+                    <p *ngFor="let evento of (eventiIva.get(iva.id) || [])">
+                      <strong>{{ nomeEventoIva(evento.tipo) }}</strong> · {{ evento.creatoIl | date:'dd/MM/yyyy HH:mm' }} · {{ evento.utente }}
+                      <small *ngIf="evento.motivo">{{ evento.motivo }}</small>
+                    </p>
+                  </div>
+                </ng-container>
+                <ng-template #creaBozza>
+                  <button type="button" class="file-link" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
+                    {{ documentoIvaInCorso === d.id ? 'Generazione…' : 'Crea bozza IVA' }}
+                  </button>
+                  <small>Disponibile per fatture XML con riepiloghi IVA.</small>
+                </ng-template>
+              </td>
               <td>
                 <button type="button" class="file-link" (click)="toggleAllegati(d.id)">
                   {{ documentoSelezionato === d.id ? 'Nascondi allegati' : 'Gestisci allegati' }}
@@ -203,6 +232,54 @@
                 </div>
               </td>
             </tr>
+            <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
+              <td colspan="6">
+                <div class="iva-editor">
+                  <div class="section-heading">
+                    <div><h3>Revisione registrazione IVA #{{ registrazioneInModifica.id }}</h3><p>Correggi i dati rispetto alla fattura originale. Ogni modifica viene registrata nello storico.</p></div>
+                  </div>
+                  <div class="iva-edit-grid">
+                    <label>Data registrazione
+                      <input type="date" name="ivaDataRegistrazione" [(ngModel)]="registrazioneInModifica.dataRegistrazione" required>
+                    </label>
+                    <label>Direzione
+                      <select name="ivaDirezione" [(ngModel)]="registrazioneInModifica.direzione" required>
+                        <option value="ACQUISTO">Acquisto</option>
+                        <option value="VENDITA">Vendita</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="iva-edit-row" *ngFor="let riga of registrazioneInModifica.righe; let i = index">
+                    <strong>Riepilogo {{ riga.numeroRiga }}</strong>
+                    <label>Aliquota %
+                      <input type="number" min="0" max="100" step="0.0001" [name]="'ivaAliquota' + i" [(ngModel)]="riga.aliquotaIva">
+                    </label>
+                    <label>Natura
+                      <input type="text" maxlength="4" [name]="'ivaNatura' + i" [(ngModel)]="riga.natura">
+                    </label>
+                    <label>Imponibile
+                      <input type="number" step="0.01" [name]="'ivaImponibile' + i" [(ngModel)]="riga.imponibile" required>
+                    </label>
+                    <label>Imposta
+                      <input type="number" step="0.01" [name]="'ivaImposta' + i" [(ngModel)]="riga.imposta" required>
+                    </label>
+                    <label>Esigibilità
+                      <select [name]="'ivaEsigibilita' + i" [(ngModel)]="riga.esigibilitaIva">
+                        <option value="">—</option><option value="I">Immediata</option><option value="D">Differita</option><option value="S">Scissione pagamenti</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label class="iva-reason">Motivo della modifica
+                    <input type="text" name="ivaMotivoModifica" maxlength="1000" [(ngModel)]="motivoModificaIva" placeholder="Es. correzione in base al documento originale">
+                  </label>
+                  <div class="form-actions">
+                    <button type="button" class="primary" (click)="salvaModificaRegistrazioneIva()" [disabled]="documentoIvaInCorso !== null">Salva correzioni</button>
+                    <button type="button" class="secondary" (click)="annullaModificaIva()">Annulla</button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            </ng-container>
           </tbody>
         </table>
       </div>
