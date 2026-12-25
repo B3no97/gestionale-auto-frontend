@@ -344,7 +344,8 @@
       <div class="report-filters">
         <label>Dal<input type="date" name="liquidazioneIvaDal" [(ngModel)]="liquidazioneMargineDal"></label>
         <label>Al<input type="date" name="liquidazioneIvaAl" [(ngModel)]="liquidazioneMargineAl"></label>
-        <label>Credito IVA precedente (€)<input type="number" name="creditoIvaPrecedente" min="0" step="0.01" [(ngModel)]="creditoIvaPrecedente" placeholder="Solo prima liquidazione"></label>
+        <label *ngIf="!haLiquidazioneIvaPrecedente">Credito IVA iniziale (€)<input type="number" name="creditoIvaPrecedente" min="0" step="0.01" [(ngModel)]="creditoIvaPrecedente" placeholder="Inserire anche 0, se assente"></label>
+        <p *ngIf="haLiquidazioneIvaPrecedente" class="muted">Il credito sarà riportato automaticamente dalla liquidazione precedente confermata.</p>
         <button type="button" class="primary" (click)="creaBozzaLiquidazionePeriodica()" [disabled]="salvataggio">Calcola e salva bozza</button>
       </div>
     </section>
