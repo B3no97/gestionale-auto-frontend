@@ -394,6 +394,11 @@ export class ContabilitaComponent implements OnInit {
     this.nuovaCausale.righe.forEach((riga, i) => riga.numeroRiga = i + 1);
   }
 
+  cambiaAnagraficaCausale(anagraficaId: number | null): void {
+    this.nuovaCausale.anagraficaId = anagraficaId;
+    if (!anagraficaId) this.nuovaCausale.autocontabilizza = false;
+  }
+
   modificaCausale(causale: CausaleContabile): void {
     this.nuovaCausale = {
       id: causale.id,
