@@ -36,3 +36,13 @@ th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spa
 td small { display: block; margin-top: 3px; color: var(--muted); }
 .empty { padding: 22px; color: var(--muted); text-align: center; }
 @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } .page-heading { align-items: flex-start; flex-direction: column; } }
+
+
+.report-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.report-filters label { display: flex; flex-direction: column; gap: 5px; min-width: 180px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.report-filters input { padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.summary-grid > div { display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-subtle); }
+.summary-grid small { color: var(--muted); font-size: 11px; }
+.summary-grid strong { color: var(--ink); font-size: 16px; }
+@media (max-width: 700px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
