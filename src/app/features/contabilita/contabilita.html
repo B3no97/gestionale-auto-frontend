@@ -123,7 +123,8 @@
         <table>
           <thead><tr><th>Data</th><th>Descrizione</th><th>Origine</th><th>Dare</th><th>Avere</th><th>Differenza</th><th>Stato</th><th></th></tr></thead>
           <tbody>
-            <tr *ngFor="let entry of primaNota">
+            <ng-container *ngFor="let entry of primaNota">
+            <tr>
               <td>{{ entry.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
               <td><strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small></td>
               <td>{{ entry.origine }}</td>
@@ -133,7 +134,7 @@
               <td>{{ entry.stato }}</td>
               <td><button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0">Contabilizza</button></td>
             </tr>
-            <tr *ngFor="let entry of primaNota">
+            <tr>
               <td colspan="8">
                 <details class="journal-details">
                   <summary>Dettaglio scrittura #{{ entry.id }} · {{ entry.righe.length }} righe</summary>
@@ -149,6 +150,7 @@
                 </details>
               </td>
             </tr>
+            </ng-container>
           </tbody>
         </table>
       </div>
