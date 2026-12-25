@@ -10,7 +10,7 @@
 .feedback { margin: 12px 0; padding: 10px 12px; border-radius: var(--radius-sm); }
 .feedback.error { color: var(--negative); background: #fff1f0; }
 .feedback.success { color: var(--positive); background: #edf8f1; }
-.tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
 .tabs button { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
 .tabs button.active { color: var(--ink); border-bottom-color: var(--primary); }
 .panel { margin-bottom: 16px; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -36,7 +36,7 @@ th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spa
 td small { display: block; margin-top: 3px; color: var(--muted); }
 .empty { padding: 22px; color: var(--muted); text-align: center; }
 .journal-lines { display: flex; flex-direction: column; gap: 8px; }
-.journal-line { display: grid; grid-template-columns: minmax(180px, 1.4fr) minmax(130px, 1fr) minmax(100px, .7fr) minmax(100px, .7fr) 32px; gap: 8px; align-items: center; }
+.journal-line { display: grid; grid-template-columns: minmax(180px, 1.4fr) minmax(160px, 1fr) minmax(130px, 1fr) minmax(100px, .7fr) minmax(100px, .7fr) 32px; gap: 8px; align-items: center; }
 .journal-line.heading { color: var(--muted); font-size: 11px; font-weight: 800; text-transform: uppercase; }
 .icon-button { width: 30px; height: 34px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-subtle); color: var(--muted); cursor: pointer; }
 .journal-totals { display: flex; flex-wrap: wrap; gap: 22px; padding: 12px; background: var(--surface-subtle); border-radius: var(--radius-sm); }
@@ -45,7 +45,7 @@ td small { display: block; margin-top: 3px; color: var(--muted); }
 .journal-details { padding: 6px 0; }
 .journal-details summary { color: var(--primary); cursor: pointer; font-weight: 700; }
 .journal-details table { margin-top: 8px; }
-@media (max-width: 850px) { .journal-line { min-width: 720px; } .journal-lines { overflow-x: auto; } }
+@media (max-width: 850px) { .journal-line { min-width: 950px; } .journal-lines { overflow-x: auto; } }
 @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } .page-heading { align-items: flex-start; flex-direction: column; } }
 
 
