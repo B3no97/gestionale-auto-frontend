@@ -78,6 +78,25 @@ interface Allegato {
   caricatoIl: string;
 }
 
+interface RigaRegistrazioneIva {
+  id: number;
+  numeroRiga: number;
+  aliquotaIva?: number | null;
+  natura?: string | null;
+  imponibile?: number | null;
+  imposta?: number | null;
+  esigibilitaIva?: string | null;
+}
+
+interface RegistrazioneIva {
+  id: number;
+  documentoId: number;
+  direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
+  stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
+  righe: RigaRegistrazioneIva[];
+  avvisi?: string | null;
+}
+
 @Component({
   selector: 'app-amministrazione',
   standalone: true,
@@ -92,6 +111,8 @@ export class AmministrazioneComponent implements OnInit {
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
   anagrafiche: Anagrafica[] = [];
   documenti: Documento[] = [];
+  registrazioniIva = new Map<number, RegistrazioneIva>();
+  documentoIvaInCorso: number | null = null;
   allegati = new Map<number, Allegato[]>();
   caricamento = false;
   salvataggio = false;
@@ -138,11 +159,48 @@ export class AmministrazioneComponent implements OnInit {
       ]);
       this.anagrafiche = anagrafiche;
       this.documenti = documenti;
+      await this.caricaRegistrazioniIva();
     } catch {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
       this.caricamento = false;
     }
+  }
+
+  private async caricaRegistrazioniIva(): Promise<void> {
+    try {
+      const items = await firstValueFrom(this.http.get<RegistrazioneIva[]>(`${environment.apiUrl}/iva/registrazioni`));
+      this.registrazioniIva = new Map(items.map(item => [item.documentoId, item]));
+    } catch {
+      // Mantiene utilizzabile l'archivio documenti anche durante il deploy coordinato del backend IVA.
+      this.registrazioniIva = new Map();
+    }
+  }
+
+  async generaBozzaIva(documento: Documento): Promise<void> {
+    if (this.documentoIvaInCorso !== null || this.registrazioniIva.has(documento.id)) return;
+    this.documentoIvaInCorso = documento.id;
+    this.errore = '';
+    try {
+      const registrazione = await firstValueFrom(this.http.post<RegistrazioneIva>(
+        `${environment.apiUrl}/iva/documenti/${documento.id}/registrazione/bozza`, {}
+      ));
+      this.registrazioniIva.set(documento.id, registrazione);
+      this.mostraSuccesso('Bozza IVA creata. I dati sono ancora da verificare e non alimentano la liquidazione.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile generare la bozza IVA. Verifica che il documento contenga i riepiloghi fiscali XML.';
+    } finally {
+      this.documentoIvaInCorso = null;
+    }
+  }
+
+  nomeStatoRegistrazioneIva(stato: RegistrazioneIva['stato']): string {
+    return ({
+      DA_VERIFICARE: 'Da verificare',
+      VALIDATA: 'Validata',
+      CONTABILIZZATA: 'Contabilizzata',
+      STORNATA: 'Stornata'
+    } as Record<RegistrazioneIva['stato'], string>)[stato];
   }
 
   async analizzaFileImportazione(event: Event): Promise<void> {
