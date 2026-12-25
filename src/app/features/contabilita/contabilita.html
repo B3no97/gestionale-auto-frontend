@@ -149,13 +149,23 @@
             <ng-container *ngFor="let entry of primaNota">
             <tr>
               <td>{{ entry.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
-              <td><strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small></td>
+              <td>
+                <strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small>
+                <small *ngIf="entry.riferimentoOrigine">{{ entry.riferimentoOrigine }}</small>
+              </td>
               <td>{{ entry.origine }}<small *ngIf="entry.riferimentoOrigine">{{ entry.riferimentoOrigine }}</small></td>
               <td>{{ formattaEuro(entry.totaleDare) }}</td>
               <td>{{ formattaEuro(entry.totaleAvere) }}</td>
               <td [class.unbalanced]="entry.differenza !== 0">{{ formattaEuro(entry.differenza) }}</td>
               <td>{{ entry.stato }}</td>
-              <td><button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0 || !periodoApertoPerData(entry.dataRegistrazione)">Contabilizza</button></td>
+              <td>
+                <button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0 || !periodoApertoPerData(entry.dataRegistrazione)">Contabilizza</button>
+                <button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="annullaBozza(entry)" [disabled]="salvataggio">Annulla bozza</button>
+                <button type="button" class="file-link" *ngIf="entry.stato === 'CONTABILIZZATA' && entry.stornoId == null" (click)="storna(entry)" [disabled]="salvataggio">Storna</button>
+                <small *ngIf="entry.stornoId != null">Stornata con #{{ entry.stornoId }}</small>
+                <small *ngIf="entry.stornoDiId != null">Storno della scrittura #{{ entry.stornoDiId }}</small>
+                <small *ngIf="entry.motivoAnnullamento">Motivo annullamento: {{ entry.motivoAnnullamento }}</small>
+              </td>
             </tr>
             <tr>
               <td colspan="8">
