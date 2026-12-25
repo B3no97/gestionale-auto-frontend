@@ -45,3 +45,6 @@ td small { margin-top: 3px; color: var(--muted); font-size: 11px; }
   .form-grid .wide { grid-column: auto; }
   .section-heading { align-items: flex-start; flex-direction: column; }
 }
+
+.secondary { margin-left: 8px; padding: 9px 14px; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font: inherit; font-weight: 700; cursor: pointer; }
+.attachment-manager { margin-top: 8px; padding: 8px; background: var(--surface-subtle); border-radius: var(--radius-sm); }
