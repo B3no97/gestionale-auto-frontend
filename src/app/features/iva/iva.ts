@@ -129,6 +129,9 @@ interface LiquidazioneMargineSalvata {
   creataIl: string;
   confermataDa?: string | null;
   confermataIl?: string | null;
+  annullataDa?: string | null;
+  annullataIl?: string | null;
+  motivoAnnullamento?: string | null;
 }
 
 interface RegistroIva {
@@ -312,6 +315,26 @@ export class IvaComponent implements OnInit {
       this.mostraSuccesso('Bozza di chiusura del periodo salvata. Puoi confermarla dopo aver verificato il prospetto.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile salvare la bozza di chiusura.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+
+  async annullaBozzaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
+    if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
+    const motivo = window.prompt('Motivo dell’annullamento della bozza:');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+        `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/annulla`, { motivo }
+      ));
+      await this.caricaLiquidazioniMargine();
+      this.mostraSuccesso('Bozza annullata. Il periodo può essere nuovamente elaborato.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.';
     } finally {
       this.salvataggio = false;
     }
