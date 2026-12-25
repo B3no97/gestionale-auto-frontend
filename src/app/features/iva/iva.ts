@@ -312,6 +312,7 @@ export class IvaComponent implements OnInit {
         }
       ));
       await this.caricaLiquidazioniMargine();
+      this.riportoNegativoIniziale = null;
       this.mostraSuccesso('Bozza di chiusura del periodo salvata. Puoi confermarla dopo aver verificato il prospetto.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile salvare la bozza di chiusura.';
