@@ -40,6 +40,21 @@ interface Documento {
   descrizione?: string;
 }
 
+interface ImportazionePreview {
+  formato: string;
+  metodoEstrazione: string;
+  tipoSuggerito: TipoDocumento;
+  campiDocumento: Record<string, string>;
+  cedentePrestatore: Record<string, string>;
+  cessionarioCommittente: Record<string, string>;
+  righe: Record<string, string>[];
+  riepiloghiIva: Record<string, string>[];
+  pagamenti: Record<string, string>[];
+  veicolo: Record<string, string>;
+  testoEstratto?: string;
+  avvisi: string[];
+}
+
 interface Allegato {
   id: number;
   nomeOriginale: string;
@@ -69,6 +84,9 @@ export class AmministrazioneComponent implements OnInit {
   errore = '';
   successo = '';
   documentoSelezionato: number | null = null;
+  fileImportazione: File | null = null;
+  anteprimaImportazione: ImportazionePreview | null = null;
+  analisiInCorso = false;
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -106,6 +124,107 @@ export class AmministrazioneComponent implements OnInit {
     } finally {
       this.caricamento = false;
     }
+  }
+
+  async analizzaFileImportazione(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.fileImportazione = file;
+    this.anteprimaImportazione = null;
+    this.errore = '';
+    if (!file) return;
+    const estensione = file.name.toLowerCase();
+    if (!estensione.endsWith('.xml') && !estensione.endsWith('.pdf')) {
+      this.errore = 'Seleziona un file XML FatturaPA o un PDF.';
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      this.errore = 'Il file non può superare 15 MB.';
+      return;
+    }
+    const form = new FormData();
+    form.append('file', file);
+    this.analisiInCorso = true;
+    try {
+      const preview = await firstValueFrom(this.http.post<ImportazionePreview>(`${this.baseUrl}/importazioni/anteprima`, form));
+      this.anteprimaImportazione = preview;
+      const fields = preview.campiDocumento || {};
+      const imponibile = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imponibile']), 0);
+      const imposta = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imposta']), 0);
+      const totale = this.numeroImporto(fields['importoTotaleDocumento']) || (imponibile + imposta);
+      const partitaIva = preview.cedentePrestatore?.['partitaIva'];
+      const codiceFiscale = preview.cedentePrestatore?.['codiceFiscale'];
+      const controparte = this.anagrafiche.find(a =>
+        (partitaIva && a.partitaIva?.replace(/\D/g, '') === partitaIva.replace(/\D/g, '')) ||
+        (codiceFiscale && a.codiceFiscale?.toUpperCase() === codiceFiscale.toUpperCase())
+      );
+      this.nuovoDocumento = {
+        ...this.formDocumentoVuoto(),
+        tipo: preview.tipoSuggerito,
+        numeroDocumento: fields['numero'] || '',
+        dataDocumento: this.dataIso(fields['data']) || '',
+        imponibile: preview.riepiloghiIva.length ? imponibile : null,
+        imposta: preview.riepiloghiIva.length ? imposta : null,
+        totale: totale || this.numeroImporto(fields['prezzo']) || null,
+        valuta: fields['divisa'] || 'EUR',
+        descrizione: fields['causale'] || (preview.formato === 'PDF_ATTO_PRIVATO' ? 'Atto di acquisto da privato' : '')
+      };
+      this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Analisi del documento non riuscita. Verifica il file e riprova.';
+    } finally {
+      this.analisiInCorso = false;
+      (event.target as HTMLInputElement).value = '';
+    }
+  }
+
+  private numeroImporto(value?: string): number {
+    if (!value) return 0;
+    const normalized = value.includes(',')
+      ? value.replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '')
+      : value.replace(/[^0-9.-]/g, '');
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  private dataIso(value?: string): string {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    return '';
+  }
+
+  async confermaImportazione(): Promise<void> {
+    if (!this.fileImportazione || !this.anteprimaImportazione || !this.nuovoDocumento.dataDocumento) return;
+    this.salvataggio = true;
+    this.errore = '';
+    const form = new FormData();
+    form.append('file', this.fileImportazione);
+    const documento = {
+      ...this.nuovoDocumento,
+      dataScadenza: this.nuovoDocumento.dataScadenza || null,
+      anagraficaId: this.nuovoDocumento.anagraficaId || null
+    };
+    const snapshot = {
+      ...this.anteprimaImportazione,
+      verificatoDallUtenteIl: new Date().toISOString()
+    };
+    form.append('dati', new Blob([JSON.stringify({ documento, datiEstratti: JSON.stringify(snapshot) })], { type: 'application/json' }));
+    try {
+      await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, form));
+      this.azzeraImportazione();
+      this.nuovoDocumento = this.formDocumentoVuoto();
+      await this.caricaTutto();
+      this.mostraSuccesso('Documento importato e file originale archiviato nello spazio privato.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Registrazione dell’importazione non riuscita.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  azzeraImportazione(): void {
+    this.fileImportazione = null;
+    this.anteprimaImportazione = null;
+    this.nuovoDocumento = this.formDocumentoVuoto();
   }
 
   async salvaAnagrafica(): Promise<void> {
