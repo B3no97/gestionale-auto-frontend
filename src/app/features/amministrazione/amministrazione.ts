@@ -169,6 +169,13 @@ export class AmministrazioneComponent implements OnInit {
       for (const file of files) {
         const nome = file.name.toLowerCase();
         if (nome.endsWith('.zip')) {
+          if (file.size > 20 * 1024 * 1024) {
+            this.codaImportazioni.push({
+              file: null, nomeFile: file.name, stato: 'ERRORE',
+              errore: 'L’archivio ZIP supera il limite di 20 MB.'
+            });
+            continue;
+          }
           const form = new FormData();
           form.append('file', file);
           try {
