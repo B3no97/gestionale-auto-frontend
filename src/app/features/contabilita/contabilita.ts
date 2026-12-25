@@ -176,6 +176,10 @@ export class ContabilitaComponent implements OnInit {
     return this.bilancio.reduce((totale, riga) => totale + riga.saldoFinaleAvere, 0);
   }
 
+  get differenzaAperturaBilancio(): number {
+    return Number((this.totaleAperturaDare - this.totaleAperturaAvere).toFixed(2));
+  }
+
   get differenzaMovimentiBilancio(): number {
     return Number((this.totaleMovimentiDare - this.totaleMovimentiAvere).toFixed(2));
   }
