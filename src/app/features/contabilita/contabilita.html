@@ -308,13 +308,20 @@
   <ng-container *ngIf="sezione === 'partitario'">
     <section class="panel">
       <div class="section-heading">
-        <div><h2>Partitario clienti e fornitori</h2><p>Movimenti delle righe di prima nota associate all'anagrafica selezionata, con saldo iniziale e progressivo.</p></div>
+        <div><h2>Partitario clienti e fornitori</h2><p>Consultazione separata dei crediti verso clienti e dei debiti verso fornitori, con saldo iniziale e progressivo.</p></div>
       </div>
       <div class="report-filters">
+        <label>Tipo partitario
+          <select name="tipoPartitarioPartitario" [ngModel]="tipoPartitarioPartitario"
+            (ngModelChange)="aggiornaTipoPartitario($event)">
+            <option value="CLIENTE">Clienti</option>
+            <option value="FORNITORE">Fornitori</option>
+          </select>
+        </label>
         <label>Cliente / fornitore
           <select name="anagraficaPartitarioId" [(ngModel)]="anagraficaPartitarioId">
             <option [ngValue]="null">Seleziona un'anagrafica</option>
-            <option *ngFor="let anagrafica of anagrafiche" [ngValue]="anagrafica.id">{{ anagrafica.denominazione }} · {{ anagrafica.ruolo }}</option>
+            <option *ngFor="let anagrafica of anagraficheCompatibiliPartitario()" [ngValue]="anagrafica.id">{{ anagrafica.denominazione }}</option>
           </select>
         </label>
         <label>Dal<input type="date" name="partitarioDal" [(ngModel)]="reportDal"></label>
@@ -325,7 +332,7 @@
         <span>Saldo finale <strong>{{ formattaEuro(saldoFinalePartitario) }}</strong></span>
         <span>Movimenti <strong>{{ partitario.length }}</strong></span>
       </div>
-      <div class="empty" *ngIf="partitario.length === 0">Seleziona un cliente o fornitore e genera il partitario. Sono mostrate solo le righe contabili esplicitamente collegate all'anagrafica.</div>
+      <div class="empty" *ngIf="partitario.length === 0">Seleziona un cliente o fornitore e genera il partitario. Vengono mostrate soltanto le righe associate a conti del partitario selezionato.</div>
       <div class="table-wrap" *ngIf="partitario.length">
         <table>
           <thead><tr><th>Data</th><th>Scrittura</th><th>Conto</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>
