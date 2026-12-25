@@ -66,6 +66,13 @@
               <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
             </select>
           </label>
+          <label>Direzione contabile
+            <select name="direzioneImport" [(ngModel)]="direzioneDocumento" required>
+              <option value="ACQUISTO">Acquisto</option>
+              <option value="VENDITA">Vendita</option>
+              <option value="DA_VERIFICARE">Da verificare</option>
+            </select>
+          </label>
           <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" maxlength="80"></label>
           <label>Data documento<input type="date" name="dataImport" [(ngModel)]="nuovoDocumento.dataDocumento" required></label>
           <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="nuovoDocumento.dataScadenza"></label>
