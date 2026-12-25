@@ -86,6 +86,8 @@ interface RigaRegistrazioneIva {
   imponibile?: number | null;
   imposta?: number | null;
   esigibilitaIva?: string | null;
+  trattamento: 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
+  percentualeDetraibilita?: number | null;
 }
 
 interface RegistrazioneIva {
@@ -213,7 +215,7 @@ export class AmministrazioneComponent implements OnInit {
   modificaRegistrazioneIva(registrazione: RegistrazioneIva): void {
     this.registrazioneInModifica = {
       ...registrazione,
-      righe: registrazione.righe.map(riga => ({ ...riga }))
+      righe: registrazione.righe.map(riga => ({ ...riga, trattamento: riga.trattamento || 'DA_VERIFICARE', percentualeDetraibilita: riga.percentualeDetraibilita ?? null }))
     };
     this.motivoModificaIva = '';
   }
