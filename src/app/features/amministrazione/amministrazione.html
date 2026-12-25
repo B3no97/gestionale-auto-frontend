@@ -38,6 +38,13 @@
           <span>{{ preview.metodoEstrazione === 'TESSERACT_OCR' ? 'OCR locale' : preview.metodoEstrazione === 'PDF_TEXT' ? 'Testo PDF' : 'Lettura XML strutturata' }}</span>
         </div>
         <div class="feedback warning" *ngFor="let avviso of preview.avvisi">{{ avviso }}</div>
+        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA'">
+          <p>Prima di registrare la fattura puoi scaricare una copia PDF leggibile dell'XML originale, da usare come riferimento durante il controllo dei dati estratti.</p>
+          <button type="button" class="secondary" (click)="scaricaPdfVerificaXml()" [disabled]="pdfVerificaInCorso">
+            {{ pdfVerificaInCorso ? 'Generazione PDF…' : 'Scarica PDF di verifica XML' }}
+          </button>
+          <small>Il PDF viene generato al momento e non viene archiviato da VECTO.</small>
+        </div>
         <form class="form-grid review-grid" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
           <label>Tipologia
             <select name="tipoImport" [(ngModel)]="nuovoDocumento.tipo" required>
