@@ -26,16 +26,16 @@
   <ng-container *ngIf="sezione === 'documenti'">
     <section class="panel import-panel">
       <div class="section-heading">
-        <div><h2>Importazione automatica</h2><p>Seleziona più XML FatturaPA e revisiona ogni documento singolarmente; i PDF degli atti privati restano supportati.</p></div>
+        <div><h2>Importazione automatica</h2><p>Importa XML singoli, PDF di atti privati o ZIP scaricati da Agenzia delle Entrate. Ogni fattura viene revisionata singolarmente.</p></div>
       </div>
-      <label class="import-picker">Seleziona più XML FatturaPA o PDF
-        <input type="file" multiple accept=".xml,.pdf,application/xml,text/xml,application/pdf" (change)="analizzaFileImportazione($event)">
+      <label class="import-picker">Seleziona XML, PDF o archivio ZIP
+        <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
-      <p class="helper">Ogni file viene analizzato in sequenza. Gli XML originali non vengono archiviati; vengono salvati i dati estratti e confermati.</p>
+      <p class="helper">Gli ZIP vengono aperti temporaneamente: VECTO analizza gli XML al loro interno senza salvarli. Puoi poi verificare e registrare le fatture una alla volta. Sono supportati anche XML e PDF singoli.</p>
       <div class="import-queue" *ngIf="codaImportazioni.length">
         <strong>Coda importazioni ({{ codaImportazioni.length }} file)</strong>
         <div class="queue-item" *ngFor="let item of codaImportazioni; let i = index" [class.active]="i === indiceImportazioneAttiva">
-          <span>{{ item.file.name }}</span>
+          <span>{{ item.nomeFile }}</span>
           <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : 'Ignorato' }}</small>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
@@ -43,14 +43,14 @@
       <p class="helper" *ngIf="analisiInCorso">Analisi del documento in corso…</p>
       <ng-container *ngIf="anteprimaImportazione as preview">
         <div class="preview-heading">
-          <strong>{{ preview.formato === 'XML_FATTURAPA' ? 'Fattura elettronica XML' : 'Atto PDF' }} · {{ fileImportazione?.name }}</strong>
+          <strong>{{ preview.formato === 'XML_FATTURAPA' ? 'Fattura elettronica XML' : 'Atto PDF' }} · {{ nomeFileImportazione }}</strong>
           <span>{{ preview.metodoEstrazione === 'TESSERACT_OCR' ? 'OCR locale' : preview.metodoEstrazione === 'PDF_TEXT' ? 'Testo PDF' : 'Lettura XML strutturata' }}</span>
         </div>
         <div class="feedback warning" *ngIf="preview.campiDocumento['direzioneSuggerita']">
           Direzione suggerita: <strong>{{ preview.campiDocumento['direzioneSuggerita'] }}</strong>. La direzione va verificata prima della registrazione.
         </div>
         <div class="feedback warning" *ngFor="let avviso of preview.avvisi">{{ avviso }}</div>
-        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA'">
+        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && fileImportazione">
           <p>Prima di registrare la fattura puoi scaricare una copia PDF leggibile dell'XML originale, da usare come riferimento durante il controllo dei dati estratti.</p>
           <button type="button" class="secondary" (click)="scaricaPdfVerificaXml()" [disabled]="pdfVerificaInCorso">
             {{ pdfVerificaInCorso ? 'Generazione PDF…' : 'Scarica PDF di verifica XML' }}
