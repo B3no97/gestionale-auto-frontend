@@ -70,9 +70,15 @@
             <h3>Pagamenti riconosciuti</h3>
             <p *ngFor="let pagamento of preview.pagamenti">{{ pagamento['modalita'] || 'Modalità non indicata' }} · {{ pagamento['dataScadenza'] || 'Scadenza non indicata' }} · {{ pagamento['importo'] || 'Importo non indicato' }}</p>
           </div>
-          <div class="wide extraction-details" *ngIf="preview.veicolo['targa'] || preview.veicolo['telaio']">
+          <div class="wide extraction-details" *ngIf="preview.veicolo['targa'] || preview.veicolo['telaio'] || preview.veicolo['marca'] || preview.veicolo['modello']">
             <h3>Dati veicolo riconosciuti</h3>
-            <p>Targa: {{ preview.veicolo['targa'] || '—' }} · Telaio: {{ preview.veicolo['telaio'] || '—' }}</p>
+            <p>{{ preview.veicolo['marca'] || '' }} {{ preview.veicolo['modello'] || '' }} · Targa: {{ preview.veicolo['targa'] || '—' }} · Telaio: {{ preview.veicolo['telaio'] || '—' }} · Km: {{ preview.veicolo['chilometraggio'] || '—' }}</p>
+          </div>
+          <div class="wide extraction-details" *ngIf="preview.formato === 'PDF_ATTO_PRIVATO'">
+            <h3>Soggetti riconosciuti nel PDF</h3>
+            <p>Venditore: {{ preview.cedentePrestatore['denominazione'] || 'Da verificare sul testo originale' }} · CF: {{ preview.cedentePrestatore['codiceFiscale'] || '—' }}</p>
+            <p>Acquirente: {{ preview.cessionarioCommittente['denominazione'] || 'Da verificare sul testo originale' }} · CF: {{ preview.cessionarioCommittente['codiceFiscale'] || '—' }}</p>
+            <p>Prezzo rilevato: {{ preview.campiDocumento['prezzo'] || 'Non riconosciuto con certezza' }} · Pagamento: {{ preview.campiDocumento['modalitaPagamento'] || '—' }}</p>
           </div>
           <details class="wide" *ngIf="preview.testoEstratto"><summary>Testo letto dal PDF</summary><pre>{{ preview.testoEstratto }}</pre></details>
           <div class="form-actions wide">
