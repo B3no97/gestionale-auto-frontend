@@ -96,13 +96,6 @@ export function calcolaDashboard(
     dettaglio: 'Margine atteso negativo: controlla prezzo e costi registrati.',
     link: ['/admin/marketing'], queryParams: { filtro: 'sotto-costo' }
   });
-  const senzaCosti = stock.filter(a => per.get(a.id)!.costoAcquisto <= 0);
-  if (senzaCosti.length) azioni.push({
-    id: 'senza-costi', livello: 'attenzione', conteggio: senzaCosti.length,
-    titolo: 'Disponibili senza costo di acquisto',
-    dettaglio: 'Senza il costo di acquisto margine e valore stock sono sottostimati.',
-    link: ['/admin/inventario'], queryParams: { stato: 'verificare' }
-  });
   const nonPubblicate = stock.filter(a => !prezzoVetrina.has(a.id));
   if (nonPubblicate.length) azioni.push({
     id: 'non-pubblicate', livello: 'info', conteggio: nonPubblicate.length,
@@ -140,12 +133,18 @@ export function calcolaDashboard(
     dettaglio: `${duplicate} veicoli con targa duplicata, ${dateFuture} con data di acquisto futura.`,
     link: ['/admin/inventario'], queryParams: { qualitaDati: 'true' }
   });
-  const anomaliePerVeicolo = new Map<number, string>();
+  const veicoliEconomiciDaVerificare = new Map<number, string>();
   for (const anomalia of economia.anomalie) {
     if (!idsAuto.has(anomalia.veicoloId)) continue;
-    anomaliePerVeicolo.set(anomalia.veicoloId, anomalia.targa ?? `veicolo ${anomalia.veicoloId}`);
+    veicoliEconomiciDaVerificare.set(
+      anomalia.veicoloId,
+      anomalia.targa ?? `veicolo ${anomalia.veicoloId}`
+    );
   }
-  const daVerificare = [...anomaliePerVeicolo.values()];
+  for (const autoSenzaCosto of stock.filter(a => per.get(a.id)!.costoAcquisto <= 0)) {
+    veicoliEconomiciDaVerificare.set(autoSenzaCosto.id, autoSenzaCosto.targa || `veicolo ${autoSenzaCosto.id}`);
+  }
+  const daVerificare = [...veicoliEconomiciDaVerificare.values()];
   if (daVerificare.length) azioni.push({
     id: 'anomalie-economiche', livello: 'attenzione', conteggio: daVerificare.length,
     titolo: 'Dati economici da verificare',
