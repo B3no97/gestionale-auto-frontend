@@ -7,6 +7,7 @@ import { environment } from '../../../environments/environment';
 
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
 type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA';
+type StatoPeriodo = 'APERTO' | 'CHIUSO';
 
 interface ContoContabile {
   id: number;
@@ -45,6 +46,39 @@ interface PrimaNota {
   righe: RigaPrimaNota[];
 }
 
+interface PeriodoContabile {
+  id: number;
+  anno: number;
+  dataInizio: string;
+  dataFine: string;
+  stato: StatoPeriodo;
+  chiusoIl?: string | null;
+  chiusoDa?: string | null;
+}
+
+interface RigaBilancio {
+  contoId: number;
+  codice: string;
+  descrizione: string;
+  classe: ClasseConto;
+  totaleDare: number;
+  totaleAvere: number;
+  saldoDare: number;
+  saldoAvere: number;
+}
+
+interface RigaMastro {
+  data: string;
+  primaNotaId: number;
+  descrizione: string;
+  documentoId?: number | null;
+  numeroDocumento?: string | null;
+  numeroRiga: number;
+  dare: number;
+  avere: number;
+  saldoProgressivo: number;
+}
+
 @Component({
   selector: 'app-contabilita',
   standalone: true,
@@ -56,9 +90,20 @@ export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'conti' | 'prima-nota' = 'conti';
+  sezione: 'conti' | 'prima-nota' | 'periodi' | 'bilancio' = 'conti';
   conti: ContoContabile[] = [];
   primaNota: PrimaNota[] = [];
+  periodi: PeriodoContabile[] = [];
+  bilancio: RigaBilancio[] = [];
+  mastro: RigaMastro[] = [];
+  contoMastroId: number | null = null;
+  reportDal = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
+  reportAl = new Date().toISOString().slice(0, 10);
+  nuovoPeriodo = {
+    anno: new Date().getFullYear(),
+    dataInizio: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10),
+    dataFine: new Date(new Date().getFullYear(), 11, 31).toISOString().slice(0, 10)
+  };
   caricamento = false;
   salvataggio = false;
   errore = '';
@@ -90,16 +135,110 @@ export class ContabilitaComponent implements OnInit {
     this.caricamento = true;
     this.errore = '';
     try {
-      const [conti, primaNota] = await Promise.all([
+      const [conti, primaNota, periodi] = await Promise.all([
         firstValueFrom(this.http.get<ContoContabile[]>(`${this.apiUrl}/contabilita/conti`)),
-        firstValueFrom(this.http.get<PrimaNota[]>(`${this.apiUrl}/contabilita/prima-nota`))
+        firstValueFrom(this.http.get<PrimaNota[]>(`${this.apiUrl}/contabilita/prima-nota`)),
+        firstValueFrom(this.http.get<PeriodoContabile[]>(`${this.apiUrl}/contabilita/periodi`))
       ]);
       this.conti = conti;
       this.primaNota = primaNota;
+      this.periodi = periodi;
     } catch {
       this.errore = 'Non è stato possibile caricare il piano dei conti e la prima nota.';
     } finally {
       this.caricamento = false;
+    }
+  }
+
+  get totaleDareBilancio(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.totaleDare, 0);
+  }
+
+  get totaleAvereBilancio(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.totaleAvere, 0);
+  }
+
+  get differenzaBilancio(): number {
+    return Number((this.totaleDareBilancio - this.totaleAvereBilancio).toFixed(2));
+  }
+
+  periodoApertoPerData(data: string): boolean {
+    return this.periodi.some(p => p.stato === 'APERTO' && p.dataInizio <= data && p.dataFine >= data);
+  }
+
+  async creaPeriodo(): Promise<void> {
+    if (this.salvataggio) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<PeriodoContabile>(`${this.apiUrl}/contabilita/periodi`, this.nuovoPeriodo));
+      await this.carica();
+      this.mostraSuccesso('Periodo contabile aperto.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile creare il periodo contabile.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async chiudiPeriodo(periodo: PeriodoContabile): Promise<void> {
+    const motivo = window.prompt(`Motivo della chiusura del periodo ${periodo.anno}:`, 'Chiusura periodo');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<PeriodoContabile>(
+        `${this.apiUrl}/contabilita/periodi/${periodo.id}/chiudi`, { motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Periodo contabile chiuso.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile chiudere il periodo.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async riapriPeriodo(periodo: PeriodoContabile): Promise<void> {
+    const motivo = window.prompt(`Motivo della riapertura del periodo ${periodo.anno}:`, 'Riapertura per rettifica');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<PeriodoContabile>(
+        `${this.apiUrl}/contabilita/periodi/${periodo.id}/riapri`, { motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Periodo contabile riaperto.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile riaprire il periodo.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async caricaBilancio(): Promise<void> {
+    this.errore = '';
+    try {
+      this.bilancio = await firstValueFrom(this.http.get<RigaBilancio[]>(
+        `${this.apiUrl}/contabilita/bilancio-verifica`,
+        { params: { dal: this.reportDal, al: this.reportAl } }
+      ));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile generare il bilancio di verifica.';
+    }
+  }
+
+  async caricaMastro(): Promise<void> {
+    if (!this.contoMastroId) return;
+    this.errore = '';
+    try {
+      this.mastro = await firstValueFrom(this.http.get<RigaMastro[]>(
+        `${this.apiUrl}/contabilita/mastri/${this.contoMastroId}`,
+        { params: { dal: this.reportDal, al: this.reportAl } }
+      ));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare il mastro.';
     }
   }
 
