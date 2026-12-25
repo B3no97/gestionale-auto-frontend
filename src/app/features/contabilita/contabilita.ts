@@ -61,15 +61,17 @@ interface RigaBilancio {
   codice: string;
   descrizione: string;
   classe: ClasseConto;
-  totaleDare: number;
-  totaleAvere: number;
-  saldoDare: number;
-  saldoAvere: number;
+  aperturaDare: number;
+  aperturaAvere: number;
+  movimentiDare: number;
+  movimentiAvere: number;
+  saldoFinaleDare: number;
+  saldoFinaleAvere: number;
 }
 
 interface RigaMastro {
   data: string;
-  primaNotaId: number;
+  primaNotaId: number | null;
   descrizione: string;
   documentoId?: number | null;
   numeroDocumento?: string | null;
@@ -97,12 +99,12 @@ export class ContabilitaComponent implements OnInit {
   bilancio: RigaBilancio[] = [];
   mastro: RigaMastro[] = [];
   contoMastroId: number | null = null;
-  reportDal = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
-  reportAl = new Date().toISOString().slice(0, 10);
+  reportDal = this.dataIsoLocale(new Date(new Date().getFullYear(), 0, 1));
+  reportAl = this.dataIsoLocale(new Date());
   nuovoPeriodo = {
     anno: new Date().getFullYear(),
-    dataInizio: new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10),
-    dataFine: new Date(new Date().getFullYear(), 11, 31).toISOString().slice(0, 10)
+    dataInizio: this.dataIsoLocale(new Date(new Date().getFullYear(), 0, 1)),
+    dataFine: this.dataIsoLocale(new Date(new Date().getFullYear(), 11, 31))
   };
   caricamento = false;
   salvataggio = false;
@@ -119,7 +121,7 @@ export class ContabilitaComponent implements OnInit {
   };
 
   nuovaScrittura = {
-    dataRegistrazione: new Date().toISOString().slice(0, 10),
+    dataRegistrazione: this.dataIsoLocale(new Date()),
     descrizione: '',
     righe: [
       { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
@@ -150,16 +152,36 @@ export class ContabilitaComponent implements OnInit {
     }
   }
 
-  get totaleDareBilancio(): number {
-    return this.bilancio.reduce((totale, riga) => totale + riga.totaleDare, 0);
+  get totaleAperturaDare(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.aperturaDare, 0);
   }
 
-  get totaleAvereBilancio(): number {
-    return this.bilancio.reduce((totale, riga) => totale + riga.totaleAvere, 0);
+  get totaleAperturaAvere(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.aperturaAvere, 0);
   }
 
-  get differenzaBilancio(): number {
-    return Number((this.totaleDareBilancio - this.totaleAvereBilancio).toFixed(2));
+  get totaleMovimentiDare(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.movimentiDare, 0);
+  }
+
+  get totaleMovimentiAvere(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.movimentiAvere, 0);
+  }
+
+  get totaleSaldoFinaleDare(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.saldoFinaleDare, 0);
+  }
+
+  get totaleSaldoFinaleAvere(): number {
+    return this.bilancio.reduce((totale, riga) => totale + riga.saldoFinaleAvere, 0);
+  }
+
+  get differenzaMovimentiBilancio(): number {
+    return Number((this.totaleMovimentiDare - this.totaleMovimentiAvere).toFixed(2));
+  }
+
+  get differenzaSaldoFinaleBilancio(): number {
+    return Number((this.totaleSaldoFinaleDare - this.totaleSaldoFinaleAvere).toFixed(2));
   }
 
   periodoApertoPerData(data: string): boolean {
@@ -219,9 +241,10 @@ export class ContabilitaComponent implements OnInit {
 
   async caricaBilancio(): Promise<void> {
     this.errore = '';
+    this.bilancio = [];
     try {
       this.bilancio = await firstValueFrom(this.http.get<RigaBilancio[]>(
-        `${this.apiUrl}/contabilita/bilancio-verifica`,
+        `${this.apiUrl}/contabilita/bilancio-verifica/completo`,
         { params: { dal: this.reportDal, al: this.reportAl } }
       ));
     } catch (error: any) {
@@ -232,6 +255,7 @@ export class ContabilitaComponent implements OnInit {
   async caricaMastro(): Promise<void> {
     if (!this.contoMastroId) return;
     this.errore = '';
+    this.mastro = [];
     try {
       this.mastro = await firstValueFrom(this.http.get<RigaMastro[]>(
         `${this.apiUrl}/contabilita/mastri/${this.contoMastroId}`,
@@ -312,7 +336,7 @@ export class ContabilitaComponent implements OnInit {
     try {
       await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/bozze`, payload));
       this.nuovaScrittura = {
-        dataRegistrazione: new Date().toISOString().slice(0, 10),
+        dataRegistrazione: this.dataIsoLocale(new Date()),
         descrizione: '',
         righe: [
           { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
@@ -356,6 +380,13 @@ export class ContabilitaComponent implements OnInit {
 
   formattaEuro(value?: number | null): string {
     return value == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
+  }
+
+  private dataIsoLocale(data: Date): string {
+    const anno = data.getFullYear();
+    const mese = String(data.getMonth() + 1).padStart(2, '0');
+    const giorno = String(data.getDate()).padStart(2, '0');
+    return `${anno}-${mese}-${giorno}`;
   }
 
   private mostraSuccesso(messaggio: string): void {
