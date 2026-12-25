@@ -92,13 +92,19 @@
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
               <td>
-                <div class="attachments" *ngFor="let a of (allegati.get(d.id) || [])">
-                  <button type="button" class="file-link" (click)="scaricaAllegato(a)">{{ a.nomeOriginale }}</button>
-                  <small>{{ a.dimensioneBytes / 1024 | number:'1.0-0' }} KB</small>
+                <button type="button" class="file-link" (click)="toggleAllegati(d.id)">
+                  {{ documentoSelezionato === d.id ? 'Nascondi allegati' : 'Gestisci allegati' }}
+                  ({{ allegati.get(d.id)?.length ?? '…' }})
+                </button>
+                <div class="attachment-manager" *ngIf="documentoSelezionato === d.id">
+                  <div class="attachments" *ngFor="let a of (allegati.get(d.id) || [])">
+                    <button type="button" class="file-link" (click)="scaricaAllegato(a)">{{ a.nomeOriginale }}</button>
+                    <small>{{ a.dimensioneBytes / 1024 | number:'1.0-0' }} KB</small>
+                  </div>
+                  <label class="upload-link">+ Allega PDF/XML
+                    <input type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" (change)="caricaFile(d.id, $event)">
+                  </label>
                 </div>
-                <label class="upload-link">+ Allega PDF/XML
-                  <input type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" (change)="caricaFile(d.id, $event)">
-                </label>
               </td>
             </tr>
           </tbody>
@@ -133,7 +139,10 @@
         <label>CAP<input name="cap" [(ngModel)]="nuovaAnagrafica.cap" maxlength="10"></label>
         <label>Provincia<input name="provincia" [(ngModel)]="nuovaAnagrafica.provincia" maxlength="2"></label>
         <label class="wide">Note<textarea name="note" [(ngModel)]="nuovaAnagrafica.note" rows="2"></textarea></label>
-        <div class="form-actions wide"><button class="primary" type="submit" [disabled]="!anagraficaForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva anagrafica' }}</button></div>
+        <div class="form-actions wide">
+          <button class="primary" type="submit" [disabled]="!anagraficaForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : (anagraficaInModifica === null ? 'Salva anagrafica' : 'Aggiorna anagrafica') }}</button>
+          <button *ngIf="anagraficaInModifica !== null" type="button" class="secondary" (click)="annullaModificaAnagrafica()">Annulla</button>
+        </div>
       </form>
     </section>
 
@@ -141,9 +150,9 @@
       <div class="section-heading"><div><h2>Rubrica amministrativa</h2><p>Controparti censite in VECTO.</p></div><span class="count">{{ anagrafiche.length }} elementi</span></div>
       <div class="empty" *ngIf="anagrafiche.length === 0">Nessuna anagrafica ancora inserita.</div>
       <div class="table-wrap" *ngIf="anagrafiche.length > 0">
-        <table><thead><tr><th>Denominazione</th><th>Ruolo</th><th>Partita IVA / CF</th><th>Contatti</th></tr></thead>
+        <table><thead><tr><th>Denominazione</th><th>Ruolo</th><th>Partita IVA / CF</th><th>Contatti</th><th></th></tr></thead>
           <tbody><tr *ngFor="let a of anagrafiche"><td><strong>{{ a.denominazione }}</strong><small>{{ a.comune || '' }} {{ a.provincia ? '(' + a.provincia + ')' : '' }}</small></td>
-            <td>{{ a.ruolo }}</td><td>{{ a.partitaIva || a.codiceFiscale || '—' }}</td><td>{{ a.email || a.pec || a.telefono || '—' }}</td></tr></tbody>
+            <td>{{ a.ruolo }}</td><td>{{ a.partitaIva || a.codiceFiscale || '—' }}</td><td>{{ a.email || a.pec || a.telefono || '—' }}</td><td><button type="button" class="file-link" (click)="modificaAnagrafica(a)">Modifica</button></td></tr></tbody>
         </table>
       </div>
     </section>
