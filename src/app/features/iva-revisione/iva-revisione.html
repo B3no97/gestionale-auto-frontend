@@ -18,8 +18,8 @@
     <div class="helper" *ngIf="progresso">{{ progresso }}</div>
     <div class="summary">
       <span>{{ documenti.length }} documenti con dati XML</span>
-      <span>{{ documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length }} revisioni confermate in staging</span>
-      <span>{{ documenti.filter(d => d.statoRevisione !== 'CONFERMATA_STAGING').length }} da confermare</span>
+      <span>{{ confermatiStaging }} revisioni confermate in staging</span>
+      <span>{{ daConfermare }} da confermare</span>
     </div>
     <div class="table-wrap">
       <table>
