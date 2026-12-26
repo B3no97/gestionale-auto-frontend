@@ -5,7 +5,8 @@
   },
   "files": [
     "src/app/features/contabilita/contabilita.spec.ts",
-    "src/app/features/amministrazione/importazione-sicurezza.spec.ts"
+    "src/app/features/amministrazione/importazione-sicurezza.spec.ts",
+    "src/app/features/amministrazione/automazione-contabile.spec.ts"
   ],
   "include": []
 }

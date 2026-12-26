@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
+import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
+import type { AutomazioneContabileView } from './automazione-contabile';
 
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
@@ -133,6 +135,9 @@ export class AmministrazioneComponent implements OnInit {
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
   anagrafiche: Anagrafica[] = [];
   documenti: Documento[] = [];
+  automazioniContabili = new Map<number, AutomazioneContabileView>();
+  automazioniNonDisponibili = new Set<number>();
+  documentoAutomazioneInCorso: number | null = null;
   registrazioniIva = new Map<number, RegistrazioneIva>();
   documentoIvaInCorso: number | null = null;
   registrazioneInModifica: RegistrazioneIva | null = null;
@@ -187,11 +192,56 @@ export class AmministrazioneComponent implements OnInit {
       ]);
       this.anagrafiche = anagrafiche;
       this.documenti = documenti;
-      await this.caricaRegistrazioniIva();
+      await Promise.all([this.caricaRegistrazioniIva(), this.caricaStatiAutomazione()]);
     } catch {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
       this.caricamento = false;
+    }
+  }
+
+  nomeStatoAutomazione(stato: AutomazioneContabileView['stato']): string {
+    return nomeStatoAutomazione(stato);
+  }
+
+  puoRiprovareAutomazione(stato: AutomazioneContabileView): boolean {
+    return puoRiprovareAutomazione(stato);
+  }
+
+  private async caricaStatiAutomazione(): Promise<void> {
+    const stati = new Map<number, AutomazioneContabileView>();
+    const nonDisponibili = new Set<number>();
+    await Promise.all(this.documenti.map(async documento => {
+      try {
+        const stato = await firstValueFrom(this.http.get<AutomazioneContabileView>(
+          this.baseUrl + '/documenti/' + documento.id + '/automazione-contabile'
+        ));
+        stati.set(documento.id, stato);
+      } catch {
+        // Non simulare IN_ATTESA: un endpoint assente o non raggiungibile non equivale a uno stato reale.
+        nonDisponibili.add(documento.id);
+      }
+    }));
+    this.automazioniContabili = stati;
+    this.automazioniNonDisponibili = nonDisponibili;
+  }
+
+  async riprovaAutomazione(documento: Documento): Promise<void> {
+    const stato = this.automazioniContabili.get(documento.id);
+    if (!stato || !puoRiprovareAutomazione(stato) || this.documentoAutomazioneInCorso !== null) return;
+    this.documentoAutomazioneInCorso = documento.id;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<Documento>(
+        this.baseUrl + '/documenti/' + documento.id + '/riprova-autocontabilizzazione', {}
+      ));
+      await this.caricaStatiAutomazione();
+      this.mostraSuccesso('Automazione contabile aggiornata sul documento già acquisito.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Retry dell’automazione non riuscito. Il documento non è stato riacquisito.';
+      await this.caricaStatiAutomazione();
+    } finally {
+      this.documentoAutomazioneInCorso = null;
     }
   }
 
