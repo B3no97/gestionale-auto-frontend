@@ -270,4 +270,32 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.documentoTestDaArchiviare).toBeNull();
     expect(component.successo).toContain('archiviato logicamente');
   });
+  
+  it('filtra documenti per tipologia, direzione e periodo senza alterare gli originali', () => {
+    component.documenti = [
+      { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-10-12', valuta: 'EUR', totale: 120 } as any,
+      { id: 2, tipo: 'FATTURA_VENDITA', stato: 'REGISTRATO', dataDocumento: '2026-10-20', valuta: 'EUR', totale: 240 } as any,
+      { id: 3, tipo: 'FATTURA_ACQUISTO', stato: 'BOZZA', dataDocumento: '2026-11-02', valuta: 'EUR', totale: 60 } as any
+    ];
+    component.filtroDirezione = 'ACQUISTO';
+    component.filtroPeriodo = '2026-10';
+    expect(component.documentiFiltrati.map(d => d.id)).toEqual([1]);
+    expect(component.documenti.length).toBe(3);
+  });
+
+  it('ordina i risultati per data o importo e azzera tutti i filtri', () => {
+    component.documenti = [
+      { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-10-12', valuta: 'EUR', totale: 120 } as any,
+      { id: 2, tipo: 'FATTURA_VENDITA', stato: 'REGISTRATO', dataDocumento: '2026-10-20', valuta: 'EUR', totale: 240 } as any
+    ];
+    component.ordinamentoDocumenti = 'IMPORTO_DESC';
+    expect(component.documentiFiltrati.map(d => d.id)).toEqual([2, 1]);
+    component.filtroTipo = 'FATTURA_ACQUISTO';
+    component.filtroPeriodo = '2026-10';
+    component.azzeraFiltriDocumenti();
+    expect(component.filtroTipo).toBe('TUTTI');
+    expect(component.filtroPeriodo).toBe('');
+    expect(component.ordinamentoDocumenti).toBe('DATA_DESC');
+  });
+
 });

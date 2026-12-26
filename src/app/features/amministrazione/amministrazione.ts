@@ -154,6 +154,12 @@ export class AmministrazioneComponent implements OnInit {
   documenti: Documento[] = [];
   vistaArchivio: 'ATTIVI' | 'ARCHIVIATI' = 'ATTIVI';
   ricercaDocumenti = '';
+  filtroTipo: TipoDocumento | 'TUTTI' = 'TUTTI';
+  filtroDirezione: 'TUTTE' | 'ACQUISTO' | 'VENDITA' = 'TUTTE';
+  filtroPeriodo = '';
+  filtroStato: 'TUTTI' | 'BOZZA' | 'REGISTRATO' | 'IVA_DA_VERIFICARE' | 'IVA_CONFERMATA' | 'CONTABILIZZATO' = 'TUTTI';
+  ordinamentoDocumenti: 'DATA_DESC' | 'DATA_ASC' | 'IMPORTO_DESC' = 'DATA_DESC';
+  documentoDettaglio: Documento | null = null;
   paginaDocumenti = 0;
   readonly dimensionePaginaDocumenti = 10;
   get documentiAttivi(): Documento[] { return this.documenti.filter(d => d.stato !== 'ARCHIVIATO'); }
@@ -161,9 +167,28 @@ export class AmministrazioneComponent implements OnInit {
   get documentiVisibili(): Documento[] { return this.vistaArchivio === 'ARCHIVIATI' ? this.documentiArchiviati : this.documentiAttivi; }
   get documentiFiltrati(): Documento[] {
     const query = this.ricercaDocumenti.trim().toLocaleLowerCase('it-IT');
-    return this.documentiVisibili.filter(d => !query ||
-      [d.tipo, d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '', String(d.id)]
-        .some(value => value.toLocaleLowerCase('it-IT').includes(query)));
+    const filtrati = this.documentiVisibili.filter(d => {
+      const direzione = this.direzionePerDocumento(d);
+      const iva = this.registrazioniIva.get(d.id);
+      const automazione = this.automazioniContabili.get(d.id);
+      const statoCompatibile = this.filtroStato === 'TUTTI'
+        || (this.filtroStato === 'BOZZA' && d.stato === 'BOZZA')
+        || (this.filtroStato === 'REGISTRATO' && d.stato === 'REGISTRATO')
+        || (this.filtroStato === 'IVA_DA_VERIFICARE' && iva?.stato === 'DA_VERIFICARE')
+        || (this.filtroStato === 'IVA_CONFERMATA' && iva?.stato === 'VALIDATA')
+        || (this.filtroStato === 'CONTABILIZZATO' && (iva?.stato === 'CONTABILIZZATA' || automazione?.stato === 'CONTABILIZZATA'));
+      return (!query || [d.tipo, d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '', d.anagrafica?.denominazione || '', String(d.id)]
+        .some(value => value.toLocaleLowerCase('it-IT').includes(query)))
+        && (this.filtroTipo === 'TUTTI' || d.tipo === this.filtroTipo)
+        && (this.filtroDirezione === 'TUTTE' || direzione === this.filtroDirezione)
+        && (!this.filtroPeriodo || (d.dataDocumento || '').startsWith(this.filtroPeriodo))
+        && statoCompatibile;
+    });
+    return filtrati.sort((a, b) => this.ordinamentoDocumenti === 'DATA_ASC'
+      ? a.dataDocumento.localeCompare(b.dataDocumento)
+      : this.ordinamentoDocumenti === 'IMPORTO_DESC'
+        ? (b.totale ?? -Infinity) - (a.totale ?? -Infinity)
+        : b.dataDocumento.localeCompare(a.dataDocumento));
   }
   get documentiPaginati(): Documento[] {
     const start = this.paginaDocumenti * this.dimensionePaginaDocumenti;
@@ -172,6 +197,31 @@ export class AmministrazioneComponent implements OnInit {
   get numeroPagineDocumenti(): number {
     return Math.max(1, Math.ceil(this.documentiFiltrati.length / this.dimensionePaginaDocumenti));
   }
+  direzionePerDocumento(documento: Documento): 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' {
+    if (['FATTURA_ACQUISTO', 'ATTO_ACQUISTO'].includes(documento.tipo)) return 'ACQUISTO';
+    if (['FATTURA_VENDITA', 'ATTO_VENDITA'].includes(documento.tipo)) return 'VENDITA';
+    return 'DA_VERIFICARE';
+  }
+
+  azzeraFiltriDocumenti(): void {
+    this.ricercaDocumenti = '';
+    this.filtroTipo = 'TUTTI';
+    this.filtroDirezione = 'TUTTE';
+    this.filtroPeriodo = '';
+    this.filtroStato = 'TUTTI';
+    this.ordinamentoDocumenti = 'DATA_DESC';
+    this.paginaDocumenti = 0;
+  }
+
+  apriDettaglioDocumento(documento: Documento): void {
+    this.documentoDettaglio = documento;
+    void this.caricaAllegati(documento.id);
+  }
+
+  chiudiDettaglioDocumento(): void {
+    this.documentoDettaglio = null;
+  }
+
   cambiaVistaArchivio(vista: 'ATTIVI' | 'ARCHIVIATI'): void {
     this.vistaArchivio = vista;
     this.paginaDocumenti = 0;

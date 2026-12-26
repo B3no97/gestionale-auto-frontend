@@ -16,7 +16,7 @@
 |---|---|---|
 | `/admin/amministrazione` · Documenti | `/admin/amministrazione/documenti` | Alias: redirect alla lista documenti |
 | Amministrazione · Anagrafiche | `/admin/amministrazione/anagrafiche` | Route dedicata, componente/API esistenti |
-| Importazione permanente in Amministrazione | Azione primaria nella lista Documenti; dialogo/pagina dedicata | Da completare in PR Amministrazione |
+| Importazione permanente in Amministrazione | Azione primaria nella lista Documenti; area importazione con anteprima e coda | Preservata; riordino incrementale in PR2 |
 | `/admin/iva-revisione` | `/admin/fiscale/revisione-fatture` | Alias conservato |
 | IVA · Configurazione | `/admin/fiscale/impostazioni` | Route canonica, configurazione secondaria |
 | IVA · Veicoli | `/admin/fiscale/veicoli` | Route canonica |
@@ -37,13 +37,18 @@
 
 Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect.
 
+## Avanzamento PR2 — Amministrazione
+
+Implementati nel frontend: filtri e ordinamento della lista documenti, distinzione attivi/archiviati mantenuta, paginazione, etichette utente per gli stati documento, scheletro per i contatori durante il caricamento, stati vuoti filtrati, tabs con ruoli ARIA, drawer di dettaglio con allegati e link verso revisione IVA/prima nota. I form manuali sono richiudibili. Non sono state rimosse API o azioni preesistenti. Restano da verificare in CI la compilazione Angular e il comportamento live con dati reali in sola lettura.
+
 ## Decisioni di architettura informativa
 
 ### Amministrazione
 - Un'unica lista documenti e una rubrica anagrafiche distinta.
 - Il documento è il record primario; revisione IVA, registrazione e scrittura contabile sono lavorazioni collegate.
 - Importazione e creazione manuale non devono occupare stabilmente la pagina elenco.
-- Filtri, ricerca, ordinamento e paginazione agiscono sulla lista corrente; archiviati separati dagli attivi.
+- Filtri, ricerca, ordinamento e paginazione agiscono sulla lista corrente; archiviati separati dagli attivi. PR2 aggiunge filtri per tipo, direzione, mese e stato, ordinamento per data/importo e drawer di dettaglio con allegati e link al passo successivo.
+- Creazione manuale documento e anagrafica sono richiudibili, così non occupano stabilmente la pagina. La scheda documento mostra stati in italiano e mantiene i codici API invariati.
 - Il dettaglio documento deve raccogliere file originale, XML, riepiloghi, righe, pagamenti, audit, automazione e collegamenti contabili.
 
 ### Fiscale / IVA
@@ -93,7 +98,8 @@ La configurazione `environment.pages.ts` mantiene intenzionalmente `https://gest
 
 - [ ] Route canoniche e redirect legacy, refresh diretto e deep-link GitHub Pages.
 - [ ] Nessuna API rimossa o duplicata; verificare metodi HTTP e payload prima/dopo.
-- [ ] Lista documenti: filtri, ordinamento, paginazione, archiviati, drawer dettaglio, allegati e audit.
+- [x] Lista documenti: ricerca, filtri per tipo/direzione/periodo/stato, ordinamento, paginazione, archiviati e drawer di dettaglio con allegati e passaggi successivi.
+- [ ] Audit completo nel drawer e stato end-to-end consolidato da tutte le lavorazioni collegate.
 - [ ] Importazione: preview, XML, riepiloghi, quadratura, retry, duplicati e conferma solo se backend idoneo.
 - [ ] Revisione IVA: dettaglio riga, N5, scelta manuale non-N5, N1/N4, blocchi e conferma massiva limitata ai soli idonei.
 - [ ] Registri: viste ordinario/margine senza doppio conteggio.
@@ -105,4 +111,4 @@ La configurazione `environment.pages.ts` mantiene intenzionalmente `https://gest
 - [ ] ARIA tabs/stepper/dialog, focus trap e ritorno focus, tastiera, label, contrasto e aria-live.
 - [ ] Tabelle responsive, filtri accessibili, paginazione e nessun overflow orizzontale globale.
 - [ ] Regressioni fiscali: quadratura XML, N5, non-N5, N1/N4, scenari e archivio.
-- [ ] Build/test unitari, CI PR, CI PR, CI post-merge su `staging` e verifica live Pages con l'endpoint API staging attualmente configurato.
+- [ ] Build/test unitari, CI PR, CI post-merge su `staging` e verifica live Pages con l'endpoint API Render di produzione preservato.
