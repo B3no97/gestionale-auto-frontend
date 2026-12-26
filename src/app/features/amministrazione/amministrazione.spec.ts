@@ -31,6 +31,23 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     component.riepilogoMassivo = riepilogo;
   });
 
+  it('mantiene la selezione e invalida il riepilogo quando cambia', () => {
+    component.riepilogoMassivo = { ...riepilogo, elementi: [] };
+    component.impostaSelezioneMassiva(12, false);
+    expect(component.isSelezionatoMassivo(12)).toBeFalse();
+    expect(component.riepilogoMassivo).toBeNull();
+    component.impostaSelezioneMassiva(12, true);
+    expect(component.isSelezionatoMassivo(12)).toBeTrue();
+  });
+
+  it('non modifica la selezione durante una conferma in corso', () => {
+    component.confermaMassivaInCorso = true;
+    component.impostaSelezioneMassiva(13, true);
+    component.impostaSelezioneMassiva(12, false);
+    expect(component.isSelezionatoMassivo(12)).toBeTrue();
+    expect(component.isSelezionatoMassivo(13)).toBeTrue();
+  });
+
   it('apre la modale accessibile con conteggi, direzioni e avvisi', async () => {
     component.confermaSelezionatiMassivo();
     fixture.detectChanges();
@@ -40,6 +57,10 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(dialog).not.toBeNull();
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.textContent).toContain('2');
+    expect(dialog.textContent).toContain('Selezionati');
+    expect(dialog.textContent).toContain('Validi');
+    expect(dialog.textContent).toContain('Bloccati');
+    expect(dialog.textContent).toContain('Duplicati');
     expect(dialog.textContent).toContain('1 acquisti');
     expect(dialog.textContent).toContain('Controllare la data');
     expect(document.activeElement?.textContent).toContain('Annulla');
@@ -101,5 +122,33 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.esitoMassivo?.registrati).toBe(1);
     expect(component.confermaMassivaInCorso).toBeFalse();
     expect(component.confermaMassivaAperta).toBeFalse();
+  });
+
+  it('suddivide la conferma in blocchi da dieci', async () => {
+    const makeItem = (id: number) => ({
+      id, nomeFile: 'fattura-' + id + '.xml', stato: 'PRONTO',
+      preview: {
+        tipoSuggerito: 'FATTURA_ACQUISTO',
+        campiDocumento: { direzioneSuggerita: 'ACQUISTO', importoTotaleDocumento: '122,00', data: '2026-12-01' },
+        riepiloghiIva: [{ imponibile: '100,00', imposta: '22,00' }], avvisi: []
+      }
+    });
+    component.codaImportazioni = Array.from({ length: 11 }, (_, i) => makeItem(i + 20) as any);
+    component.selezionatiMassivi = new Set(component.codaImportazioni.map(item => item.id!));
+    component.riepilogoMassivo = { ...riepilogo, selezionati: 11, validi: 11, bloccati: 0,
+      duplicati: 0, acquisto: 11, vendita: 0, daVerificare: 0, anomalie: 0,
+      elementi: [] };
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({
+      richiesti: 11, registrati: 11, giaRegistrati: 0, bloccati: 0, errori: 0, elementi: []
+    }));
+
+    component.confermaSelezionatiMassivo();
+    await component.eseguiConfermaMassiva();
+
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.calls.argsFor(0)[1].elementi.length).toBe(10);
+    expect(post.calls.argsFor(1)[1].elementi.length).toBe(1);
   });
 });

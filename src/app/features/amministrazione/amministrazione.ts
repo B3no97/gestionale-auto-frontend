@@ -578,7 +578,6 @@ export class AmministrazioneComponent implements OnInit {
       elementi.push({ id, conferma: { documento, datiEstratti: JSON.stringify(snapshot) } });
     }
     if (!elementi.length) { this.errore = 'Nessun elemento selezionato contiene direzione e dati economici completi. Nessun documento è stato registrato.'; return; }
-    if (!elementi.length) return;
     this.confermaMassivaInCorso = true;
     this.errore = '';
     this.progressoMassivo = 0;
