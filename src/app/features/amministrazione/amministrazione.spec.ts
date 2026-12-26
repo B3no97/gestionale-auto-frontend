@@ -183,6 +183,30 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     attiva({});
   });
 
+  it('filtra e pagina separatamente i documenti attivi e archiviati', () => {
+    component.documenti = Array.from({ length: 23 }, (_, i) => ({
+      id: i + 1, tipo: 'FATTURA_ACQUISTO', stato: i === 22 ? 'ARCHIVIATO' : 'REGISTRATO',
+      numeroDocumento: i === 22 ? 'TEST-ARCHIVIATO' : 'DOC-' + (i + 1),
+      descrizione: 'Fattura sintetica ' + (i + 1), dataDocumento: '2026-12-01', valuta: 'EUR'
+    } as any));
+    expect(component.documentiAttivi.length).toBe(22);
+    expect(component.documentiArchiviati.length).toBe(1);
+    expect(component.documentiPaginati.length).toBe(10);
+    expect(component.numeroPagineDocumenti).toBe(3);
+    component.paginaDocumentiSuccessiva();
+    expect(component.paginaDocumenti).toBe(1);
+    expect(component.documentiPaginati.length).toBe(10);
+    component.ricercaDocumenti = 'DOC-22';
+    component.paginaDocumenti = 0;
+    expect(component.documentiFiltrati.length).toBe(1);
+    expect(component.documentiPaginati[0].id).toBe(22);
+    component.cambiaVistaArchivio('ARCHIVIATI');
+    component.ricercaDocumenti = '';
+    expect(component.documentiFiltrati.length).toBe(1);
+    expect(component.documentiPaginati[0].id).toBe(23);
+    expect(component.paginaDocumenti).toBe(0);
+  });
+
   it('separa conteggi e consultazione dei documenti attivi e archiviati', () => {
     component.documenti = [
       { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR' },
@@ -192,7 +216,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.documentiAttivi.length).toBe(1);
     expect(component.documentiArchiviati.length).toBe(1);
     expect(component.documentiVisibili.map(d => d.id)).toEqual([1]);
-    component.vistaArchivio = 'ARCHIVIATI';
+    component.cambiaVistaArchivio('ARCHIVIATI');
     expect(component.documentiVisibili.map(d => d.id)).toEqual([2]);
   });
 

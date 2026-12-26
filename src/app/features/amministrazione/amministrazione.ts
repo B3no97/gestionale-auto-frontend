@@ -151,9 +151,35 @@ export class AmministrazioneComponent implements OnInit {
   anagrafiche: Anagrafica[] = [];
   documenti: Documento[] = [];
   vistaArchivio: 'ATTIVI' | 'ARCHIVIATI' = 'ATTIVI';
+  ricercaDocumenti = '';
+  paginaDocumenti = 0;
+  readonly dimensionePaginaDocumenti = 10;
   get documentiAttivi(): Documento[] { return this.documenti.filter(d => d.stato !== 'ARCHIVIATO'); }
   get documentiArchiviati(): Documento[] { return this.documenti.filter(d => d.stato === 'ARCHIVIATO'); }
   get documentiVisibili(): Documento[] { return this.vistaArchivio === 'ARCHIVIATI' ? this.documentiArchiviati : this.documentiAttivi; }
+  get documentiFiltrati(): Documento[] {
+    const query = this.ricercaDocumenti.trim().toLocaleLowerCase('it-IT');
+    return this.documentiVisibili.filter(d => !query ||
+      [d.tipo, d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '', String(d.id)]
+        .some(value => value.toLocaleLowerCase('it-IT').includes(query)));
+  }
+  get documentiPaginati(): Documento[] {
+    const start = this.paginaDocumenti * this.dimensionePaginaDocumenti;
+    return this.documentiFiltrati.slice(start, start + this.dimensionePaginaDocumenti);
+  }
+  get numeroPagineDocumenti(): number {
+    return Math.max(1, Math.ceil(this.documentiFiltrati.length / this.dimensionePaginaDocumenti));
+  }
+  cambiaVistaArchivio(vista: 'ATTIVI' | 'ARCHIVIATI'): void {
+    this.vistaArchivio = vista;
+    this.paginaDocumenti = 0;
+  }
+  paginaDocumentiPrecedente(): void {
+    this.paginaDocumenti = Math.max(0, this.paginaDocumenti - 1);
+  }
+  paginaDocumentiSuccessiva(): void {
+    this.paginaDocumenti = Math.min(this.numeroPagineDocumenti - 1, this.paginaDocumenti + 1);
+  }
   automazioniContabili = new Map<number, AutomazioneContabileView>();
   automazioniNonDisponibili = new Set<number>();
   documentoAutomazioneInCorso: number | null = null;
