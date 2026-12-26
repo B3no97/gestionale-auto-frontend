@@ -210,8 +210,9 @@
         <label>Riferimento riga
           <input name="riferimentoRiga" maxlength="120" [(ngModel)]="nuovaOperazione.riferimentoRiga" placeholder="Es. veicolo / riga documento">
         </label>
-        <label class="wide">Note
-          <textarea name="noteOperazione" rows="2" maxlength="1000" [(ngModel)]="nuovaOperazione.note"></textarea>
+        <label class="wide">Note / riferimento probatorio
+          <textarea name="noteOperazione" rows="2" maxlength="1000" [(ngModel)]="nuovaOperazione.note" [required]="richiedeMotivoDocumentoGenerico"></textarea>
+          <small *ngIf="richiedeMotivoDocumentoGenerico">Documento generico/manuale: la motivazione e la prova sono obbligatorie.</small>
         </label>
         <div class="form-actions wide">
           <button type="submit" class="primary" [disabled]="!operazioneForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Aggiungi al registro' }}</button>
