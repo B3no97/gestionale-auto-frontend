@@ -48,7 +48,7 @@ interface ImportazionePreview {
   formato: string;
   metodoEstrazione: string;
   tipoSuggerito: TipoDocumento;
-  campiDocumento: Record<string, string>;
+  campiDocumento: Record<string, any>;
   cedentePrestatore: Record<string, string>;
   cessionarioCommittente: Record<string, string>;
   righe: Record<string, string>[];
