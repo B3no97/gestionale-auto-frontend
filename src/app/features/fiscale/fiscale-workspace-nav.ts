@@ -23,6 +23,10 @@ export class FiscaleWorkspaceNavComponent {
     { id: 'f24', label: 'F24', path: '/admin/fiscale/f24' }
   ];
 
+  get indicePassoAttivo(): number {
+    return this.passi.findIndex(p => p.id === this.activeStep);
+  }
+
   get opzioniPeriodo(): { value: string; label: string }[] {
     const corrente = new Date();
     const annoCorrente = corrente.getFullYear();
