@@ -6,8 +6,12 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
-type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA';
+type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
 type StatoPeriodo = 'APERTO' | 'CHIUSO';
+type RuoloAnagrafica = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
+type TipoPartitarioConto = 'NESSUNO' | 'CLIENTE' | 'FORNITORE';
+type TipoPartitarioOperativo = 'CLIENTE' | 'FORNITORE';
+type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
 type FonteImporto = 'TOTALE_DOCUMENTO' | 'TOTALE_DOCUMENTO_MENO_RITENUTE' | 'IMPONIBILE_DOCUMENTO' | 'IMPOSTA_DOCUMENTO' | 'RITENUTA_DOCUMENTO' | 'IMPORTO_ATTO' | 'RIEPILOGO_IVA_IMPONIBILE' | 'RIEPILOGO_IVA_IMPOSTA';
 type VersoContabile = 'DARE' | 'AVERE';
@@ -15,7 +19,7 @@ type VersoContabile = 'DARE' | 'AVERE';
 interface AnagraficaAmministrativa {
   id: number;
   denominazione: string;
-  ruolo: string;
+  ruolo: RuoloAnagrafica;
 }
 
 interface RigaCausale {
@@ -40,11 +44,26 @@ interface CausaleContabile {
   righe: RigaCausale[];
 }
 
+interface RigaPartitario {
+  data: string;
+  primaNotaId: number | null;
+  descrizionePrimaNota: string;
+  contoCodice: string | null;
+  contoDescrizione: string | null;
+  numeroRiga: number | null;
+  descrizioneRiga: string | null;
+  documentoId: number | null;
+  numeroDocumento: string | null;
+  dare: number;
+  avere: number;
+  saldoProgressivo: number;
+}
 interface ContoContabile {
   id: number;
   codice: string;
   descrizione: string;
   classe: ClasseConto;
+  tipoPartitario: TipoPartitarioConto;
   contoPadreId?: number | null;
   contoPadreCodice?: string | null;
   movimentabile: boolean;
@@ -60,13 +79,16 @@ interface RigaPrimaNota {
   descrizione?: string;
   dare: number | null;
   avere: number | null;
+  anagraficaId?: number | null;
+  anagraficaDenominazione?: string | null;
 }
 
 interface PrimaNota {
   id: number;
   dataRegistrazione: string;
   descrizione: string;
-  origine: string;
+  origine: OrigineScrittura | string;
+  riferimentoOrigine?: string | null;
   stato: StatoPrimaNota;
   totaleDare: number;
   totaleAvere: number;
@@ -74,6 +96,12 @@ interface PrimaNota {
   utenteCreazione: string;
   utenteContabilizzazione?: string | null;
   contabilizzataIl?: string | null;
+  stornoDiId?: number | null;
+  stornoId?: number | null;
+  motivoStorno?: string | null;
+  motivoAnnullamento?: string | null;
+  utenteAnnullamento?: string | null;
+  annullataIl?: string | null;
   righe: RigaPrimaNota[];
 }
 
@@ -123,10 +151,15 @@ export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' = 'conti';
+  sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' = 'conti';
   conti: ContoContabile[] = [];
   causali: CausaleContabile[] = [];
   anagrafiche: AnagraficaAmministrativa[] = [];
+  anagraficaPartitarioId: number | null = null;
+  tipoPartitarioPartitario: TipoPartitarioOperativo = 'CLIENTE';
+  partitario: RigaPartitario[] = [];
+  partitarioCaricato = false;
+  caricamentoPartitario = false;
   primaNota: PrimaNota[] = [];
   periodi: PeriodoContabile[] = [];
   bilancio: RigaBilancio[] = [];
@@ -148,6 +181,7 @@ export class ContabilitaComponent implements OnInit {
     codice: '',
     descrizione: '',
     classe: 'ATTIVITA' as ClasseConto,
+    tipoPartitario: 'NESSUNO' as TipoPartitarioConto,
     contoPadreId: null as number | null,
     movimentabile: true,
     attivo: true
@@ -189,11 +223,13 @@ export class ContabilitaComponent implements OnInit {
 
   nuovaScrittura = {
     dataRegistrazione: this.dataIsoLocale(new Date()),
+    origine: 'MANUALE' as OrigineScrittura,
+    riferimentoOrigine: '',
     descrizione: '',
     righe: [
-      { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
-      { numeroRiga: 2, contoId: null, descrizione: '', dare: null, avere: null }
-    ] as { numeroRiga: number; contoId: number | null; descrizione: string; dare: number | null; avere: number | null }[]
+      { numeroRiga: 1, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null },
+      { numeroRiga: 2, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null }
+    ] as { numeroRiga: number; contoId: number | null; anagraficaId: number | null; descrizione: string; dare: number | null; avere: number | null }[]
   };
 
   ngOnInit(): void {
@@ -327,6 +363,61 @@ export class ContabilitaComponent implements OnInit {
     }
   }
 
+  async caricaPartitario(): Promise<void> {
+    if (this.caricamentoPartitario) return;
+    if (!this.anagraficaPartitarioId) {
+      this.partitario = [];
+      this.partitarioCaricato = false;
+      this.errore = 'Seleziona un cliente o fornitore per consultare il partitario.';
+      return;
+    }
+    this.errore = '';
+    this.partitario = [];
+    this.partitarioCaricato = false;
+    this.caricamentoPartitario = true;
+    try {
+      this.partitario = await firstValueFrom(this.http.get<RigaPartitario[]>(
+        `${this.apiUrl}/contabilita/partitari/${this.tipoPartitarioPartitario}/${this.anagraficaPartitarioId}`,
+        { params: { dal: this.reportDal, al: this.reportAl } }
+      ));
+      this.partitarioCaricato = true;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare il partitario.';
+    } finally {
+      this.caricamentoPartitario = false;
+    }
+  }
+
+  aggiornaAnagraficaPartitario(anagraficaId: number | null): void {
+    this.anagraficaPartitarioId = anagraficaId;
+    this.partitario = [];
+    this.partitarioCaricato = false;
+  }
+
+  aggiornaDatePartitario(): void {
+    this.partitario = [];
+    this.partitarioCaricato = false;
+  }
+
+  aggiornaTipoPartitario(tipo: TipoPartitarioOperativo): void {
+    this.tipoPartitarioPartitario = tipo;
+    if (!this.anagraficheCompatibiliPartitario().some(a => a.id === this.anagraficaPartitarioId)) {
+      this.anagraficaPartitarioId = null;
+    }
+    this.partitario = [];
+    this.partitarioCaricato = false;
+  }
+
+  anagraficheCompatibiliPartitario(): AnagraficaAmministrativa[] {
+    return this.anagrafiche.filter(a => a.ruolo === this.tipoPartitarioPartitario || a.ruolo === 'ENTRAMBI');
+  }
+
+  get saldoFinalePartitario(): number {
+    return this.partitario.length
+      ? this.partitario[this.partitario.length - 1].saldoProgressivo
+      : 0;
+  }
+
   async caricaMastro(): Promise<void> {
     if (!this.contoMastroId) return;
     this.errore = '';
@@ -341,13 +432,46 @@ export class ContabilitaComponent implements OnInit {
     }
   }
 
+  aggiornaMovimentabilitaConto(movimentabile: boolean): void {
+    this.nuovoConto.movimentabile = movimentabile;
+    if (!movimentabile) this.nuovoConto.tipoPartitario = 'NESSUNO';
+  }
+
+  aggiornaContoRiga(riga: { contoId: number | null; anagraficaId: number | null }, contoId: number | null): void {
+    riga.contoId = contoId;
+    if (!this.anagraficheCompatibili(contoId).some(a => a.id === riga.anagraficaId)) {
+      riga.anagraficaId = null;
+    }
+  }
+
+  richiedeAnagrafica(contoId: number | null): boolean {
+    const conto = this.conti.find(c => c.id === contoId);
+    return conto !== undefined && conto.tipoPartitario !== 'NESSUNO';
+  }
+
+  anagraficheCompatibili(contoId: number | null): AnagraficaAmministrativa[] {
+    const conto = this.conti.find(c => c.id === contoId);
+    if (!conto) return [];
+    if (conto.tipoPartitario === 'CLIENTE') {
+      return this.anagrafiche.filter(a => a.ruolo === 'CLIENTE' || a.ruolo === 'ENTRAMBI');
+    }
+    if (conto.tipoPartitario === 'FORNITORE') {
+      return this.anagrafiche.filter(a => a.ruolo === 'FORNITORE' || a.ruolo === 'ENTRAMBI');
+    }
+    return [];
+  }
+
+  nomeTipoPartitario(tipo: TipoPartitarioConto): string {
+    return tipo === 'CLIENTE' ? 'Clienti' : tipo === 'FORNITORE' ? 'Fornitori' : 'Non previsto';
+  }
+
   async creaConto(): Promise<void> {
     if (this.salvataggio) return;
     this.salvataggio = true;
     this.errore = '';
     try {
       await firstValueFrom(this.http.post<ContoContabile>(`${this.apiUrl}/contabilita/conti`, this.nuovoConto));
-      this.nuovoConto = { codice: '', descrizione: '', classe: 'ATTIVITA', contoPadreId: null, movimentabile: true, attivo: true };
+      this.nuovoConto = { codice: '', descrizione: '', classe: 'ATTIVITA', tipoPartitario: 'NESSUNO', contoPadreId: null, movimentabile: true, attivo: true };
       await this.carica();
       this.mostraSuccesso('Conto aggiunto al piano dei conti.');
     } catch (error: any) {
@@ -471,6 +595,7 @@ export class ContabilitaComponent implements OnInit {
     this.nuovaScrittura.righe.push({
       numeroRiga: this.nuovaScrittura.righe.length + 1,
       contoId: null,
+      anagraficaId: null,
       descrizione: '',
       dare: null,
       avere: null
@@ -495,24 +620,49 @@ export class ContabilitaComponent implements OnInit {
     return Number((this.totaleDareBozza - this.totaleAvereBozza).toFixed(2));
   }
 
+  get righeBozzaValide(): boolean {
+    return this.nuovaScrittura.righe.length >= 2 && this.nuovaScrittura.righe.every(riga => {
+      const dare = Number(riga.dare);
+      const avere = Number(riga.avere);
+      const importiValidi = [dare, avere].every(importo =>
+        Number.isFinite(importo) && importo >= 0
+          && Math.abs(importo * 100 - Math.round(importo * 100)) < 0.0000001
+      );
+      const anagraficaValida = !this.richiedeAnagrafica(riga.contoId)
+        || this.anagraficheCompatibili(riga.contoId).some(a => a.id === riga.anagraficaId);
+      return importiValidi && anagraficaValida
+        && ((dare > 0 && avere === 0) || (avere > 0 && dare === 0));
+    });
+  }
+
   get contiMovimentabili(): ContoContabile[] {
     return this.conti.filter(conto => conto.attivo && conto.movimentabile);
   }
 
   async creaBozzaPrimaNota(): Promise<void> {
     if (this.salvataggio) return;
+    if (this.nuovaScrittura.righe.some(riga => this.richiedeAnagrafica(riga.contoId)
+        && !this.anagraficheCompatibili(riga.contoId).some(a => a.id === riga.anagraficaId))) {
+      this.errore = 'Per ogni conto clienti o fornitori è obbligatorio selezionare una controparte con ruolo compatibile.';
+      return;
+    }
+    if (!this.righeBozzaValide) {
+      this.errore = 'Ogni riga deve avere un importo positivo solo in Dare oppure solo in Avere, con massimo due decimali.';
+      return;
+    }
     this.salvataggio = true;
     this.errore = '';
     const payload = {
       dataRegistrazione: this.nuovaScrittura.dataRegistrazione,
       descrizione: this.nuovaScrittura.descrizione,
       documentoId: null,
-      origine: 'MANUALE',
-      riferimentoOrigine: null,
+      origine: this.nuovaScrittura.origine,
+      riferimentoOrigine: this.nuovaScrittura.riferimentoOrigine.trim() || null,
       chiaveIdempotenza: null,
       righe: this.nuovaScrittura.righe.map(riga => ({
         contoId: riga.contoId,
         numeroRiga: riga.numeroRiga,
+        anagraficaId: riga.anagraficaId,
         descrizione: riga.descrizione,
         dare: riga.dare,
         avere: riga.avere
@@ -522,10 +672,12 @@ export class ContabilitaComponent implements OnInit {
       await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/bozze`, payload));
       this.nuovaScrittura = {
         dataRegistrazione: this.dataIsoLocale(new Date()),
+        origine: 'MANUALE',
+        riferimentoOrigine: '',
         descrizione: '',
         righe: [
-          { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
-          { numeroRiga: 2, contoId: null, descrizione: '', dare: null, avere: null }
+          { numeroRiga: 1, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null },
+          { numeroRiga: 2, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null }
         ]
       };
       await this.carica();
@@ -548,6 +700,56 @@ export class ContabilitaComponent implements OnInit {
       this.mostraSuccesso('Scrittura contabilizzata.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile contabilizzare la scrittura.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async annullaBozza(entry: PrimaNota): Promise<void> {
+    if (entry.stato !== 'BOZZA' || this.salvataggio) return;
+    const motivo = window.prompt(`Motivo dell'annullamento della bozza #${entry.id}:`, 'Bozza inserita per errore');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<PrimaNota>(
+        `${this.apiUrl}/contabilita/prima-nota/${entry.id}/annulla`, { motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Bozza annullata e conservata nello storico.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  async storna(entry: PrimaNota): Promise<void> {
+    if (entry.stato !== 'CONTABILIZZATA' || entry.stornoId != null || this.salvataggio) return;
+    const dataRegistrazione = window.prompt(
+      `Data di registrazione dello storno per la scrittura #${entry.id} (AAAA-MM-GG):`,
+      this.dataIsoLocale(new Date())
+    );
+    if (dataRegistrazione === null) return;
+    const data = new Date(`${dataRegistrazione}T00:00:00`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataRegistrazione)
+        || Number.isNaN(data.getTime()) || this.dataIsoLocale(data) !== dataRegistrazione) {
+      this.errore = 'Inserisci una data valida nel formato AAAA-MM-GG.';
+      return;
+    }
+    const motivo = window.prompt(`Motivo dello storno della scrittura #${entry.id}:`, 'Correzione della registrazione');
+    if (motivo === null || !motivo.trim()) return;
+    this.salvataggio = true;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<PrimaNota>(
+        `${this.apiUrl}/contabilita/prima-nota/${entry.id}/storna`,
+        { dataRegistrazione, motivo }
+      ));
+      await this.carica();
+      this.mostraSuccesso('Scrittura inversa generata e collegata alla registrazione originaria.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile generare lo storno.';
     } finally {
       this.salvataggio = false;
     }
