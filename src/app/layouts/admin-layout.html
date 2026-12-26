@@ -4,7 +4,8 @@
   <aside id="sidebar" #sidebar [class.open]="open()" [attr.inert]="mobile() && !open() ? '' : null"
     [attr.role]="mobile() && open() ? 'dialog' : null"
     [attr.aria-modal]="mobile() && open() ? 'true' : null"
-    [attr.aria-label]="mobile() && open() ? 'Menu di navigazione' : null">
+    [attr.aria-label]="mobile() && open() ? 'Menu di navigazione' : null"
+    (keydown)="gestisciTastieraMenu($event)">
     <div class="brand">
       <span class="monogram" aria-hidden="true">{{ brand.monogram }}</span>
       <span class="label name">{{ brand.name }}</span>
