@@ -1,0 +1,108 @@
+# Riprogettazione IA frontend VECTO
+
+## Obiettivo e principi
+
+- Un documento ha una sola scheda anagrafica amministrativa; IVA e contabilità sono viste di lavorazione collegate allo stesso documento, non copie.
+- La sequenza utente è **Documento → Revisione IVA → Registri → Liquidazione/F24 → Prima nota**. Ogni passaggio deve rimandare alla scheda documento e mostrare lo stato del passaggio precedente.
+- Le simulazioni sono anteprime non vincolanti integrate nel passo Liquidazione; non costituiscono una liquidazione ufficiale.
+- Registro IVA ordinario e registro del margine globale sono due viste dello stesso passo Registri, non due moduli concorrenti.
+- I codici API e gli enum restano invariati. Le etichette italiane sono una presentazione, non una riscrittura dello stato persistito.
+- Nessun componente frontend deve aggirare quadrature, anomalie, idoneità N5, scelta manuale non-N5 o blocchi backend.
+- Nessuna schermata di anteprima deve eseguire POST/PUT o trasformarsi implicitamente in conferma.
+
+## Mappa vecchia → nuova
+
+| Vecchia route / sezione | Nuova collocazione canonica | Stato migrazione |
+|---|---|---|
+| `/admin/amministrazione` · Documenti | `/admin/amministrazione/documenti` | Alias: redirect alla lista documenti |
+| Amministrazione · Anagrafiche | `/admin/amministrazione/anagrafiche` | Route dedicata, componente/API esistenti |
+| Importazione permanente in Amministrazione | Azione primaria nella lista Documenti; dialogo/pagina dedicata | Da completare in PR Amministrazione |
+| `/admin/iva-revisione` | `/admin/fiscale/revisione-fatture` | Alias conservato |
+| IVA · Configurazione | `/admin/fiscale/impostazioni` | Route canonica, configurazione secondaria |
+| IVA · Veicoli | `/admin/fiscale/veicoli` | Route canonica |
+| IVA · Registrazioni IVA | `/admin/fiscale/registrazioni` | Route canonica; lavorazione collegata alla revisione |
+| IVA · Registro IVA | `/admin/fiscale/registri` | Route canonica |
+| IVA · Registro margine | `/admin/fiscale/registro-margine` | Alias funzionale temporaneo; confluirà nella vista Registri |
+| IVA · Simulazione trimestrale / Anteprima | `/admin/fiscale/liquidazione` | Destinazione UX prevista; API/anteprima preservate |
+| IVA · Liquidazione IVA | `/admin/fiscale/liquidazione` | Route canonica |
+| IVA · Registro F24 | `/admin/fiscale/f24` | Route canonica |
+| `/admin/iva` | `/admin/fiscale/registri` | Alias conservato |
+| Contabilità · Piano dei conti | `/admin/contabilita/impostazioni` | Route canonica, configurazione secondaria |
+| Contabilità · Causali | `/admin/contabilita/causali` | Route canonica, configurazione secondaria |
+| Contabilità · Prima nota | `/admin/contabilita/prima-nota` | Route canonica |
+| Contabilità · Partitari | `/admin/contabilita/partitari` | Route canonica |
+| Contabilità · Bilancio | `/admin/contabilita/bilancio` | Route canonica |
+| Contabilità · Periodi | `/admin/contabilita/periodi` | Route canonica, configurazione secondaria |
+| Dashboard | `/admin/dashboard` | Aggiunto percorso operativo con CTA dirette |
+
+Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect.
+
+## Decisioni di architettura informativa
+
+### Amministrazione
+- Un'unica lista documenti e una rubrica anagrafiche distinta.
+- Il documento è il record primario; revisione IVA, registrazione e scrittura contabile sono lavorazioni collegate.
+- Importazione e creazione manuale non devono occupare stabilmente la pagina elenco.
+- Filtri, ricerca, ordinamento e paginazione agiscono sulla lista corrente; archiviati separati dagli attivi.
+- Il dettaglio documento deve raccogliere file originale, XML, riepiloghi, righe, pagamenti, audit, automazione e collegamenti contabili.
+
+### Fiscale / IVA
+- Un workspace con periodo trimestrale persistente e step: Periodo → Revisione fatture → Registri → Liquidazione → F24.
+- N5 resta nel percorso margine. Ogni riga non-N5 richiede una classificazione esplicita; N1/N4 non vengono auto-riclassificate.
+- La quadratura XML e i blocchi server sono sempre visibili vicino all'azione che impediscono.
+- La simulazione è incorporata nell'anteprima della Liquidazione; margine e ordinario restano scenari alternativi separati.
+- Saldo ufficiale distinto da stime; la UI non può rendere disponibile un saldo che il backend non dichiara valido.
+- Registro ordinario e margine globale diventano viste affiancate dello stesso passo Registri.
+
+### Contabilità
+- Prima nota, Partitari, Bilancio e Scadenze sono funzioni operative.
+- Piano dei conti, causali e periodi sono configurazione secondaria.
+- Ogni scrittura deve mostrare il documento di origine; ogni documento deve mostrare le scritture collegate.
+- I dati del quaderno gestionale interno non alimentano IVA o contabilità ufficiale.
+
+### Dashboard
+- La dashboard deve dare priorità agli alert reali: anomalie di quadratura, documenti da revisionare, liquidazioni incomplete/in scadenza, scritture non contabilizzate e configurazione mancante.
+- Un contatore viene mostrato solo dopo risposta API valida. Durante il caricamento si usa skeleton; errore e lista vuota sono stati distinti.
+- La PR1 aggiunge il percorso operativo con CTA dirette; i contatori fiscali dinamici richiedono un aggregato API affidabile e saranno implementati separatamente, senza inventare numeri client-side.
+
+## Glossario utente (etichette, non enum persistiti)
+
+| Codice / condizione tecnica | Etichetta utente |
+|---|---|
+| `BOZZA` | Bozza |
+| Documento importato non ancora classificato | Acquisito · da revisionare |
+| `DA_VERIFICARE` | Da revisionare IVA |
+| `VALIDATA` / conferma IVA completata | IVA confermata |
+| `REGISTRATO` | Registrato |
+| `CONTABILIZZATA` | Contabilizzato |
+| `ARCHIVIATO` | Archiviato |
+| Quadratura XML incoerente | Anomalia di quadratura |
+| Natura non-N5 senza scelta | Trattamento fiscale da scegliere |
+| `N5` | Natura N5 · percorso margine |
+| `N1` / `N4` non scelti | Natura da classificare |
+| `STORNATA` | Stornata |
+| `ANNULLATA` | Annullata |
+
+**Precedenza visuale da applicare nel dettaglio unificato:** archiviato → anomalia bloccante → contabilizzato → IVA confermata → da revisionare IVA → acquisito/bozza. L'etichetta aggregata è calcolata dalla presenza delle lavorazioni collegate; non sostituisce né modifica gli stati originali.
+
+## Sicurezza staging / GitHub Pages
+
+La configurazione `environment.pages.ts` mantiene intenzionalmente `https://gestionale-auto-backend.onrender.com/api`, come richiesto per la verifica live autorizzata dello staging GitHub Pages. Il workflow `staging-pages.yml` conserva il trigger su push del branch `staging`, la build Angular, il fallback SPA e il deploy Pages. Non introdurre `STAGING_API_URL` né sostituire l'endpoint con URL fittizi: la pubblicazione Pages è parte della verifica staging autorizzata. Questa autorizzazione riguarda la pubblicazione del frontend e non autorizza conferme IVA, liquidazioni, contabilizzazioni o altre operazioni mutative sui dati reali.
+
+## Checklist di verifica per le PR successive
+
+- [ ] Route canoniche e redirect legacy, refresh diretto e deep-link GitHub Pages.
+- [ ] Nessuna API rimossa o duplicata; verificare metodi HTTP e payload prima/dopo.
+- [ ] Lista documenti: filtri, ordinamento, paginazione, archiviati, drawer dettaglio, allegati e audit.
+- [ ] Importazione: preview, XML, riepiloghi, quadratura, retry, duplicati e conferma solo se backend idoneo.
+- [ ] Revisione IVA: dettaglio riga, N5, scelta manuale non-N5, N1/N4, blocchi e conferma massiva limitata ai soli idonei.
+- [ ] Registri: viste ordinario/margine senza doppio conteggio.
+- [ ] Liquidazione: trimestre persistente, anteprima, scenari separati, riporto/credito, saldo ufficiale distinto.
+- [ ] F24 collegato al periodo; nessuna generazione implicita.
+- [ ] Contabilità: Prima nota, Partitari, Bilancio, Scadenze e configurazione separata.
+- [ ] Dashboard: KPI skeleton/error/empty e alert dinamici da API, mai zero provvisorio.
+- [ ] Stati italiani; codici tecnici solo in dettaglio/audit.
+- [ ] ARIA tabs/stepper/dialog, focus trap e ritorno focus, tastiera, label, contrasto e aria-live.
+- [ ] Tabelle responsive, filtri accessibili, paginazione e nessun overflow orizzontale globale.
+- [ ] Regressioni fiscali: quadratura XML, N5, non-N5, N1/N4, scenari e archivio.
+- [ ] Build/test unitari, CI PR, CI PR, CI post-merge su `staging` e verifica live Pages con l'endpoint API staging attualmente configurato.

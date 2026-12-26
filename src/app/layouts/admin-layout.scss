@@ -6,7 +6,7 @@
   display: block;
 }
 
-.shell { display: flex; min-height: 100dvh; background: #f4f6f6; }
+.shell { display: flex; min-width: 0; min-height: 100dvh; background: #f4f6f6; box-sizing: border-box; }
 .shell.collapsed { --width: 76px; }
 
 aside {
@@ -17,6 +17,9 @@ aside {
   flex-direction: column;
   width: var(--width);
   height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
   padding: 0 12px 12px;
   background: var(--ink);
   color: #fff;
@@ -40,7 +43,9 @@ aside {
 .monogram { background: #fff; color: var(--ink); }
 .name { font-size: 17px; font-weight: 800; letter-spacing: 0.06em; }
 
-nav { flex: 1; min-height: 0; overflow-y: auto; }
+nav { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+nav:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+.foot { flex: none; }
 ul { margin: 0; padding: 0; list-style: none; }
 .group { margin-bottom: 20px; }
 .title { margin: 0 0 6px; padding: 0 16px; font-size: 12px; color: #8fa2ab; white-space: nowrap; }
@@ -120,7 +125,8 @@ aside a:focus-visible, aside button:focus-visible, header button:focus-visible {
   .user { flex-direction: column; padding: 0; }
 }
 
-.main { flex: 1; min-width: 0; }
+.main { flex: 1 1 auto; min-width: 0; overflow-x: clip; }
+main { min-width: 0; }
 main:focus { outline: none; }
 
 header {
@@ -174,4 +180,9 @@ header {
 
 @media print {
   aside, header, .overlay, .skip { display: none; }
+}
+
+@media (max-width: 767px) {
+  :host { --page-padding: 16px; }
+  .main > main { padding-bottom: env(safe-area-inset-bottom); }
 }

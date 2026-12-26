@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
 
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
@@ -149,6 +150,7 @@ interface RigaMastro {
 })
 export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
 
   sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' = 'conti';
@@ -233,6 +235,9 @@ export class ContabilitaComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    const sezione = this.route?.snapshot.data['sezione'];
+    const sezioni: string[] = ['conti', 'causali', 'prima-nota', 'periodi', 'bilancio', 'partitario'];
+    if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;
     void this.carica();
   }
 

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -245,6 +246,7 @@ interface RegistroIva {
 })
 export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
 
   sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'anteprima' | 'liquidazione' | 'f24' = 'configurazione';
@@ -355,6 +357,9 @@ export class IvaComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    const sezione = this.route?.snapshot.data['sezione'];
+    const sezioni: string[] = ['configurazione', 'veicoli', 'margine', 'registrazioni', 'registro', 'anteprima', 'liquidazione', 'f24'];
+    if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;
     void this.carica();
   }
 
