@@ -4,7 +4,8 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { DirezioneImportazione, parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
+import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
+import type { DirezioneImportazione } from './importazione-sicurezza';
 
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
@@ -429,9 +430,8 @@ export class AmministrazioneComponent implements OnInit {
     const imponibile = sommaImportiEstratti(preview.riepiloghiIva, 'imponibile');
     const imposta = sommaImportiEstratti(preview.riepiloghiIva, 'imposta');
     const totaleEstratto = parseImportoEstratto(fields['importoTotaleDocumento']);
-    const totaleDaRiepiloghi = imponibile !== null && imposta !== null ? imponibile + imposta : null;
     const prezzoAtto = preview.formato === 'PDF_ATTO_PRIVATO' ? parseImportoEstratto(fields['prezzo']) : null;
-    const totale = totaleEstratto ?? totaleDaRiepiloghi ?? prezzoAtto;
+    const totale = totaleEstratto ?? prezzoAtto;
     const direzione = fields['direzioneSuggerita'];
     this.direzioneDocumento = preview.formato === 'PDF_ATTO_PRIVATO'
       ? 'ACQUISTO'
