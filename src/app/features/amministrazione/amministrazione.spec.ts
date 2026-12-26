@@ -154,4 +154,55 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.esitoMassivo?.registrati).toBe(50);
     expect(component.progressoMassivo).toBe(50);
   });
+
+  it('mostra l’azione TEST solo per numero o descrizione con prefisso TEST-', () => {
+    component.documenti = [
+      { id: 71, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'TEST-IVA-1',
+        dataDocumento: '2026-12-01', valuta: 'EUR' },
+      { id: 72, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'FT-2',
+        descrizione: 'TEST- record sintetico', dataDocumento: '2026-12-01', valuta: 'EUR' },
+      { id: 73, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'FT-3',
+        dataDocumento: '2026-12-01', valuta: 'EUR' }
+    ];
+    fixture.detectChanges();
+    const rows = fixture.nativeElement.querySelectorAll('tbody > ng-container tr');
+    expect(component.puoArchiviareDocumentoTest(component.documenti[0])).toBeTrue();
+    expect(component.puoArchiviareDocumentoTest(component.documenti[1])).toBeTrue();
+    expect(component.puoArchiviareDocumentoTest(component.documenti[2])).toBeFalse();
+    expect(component.motivoBloccoArchiviazioneTest(component.documenti[2])).toContain('TEST-');
+    const actionButtons = fixture.nativeElement.querySelectorAll('.test-archive-cell button');
+    expect(actionButtons.length).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('numero e descrizione devono riportare il prefisso TEST-');
+  });
+
+  it('apre la modale audit con motivo obbligatorio per un documento TEST', () => {
+    const documento = { id: 77, tipo: 'FATTURA_ACQUISTO' as const, stato: 'REGISTRATO' as const,
+      numeroDocumento: 'TEST-IVA-20261226-V1', dataDocumento: '2026-12-01', valuta: 'EUR' };
+    component.documenti = [documento];
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.test-archive-cell button') as HTMLButtonElement;
+    expect(button).not.toBeNull();
+    button.click();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[aria-labelledby="archiviaTestTitolo"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('Motivo obbligatorio');
+    expect(dialog.textContent).toContain('TEST-IVA-20261226-V1');
+  });
+
+  it('invia il motivo all’endpoint IVA e aggiorna la lista dopo archiviazione TEST', async () => {
+    const documento = { id: 77, tipo: 'FATTURA_ACQUISTO' as const, stato: 'REGISTRATO' as const,
+      numeroDocumento: 'TEST-IVA-20261226-V1', dataDocumento: '2026-12-01', valuta: 'EUR' };
+    component.documenti = [documento];
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({ documentoId: 77, stato: 'ARCHIVIATO', eliminato: false }));
+    component.apriArchiviazioneTest(documento);
+    component.motivoArchiviazioneTest = 'Pulizia test sintetico dopo verifica';
+    await component.confermaArchiviazioneTest();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.calls.mostRecent().args[0]).toContain('/iva/documenti/77/archivia-test');
+    expect(post.calls.mostRecent().args[1]).toEqual({ motivo: 'Pulizia test sintetico dopo verifica' });
+    expect(component.documentoTestDaArchiviare).toBeNull();
+    expect(component.successo).toContain('archiviato logicamente');
+  });
 });
