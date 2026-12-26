@@ -1,5 +1,6 @@
 export const environment = {
   production: false,
-  // Frontend staging collegato all'API di produzione.
-  apiUrl: 'https://gestionale-auto-backend.onrender.com/api'
+  // Fail closed: never point a Pages preview at production.
+  // Set the GitHub repository variable STAGING_API_URL only after an isolated staging API exists.
+  apiUrl: 'https://staging-api-not-configured.invalid/api'
 };
