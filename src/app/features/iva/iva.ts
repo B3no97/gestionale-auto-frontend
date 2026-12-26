@@ -687,14 +687,29 @@ export class IvaComponent implements OnInit {
       } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile validare il movimento F24.'; }
       finally { this.salvataggio = false; }
     });
-  }  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
+  }  isMovimentoF24Test(movimento: MovimentoF24): boolean {
+    return (movimento.protocollo || '').trim().toUpperCase().startsWith('TEST-')
+      || (movimento.note || '').trim().toUpperCase().startsWith('TEST-');
+  }
+
+  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
     if (movimento.stato === 'ANNULLATO' || this.salvataggio) return;
-    this.apriAzioneModal('Annulla movimento F24', 'Il movimento sarà conservato nello storico e annullato con audit. Non viene eliminato.', 'Annulla F24', true, async motivo => {
+    const testOnly = this.isMovimentoF24Test(movimento);
+    const endpoint = testOnly
+      ? `${this.apiUrl}/iva/f24/${movimento.id}/annulla-test`
+      : `${this.apiUrl}/iva/f24/${movimento.id}/annulla`;
+    const title = testOnly ? 'Annulla movimento F24 TEST' : 'Annulla movimento F24';
+    const description = testOnly
+      ? 'Record etichettato TEST-: sarà annullato (mai eliminato) tramite endpoint che rifiuta qualsiasi movimento senza etichetta TEST-. L’operazione è auditata.'
+      : 'Il movimento sarà conservato nello storico e annullato con audit. Non viene eliminato.';
+    this.apriAzioneModal(title, description, 'Annulla F24', true, async motivo => {
       this.salvataggio = true; this.errore = '';
       try {
-        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/annulla`, { motivo }));
+        await firstValueFrom(this.http.post(endpoint, { motivo }));
         await this.caricaMovimentiF24();
-        this.mostraSuccesso('Movimento F24 annullato con motivazione.');
+        this.mostraSuccesso(testOnly
+          ? 'Movimento F24 TEST annullato con audit.'
+          : 'Movimento F24 annullato con motivazione.');
       } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare il movimento F24.'; }
       finally { this.salvataggio = false; }
     });
