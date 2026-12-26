@@ -167,12 +167,16 @@ export class IvaRevisioneComponent implements OnInit {
     const rate = row.trattamento === 'REVERSE_CHARGE' ? row.aliquotaConfermata : row.aliquotaIvaXml;
     if (rate == null || row.imponibileConfermato == null || rate <= 0 ||
         (row.naturaXml && row.trattamento !== 'REVERSE_CHARGE')) return null;
-    return Math.round((row.imponibileConfermato * rate + Number.EPSILON) * 100 / 100) / 100;
+    return Math.round((row.imponibileConfermato * rate / 100 + Number.EPSILON) * 100) / 100;
   }
 
   effettoLiquidazione(row: EditableRow): string {
     if (row.classificazione.includes('MARGINE')) {
-      if (row.classificazione.startsWith('VENDITA') || row.classificazione.includes('VENDITA_')) return 'Debito da margine globale';
+      if (row.classificazione.startsWith('NOTA_CREDITO_VENDITA')) return 'Rettifica vendite margine (−)';
+      if (row.classificazione.startsWith('NOTA_DEBITO_VENDITA')) return 'Rettifica vendite margine (+)';
+      if (row.classificazione.startsWith('NOTA_CREDITO_ACQUISTO')) return 'Rettifica acquisti margine (−)';
+      if (row.classificazione.startsWith('NOTA_DEBITO_ACQUISTO')) return 'Rettifica acquisti margine (+)';
+      if (row.classificazione.startsWith('VENDITA')) return 'Debito da margine globale';
       return 'Costo nel margine globale';
     }
     if (row.trattamento === 'ESENTE' || row.trattamento === 'NON_IMPONIBILE' || row.trattamento === 'FUORI_CAMPO') return 'Neutro';
