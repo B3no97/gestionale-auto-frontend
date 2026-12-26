@@ -61,7 +61,11 @@
             [disabled]="confermaMassivaInCorso || selezionatiMassivi.size === 0 || riepilogo.validi === 0">
             {{ confermaMassivaInCorso ? 'Conferma in corso…' : 'Conferma ' + selezionatiMassivi.size + ' documenti selezionati' }}
           </button>
-          <small>La conferma non associa automaticamente anagrafiche. Gli elementi non validi restano in coda.</small>
+          <small><div class="massive-progress" *ngIf="confermaMassivaInCorso">
+            <progress [value]="progressoMassivo" [max]="totaleMassivo"></progress>
+            <small>Elaborati {{ progressoMassivo }} di {{ totaleMassivo }} elementi.</small>
+          </div>
+          Gli elementi non validi restano in coda e non ricevono una controparte.</small>
         </section>
         <section class="massive-summary" *ngIf="esitoMassivo as esito">
           <h3>Esito elaborazione</h3>
