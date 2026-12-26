@@ -75,6 +75,9 @@ export class IvaRevisioneComponent implements OnInit {
   progresso = '';
   modaleAperta = false;
 
+  get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
+  get daConfermare(): number { return this.documenti.length - this.confermatiStaging; }
+
   ngOnInit(): void { void this.carica(); }
 
   private quarterStart(): string {
@@ -210,7 +213,7 @@ export class IvaRevisioneComponent implements OnInit {
     try {
       for (let i = 0; i < ids.length; i += 5) {
         const batch = ids.slice(i, i + 5);
-        const result: any = await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/conferma-massiva', {
+        const result: any = await firstValueFrom(this.http.post<any>(this.apiUrl + '/iva/revisione/conferma-massiva', {
           dal: this.dal, al: this.al, documentoIds: batch
         }));
         confirmed += result.confermatiStaging || 0; blocked += result.bloccati || 0;
