@@ -170,6 +170,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
       fixture.detectChanges();
       const rendered = fixture.nativeElement.textContent as string;
       expect(rendered).not.toContain('undefined');
+      expect(rendered).not.toContain('null');
       expect(rendered).not.toContain('NaN');
     };
     attiva({
