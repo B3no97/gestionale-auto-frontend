@@ -565,6 +565,7 @@ export class AmministrazioneComponent implements OnInit {
     } catch {
       this.errore = 'Elaborazione interrotta dopo ' + this.progressoMassivo +
         ' elementi su ' + this.totaleMassivo + '. Gli esiti parziali sono conservati: aggiorna la coda e riprova; gli elementi già registrati non verranno duplicati.';
+      await this.caricaTutto();
       await this.caricaCodaImportazioni();
     } finally {
       this.confermaMassivaInCorso = false;
