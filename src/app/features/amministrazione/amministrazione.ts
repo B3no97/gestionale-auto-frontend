@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -178,6 +178,10 @@ export class AmministrazioneComponent implements OnInit {
   riepilogoMassivo: RiepilogoMassivo | null = null;
   esitoMassivo: EsitoMassivo | null = null;
   confermaMassivaInCorso = false;
+  confermaMassivaAperta = false;
+  private elementoFocusPrecedente: HTMLElement | null = null;
+  @ViewChild('confermaMassivaAnnulla') private pulsanteAnnullaMassivo?: ElementRef<HTMLButtonElement>;
+  @ViewChild('confermaMassivaDialog') private dialogoMassivo?: ElementRef<HTMLElement>;
   progressoMassivo = 0;
   totaleMassivo = 0;
 
@@ -501,8 +505,53 @@ export class AmministrazioneComponent implements OnInit {
     }
   }
 
-  async confermaSelezionatiMassivo(): Promise<void> {
-    if (this.confermaMassivaInCorso || !this.riepilogoMassivo || this.selezionatiMassivi.size === 0) return;
+  confermaSelezionatiMassivo(): void {
+    if (this.confermaMassivaInCorso || !this.riepilogoMassivo || this.selezionatiMassivi.size === 0 ||
+        this.riepilogoMassivo.validi === 0) return;
+    this.elementoFocusPrecedente = document.activeElement instanceof HTMLElement
+      ? document.activeElement : null;
+    this.confermaMassivaAperta = true;
+    queueMicrotask(() => this.pulsanteAnnullaMassivo?.nativeElement.focus());
+  }
+
+  annullaConfermaMassiva(): void {
+    if (this.confermaMassivaInCorso || !this.confermaMassivaAperta) return;
+    this.confermaMassivaAperta = false;
+    this.ripristinaFocusConfermaMassiva();
+  }
+
+  private ripristinaFocusConfermaMassiva(): void {
+    queueMicrotask(() => {
+      if (this.elementoFocusPrecedente?.isConnected) this.elementoFocusPrecedente.focus();
+      else (document.querySelector('.import-queue') as HTMLElement | null)?.focus();
+    });
+  }
+
+  gestisciTastieraConfermaMassiva(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.annullaConfermaMassiva();
+      return;
+    }
+    if (event.key !== 'Tab' || !this.dialogoMassivo) return;
+    const focusabili = Array.from(this.dialogoMassivo.nativeElement.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+    if (!focusabili.length) return;
+    const primo = focusabili[0];
+    const ultimo = focusabili[focusabili.length - 1];
+    if (event.shiftKey && document.activeElement === primo) {
+      event.preventDefault();
+      ultimo.focus();
+    } else if (!event.shiftKey && document.activeElement === ultimo) {
+      event.preventDefault();
+      primo.focus();
+    }
+  }
+
+  async eseguiConfermaMassiva(): Promise<void> {
+    if (this.confermaMassivaInCorso || !this.confermaMassivaAperta ||
+        !this.riepilogoMassivo || this.selezionatiMassivi.size === 0) return;
     const ids = Array.from(this.selezionatiMassivi);
     const elementi: any[] = [];
     for (const id of ids) {
@@ -529,8 +578,7 @@ export class AmministrazioneComponent implements OnInit {
       elementi.push({ id, conferma: { documento, datiEstratti: JSON.stringify(snapshot) } });
     }
     if (!elementi.length) { this.errore = 'Nessun elemento selezionato contiene direzione e dati economici completi. Nessun documento è stato registrato.'; return; }
-    if (!window.confirm('Confermi la registrazione di ' + elementi.length +
-        ' documenti? Gli elementi ambigui o incompleti resteranno in coda.')) return;
+    if (!elementi.length) return;
     this.confermaMassivaInCorso = true;
     this.errore = '';
     this.progressoMassivo = 0;
@@ -569,6 +617,8 @@ export class AmministrazioneComponent implements OnInit {
       await this.caricaCodaImportazioni();
     } finally {
       this.confermaMassivaInCorso = false;
+      this.confermaMassivaAperta = false;
+      this.ripristinaFocusConfermaMassiva();
     }
   }
 
