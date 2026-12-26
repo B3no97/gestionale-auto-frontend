@@ -195,7 +195,7 @@
                   <small *ngIf="automazione.motivazione" class="iva-warning">{{ automazione.motivazione }}</small>
                   <small *ngIf="automazione.primaNotaId">Prima nota #{{ automazione.primaNotaId }}</small>
                   <small *ngIf="automazione.codiceCausale">Causale {{ automazione.codiceCausale }}</small>
-                  <button type="button" class="file-link" *ngIf="automazione.retryConsentito && automazione.stato === 'DA_VERIFICARE'"
+                  <button type="button" class="file-link" *ngIf="puoRiprovareAutomazione(automazione.stato, automazione.retryConsentito)"
                     (click)="riprovaAutomazione(d)" [disabled]="documentoAutomazioneInCorso !== null">
                     {{ documentoAutomazioneInCorso === d.id ? 'Riprovo…' : 'Riprova automazione' }}
                   </button>
