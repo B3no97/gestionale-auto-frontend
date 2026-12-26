@@ -118,3 +118,44 @@ details pre { max-height: 260px; overflow: auto; padding: 10px; white-space: pre
 .confirmation-actions .secondary { margin-left: 0; }
 .confirmation-actions button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 560px) { .confirmation-dialog { padding: 16px; } .confirmation-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .confirmation-actions { flex-direction: column-reverse; } .confirmation-actions button { width: 100%; margin: 0; } }
+
+/* Progressive disclosure: moduli secondari non occupano la lista documenti. */
+.action-disclosure { margin: 16px 0; }
+.action-disclosure > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 64px; padding: 12px 18px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--ink); cursor: pointer; list-style: none;
+  box-shadow: var(--shadow-sm);
+}
+.action-disclosure > summary::-webkit-details-marker { display: none; }
+.action-disclosure > summary::before { content: '+'; display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-subtle); color: var(--primary); font-size: 20px; }
+.action-disclosure[open] > summary { border-color: var(--primary); border-radius: var(--radius) var(--radius) 0 0; }
+.action-disclosure[open] > summary::before { content: '−'; }
+.action-disclosure > summary > span:first-of-type { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.action-disclosure > summary strong { font-size: 14px; }
+.action-disclosure > summary small { color: var(--muted); font-size: 12px; }
+.disclosure-action { color: var(--primary); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.action-disclosure > .panel { margin-top: 0; border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.document-filter-bar { align-items: end; }
+.document-filter-bar label { display: flex; flex: 1 1 150px; flex-direction: column; gap: 5px; min-width: 130px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.document-filter-bar label.search { flex-basis: 230px; }
+.document-filter-bar input, .document-filter-bar select { width: 100%; min-width: 0; min-height: 36px; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; color: var(--ink); font: inherit; }
+.document-filter-bar button { min-height: 36px; }
+.count-placeholder { color: var(--muted); font-size: 12px; }
+.status-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #eef2f3; color: #344750; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.status-chip[data-state="DA_REVISIONARE_IVA"] { background: #fff4e5; color: #8a4b08; }
+.status-chip[data-state="IVA_CONFERMATA"] { background: #e8f4ed; color: #17633c; }
+.status-chip[data-state="CONTABILIZZATO"] { background: #e9effb; color: #244b86; }
+.status-chip[data-state="ARCHIVIATO"] { background: #f0f0f0; color: #59636a; }
+.document-empty { padding: 28px 16px; text-align: center; }
+.document-empty p { color: var(--muted); }
+.primary-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--primary); color: #fff; font-weight: 700; text-decoration: none; }
+.primary-link:hover, .primary-link:focus-visible { background: var(--ink); color: #fff; }
+.primary-link:focus-visible, .action-disclosure summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+@media (max-width: 720px) {
+  .action-disclosure > summary { align-items: flex-start; padding: 12px; }
+  .disclosure-action { display: none; }
+  .document-filter-bar label, .document-filter-bar label.search { flex-basis: 100%; }
+  .heading-meta { flex-wrap: wrap; }
+}
