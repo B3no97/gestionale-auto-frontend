@@ -448,7 +448,7 @@
         <div class="section-heading"><div><h2>Quadratura e conteggi del periodo</h2><p>{{ p.dal | date:'dd/MM/yyyy' }} – {{ p.al | date:'dd/MM/yyyy' }}</p></div></div>
         <div class="notice" [class.success]="p.quadraturaXmlAggregataCoerente" [class.warning]="!p.quadraturaXmlAggregataCoerente">
           <strong>{{ p.quadraturaXmlAggregataCoerente ? 'Quadratura XML aggregata coerente' : 'QUADRATURA XML NON COERENTE — scenari sospesi' }}</strong>
-          <p>Documenti distinti: {{ p.documentiAnalizzati }} · Riepiloghi IVA: {{ p.riepiloghiAnalizzati }} · Righe dettaglio: {{ p.righeDettaglioAnalizzate }}</p>
+          <p>Documenti unici: {{ conteggioGruppo(p.totaleDocumentiUnici ?? p.documentiAnalizzati) }} · Somma documenti nei gruppi (sovrapposti): {{ conteggioGruppo(p.sommaDocumentiNeiGruppi) }} · Riepiloghi IVA: {{ conteggioGruppo(p.riepiloghiAnalizzati) }} · Righe dettaglio: {{ conteggioGruppo(p.righeDettaglioAnalizzate) }}</p>
           <p>Documenti quadrati: {{ p.documentiConQuadraturaOk }} · Documenti non quadrati/da rianalizzare: {{ p.documentiConQuadraturaKo }}</p>
         </div>
         <div class="summary-grid">
@@ -457,13 +457,16 @@
           <div><small>Differenza XML/calcolata</small><strong>{{ formattaEuro(p.differenzaImpostaXmlCalcolata) }}</strong></div>
           <div><small>IVA debito ordinaria confermata</small><strong>{{ formattaEuro(p.ivaDebitoOrdinariaEReverse) }}</strong></div>
           <div><small>IVA credito detraibile ufficiale</small><strong>{{ formattaEuro(p.ivaCreditoDetraibile) }}</strong></div>
-          <div><small>Saldo ufficiale</small><strong>{{ p.saldoIvaProposto == null ? '— non disponibile' : formattaEuro(p.saldoIvaProposto) }}</strong></div>
+          <div><small>Saldo ufficiale</small><strong>{{ p.saldoUfficialeDisponibile !== true || p.saldoIvaProposto == null ? '— non disponibile' : formattaEuro(p.saldoIvaProposto) }}</strong></div>
         </div>
         <div class="table-wrap" *ngIf="p.gruppiIva?.length">
           <table>
-            <thead><tr><th>Gruppo IVA</th><th>Documenti</th><th>Imponibile XML</th><th>Imposta XML</th><th>Imposta calcolata</th><th>Differenza</th></tr></thead>
+            <thead><tr><th>Gruppo IVA</th><th>Documenti distinti</th><th>Riepiloghi</th><th>Righe dettaglio</th><th>Imponibile XML</th><th>Imposta XML</th><th>Imposta calcolata</th><th>Differenza</th></tr></thead>
             <tbody><tr *ngFor="let g of p.gruppiIva">
-              <td>{{ g.chiave }}</td><td>{{ g.documenti }}</td>
+              <td>{{ g.chiave }}</td>
+              <td>{{ conteggioGruppo(g.documentiDistinti) }}</td>
+              <td>{{ conteggioGruppo(g.numeroRiepiloghi) }}</td>
+              <td>{{ conteggioGruppo(g.numeroRigheDettaglio) }}</td>
               <td>{{ formattaEuro(g.imponibileXml) }}</td><td>{{ formattaEuro(g.impostaXml) }}</td>
               <td>{{ formattaEuro(g.impostaCalcolata) }}</td><td>{{ formattaEuro(g.differenzaImposta) }}</td>
             </tr></tbody>
@@ -480,7 +483,9 @@
             <p class="muted">{{ margine.ipotesi }}</p>
             <dl>
               <dt>Imponibile acquisti nello scenario</dt><dd>{{ formattaEuro(margine.imponibileAcquistiScenario) }}</dd>
-              <dt>Imponibile vendite nello scenario</dt><dd>{{ formattaEuro(margine.imponibileVenditeScenario) }}</dd>
+              <dt>Imponibile vendite incluso</dt><dd>{{ formattaEuro(margine.imponibileVenditeIncluso ?? margine.imponibileVenditeScenario) }}</dd>
+              <dt>Imponibile acquisti escluso</dt><dd>{{ formattaEuro(margine.imponibileAcquistiEscluso) }}</dd>
+              <dt>Imponibile vendite escluso</dt><dd>{{ formattaEuro(margine.imponibileVenditeEscluso) }}</dd>
               <dt>Acquisti lordi margine</dt><dd>{{ formattaEuro(margine.acquistiLordi) }}</dd>
               <dt>Vendite lorde margine</dt><dd>{{ formattaEuro(margine.venditeLorde) }}</dd>
               <dt>Margine prima del riporto</dt><dd>{{ formattaEuro(margine.marginePrimaDelRiporto) }}</dd>
@@ -490,7 +495,7 @@
               <dt>IVA stimata sul margine</dt><dd>{{ formattaEuro(margine.ivaStimataSulMargine) }}</dd>
               <dt>IVA ordinaria debito/credito già confermata</dt><dd>{{ formattaEuro(margine.ivaDebitoOrdinariaConfermata) }} / {{ formattaEuro(margine.ivaCreditoOrdinariaConfermata) }}</dd>
               <dt>Credito IVA precedente</dt><dd>{{ formattaEuro(margine.creditoIvaPrecedente) }}</dd>
-              <dt>Saldo stimato dopo credito</dt><dd>{{ formattaEuro(margine.saldoStimatoDopoCredito) }}</dd>
+              <dt>Saldo scenario margine stimato</dt><dd>{{ formattaEuro(margine.saldoScenarioMargineStimato ?? margine.saldoStimatoDopoCredito) }}</dd>
             </dl>
           </article>
           <article class="scenario-card" *ngIf="p.scenariStimati?.ordinario as ordinario">
@@ -500,20 +505,25 @@
             <p class="muted">{{ ordinario.ipotesi }}</p>
             <dl>
               <dt>Imponibile acquisti nello scenario</dt><dd>{{ formattaEuro(ordinario.imponibileAcquistiScenario) }}</dd>
-              <dt>Imponibile vendite nello scenario</dt><dd>{{ formattaEuro(ordinario.imponibileVenditeScenario) }}</dd>
+              <dt>Imponibile vendite incluso</dt><dd>{{ formattaEuro(ordinario.imponibileVenditeIncluso ?? ordinario.imponibileVenditeScenario) }}</dd>
+              <dt>Imponibile acquisti escluso</dt><dd>{{ formattaEuro(ordinario.imponibileAcquistiEscluso) }}</dd>
+              <dt>Imponibile vendite escluso</dt><dd>{{ formattaEuro(ordinario.imponibileVenditeEscluso) }}</dd>
               <dt>Acquisti lordi margine fisso</dt><dd>{{ formattaEuro(ordinario.acquistiLordiMargineFisso) }}</dd>
               <dt>Vendite lorde margine fisso</dt><dd>{{ formattaEuro(ordinario.venditeLordeMargineFisso) }}</dd>
               <dt>Margine prima del riporto</dt><dd>{{ formattaEuro(ordinario.marginePrimaDelRiporto) }}</dd>
               <dt>Riporto negativo iniziale</dt><dd>{{ formattaEuro(ordinario.riportoNegativoIniziale) }}</dd>
               <dt>Margine dopo riporto</dt><dd>{{ formattaEuro(ordinario.margineDopoRiporto) }}</dd>
               <dt>Riporto negativo finale</dt><dd>{{ formattaEuro(ordinario.riportoNegativoFinale) }}</dd>
-              <dt>IVA debito stimata</dt><dd>{{ formattaEuro(ordinario.ivaDebitoStimata) }}</dd>
+              <dt>Acquisti lordi margine fisso</dt><dd>{{ formattaEuro(ordinario.acquistiLordiMargine ?? ordinario.acquistiLordiMargineFisso) }}</dd>
+              <dt>Vendite lorde margine fisso</dt><dd>{{ formattaEuro(ordinario.venditeLordeMargine ?? ordinario.venditeLordeMargineFisso) }}</dd>
+              <dt>IVA debito stimata</dt><dd>{{ formattaEuro(ordinario.ivaDebitoOrdinariaStimata ?? ordinario.ivaDebitoStimata) }}</dd>
+              <dt>Detraibilità effettivamente scelta</dt><dd>{{ ordinario.percentualeDetraibilitaScelta == null ? 'Non scelta / non confermata' : (ordinario.percentualeDetraibilitaScelta + '%') }}</dd>
               <dt>IVA credito stimata (0%)</dt><dd>{{ formattaEuro(ordinario.ivaCreditoStimata0) }}</dd>
               <dt>IVA credito teorica massima (100%)</dt><dd>{{ formattaEuro(ordinario.ivaCreditoStimata100) }}</dd>
               <dt>IVA sul margine N5/confermato</dt><dd>{{ formattaEuro(ordinario.ivaMargineN5EConfermati) }}</dd>
               <dt>Credito IVA precedente</dt><dd>{{ formattaEuro(ordinario.creditoIvaPrecedente) }}</dd>
-              <dt>Saldo stimato (detraibilità 0%)</dt><dd>{{ formattaEuro(ordinario.saldoStimatoDopoCredito0) }}</dd>
-              <dt>Saldo stimato (detraibilità 100%)</dt><dd>{{ formattaEuro(ordinario.saldoStimatoDopoCredito100) }}</dd>
+              <dt>Saldo scenario ordinario stimato (0%)</dt><dd>{{ formattaEuro(ordinario.saldoScenarioOrdinarioStimato0 ?? ordinario.saldoStimatoDopoCredito0) }}</dd>
+              <dt>Saldo scenario ordinario stimato (100%)</dt><dd>{{ formattaEuro(ordinario.saldoScenarioOrdinarioStimato100 ?? ordinario.saldoStimatoDopoCredito100) }}</dd>
             </dl>
           </article>
         </div>
