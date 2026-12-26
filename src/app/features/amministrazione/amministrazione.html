@@ -249,16 +249,21 @@
 
     <section class="panel">
       <div class="section-heading">
-        <div><h2>Archivio documenti</h2><p>Documenti amministrativi registrati.</p></div>
-        <span class="count">{{ documenti.length }} elementi</span>
+        <div><h2>{{ vistaArchivio === 'ATTIVI' ? 'Documenti attivi' : 'Documenti archiviati' }}</h2>
+          <p>Attivi: {{ documentiAttivi.length }} · Archiviati: {{ documentiArchiviati.length }}. I documenti TEST archiviati restano consultabili e non entrano nei totali attivi.</p></div>
+        <span class="count">{{ documentiVisibili.length }} elementi</span>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ATTIVI'" (click)="vistaArchivio = 'ATTIVI'">Attivi ({{ documentiAttivi.length }})</button>
+        <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ARCHIVIATI'" (click)="vistaArchivio = 'ARCHIVIATI'">Archiviati ({{ documentiArchiviati.length }})</button>
       </div>
       <div class="loading" *ngIf="caricamento">Caricamento…</div>
-      <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
-      <div class="table-wrap" *ngIf="documenti.length > 0">
+      <div class="empty" *ngIf="!caricamento && documentiVisibili.length === 0">Nessun documento ancora inserito.</div>
+      <div class="table-wrap" *ngIf="documentiVisibili.length > 0">
         <table>
           <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
           <tbody>
-            <ng-container *ngFor="let d of documenti">
+            <ng-container *ngFor="let d of documentiVisibili">
             <tr>
               <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
