@@ -21,14 +21,14 @@ export function parseImportoEstratto(value?: string | null): number | null {
 }
 
 export function sommaImportiEstratti(
-  righe: Record<string, string>[],
+  righe: Record<string, string>[] | null | undefined,
   campo: string
 ): number | null {
-  if (!righe.length) return null;
+  if (!Array.isArray(righe) || !righe.length) return null;
   let totaleCentesimi = 0n;
   for (const riga of righe) {
-    const valore = riga[campo];
-    if (valore == null || !valore.trim()) return null;
+    const valore = riga?.[campo];
+    if (typeof valore !== 'string' || !valore.trim()) return null;
     const raw = valore.trim().replace(/\s/g, '').replace(/€/g, '');
     const normalizzato = raw.includes(',')
       ? raw.replace(/\./g, '').replace(',', '.')
