@@ -126,6 +126,7 @@ export class IvaRevisioneComponent implements OnInit {
   get daConfermare(): number { return this.documenti.length - this.confermatiStaging; }
   get annualeInformativa(): boolean { return periodoAnnualeCompleto(this.dal, this.al); }
   get trimestreCompleto(): boolean { return periodoTrimestraleCompleto(this.dal, this.al); }
+  isDocumentoTest(numero: string | null): boolean { return documentoEsplicitamenteTest(numero); }
 
   ngOnInit(): void { void this.carica(); }
 
