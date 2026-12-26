@@ -301,8 +301,13 @@
         <button type="button" class="secondary" (click)="azzeraFiltriDocumenti()" [disabled]="filtriDocumentiAttivi === 0">Azzera filtri ({{ filtriDocumentiAttivi }})</button>
       </div>
       <div class="loading" *ngIf="caricamento">Caricamento…</div>
-      <div class="empty" *ngIf="!caricamento && documentiFiltrati.length === 0">
-        {{ ricercaDocumenti ? 'Nessun documento corrisponde al filtro.' : 'Nessun documento in questa vista.' }}
+      <div class="empty document-empty" *ngIf="!caricamento && !errore && documentiFiltrati.length === 0">
+        <strong>{{ filtriDocumentiAttivi ? 'Nessun documento corrisponde ai filtri' : 'Nessun documento in questa vista' }}</strong>
+        <p>{{ filtriDocumentiAttivi ? 'Prova a rimuovere uno o più filtri.' : 'Acquisisci un documento o inseriscilo manualmente per iniziare il percorso amministrativo.' }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary" *ngIf="filtriDocumentiAttivi" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
+          <a class="primary-link" routerLink="/admin/fiscale/revisione-fatture">Apri revisione IVA</a>
+        </div>
       </div>
       <div class="table-wrap" *ngIf="!caricamento && !errore && documentiPaginati.length > 0">
         <table>
@@ -310,7 +315,7 @@
           <tbody>
             <ng-container *ngFor="let d of documentiPaginati; trackBy: trackDocumento">
             <tr>
-              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ nomeStatoDocumento(d) }}</small></td>
+              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · <span class="status-chip" [attr.data-state]="statoDocumentoChiave(d)">{{ nomeStatoDocumento(d) }}</span></small></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
