@@ -21,6 +21,15 @@ export function parametriAnteprimaAggregata(dal: string, al: string, riporto: nu
   };
 }
 
+export function formattaEuroSeguro(value?: number | null): string {
+  if (value == null || !Number.isFinite(value)) return '—';
+  return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
+}
+
+export function conteggioGruppo(value?: number | null): number {
+  return value != null && Number.isFinite(value) && value >= 0 ? Math.trunc(value) : 0;
+}
+
 interface Auto {
   id: number;
   targa: string;
@@ -918,7 +927,11 @@ export class IvaComponent implements OnInit {
   }
 
   formattaEuro(value?: number | null): string {
-    return value == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
+    return formattaEuroSeguro(value);
+  }
+
+  conteggioGruppo(value?: number | null): number {
+    return conteggioGruppo(value);
   }
 
   private mostraSuccesso(messaggio: string): void {
