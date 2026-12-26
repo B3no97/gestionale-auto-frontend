@@ -186,6 +186,7 @@ export class IvaRevisioneComponent implements OnInit {
   effettoLiquidazione(row: EditableRow): string {
     if (row.classificazione.includes('MARGINE')) {
       if (row.classificazione.startsWith('SPESA_') && row.trattamento === 'ORDINARIO') return 'Costo nel margine + IVA secondo detraibilità';
+      if (row.classificazione.startsWith('SPESA_') && row.trattamento === 'REVERSE_CHARGE') return 'Costo nel margine + reverse charge (debito/credito)';
       if (row.classificazione.startsWith('NOTA_CREDITO_VENDITA')) return 'Rettifica vendite margine (−)';
       if (row.classificazione.startsWith('NOTA_DEBITO_VENDITA')) return 'Rettifica vendite margine (+)';
       if (row.classificazione.startsWith('NOTA_CREDITO_ACQUISTO')) return 'Rettifica acquisti margine (−)';
@@ -203,6 +204,12 @@ export class IvaRevisioneComponent implements OnInit {
       return 'IVA a credito parziale';
     }
     return 'Da classificare';
+  }
+
+  differenzaAttesa(row: EditableRow): number | null {
+    const expected = this.impostaAttesa(row);
+    if (expected == null || row.impostaXml == null) return null;
+    return Math.round((row.impostaXml - expected + Number.EPSILON) * 100) / 100;
   }
 
   aggiornaImpostaCalcolata(row: EditableRow): void {
