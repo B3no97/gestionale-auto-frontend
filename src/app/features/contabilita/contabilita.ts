@@ -150,7 +150,7 @@ interface RigaMastro {
 })
 export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly route = inject(ActivatedRoute);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
 
   sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' = 'conti';
@@ -235,7 +235,7 @@ export class ContabilitaComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    const sezione = this.route.snapshot.data['sezione'];
+    const sezione = this.route?.snapshot.data['sezione'];
     const sezioni: string[] = ['conti', 'causali', 'prima-nota', 'periodi', 'bilancio', 'partitario'];
     if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;
     void this.carica();
