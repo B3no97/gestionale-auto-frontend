@@ -547,6 +547,22 @@
           </tr></tbody>
         </table>
       </div>
+
+<div class="modal-backdrop" *ngIf="azioneModal as modal" (click)="chiudiAzioneModal()">
+  <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="iva-action-title" (click)="$event.stopPropagation()">
+    <h2 id="iva-action-title">{{ modal.titolo }}</h2>
+    <p>{{ modal.messaggio }}</p>
+    <label *ngIf="modal.richiedeMotivo">Motivo obbligatorio per l'audit
+      <textarea rows="3" maxlength="1000" [(ngModel)]="modal.motivo" name="motivoAzioneIva"></textarea>
+    </label>
+    <footer>
+      <button type="button" class="secondary" (click)="chiudiAzioneModal()" [disabled]="salvataggio">Annulla</button>
+      <button type="button" class="primary" (click)="confermaAzioneModal()" [disabled]="salvataggio || (modal.richiedeMotivo && !modal.motivo.trim())">
+        {{ salvataggio ? 'Elaborazione…' : modal.etichettaConferma }}
+      </button>
+    </footer>
+  </section>
+</div>
     </section>
   </ng-container>
 </div>
