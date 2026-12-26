@@ -722,6 +722,9 @@ export class AmministrazioneComponent implements OnInit {
     this.nomeFileImportazione = elemento.nomeFile;
     const preview = {
       ...elemento.preview,
+      formato: elemento.preview.formato || 'FORMATO_NON_SPECIFICATO',
+      tipoSuggerito: elemento.preview.tipoSuggerito || 'ALTRO',
+      metodoEstrazione: elemento.preview.metodoEstrazione || 'NON_SPECIFICATO',
       campiDocumento: elemento.preview.campiDocumento && typeof elemento.preview.campiDocumento === 'object'
         ? elemento.preview.campiDocumento : {},
       riepiloghiIva: Array.isArray(elemento.preview.riepiloghiIva) ? elemento.preview.riepiloghiIva : [],
