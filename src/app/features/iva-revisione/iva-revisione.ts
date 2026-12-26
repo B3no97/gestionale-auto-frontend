@@ -126,7 +126,8 @@ export class IvaRevisioneComponent implements OnInit {
       return {
         ...r, trattamento: treatment, classificazione: classification,
         imponibileConfermato: r.imponibileXml, impostaConfermata: r.impostaXml,
-        percentualeDetraibilita: null, aliquotaConfermata: rate,
+        percentualeDetraibilita: classification.includes('MARGINE') && this.direzione === 'ACQUISTO' ? 0 : null,
+        aliquotaConfermata: rate,
         ammessaAlMargine: false,
         tipoSpesa: classification.includes('RIPARAZIONE') ? 'RIPARAZIONE' : 'ACCESSORIA',
         veicoloId: '', aliquotaMargine: rate, documentoOrigineId: ''
@@ -153,7 +154,12 @@ export class IvaRevisioneComponent implements OnInit {
     row.trattamento = (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE')
       ? this.trattamentoSpesaMargine(row)
       : row.classificazione.includes('MARGINE') ? this.trattamentoDaNatura(row) : this.treatmentFor(row.classificazione);
-    if (!row.classificazione.includes('MARGINE')) row.ammessaAlMargine = false;
+    if (!row.classificazione.includes('MARGINE')) {
+      row.ammessaAlMargine = false;
+      if (row.classificazione !== 'SPESA_DETRAIBILE' && row.classificazione !== 'SPESA_INDETRAIBILE') row.percentualeDetraibilita = null;
+    } else if (this.direzione === 'ACQUISTO') {
+      row.percentualeDetraibilita = 0;
+    }
     if (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE') row.tipoSpesa = 'RIPARAZIONE';
     if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA';
     if (row.classificazione === 'SPESA_DETRAIBILE') row.percentualeDetraibilita = 100;
