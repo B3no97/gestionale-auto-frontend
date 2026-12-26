@@ -1,0 +1,108 @@
+<main class="login">
+  <app-auth-brand></app-auth-brand>
+
+  <section class="access">
+    <div class="panel">
+      <header>
+        <h1>Accedi</h1>
+        <p>Usa le credenziali del tuo account aziendale.</p>
+      </header>
+
+      @if (errorMessage) {
+        <div role="alert" class="alert">
+          <nz-alert
+            nzType="error"
+            [nzMessage]="errorMessage"
+            nzShowIcon
+            nzCloseable
+            (nzOnClose)="errorMessage = ''"
+          ></nz-alert>
+        </div>
+      }
+
+      <form nz-form nzLayout="vertical" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+        <nz-form-item>
+          <nz-form-label nzFor="username">Username</nz-form-label>
+          <nz-form-control [nzErrorTip]="usernameError">
+            <input
+              nz-input
+              id="username"
+              type="text"
+              formControlName="username"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              [readonly]="loading"
+              [attr.aria-invalid]="hasError('username')"
+              [attr.aria-describedby]="hasError('username') ? 'username-error' : null"
+            />
+          </nz-form-control>
+          <ng-template #usernameError>
+            <span id="username-error">Inserisci il tuo username.</span>
+          </ng-template>
+        </nz-form-item>
+
+        <nz-form-item>
+          <nz-form-label nzFor="password">Password</nz-form-label>
+          <nz-form-control [nzErrorTip]="passwordError">
+            <nz-input-group [nzSuffix]="toggle">
+              <input
+                nz-input
+                id="password"
+                [type]="passwordVisible ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+                [readonly]="loading"
+                [attr.aria-invalid]="hasError('password')"
+                [attr.aria-describedby]="hasError('password') ? 'password-error' : null"
+                (keydown)="checkCapsLock($event)"
+                (keyup)="checkCapsLock($event)"
+                (blur)="capsLock = false"
+              />
+            </nz-input-group>
+            <ng-template #toggle>
+              <button
+                type="button"
+                class="eye"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="passwordVisible ? 'Nascondi password' : 'Mostra password'"
+                aria-controls="password"
+              >
+                <span nz-icon [nzType]="passwordVisible ? 'eye-invisible' : 'eye'"></span>
+              </button>
+            </ng-template>
+          </nz-form-control>
+          <ng-template #passwordError>
+            <span id="password-error">
+              {{
+                loginForm.controls['password'].hasError('required')
+                  ? 'Inserisci la password.'
+                  : 'La password ha almeno 6 caratteri.'
+              }}
+            </span>
+          </ng-template>
+          <p class="caps" role="status">{{ capsLock ? 'Blocco maiuscole attivo.' : '' }}</p>
+        </nz-form-item>
+
+        <button
+          nz-button
+          nzType="primary"
+          nzBlock
+          nzSize="large"
+          type="submit"
+          class="submit"
+          [nzLoading]="loading"
+          [disabled]="loading"
+        >
+          {{ loading ? 'Accesso in corso…' : 'Accedi' }}
+        </button>
+      </form>
+
+      <p class="help">Problemi di accesso? Contatta l’amministratore del sistema.</p>
+    </div>
+  </section>
+</main>

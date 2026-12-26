@@ -1,0 +1,130 @@
+:host {
+  --ink: #0f2028;
+  --text: #16252d;
+  --muted: #55666f;
+  --line: #cbd3d6;
+  --paper: #fbfbfa;
+  --brass: #c9a96e;
+  --font: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  display: block;
+}
+
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--paper);
+}
+
+h1, p { margin: 0; font-family: var(--font); }
+
+.access {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px max(24px, env(safe-area-inset-bottom));
+}
+
+.panel { width: 100%; max-width: 380px; margin: auto 0; }
+
+header {
+  margin-bottom: 32px;
+
+  h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.025em; color: var(--text); }
+  p { margin-top: 6px; color: var(--muted); font-size: 15px; }
+}
+
+.alert { margin-bottom: 24px; }
+
+.caps { min-height: 0; font-size: 13px; color: #7a5200; }
+
+.help { font-size: 13px; color: var(--muted); }
+.help { margin-top: 28px; padding-top: 20px; border-top: 1px solid #e3e7e8; }
+
+:host ::ng-deep {
+  .ant-form-item { margin-bottom: 20px; }
+  .ant-form-item-label > label { font-family: var(--font); font-weight: 600; color: var(--text); }
+
+  input.ant-input, .ant-input-affix-wrapper {
+    min-height: 48px;
+    border-color: var(--line);
+    border-radius: 8px;
+    background: #fff;
+    font-family: var(--font);
+    font-size: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .ant-input-affix-wrapper {
+    padding-block: 0;
+    padding-right: 4px;
+
+    input.ant-input { min-height: 44px; }
+  }
+
+  input.ant-input:hover, .ant-input-affix-wrapper:hover { border-color: #7d9099; }
+
+  input.ant-input:focus, .ant-input-affix-wrapper-focused {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px rgba(15, 32, 40, 0.16);
+  }
+
+  .ant-input-affix-wrapper > input.ant-input:focus { box-shadow: none; }
+
+  .ant-form-item-has-error {
+    input.ant-input, .ant-input-affix-wrapper { border-color: #b42318; }
+  }
+
+  .ant-form-item-explain-error { padding-top: 4px; font-size: 13px; color: #b42318; }
+
+  .ant-alert { border-radius: 8px; font-family: var(--font); }
+
+  .submit.ant-btn {
+    height: 48px;
+    margin-top: 8px;
+    border-color: var(--ink);
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    font-family: var(--font);
+    font-weight: 700;
+    box-shadow: none;
+    transition: background 0.2s;
+
+    &:hover { background: #21404e; border-color: #21404e; }
+    &:disabled { opacity: 0.85; }
+  }
+
+  .eye {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 17px;
+    cursor: pointer;
+
+    &:hover { color: var(--text); background: #eef1f2; }
+  }
+
+  .eye:focus-visible, .submit.ant-btn:focus-visible {
+    outline: 2px solid #9a7a3f;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 900px) {
+  .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .access { padding-top: 40px; }
+  .panel { margin: 0 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep * { transition: none !important; }
+}
+
+.switch { margin-top: 16px; font-size: 14px; }

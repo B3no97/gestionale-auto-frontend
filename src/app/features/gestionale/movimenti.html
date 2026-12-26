@@ -1,0 +1,72 @@
+<nz-card>
+  <nz-card-meta [nzTitle]="auto?.marca + ' ' + auto?.modello" nzDescription="Movimenti dell'auto"></nz-card-meta>
+
+  <div style="margin: 16px 0;">
+    <nz-row nzGutter="16">
+      <nz-col nzSpan="8">
+        <nz-statistic nzTitle="Margine" [nzValue]="margine" nzPrefix="€"></nz-statistic>
+      </nz-col>
+      <nz-col nzSpan="8">
+        <button nz-button nzType="primary" (click)="showAddModal()">Aggiungi movimento</button>
+      </nz-col>
+    </nz-row>
+  </div>
+
+  <nz-table #movTable [nzData]="movimenti" [nzBordered]="true" [nzLoading]="loading">
+    <thead>
+      <tr>
+        <th>Tipo</th>
+        <th>Descrizione</th>
+        <th>Data</th>
+        <th style="text-align:right">Importo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let m of movTable.data">
+        <td>
+          <nz-tag [nzColor]="m.tipo === 'ricavo' ? 'green' : 'red'">{{ m.tipo }}</nz-tag>
+        </td>
+        <td>{{ m.descrizione }}</td>
+        <td>{{ m.data }}</td>
+        <td style="text-align:right">{{ m.importo | currency:'EUR' }}</td>
+      </tr>
+    </tbody>
+  </nz-table>
+</nz-card>
+
+<!-- Modal -->
+<nz-modal [(nzVisible)]="isModalVisible" nzTitle="Nuovo Movimento"
+          (nzOnOk)="handleOk()" (nzOnCancel)="handleCancel()" [nzOkLoading]="false">
+  <form nz-form [formGroup]="movimentoForm" nzLayout="vertical">
+    <nz-form-item>
+      <nz-form-label nzRequired>Tipo</nz-form-label>
+      <nz-form-control>
+        <nz-select formControlName="tipo">
+          <nz-option nzValue="costo" nzLabel="Costo"></nz-option>
+          <nz-option nzValue="ricavo" nzLabel="Ricavo"></nz-option>
+        </nz-select>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label nzRequired>Descrizione</nz-form-label>
+      <nz-form-control>
+        <input nz-input formControlName="descrizione" placeholder="Es. Vendita, Riparazione">
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label nzRequired>Data</nz-form-label>
+      <nz-form-control>
+        <nz-date-picker formControlName="data" nzFormat="yyyy-MM-dd"></nz-date-picker>
+      </nz-form-control>
+    </nz-form-item>
+
+    <nz-form-item>
+      <nz-form-label nzRequired>Importo</nz-form-label>
+      <nz-form-control>
+        <input nz-input type="number" formControlName="importo" step="0.01" min="0">
+      </nz-form-control>
+    </nz-form-item>
+  </form>
+</nz-modal>

@@ -1,0 +1,88 @@
+<a class="skip" href="#contenuto" (click)="$event.preventDefault(); contenuto.focus()">Vai al contenuto</a>
+
+<div class="shell" [class.collapsed]="collapsed()">
+  <aside id="sidebar" [class.open]="open()" [attr.inert]="mobile() && !open() ? '' : null">
+    <div class="brand">
+      <span class="monogram" aria-hidden="true">{{ brand.monogram }}</span>
+      <span class="label name">{{ brand.name }}</span>
+    </div>
+
+    <nav aria-label="Navigazione principale">
+      @for (group of nav; track $index) {
+        <div class="group">
+          @if (group.title) {
+            <p class="title">{{ group.title }}</p>
+          }
+          <ul>
+            @for (item of group.items; track item.path) {
+              <li>
+                <a
+                  class="row"
+                  [routerLink]="item.path"
+                  [class.active]="isActive(item)"
+                  [attr.aria-current]="isActive(item) ? 'page' : null"
+                  [attr.aria-label]="item.label"
+                  nz-tooltip
+                  nzTooltipPlacement="right"
+                  [nzTooltipTitle]="collapsed() ? item.label : ''"
+                  (click)="close()"
+                >
+                  <span nz-icon [nzType]="item.icon" aria-hidden="true"></span>
+                  <span class="label">{{ item.label }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+
+    <div class="foot">
+      @if (!mobile()) {
+        <button
+          type="button"
+          class="row"
+          (click)="toggleCollapsed()"
+          [attr.aria-label]="collapsed() ? 'Espandi barra laterale' : 'Comprimi barra laterale'"
+        >
+          <span nz-icon [nzType]="collapsed() ? 'menu-unfold' : 'menu-fold'"></span>
+          <span class="label">Comprimi</span>
+        </button>
+      }
+      <div class="user">
+        <span class="avatar" aria-hidden="true">{{ username().charAt(0).toUpperCase() }}</span>
+        <span class="label who">
+          <strong>{{ username() }}</strong>
+          <small>{{ role() }}</small>
+        </span>
+        <button type="button" class="exit" (click)="logout()" aria-label="Esci" title="Esci">
+          <span nz-icon nzType="logout"></span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  @if (mobile() && open()) {
+    <div class="overlay" (click)="close()"></div>
+  }
+
+  <div class="main" [attr.inert]="mobile() && open() ? '' : null">
+    @if (mobile()) {
+      <header>
+        <button
+          type="button"
+          (click)="open.set(true)"
+          aria-label="Apri il menu"
+          aria-controls="sidebar"
+          [attr.aria-expanded]="open()"
+        >
+          <span nz-icon nzType="menu"></span>
+        </button>
+        <span>{{ brand.name }}</span>
+      </header>
+    }
+    <main id="contenuto" tabindex="-1" #contenuto>
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

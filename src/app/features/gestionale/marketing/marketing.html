@@ -1,0 +1,450 @@
+<!-- marketing.component.html - VERSIONE COMPLETA -->
+<div class="page has-records">
+  <app-page-header heading="Pubblicazione Vetrina" subtitle="Gestisci le auto pubblicate nella vetrina pubblica"></app-page-header>
+
+    <nz-alert
+      *ngIf="erroreCaricamento"
+      nzType="error"
+      nzShowIcon
+      nzMessage="Impossibile caricare le auto"
+      nzDescription="I dati non sono stati caricati: i conteggi non sono affidabili. Riprova tra qualche istante."
+      [nzAction]="riprova">
+</nz-alert>
+<ng-template #riprova>
+      <button nz-button nzSize="small" nzType="primary" (click)="loadAuto()" [disabled]="loading">Riprova</button>
+    </ng-template>
+
+    <nz-alert *ngIf="filtroPrioritario" nzType="info" nzShowIcon
+      [nzMessage]="descrizioneFiltroPrioritario" nzCloseable (nzOnClose)="rimuoviFiltroPrioritario()">
+    </nz-alert>
+
+    <div class="toolbar">
+    <div class="chips">
+      <button nz-button [nzType]="isFiltroAttivo('Disponibile') ? 'primary' : 'default'"
+        [attr.aria-pressed]="isFiltroAttivo('Disponibile')" (click)="filtraPerStato('Disponibile')">
+        <span nz-icon nzType="check-circle"></span>
+        Disponibili ({{ getCountByStato('Disponibile') }})
+      </button>
+      <button nz-button [nzType]="isFiltroAttivo('Venduta') ? 'primary' : 'default'"
+        [attr.aria-pressed]="isFiltroAttivo('Venduta')" (click)="filtraPerStato('Venduta')">
+        <span nz-icon nzType="dollar-circle"></span>
+        Vendute ({{ getCountByStato('Venduta') }})
+      </button>
+    </div>
+  </div>
+
+<!-- Tabella Auto Disponibili -->
+    <nz-table 
+      #autoTable 
+      [nzData]="autoListFiltrate" 
+[nzNoResult]="'Nessun veicolo trovato'"
+
+      [nzLoading]="loading"
+      nzSize="small"
+      [nzPageSize]="10"
+      [nzScroll]="{ x: '750px' }">
+      <thead>
+        <tr>
+          <th nzWidth="110px">Auto</th>
+          <th nzWidth="90px">Targa</th>
+          <th nzWidth="100px" nzAlign="right">Costi</th>
+          <th nzWidth="100px" nzAlign="right">Vetrina</th>
+          <th nzWidth="80px" nzAlign="center">Margine</th>
+          <th nzWidth="100px" nzAlign="center">Stato</th>
+          <th nzWidth="170px" nzAlign="center">Azioni</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let auto of autoTable.data">
+          <td>
+            <strong style="font-size: 13px;">{{ auto.marca }} {{ auto.modello }}</strong>
+          </td>
+          <td style="font-size: 13px;">{{ auto.targa }}</td>
+          <td nzAlign="right">
+            <span style="color: var(--negative); font-size: 13px;">
+              {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </span>
+          </td>
+          <td nzAlign="right">
+            <span *ngIf="auto.hasVetrina" style="color: var(--positive); font-size: 13px;">
+              {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </span>
+            <span *ngIf="!auto.hasVetrina" style="color: var(--muted);">-</span>
+          </td>
+          <td nzAlign="center">
+            <nz-tag 
+              *ngIf="auto.hasVetrina && auto.marginePercentuale !== null" 
+              [nzColor]="auto.marginePercentuale! >= 10 ? 'green' : 'orange'"
+              style="font-size: 12px;">
+              {{ auto.marginePercentuale | number:'1.0-2':'it-IT' }}%
+            </nz-tag>
+            <span *ngIf="!auto.hasVetrina || auto.marginePercentuale === null" style="color: var(--muted);">-</span>
+          </td>
+          <td nzAlign="center">
+            <nz-tag [nzColor]="auto.pubblicata ? 'blue' : (auto.hasVetrina ? 'gold' : 'default')">
+              {{ auto.pubblicata ? 'Online' : (auto.hasVetrina ? 'Bozza' : 'Offline') }}
+            </nz-tag>
+          </td>
+          <td nzAlign="center">
+            <nz-space [nzSize]="4">
+              <button 
+                *nzSpaceItem
+                nz-button 
+                nzType="primary"
+                nzSize="small" 
+                (click)="showModal(auto)"
+                nz-tooltip
+                [nzTooltipTitle]="auto.hasVetrina ? 'Modifica' : 'Pubblica'">
+                <span nz-icon [nzType]="auto.hasVetrina ? 'edit' : 'upload'" nzTheme="outline"></span>
+                <span style="font-size: 12px;">{{ auto.hasVetrina ? 'Modifica' : 'Pubblica' }}</span>
+              </button>
+              <ng-container *ngIf="auto.hasVetrina">
+                <button 
+                  *nzSpaceItem
+                  nz-button 
+                  nzSize="small" 
+                  nzDanger
+                  nz-popconfirm
+                  nzPopconfirmTitle="Rimuovere dalla vetrina?"
+                  nzPopconfirmPlacement="left"
+                  (nzOnConfirm)="eliminaVetrina(auto)"
+                  nz-tooltip
+                  nzTooltipTitle="Rimuovi"
+ aria-label="Rimuovi">
+                  <span nz-icon nzType="delete" nzTheme="outline"></span>
+                </button>
+              </ng-container>
+            </nz-space>
+          </td>
+        </tr>
+      </tbody>
+    </nz-table>
+
+    <!-- MOBILE CARD VIEW -->
+    <div class="records">
+<nz-empty *ngIf="!loading && autoListFiltrate.length === 0" nzNotFoundContent="Nessun veicolo trovato"></nz-empty>
+<div class="record" *ngFor="let auto of autoListFiltrate">
+        
+        <div class="record-head">
+          <div>
+            <h3>{{ auto.marca }} {{ auto.modello }}</h3>
+            <div class="sub">{{ auto.targa }}</div>
+          </div>
+          <nz-tag [nzColor]="auto.pubblicata ? 'blue' : (auto.hasVetrina ? 'gold' : 'default')">
+            {{ auto.pubblicata ? 'Pubblicata' : (auto.hasVetrina ? 'Bozza' : 'Non Pubblicata') }}
+          </nz-tag>
+        </div>
+
+        <div class="record-fields">
+          <div class="stat-item">
+            <div class="sub">Costi Totali</div>
+            <div class="value">
+              {{ gestioneService.getTotaleCostiByAuto(auto.id) | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <div class="sub">Prezzo Vetrina</div>
+            <div class="value" *ngIf="auto.hasVetrina">
+              {{ auto.prezzoVendita | currency:'EUR':'symbol':'1.0-0':'it-IT' }}
+            </div>
+            <div class="value" style="color: var(--muted);" *ngIf="!auto.hasVetrina">-</div>
+          </div>
+
+          <div class="stat-item" *ngIf="auto.hasVetrina">
+            <div class="sub">Margine</div>
+            <nz-tag 
+              *ngIf="auto.marginePercentuale !== null"
+              [nzColor]="auto.marginePercentuale! >= 10 ? 'green' : 'orange'">
+              {{ auto.marginePercentuale | number:'1.0-2':'it-IT' }}%
+            </nz-tag>
+            <span *ngIf="auto.marginePercentuale === null" style="color: var(--muted);">-</span>
+          </div>
+        </div>
+
+        <div class="record-actions">
+          <button 
+            nz-button 
+            nzType="primary"
+            nzSize="small"
+            nzBlock
+            (click)="showModal(auto)">
+            <span nz-icon [nzType]="auto.hasVetrina ? 'edit' : 'upload'" nzTheme="outline"></span>
+            {{ auto.hasVetrina ? 'Modifica' : 'Pubblica' }}
+          </button>
+
+          <button 
+            *ngIf="auto.hasVetrina"
+            nz-button 
+            nzSize="small" 
+            nzDanger
+            nz-popconfirm
+            nzPopconfirmTitle="Rimuovere dalla vetrina?"
+            (nzOnConfirm)="eliminaVetrina(auto)"
+ nz-tooltip
+ nzTooltipTitle="Rimuovi dalla vetrina"
+ aria-label="Rimuovi dalla vetrina">
+            <span nz-icon nzType="delete" nzTheme="outline"></span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<!-- ✅ MODAL PUBBLICAZIONE -->
+<nz-modal
+  [(nzVisible)]="isModalVisible"
+  [nzTitle]="(isEditMode ? 'Modifica Vetrina: ' : 'Pubblica in Vetrina: ') + (editingAuto?.marca || '') + ' ' + (editingAuto?.modello || '')"
+  (nzOnCancel)="handleCancel()"
+  [nzFooter]="modalFooter"
+  [nzWidth]="900"
+  [nzMaskClosable]="false"
+  [nzClosable]="!uploading"
+  [nzKeyboard]="!uploading"
+  nzCentered>
+  
+  <ng-container *nzModalContent>
+    <nz-spin [nzSpinning]="uploading" nzTip="Caricamento in corso...">
+      
+      <!-- Alert Info -->
+      <nz-alert
+        [nzType]="isEditMode ? 'warning' : 'info'"
+        nzShowIcon
+        [nzMessage]="'Costi Totali: ' + (totaleCosti | currency:'EUR':'symbol':'1.2-2':'it-IT')"
+        [nzDescription]="isEditMode ? 'Stai modificando una vetrina esistente' : (totaleCosti > 0 ? 'Imposta un prezzo di vendita per calcolare il margine' : 'Attenzione: nessun costo registrato')"
+        style="margin-bottom: 24px;">
+      </nz-alert>
+
+      <form nz-form [formGroup]="marketingForm" nzLayout="vertical">
+
+        <!-- Categoria -->
+        <nz-form-item>
+          <nz-form-label nzRequired>Categoria</nz-form-label>
+          <nz-form-control nzErrorTip="Seleziona una categoria">
+            <nz-select formControlName="categoria" nzSize="large" style="width: 100%;">
+              <nz-option *ngFor="let c of categorie" [nzValue]="c.value" [nzLabel]="c.label"></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Prezzo Vendita con Calcolo Margine -->
+        <nz-row [nzGutter]="24">
+          <nz-col [nzSpan]="12" [nzXs]="24" [nzSm]="24" [nzMd]="12">
+            <nz-form-item>
+              <nz-form-label nzRequired>Prezzo di Vendita</nz-form-label>
+              <nz-form-control nzErrorTip="Inserisci un prezzo valido">
+                <nz-input-number
+                  formControlName="prezzoVendita"
+                  [nzMin]="0"
+                  [nzStep]="100"
+                  nzPlaceHolder="0.00"
+                  nzSize="large"
+                  [nzFormatter]="formattaEuro"
+                  [nzParser]="parseEuro"
+                  style="width: 100%;">
+                </nz-input-number>
+              </nz-form-control>
+            </nz-form-item>
+          </nz-col>
+
+          <!-- Riquadro Margine -->
+          <nz-col [nzSpan]="12" [nzXs]="24" [nzSm]="24" [nzMd]="12">
+            <nz-card [nzBodyStyle]="{ padding: '16px', background: '#fafafa', height: '100%' }">
+              <div style="display: flex; flex-direction: column; justify-content: center; height: 100%;">
+                <div style="font-size: 14px; color: #8c8c8c; margin-bottom: 8px;">
+                  Margine Previsto
+                </div>
+                
+                <div style="font-size: 28px; font-weight: 600; margin-bottom: 8px;"
+                     [style.color]="getMargineColor()">
+                  {{ formatMarginePercentuale(marginePercentuale) }}
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 13px; color: #595959;">
+                    {{ formatMargine(margineEuro) }}€
+                  </span>
+                  <nz-tag [nzColor]="getMargineColor()">
+                    {{ getMargineStatus() }}
+                  </nz-tag>
+                </div>
+              </div>
+            </nz-card>
+          </nz-col>
+        </nz-row>
+
+        <nz-divider></nz-divider>
+
+        <!-- Descrizione -->
+        <nz-form-item>
+          <nz-form-label nzRequired>Descrizione Vetrina</nz-form-label>
+          <nz-form-control 
+            nzErrorTip="Inserisci una descrizione (max 2000 caratteri)"
+            [nzExtra]="(marketingForm.get('descrizione')?.value?.length || 0) + '/2000 caratteri'">
+            <textarea
+              nz-input
+              formControlName="descrizione"
+              placeholder="Descrizione dettagliata dell'auto per i clienti..."
+              [nzAutosize]="{ minRows: 6, maxRows: 12 }"
+              style="resize: none;">
+            </textarea>
+          </nz-form-control>
+        </nz-form-item>
+
+        <nz-divider nzText="Galleria Immagini"></nz-divider>
+
+        <!-- SEZIONE UPLOAD -->
+        <nz-form-item>
+          <nz-form-label nzRequired>Immagini (Min. 1)</nz-form-label>
+          <nz-form-control>
+            <nz-upload
+              nzType="drag"
+              [nzMultiple]="true"
+              [nzBeforeUpload]="beforeUpload"
+              [nzDisabled]="uploading"
+              [nzShowUploadList]="false"
+              nzAccept="image/*">
+              <!-- ❌ RIMUOVI (nzChange)="handleUploadChange($event)" -->
+              <p class="ant-upload-drag-icon">
+                <span nz-icon nzType="inbox" style="font-size: 48px; color: var(--primary);"></span>
+              </p>
+              <p class="ant-upload-text">Clicca o trascina le immagini qui</p>
+              <p class="ant-upload-hint">
+                Supporta JPG, PNG, WEBP (max 20MB per file)<br>
+                <small style="color: #8c8c8c;">Le immagini verranno automaticamente ottimizzate</small>
+              </p>
+            </nz-upload>
+
+            <!-- Preview Immagini con Drag & Drop -->
+            <div *ngIf="fileList.length > 0" style="margin-top: 16px;">
+              <nz-alert
+                nzType="success"
+                nzShowIcon
+                [nzMessage]="alertImmaginiMessage"
+                [nzDescription]="alertImmaginiDescrizione"
+                style="margin-bottom: 16px;">
+              </nz-alert>
+              <ng-template #alertImmaginiMessage>
+                <strong>{{ fileList.length }}</strong> {{ fileList.length === 1 ? 'immagine caricata' : 'immagini caricate' }}
+              </ng-template>
+              <ng-template #alertImmaginiDescrizione>
+                <span nz-icon nzType="drag" nzTheme="outline" style="margin-right: 4px;"></span>
+                <strong>Trascina le immagini per riordinarle</strong> • 
+                <span nz-icon nzType="star" nzTheme="outline" style="margin: 0 4px;"></span>
+                La prima immagine sarà quella principale
+              </ng-template>
+
+              <!-- Grid con Drag & Drop MIGLIORATO -->
+              <div 
+                class="image-preview-grid" 
+                cdkDropList
+                cdkDropListOrientation="mixed"
+                [cdkDropListData]="fileList"
+                (cdkDropListDropped)="onDrop($event)"
+                [cdkDropListAutoScrollDisabled]="false"
+                cdkDropListSortingDisabled="false">
+                
+                <div 
+                  *ngFor="let file of fileList; let i = index" 
+                  class="image-preview-item"
+                  [class.principale]="i === 0"
+                  cdkDrag
+                  [cdkDragData]="file"
+                  [cdkDragDisabled]="false">
+                  
+                  <!-- Badge Numero Ordine CON ICONA DRAG -->
+                  <div class="badge-ordine" cdkDragHandle>
+                    <span nz-icon nzType="drag" nzTheme="outline"></span>
+                    {{ i + 1 }}
+                  </div>
+                  
+                  <!-- Immagine -->
+                  <div class="image-wrapper">
+                    <img 
+                      *ngIf="file.thumbUrl || file.url"
+                      [src]="file.thumbUrl || file.url" 
+                      [alt]="file.name"
+                      (click)="handlePreview(file)" />
+                    
+                    <!-- Loading placeholder -->
+                    <div *ngIf="!file.thumbUrl && !file.url && file.status === 'uploading'" 
+                        class="image-loading">
+                      <span nz-icon nzType="loading" nzTheme="outline"></span>
+                      <small>Compressione...</small>
+                    </div>
+                  </div>
+                  
+                  <!-- Overlay Azioni -->
+                  <div class="image-overlay">
+                    <button 
+                      nz-button 
+                      nzType="primary" 
+                      nzSize="small"
+                      nzShape="circle"
+                      (click)="impostaComePrincipale(file); $event.stopPropagation()"
+                      [disabled]="uploading"
+                      [disabled]="i === 0"
+                      nz-tooltip
+                      nzTooltipTitle="Imposta come principale"
+ aria-label="Imposta come principale">
+                      <span nz-icon nzType="star" [nzTheme]="i === 0 ? 'fill' : 'outline'"></span>
+                    </button>
+                    
+                    <button 
+                      nz-button 
+                      nzDanger 
+                      nzSize="small"
+                      nzShape="circle"
+                      (click)="handleRemove(file); $event.stopPropagation()"
+                      [disabled]="uploading"
+                      nz-tooltip
+                      nzTooltipTitle="Rimuovi"
+ aria-label="Rimuovi">
+                      <span nz-icon nzType="delete" nzTheme="outline"></span>
+                    </button>
+                  </div>
+
+                  <!-- Badge Principale -->
+                  <div *ngIf="i === 0" class="badge-principale">
+                    <span nz-icon nzType="star" nzTheme="fill"></span>
+                    Principale
+                  </div>
+
+                  <!-- Placeholder Drag MIGLIORATO -->
+                  <div class="drag-placeholder" *cdkDragPlaceholder>
+                    <div class="placeholder-content">
+                      <span nz-icon nzType="swap" nzTheme="outline"></span>
+                      <span>Rilascia qui</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </nz-form-control>
+        </nz-form-item>
+
+      </form>
+    </nz-spin>
+  </ng-container>
+
+  <!-- Footer Modal -->
+  <ng-template #modalFooter>
+    <button 
+      nz-button 
+      nzType="default" 
+      (click)="handleCancel()"
+      [disabled]="uploading">
+      Annulla
+    </button>
+    <button 
+      nz-button 
+      nzType="primary" 
+      (click)="handleOk()"
+      [nzLoading]="uploading"
+      [disabled]="!marketingForm.valid || fileList.length === 0 || !immaginePrincipale">
+      <span nz-icon [nzType]="isEditMode ? 'save' : 'check'" nzTheme="outline"></span>
+      {{ isEditMode ? 'Salva Modifiche' : 'Pubblica in Vetrina' }}
+    </button>
+  </ng-template>
+</nz-modal>
