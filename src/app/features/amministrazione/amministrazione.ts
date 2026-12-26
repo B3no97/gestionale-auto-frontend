@@ -154,6 +154,11 @@ export class AmministrazioneComponent implements OnInit {
   documenti: Documento[] = [];
   vistaArchivio: 'ATTIVI' | 'ARCHIVIATI' = 'ATTIVI';
   ricercaDocumenti = '';
+  filtroTipoDocumento = '';
+  filtroDirezioneDocumento = '';
+  filtroStatoDocumento = '';
+  filtroDalDocumento = '';
+  filtroAlDocumento = '';
   paginaDocumenti = 0;
   readonly dimensionePaginaDocumenti = 10;
   get documentiAttivi(): Documento[] { return this.documenti.filter(d => d.stato !== 'ARCHIVIATO'); }
@@ -161,10 +166,62 @@ export class AmministrazioneComponent implements OnInit {
   get documentiVisibili(): Documento[] { return this.vistaArchivio === 'ARCHIVIATI' ? this.documentiArchiviati : this.documentiAttivi; }
   get documentiFiltrati(): Documento[] {
     const query = this.ricercaDocumenti.trim().toLocaleLowerCase('it-IT');
-    return this.documentiVisibili.filter(d => !query ||
-      [d.tipo, d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '', String(d.id)]
-        .some(value => value.toLocaleLowerCase('it-IT').includes(query)));
+    return this.documentiVisibili
+      .filter(d => !query ||
+        [this.nomeTipo(d.tipo), d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '', d.anagrafica?.denominazione || '', String(d.id)]
+          .some(value => value.toLocaleLowerCase('it-IT').includes(query)))
+      .filter(d => !this.filtroTipoDocumento || d.tipo === this.filtroTipoDocumento)
+      .filter(d => !this.filtroDirezioneDocumento || this.direzioneDocumento(d) === this.filtroDirezioneDocumento)
+      .filter(d => !this.filtroStatoDocumento || this.statoDocumentoChiave(d) === this.filtroStatoDocumento)
+      .filter(d => !this.filtroDalDocumento || d.dataDocumento >= this.filtroDalDocumento)
+      .filter(d => !this.filtroAlDocumento || d.dataDocumento <= this.filtroAlDocumento)
+      .sort((a, b) => (b.dataDocumento || '').localeCompare(a.dataDocumento || '') || b.id - a.id);
   }
+
+  get filtriDocumentiAttivi(): number {
+    return [this.ricercaDocumenti, this.filtroTipoDocumento, this.filtroDirezioneDocumento,
+      this.filtroStatoDocumento, this.filtroDalDocumento, this.filtroAlDocumento]
+      .filter(value => !!value).length;
+  }
+
+  azzeraFiltriDocumenti(): void {
+    this.ricercaDocumenti = '';
+    this.filtroTipoDocumento = '';
+    this.filtroDirezioneDocumento = '';
+    this.filtroStatoDocumento = '';
+    this.filtroDalDocumento = '';
+    this.filtroAlDocumento = '';
+    this.paginaDocumenti = 0;
+  }
+
+  direzioneDocumento(documento: Documento): 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' {
+    if (['FATTURA_ACQUISTO', 'ATTO_ACQUISTO'].includes(documento.tipo)) return 'ACQUISTO';
+    if (['FATTURA_VENDITA', 'ATTO_VENDITA'].includes(documento.tipo)) return 'VENDITA';
+    return 'DA_VERIFICARE';
+  }
+
+  statoDocumentoChiave(documento: Documento): string {
+    if (documento.stato === 'ARCHIVIATO') return 'ARCHIVIATO';
+    const iva = this.registrazioniIva.get(documento.id);
+    const automazione = this.automazioniContabili.get(documento.id);
+    if (automazione?.stato === 'CONTABILIZZATA' || iva?.stato === 'CONTABILIZZATA') return 'CONTABILIZZATO';
+    if (iva?.stato === 'VALIDATA') return 'IVA_CONFERMATA';
+    if (iva?.stato === 'DA_VERIFICARE') return 'DA_REVISIONARE_IVA';
+    return documento.stato === 'BOZZA' ? 'BOZZA' : 'ACQUISITO';
+  }
+
+  nomeStatoDocumento(documento: Documento): string {
+    return ({
+      BOZZA: 'Bozza',
+      ACQUISITO: 'Acquisito',
+      DA_REVISIONARE_IVA: 'Da revisionare IVA',
+      IVA_CONFERMATA: 'IVA confermata',
+      CONTABILIZZATO: 'Contabilizzato',
+      ARCHIVIATO: 'Archiviato'
+    } as Record<string, string>)[this.statoDocumentoChiave(documento)] || 'Stato da verificare';
+  }
+
+  trackDocumento(_: number, documento: Documento): number { return documento.id; }
   get documentiPaginati(): Documento[] {
     const start = this.paginaDocumenti * this.dimensionePaginaDocumenti;
     return this.documentiFiltrati.slice(start, start + this.dimensionePaginaDocumenti);
