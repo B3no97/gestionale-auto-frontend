@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -78,6 +78,11 @@ interface ImportazioneCodaView {
   creatoIl: string;
   sha256: string | null;
   dimensioneBytes: number;
+}
+
+interface DownloadUrlAllegato {
+  url: string;
+  expiresInSeconds: number;
 }
 
 interface Allegato {
@@ -746,6 +751,28 @@ export class AmministrazioneComponent implements OnInit {
 
   async scaricaAllegato(allegato: Allegato): Promise<void> {
     try {
+      let urlFirmato: string | null = null;
+      try {
+        const risposta = await firstValueFrom(this.http.get<DownloadUrlAllegato>(
+          `${this.baseUrl}/allegati/${allegato.id}/download-url`
+        ));
+        urlFirmato = risposta.url;
+      } catch (error) {
+        // Gli allegati Supabase legacy usano il download autenticato; 404 copre backend precedenti.
+        if (!(error instanceof HttpErrorResponse) || ![404, 409].includes(error.status)) {
+          throw error;
+        }
+      }
+
+      if (urlFirmato) {
+        const link = document.createElement('a');
+        link.href = urlFirmato;
+        link.download = allegato.nomeOriginale;
+        link.rel = 'noopener';
+        link.click();
+        return;
+      }
+
       const blob = await firstValueFrom(this.http.get(
         `${this.baseUrl}/allegati/${allegato.id}/download`, { responseType: 'blob' }
       ));
