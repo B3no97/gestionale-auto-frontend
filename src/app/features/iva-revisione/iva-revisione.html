@@ -68,17 +68,17 @@
 
 <div class="modal-backdrop" *ngIf="modaleAperta && attivo" (click)="chiudiModale()">
   <section class="modal" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
-    <header><div><p class="eyebrow">REVISIONE SINGOLA</p><h2 id="review-title">{{ attivo.tipo }} · {{ attivo.numeroDocumento || ('#' + attivo.documentoId) }}</h2></div>
+    <header><div><p class="eyebrow">REVISIONE SINGOLA</p><h2 id="review-title">{{ attivo.tipo }} · {{ attivo.numeroDocumento || ('#' + attivo.documentoId) }}</h2><p>{{ attivo.dataDocumento | date:'dd/MM/yyyy' }} · Totale {{ formatEuro(attivo.totaleDocumento) }} · IVA XML {{ formatEuro(attivo.totaleImpostaXml) }} · IVA attesa {{ formatEuro(attivo.totaleImpostaAttesa) }}</p></div>
       <button class="secondary" type="button" (click)="chiudiModale()">Chiudi</button></header>
     <div class="filters">
       <label>Direzione <select [(ngModel)]="direzione"><option value="DA_VERIFICARE">Da verificare</option><option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option></select></label>
       <label class="wide">Motivo rettifica (obbligatorio se già confermata)<input [(ngModel)]="motivo" maxlength="1000"></label>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Riga</th><th>Aliquota / Natura XML</th><th>Imponibile XML</th><th>Imposta XML</th><th>Attesa</th><th>Classificazione</th></tr></thead>
+      <thead><tr><th>Riga</th><th>Aliquota / Natura XML</th><th>Imponibile XML</th><th>Imposta XML</th><th>Attesa / differenza</th><th>Effetto</th><th>Classificazione</th></tr></thead>
       <tbody><tr *ngFor="let r of righe">
         <td>{{ r.numeroRiga }}</td><td>{{ r.aliquotaIvaXml ?? '—' }}% · {{ r.naturaXml || '—' }}<small>{{ r.esigibilitaIvaXml || 'Esigibilità non indicata' }}</small></td>
-        <td>{{ formatEuro(r.imponibileXml) }}</td><td>{{ formatEuro(r.impostaXml) }}</td><td>{{ formatEuro(impostaAttesa(r)) }}</td>
+        <td>{{ formatEuro(r.imponibileXml) }}<small>Spese accessorie {{ formatEuro(r.speseAccessorieXml) }} · Arrotondamento {{ formatEuro(r.arrotondamentoXml) }}</small><small>{{ r.riferimentoNormativo || 'Riferimento normativo assente' }}</small></td><td>{{ formatEuro(r.impostaXml) }}</td><td>{{ formatEuro(impostaAttesa(r)) }}<small>Differenza XML − attesa: {{ formatEuro(r.differenzaImposta) }}</small></td><td>{{ effettoLiquidazione(r) }}</td>
         <td><select [(ngModel)]="r.classificazione" (ngModelChange)="aggiornaClassificazione(r)">
           <option value="DA_VERIFICARE">Da verificare</option><option value="VENDITA_ORDINARIA">Vendita ordinaria</option>
           <option value="SPESA_DETRAIBILE">Spesa detraibile (100%)</option><option value="SPESA_INDETRAIBILE">Spesa indetraibile (0%)</option>
