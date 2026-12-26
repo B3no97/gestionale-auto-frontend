@@ -9,7 +9,8 @@
     "src/app/features/amministrazione/amministrazione.spec.ts",
     "src/app/features/amministrazione/automazione-contabile.spec.ts",
     "src/app/features/iva-revisione/iva-revisione.spec.ts",
-    "src/app/features/iva/iva.spec.ts"
+    "src/app/features/iva/iva.spec.ts",
+    "src/app/app.routes.spec.ts"
   ],
   "include": []
 }
