@@ -291,13 +291,9 @@ export class IvaComponent implements OnInit {
         firstValueFrom(this.http.get<OperazioneMargine[]>(`${this.apiUrl}/iva/margine/operazioni`)),
         firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`))
       ]);
+      // Non sostituire mai i valori persistiti con default UI: anche una configurazione
+      // ancora da confermare deve mantenere metodo, periodicità e note scelte dall'utente.
       this.configurazione = { ...config };
-      if (this.configurazione.stato !== 'CONFERMATA'
-          && this.configurazione.regimeFiscale === 'MARGINE'
-          && this.configurazione.metodoMargine === 'DA_VERIFICARE') {
-        this.configurazione.metodoMargine = 'GLOBALE';
-        this.configurazione.note = 'Metodo globale indicato dall’azienda; periodicità, decorrenza e documentazione fiscale da confermare.';
-      }
       this.inizializzaPeriodoMargine();
       this.auto = auto;
       this.documenti = documenti;
