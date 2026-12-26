@@ -11,6 +11,23 @@
   <nz-spin [nzSpinning]="loading" nzTip="Caricamento…">
     <ng-container *ngIf="dati as d">
 
+      <section class="workflow-panel" aria-labelledby="workflow-title">
+        <div class="workflow-heading">
+          <div>
+            <p class="eyebrow">CICLO AMMINISTRATIVO</p>
+            <h2 id="workflow-title">Dal documento alla contabilità</h2>
+            <p>Segui il percorso in ordine: ogni passaggio conserva il collegamento al documento originale.</p>
+          </div>
+        </div>
+        <ol class="workflow-steps">
+          <li><a routerLink="/admin/amministrazione/documenti"><span class="step-number">1</span><span><strong>Documenti</strong><small>Acquisizione, allegati e dati estratti</small></span><span aria-hidden="true">→</span></a></li>
+          <li><a routerLink="/admin/fiscale/revisione-fatture"><span class="step-number">2</span><span><strong>Revisione IVA</strong><small>Quadratura, classificazioni e anomalie</small></span><span aria-hidden="true">→</span></a></li>
+          <li><a routerLink="/admin/fiscale/registri"><span class="step-number">3</span><span><strong>Registri fiscali</strong><small>Registro ordinario e margine globale</small></span><span aria-hidden="true">→</span></a></li>
+          <li><a routerLink="/admin/fiscale/liquidazione"><span class="step-number">4</span><span><strong>Liquidazione IVA</strong><small>Anteprima, scenari e controlli del periodo</small></span><span aria-hidden="true">→</span></a></li>
+          <li><a routerLink="/admin/contabilita/prima-nota"><span class="step-number">5</span><span><strong>Prima nota</strong><small>Scritture, collegamenti e quadratura contabile</small></span><span aria-hidden="true">→</span></a></li>
+        </ol>
+      </section>
+
       <h3 class="section-title">Azioni prioritarie</h3>
       <nz-card *ngIf="d.azioni.length === 0" class="azioni-vuote">
         <nz-empty nzNotFoundContent="Nessuna azione urgente: tutto in ordine."></nz-empty>
