@@ -359,7 +359,7 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiAcquisto(): Documento[] {
-    const disponibili = this.documenti.filter(d => d.stato !== 'BOZZA');
+    const disponibili = this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
     const acquisti = disponibili.filter(d => d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO' || d.tipo === 'RICEVUTA');
     return acquisti.length ? acquisti : disponibili;
   }
@@ -675,7 +675,7 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiPerRegistrazioneManuale(): Documento[] {
-    return this.documenti.filter(d => d.stato !== 'BOZZA');
+    return this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
   }
 
   aggiungiRigaManuale(): void {
