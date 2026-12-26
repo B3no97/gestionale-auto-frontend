@@ -8,6 +8,30 @@ import { environment } from '../../../environments/environment';
 
 export type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
 
+export function periodoTrimestraleCompleto(dal: string, al: string): boolean {
+  if (!dal || !al) return false;
+  const start = new Date(dal + 'T12:00:00');
+  const end = new Date(al + 'T12:00:00');
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return false;
+  const quarterMonth = Math.floor(start.getMonth() / 3) * 3;
+  const expectedStart = new Date(start.getFullYear(), quarterMonth, 1, 12);
+  const expectedEnd = new Date(start.getFullYear(), quarterMonth + 3, 0, 12);
+  return start.getTime() === expectedStart.getTime() && end.getTime() === expectedEnd.getTime();
+}
+
+export function periodoAnnualeCompleto(dal: string, al: string): boolean {
+  if (!dal || !al) return false;
+  const start = new Date(dal + 'T12:00:00');
+  const end = new Date(al + 'T12:00:00');
+  return !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) &&
+    start.getMonth() === 0 && start.getDate() === 1 && end.getFullYear() === start.getFullYear() &&
+    end.getMonth() === 11 && end.getDate() === 31;
+}
+
+export function documentoEsplicitamenteTest(numero: string | null): boolean {
+  return (numero || '').trim().toUpperCase().startsWith('TEST-');
+}
+
 export function trattamentoDaNaturaXml(natura: string | null): Treatment {
   return (natura || '').trim().toUpperCase() === 'N5' ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
 }
@@ -94,9 +118,15 @@ export class IvaRevisioneComponent implements OnInit {
   azioneDoc: ReviewDocument | null = null;
   azioneTipo: 'RIAPRI' | 'STORNA' | null = null;
   motivoAzione = '';
+  archiviazioneAperta = false;
+  documentoDaArchiviare: ReviewDocument | null = null;
+  motivoArchiviazione = '';
 
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
   get daConfermare(): number { return this.documenti.length - this.confermatiStaging; }
+  get annualeInformativa(): boolean { return periodoAnnualeCompleto(this.dal, this.al); }
+  get trimestreCompleto(): boolean { return periodoTrimestraleCompleto(this.dal, this.al); }
+  isDocumentoTest(numero: string | null): boolean { return documentoEsplicitamenteTest(numero); }
 
   ngOnInit(): void { void this.carica(); }
 
@@ -380,7 +410,53 @@ export class IvaRevisioneComponent implements OnInit {
     } finally { this.salvataggio = false; this.progresso = ''; }
   }
 
+  async rianalizzaSnapshot(): Promise<void> {
+    if (this.salvataggio || this.caricamento) return;
+    this.salvataggio = true; this.errore = ''; this.successo = '';
+    try {
+      const result: any = await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/rianalizza-snapshot', null, {
+        params: { dal: this.dal, al: this.al }
+      }));
+      this.successo = 'Rianalisi idempotente completata: ' + result.analizzati + ' documenti analizzati, ' +
+        result.riepiloghiRecuperati + ' snapshot recuperati, ' + result.invariati + ' invariati. Nessun documento duplicato.';
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Rianalisi snapshot non riuscita.';
+    } finally { this.salvataggio = false; }
+  }
+
+  apriArchiviazione(doc: ReviewDocument): void {
+    if (!documentoEsplicitamenteTest(doc.numeroDocumento) || this.salvataggio) return;
+    this.documentoDaArchiviare = doc; this.motivoArchiviazione = ''; this.archiviazioneAperta = true;
+  }
+
+  async eseguiArchiviazioneTest(): Promise<void> {
+    if (!this.documentoDaArchiviare || !this.motivoArchiviazione.trim() || this.salvataggio) return;
+    this.salvataggio = true; this.errore = '';
+    try {
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/documenti/' + this.documentoDaArchiviare.documentoId + '/archivia-test', {
+        motivo: this.motivoArchiviazione.trim()
+      }));
+      this.successo = 'Documento TEST archiviato logicamente con audit. Nessun dato è stato cancellato.';
+      this.archiviazioneAperta = false; this.documentoDaArchiviare = null; this.motivoArchiviazione = '';
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Archiviazione TEST rifiutata. Verifica eventuali registrazioni attive.';
+    } finally { this.salvataggio = false; }
+  }
+
+  chiudiArchiviazione(): void {
+    if (!this.salvataggio) { this.archiviazioneAperta = false; this.documentoDaArchiviare = null; this.motivoArchiviazione = ''; }
+  }
+
   async caricaAnteprimaAggregata(): Promise<void> {
+    if (!this.trimestreCompleto) {
+      this.aggregata = null;
+      this.errore = this.annualeInformativa
+        ? 'L’elenco annuale è informativo. Per la simulazione IVA seleziona un trimestre solare completo (Q1, Q2, Q3 o Q4).'
+        : 'La simulazione richiede un trimestre solare completo. L’elenco documentale può invece essere consultato su qualsiasi intervallo.';
+      return;
+    }
     if (this.riportoNegativoIniziale == null || this.riportoNegativoIniziale < 0 ||
         this.creditoIvaPrecedente == null || this.creditoIvaPrecedente < 0) {
       this.errore = 'Indica separatamente il riporto negativo del margine e il credito IVA precedente, entrambi riconciliati. Non vengono assunti automaticamente pari a zero.'; return;
