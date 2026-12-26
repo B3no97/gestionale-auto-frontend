@@ -23,6 +23,7 @@
     <button type="button" [class.active]="sezione === 'prima-nota'" (click)="sezione = 'prima-nota'">Prima nota</button>
     <button type="button" [class.active]="sezione === 'periodi'" (click)="sezione = 'periodi'">Periodi contabili</button>
     <button type="button" [class.active]="sezione === 'bilancio'" (click)="sezione = 'bilancio'">Bilancio e mastri</button>
+    <button type="button" [class.active]="sezione === 'partitario'" (click)="sezione = 'partitario'">Partitario</button>
   </nav>
 
   <ng-container *ngIf="sezione === 'conti'">
@@ -46,13 +47,21 @@
             <option value="RICAVO">Ricavo</option>
           </select>
         </label>
+        <label>Partitario
+          <select name="tipoPartitario" [(ngModel)]="nuovoConto.tipoPartitario" [disabled]="!nuovoConto.movimentabile">
+            <option value="NESSUNO">Nessun partitario</option>
+            <option value="CLIENTE">Clienti</option>
+            <option value="FORNITORE">Fornitori</option>
+          </select>
+        </label>
         <label>Conto padre
           <select name="contoPadreId" [(ngModel)]="nuovoConto.contoPadreId">
             <option [ngValue]="null">Nessuno</option>
             <option *ngFor="let conto of conti" [ngValue]="conto.id" [disabled]="conto.movimentabile">{{ conto.codice }} · {{ conto.descrizione }}</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" name="movimentabile" [(ngModel)]="nuovoConto.movimentabile"> Conto movimentabile</label>
+        <label class="check"><input type="checkbox" name="movimentabile" [ngModel]="nuovoConto.movimentabile"
+          (ngModelChange)="aggiornaMovimentabilitaConto($event)"> Conto movimentabile</label>
         <label class="check"><input type="checkbox" name="attivo" [(ngModel)]="nuovoConto.attivo"> Attivo</label>
         <div class="form-actions wide">
           <button class="primary" type="submit" [disabled]="!contoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Aggiungi conto' }}</button>
@@ -65,7 +74,7 @@
       <div class="empty" *ngIf="!caricamento && conti.length === 0">Il piano dei conti è vuoto. Inserisci prima i conti utilizzati dalla tua contabilità.</div>
       <div class="table-wrap" *ngIf="conti.length">
         <table>
-          <thead><tr><th>Codice</th><th>Descrizione</th><th>Classe</th><th>Padre</th><th>Tipo</th><th>Stato</th></tr></thead>
+          <thead><tr><th>Codice</th><th>Descrizione</th><th>Classe</th><th>Padre</th><th>Tipo</th><th>Partitario</th><th>Stato</th></tr></thead>
           <tbody>
             <tr *ngFor="let conto of conti">
               <td><strong>{{ conto.codice }}</strong></td>
@@ -73,6 +82,7 @@
               <td>{{ nomeClasse(conto.classe) }}</td>
               <td>{{ conto.contoPadreCodice || '—' }}</td>
               <td>{{ conto.movimentabile ? 'Movimentabile' : 'Gruppo' }}</td>
+              <td>{{ nomeTipoPartitario(conto.tipoPartitario) }}</td>
               <td>{{ conto.attivo ? 'Attivo' : 'Disattivato' }}</td>
             </tr>
           </tbody>
@@ -187,15 +197,40 @@
         <label>Data registrazione
           <input type="date" name="dataRegistrazione" [(ngModel)]="nuovaScrittura.dataRegistrazione" required>
         </label>
+        <label>Tipo scrittura
+          <select name="origine" [(ngModel)]="nuovaScrittura.origine" required>
+            <option value="MANUALE">Registrazione manuale</option>
+            <option value="APERTURA">Scrittura di apertura</option>
+            <option value="RETTIFICA">Rettifica</option>
+          </select>
+        </label>
+        <label class="wide">Riferimento
+          <input name="riferimentoOrigine" [(ngModel)]="nuovaScrittura.riferimentoOrigine"
+            maxlength="120" [required]="nuovaScrittura.origine !== 'MANUALE'"
+            [placeholder]="nuovaScrittura.origine === 'APERTURA' ? 'Es. Saldi iniziali al 01/01/2027' : 'Motivo o riferimento della rettifica'">
+        </label>
         <label class="wide">Descrizione
           <input name="descrizione" [(ngModel)]="nuovaScrittura.descrizione" maxlength="500" required>
         </label>
+        <div class="notice warning wide" *ngIf="nuovaScrittura.origine === 'APERTURA'">
+          La scrittura di apertura deve riportare i saldi iniziali alla data di inizio dell'esercizio. Inserisci una sola scrittura complessiva e quadrata, includendo il conto di contropartita patrimoniale necessario. Non duplicare movimenti già registrati nell'esercizio.
+        </div>
+        <div class="notice wide" *ngIf="nuovaScrittura.origine === 'RETTIFICA'">
+          Indica un riferimento che consenta di ricostruire il motivo della rettifica. Le registrazioni già contabilizzate non devono essere modificate direttamente: l'eventuale correzione deve avvenire con una nuova scrittura tracciata.
+        </div>
         <div class="wide journal-lines">
-          <div class="journal-line heading"><span>Conto</span><span>Descrizione riga</span><span>Dare (€)</span><span>Avere (€)</span><span></span></div>
+          <div class="journal-line heading"><span>Conto</span><span>Cliente / fornitore</span><span>Descrizione riga</span><span>Dare (€)</span><span>Avere (€)</span><span></span></div>
           <div class="journal-line" *ngFor="let riga of nuovaScrittura.righe; let i = index">
-            <select [name]="'conto' + i" [(ngModel)]="riga.contoId" required>
+            <select [name]="'conto' + i" [ngModel]="riga.contoId"
+              (ngModelChange)="aggiornaContoRiga(riga, $event)" required>
               <option [ngValue]="null">Seleziona conto</option>
               <option *ngFor="let conto of contiMovimentabili" [ngValue]="conto.id">{{ conto.codice }} · {{ conto.descrizione }}</option>
+            </select>
+            <select [name]="'anagrafica' + i" [(ngModel)]="riga.anagraficaId"
+              [required]="richiedeAnagrafica(riga.contoId)"
+              [disabled]="anagraficheCompatibili(riga.contoId).length === 0">
+              <option [ngValue]="null">Nessuna controparte</option>
+              <option *ngFor="let anagrafica of anagraficheCompatibili(riga.contoId)" [ngValue]="anagrafica.id">{{ anagrafica.denominazione }} · {{ anagrafica.ruolo }}</option>
             </select>
             <input [name]="'descrizioneRiga' + i" [(ngModel)]="riga.descrizione" placeholder="Descrizione">
             <input type="number" min="0" step="0.01" [name]="'dare' + i" [(ngModel)]="riga.dare">
@@ -210,7 +245,7 @@
           <span [class.unbalanced]="differenzaBozza !== 0">Differenza <strong>{{ formattaEuro(differenzaBozza) }}</strong></span>
         </div>
         <div class="form-actions wide">
-          <button class="primary" type="submit" [disabled]="!primaNotaForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva bozza' }}</button>
+          <button class="primary" type="submit" [disabled]="!primaNotaForm.valid || !righeBozzaValide || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva bozza' }}</button>
         </div>
       </form>
     </section>
@@ -225,22 +260,33 @@
             <ng-container *ngFor="let entry of primaNota">
             <tr>
               <td>{{ entry.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
-              <td><strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small></td>
+              <td>
+                <strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small>
+                <small *ngIf="entry.riferimentoOrigine">{{ entry.riferimentoOrigine }}</small>
+              </td>
               <td>{{ entry.origine }}</td>
               <td>{{ formattaEuro(entry.totaleDare) }}</td>
               <td>{{ formattaEuro(entry.totaleAvere) }}</td>
               <td [class.unbalanced]="entry.differenza !== 0">{{ formattaEuro(entry.differenza) }}</td>
               <td>{{ entry.stato }}</td>
-              <td><button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0 || !periodoApertoPerData(entry.dataRegistrazione)">Contabilizza</button></td>
+              <td>
+                <button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0 || !periodoApertoPerData(entry.dataRegistrazione)">Contabilizza</button>
+                <button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="annullaBozza(entry)" [disabled]="salvataggio">Annulla bozza</button>
+                <button type="button" class="file-link" *ngIf="entry.stato === 'CONTABILIZZATA' && entry.stornoId == null" (click)="storna(entry)" [disabled]="salvataggio">Storna</button>
+                <small *ngIf="entry.stornoId != null">Stornata con #{{ entry.stornoId }}</small>
+                <small *ngIf="entry.stornoDiId != null">Storno della scrittura #{{ entry.stornoDiId }}</small>
+                <small *ngIf="entry.motivoAnnullamento">Motivo annullamento: {{ entry.motivoAnnullamento }}</small>
+              </td>
             </tr>
             <tr>
               <td colspan="8">
                 <details class="journal-details">
                   <summary>Dettaglio scrittura #{{ entry.id }} · {{ entry.righe.length }} righe</summary>
                   <table>
-                    <thead><tr><th>Conto</th><th>Descrizione</th><th>Dare</th><th>Avere</th></tr></thead>
+                    <thead><tr><th>Conto</th><th>Cliente / fornitore</th><th>Descrizione</th><th>Dare</th><th>Avere</th></tr></thead>
                     <tbody><tr *ngFor="let riga of entry.righe">
                       <td>{{ riga.contoCodice }} · {{ riga.contoDescrizione }}</td>
+                      <td>{{ riga.anagraficaDenominazione || '—' }}</td>
                       <td>{{ riga.descrizione || '—' }}</td>
                       <td>{{ formattaEuro(riga.dare) }}</td>
                       <td>{{ formattaEuro(riga.avere) }}</td>
@@ -345,6 +391,57 @@
               <ng-container *ngIf="riga.primaNotaId !== null; else saldoIniziale">#{{ riga.primaNotaId }} · {{ riga.descrizione }}</ng-container>
               <ng-template #saldoIniziale><strong>{{ riga.descrizione }}</strong></ng-template>
             </td>
+            <td>{{ riga.numeroDocumento || '—' }}</td>
+            <td>{{ formattaEuro(riga.dare) }}</td>
+            <td>{{ formattaEuro(riga.avere) }}</td>
+            <td>{{ formattaEuro(riga.saldoProgressivo) }}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'partitario'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Partitario clienti e fornitori</h2><p>Consultazione separata dei crediti verso clienti e dei debiti verso fornitori, con saldo iniziale e progressivo.</p></div>
+      </div>
+      <div class="report-filters">
+        <label>Tipo partitario
+          <select name="tipoPartitarioPartitario" [ngModel]="tipoPartitarioPartitario"
+            (ngModelChange)="aggiornaTipoPartitario($event)" [disabled]="caricamentoPartitario">
+            <option value="CLIENTE">Clienti</option>
+            <option value="FORNITORE">Fornitori</option>
+          </select>
+        </label>
+        <label>Cliente / fornitore
+          <select name="anagraficaPartitarioId" [ngModel]="anagraficaPartitarioId"
+            (ngModelChange)="aggiornaAnagraficaPartitario($event)" [disabled]="caricamentoPartitario">
+            <option [ngValue]="null">Seleziona un'anagrafica</option>
+            <option *ngFor="let anagrafica of anagraficheCompatibiliPartitario()" [ngValue]="anagrafica.id">{{ anagrafica.denominazione }}</option>
+          </select>
+        </label>
+        <label>Dal<input type="date" name="partitarioDal" [(ngModel)]="reportDal" (ngModelChange)="aggiornaDatePartitario()" [disabled]="caricamentoPartitario"></label>
+        <label>Al<input type="date" name="partitarioAl" [(ngModel)]="reportAl" (ngModelChange)="aggiornaDatePartitario()" [disabled]="caricamentoPartitario"></label>
+        <button type="button" class="primary" (click)="caricaPartitario()" [disabled]="!anagraficaPartitarioId || caricamentoPartitario">{{ caricamentoPartitario ? 'Caricamento…' : 'Carica partitario' }}</button>
+      </div>
+      <div class="journal-totals" *ngIf="partitario.length">
+        <span>Saldo finale <strong>{{ formattaEuro(saldoFinalePartitario) }}</strong></span>
+        <span>Movimenti <strong>{{ partitario.length }}</strong></span>
+      </div>
+      <div class="empty" *ngIf="!partitarioCaricato">Seleziona un cliente o fornitore e genera il partitario. Vengono mostrate soltanto le righe associate a conti del partitario selezionato.</div>
+      <div class="empty" *ngIf="partitarioCaricato && partitario.length === 0">Nessun saldo iniziale o movimento per la controparte e l'intervallo selezionati.</div>
+      <div class="table-wrap" *ngIf="partitario.length">
+        <table>
+          <thead><tr><th>Data</th><th>Scrittura</th><th>Conto</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>
+          <tbody><tr *ngFor="let riga of partitario">
+            <td>{{ riga.data | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <ng-container *ngIf="riga.primaNotaId !== null; else saldoPartitarioIniziale">#{{ riga.primaNotaId }} · {{ riga.descrizionePrimaNota }}</ng-container>
+              <ng-template #saldoPartitarioIniziale><strong>{{ riga.descrizionePrimaNota }}</strong></ng-template>
+              <small *ngIf="riga.descrizioneRiga">{{ riga.descrizioneRiga }}</small>
+            </td>
+            <td>{{ riga.contoCodice || '—' }}<small>{{ riga.contoDescrizione || '' }}</small></td>
             <td>{{ riga.numeroDocumento || '—' }}</td>
             <td>{{ formattaEuro(riga.dare) }}</td>
             <td>{{ formattaEuro(riga.avere) }}</td>
