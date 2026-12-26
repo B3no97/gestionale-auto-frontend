@@ -56,6 +56,22 @@
       <span>Riporto negativo margine {{ formatEuro(a.riportoNegativoIniziale) }}</span>
       <span>Saldo proposto {{ formatEuro(a.saldoIvaProposto) }}</span><span>F24 proposto {{ formatEuro(a.f24Proposto) }}</span>
     </div>
+    <section class="notice" *ngIf="soloN5(attivo)">
+      <h3>Prevalidazione N5 per eventuale conferma massiva</h3>
+      <p>N5 è una proposta di registro margine, non una prova sufficiente. Seleziona il veicolo e attesta la verifica della provenienza e dei presupposti. La prevalidazione viene auditata ma non conferma la fattura né alimenta registri/liquidazioni.</p>
+      <label>Veicolo
+        <select [(ngModel)]="veicoloIdN5" name="veicoloN5">
+          <option value="">Seleziona veicolo</option>
+          <option *ngFor="let v of veicoli" [value]="v.id">{{ v.targa || ('Veicolo #' + v.id) }} · {{ v.marca || '' }} {{ v.modello || '' }}</option>
+        </select>
+      </label>
+      <label>Aliquota IVA applicabile al margine (%) <input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="aliquotaMargineN5" name="aliquotaMargineN5"></label>
+      <label>Motivo / prova documentale <textarea rows="2" maxlength="1000" [(ngModel)]="motivoN5" name="motivoN5"></textarea></label>
+      <p *ngIf="attivo.ammessaAlMargineDocumentata" class="success-text">Prevalidazione già presente: {{ attivo.veicoloMarginePrevalidatoId }} · aliquota {{ attivo.aliquotaMarginePrevalidata }}%.</p>
+      <button type="button" class="secondary" (click)="prevalidaN5()" [disabled]="salvataggio || !veicoloIdN5 || !motivoN5.trim() || aliquotaMargineN5 == null">
+        {{ salvataggio ? 'Salvataggio…' : 'Prevalida N5 con audit' }}
+      </button>
+    </section>
     <div class="table-wrap"><table><thead><tr><th>Gruppo IVA</th><th>Imponibile XML</th><th>Imponibile confermato</th></tr></thead><tbody>
       <tr *ngFor="let g of a.gruppiIva"><td>{{ g.chiave }}</td><td>{{ formatEuro(g.imponibileXml) }}</td><td>{{ formatEuro(g.imponibileConfermato) }}</td></tr>
     </tbody></table></div>
