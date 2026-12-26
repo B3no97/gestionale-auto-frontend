@@ -75,6 +75,9 @@ export class IvaRevisioneComponent implements OnInit {
   successo = '';
   progresso = '';
   modaleAperta = false;
+  azioneDoc: ReviewDocument | null = null;
+  azioneTipo: 'RIAPRI' | 'STORNA' | null = null;
+  motivoAzione = '';
 
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
   get daConfermare(): number { return this.documenti.length - this.confermatiStaging; }
@@ -240,6 +243,31 @@ export class IvaRevisioneComponent implements OnInit {
     } catch (e: any) {
       this.errore = e?.error?.message || 'Impossibile calcolare l’anteprima aggregata.';
     } finally { this.salvataggio = false; }
+  }
+
+  apriAzione(doc: ReviewDocument, tipo: 'RIAPRI' | 'STORNA'): void {
+    this.azioneDoc = doc; this.azioneTipo = tipo; this.motivoAzione = '';
+  }
+
+  async eseguiAzione(): Promise<void> {
+    if (!this.azioneDoc || !this.azioneTipo || !this.motivoAzione.trim() || this.salvataggio) return;
+    this.salvataggio = true; this.errore = '';
+    try {
+      const endpoint = this.azioneTipo === 'RIAPRI' ? 'riapri' : 'storna';
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/documenti/' +
+        this.azioneDoc.documentoId + '/' + endpoint, { motivo: this.motivoAzione.trim() }));
+      this.successo = this.azioneTipo === 'RIAPRI'
+        ? 'Revisione riaperta con audit. Non alimenta la liquidazione.'
+        : 'Revisione stornata in staging con audit.';
+      this.azioneDoc = null; this.azioneTipo = null; this.motivoAzione = '';
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Operazione non consentita. Verifica il periodo e il motivo.';
+    } finally { this.salvataggio = false; }
+  }
+
+  chiudiAzione(): void {
+    if (!this.salvataggio) { this.azioneDoc = null; this.azioneTipo = null; this.motivoAzione = ''; }
   }
 
   chiudiModale(): void { if (!this.salvataggio) { this.modaleAperta = false; this.attivo = null; } }
