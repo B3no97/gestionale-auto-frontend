@@ -376,7 +376,7 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiOperazione(): Documento[] {
-    const disponibili = this.documenti.filter(d => d.stato !== 'BOZZA');
+    const disponibili = this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
     const coerenti = disponibili.filter(d => {
       switch (this.nuovaOperazione.tipo) {
         case 'ACQUISTO': return ['FATTURA_ACQUISTO', 'ATTO_ACQUISTO', 'RICEVUTA'].includes(d.tipo);
@@ -420,7 +420,7 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiOperazioneSenzaTipoCoerente(): boolean {
-    const disponibili = this.documenti.filter(d => d.stato !== 'BOZZA');
+    const disponibili = this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
     return disponibili.length > 0 && !disponibili.some(d => {
       switch (this.nuovaOperazione.tipo) {
         case 'ACQUISTO': return ['FATTURA_ACQUISTO', 'ATTO_ACQUISTO', 'RICEVUTA'].includes(d.tipo);
