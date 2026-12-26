@@ -186,12 +186,21 @@
             <option value="INTEGRAZIONE_VENDITA">Nota di debito su vendita</option>
           </select>
         </label>
+        <label class="wide">Cerca documento
+          <input name="ricercaDocumentoMargine" [(ngModel)]="ricercaDocumentoMargine" (ngModelChange)="paginaDocumentoMargine = 0" placeholder="Numero, ID, tipo o data">
+        </label>
         <label class="wide">Documento
           <select name="documentoOperazione" [(ngModel)]="nuovaOperazione.documentoId" required>
             <option [ngValue]="null">Seleziona documento</option>
-            <option *ngFor="let d of documentiOperazione" [ngValue]="d.id">{{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</option>
+            <option *ngFor="let d of documentiOperazionePaginati" [ngValue]="d.id">{{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</option>
           </select>
+          <small>Pagina {{ paginaDocumentoMargine + 1 }} di {{ numeroPagineDocumentoMargine }} · {{ documentiOperazione.length }} documenti disponibili.</small>
         </label>
+        <div class="form-actions wide">
+          <button type="button" class="secondary" (click)="paginaDocumentoMargine = Math.max(0, paginaDocumentoMargine - 1)" [disabled]="paginaDocumentoMargine <= 0">Precedenti</button>
+          <button type="button" class="secondary" (click)="paginaDocumentoMargine = Math.min(numeroPagineDocumentoMargine - 1, paginaDocumentoMargine + 1)" [disabled]="paginaDocumentoMargine >= numeroPagineDocumentoMargine - 1">Successivi</button>
+        </div>
+        <p class="warning-text wide" *ngIf="documentiOperazioneSenzaTipoCoerente">Non risultano documenti con tipo già coerente: sono mostrati anche documenti generici/manuali. Il backend li accetterà solo con evidenza e motivazione; non verranno classificati automaticamente.</p>
         <label>Importo lordo (€)
           <input type="number" name="importoLordo" min="0.01" step="0.01" [(ngModel)]="nuovaOperazione.importoLordo" required>
         </label>
