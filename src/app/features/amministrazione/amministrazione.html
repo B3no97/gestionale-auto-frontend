@@ -181,7 +181,7 @@
       <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
       <div class="table-wrap" *ngIf="documenti.length > 0">
         <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
+          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
           <tbody>
             <ng-container *ngFor="let d of documenti">
             <tr>
@@ -189,6 +189,20 @@
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
+              <td class="iva-cell">
+                <ng-container *ngIf="automazioniContabili.get(d.id) as automazione">
+                  <strong class="iva-status">{{ nomeStatoAutomazione(automazione.stato) }}</strong>
+                  <small *ngIf="automazione.motivazione" class="iva-warning">{{ automazione.motivazione }}</small>
+                  <small *ngIf="automazione.primaNotaId">Prima nota #{{ automazione.primaNotaId }}</small>
+                  <small *ngIf="automazione.codiceCausale">Causale {{ automazione.codiceCausale }}</small>
+                  <button type="button" class="file-link" *ngIf="puoRiprovareAutomazione(automazione)"
+                    (click)="riprovaAutomazione(d)" [disabled]="documentoAutomazioneInCorso !== null">
+                    {{ documentoAutomazioneInCorso === d.id ? 'Riprovo…' : 'Riprova automazione' }}
+                  </button>
+                  <small *ngIf="automazione.stato === 'CONTABILIZZATA'">Già contabilizzato: nuovo tentativo non consentito.</small>
+                </ng-container>
+                <small *ngIf="automazioniNonDisponibili.has(d.id)">Stato non disponibile: API automazione non raggiungibile.</small>
+              </td>
               <td class="iva-cell">
                 <ng-container *ngIf="registrazioniIva.get(d.id) as iva; else creaBozza">
                   <strong class="iva-status">{{ nomeStatoRegistrazioneIva(iva.stato) }}</strong>
@@ -235,7 +249,7 @@
               </td>
             </tr>
             <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
-              <td colspan="6">
+              <td colspan="7">
                 <div class="iva-editor">
                   <div class="section-heading">
                     <div><h3>Revisione registrazione IVA #{{ registrazioneInModifica.id }}</h3><p>Correggi i dati rispetto alla fattura originale. Ogni modifica viene registrata nello storico.</p></div>
