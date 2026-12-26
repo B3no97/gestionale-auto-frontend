@@ -287,6 +287,25 @@ export class IvaComponent implements OnInit {
     note: ''
   };
 
+  azioneModal: { titolo: string; messaggio: string; etichettaConferma: string; richiedeMotivo: boolean;
+    motivo: string; esegui: (motivo: string) => Promise<void> } | null = null;
+
+  apriAzioneModal(titolo: string, messaggio: string, etichettaConferma: string,
+      richiedeMotivo: boolean, esegui: (motivo: string) => Promise<void>, motivoIniziale = ''): void {
+    this.azioneModal = { titolo, messaggio, etichettaConferma, richiedeMotivo, motivo: motivoIniziale, esegui };
+  }
+
+  chiudiAzioneModal(): void {
+    if (!this.salvataggio) this.azioneModal = null;
+  }
+
+  async confermaAzioneModal(): Promise<void> {
+    const modal = this.azioneModal;
+    if (!modal || this.salvataggio || (modal.richiedeMotivo && !modal.motivo.trim())) return;
+    this.azioneModal = null;
+    await modal.esegui(modal.motivo.trim());
+  }
+
   nuovaRegistrazioneManuale = {
     documentoId: null as number | null,
     dataRegistrazione: new Date().toISOString().slice(0, 10),
@@ -424,42 +443,31 @@ export class IvaComponent implements OnInit {
 
   async annullaBozzaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    const motivo = window.prompt('Motivo dell’annullamento della bozza:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
-        `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/annulla`, { motivo }
-      ));
-      await this.caricaLiquidazioniMargine();
-      this.mostraSuccesso('Bozza annullata. Il periodo può essere nuovamente elaborato.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async confermaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
+    this.apriAzioneModal('Annulla bozza margine', 'La bozza resterà nello storico con motivazione. Il periodo potrà essere rielaborato solo se non è chiuso.', 'Annulla bozza', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+          `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/annulla`, { motivo }
+        ));
+        await this.caricaLiquidazioniMargine();
+        this.mostraSuccesso('Bozza annullata. Il periodo può essere nuovamente elaborato.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async confermaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    if (!window.confirm('Confermi la chiusura del periodo? Dopo la conferma le operazioni di quel periodo non potranno più essere modificate o stornate.')) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
-        `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/conferma`, {}
-      ));
-      await this.caricaLiquidazioniMargine();
-      this.mostraSuccesso('Periodo confermato e congelato nello storico.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile confermare il periodo.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async calcolaMargineGlobale(): Promise<void> {
+    this.apriAzioneModal('Conferma chiusura margine', 'La conferma congela le operazioni del periodo: non potranno essere modificate o stornate.', 'Conferma chiusura', false, async () => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+          `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/conferma`, {}
+        ));
+        await this.caricaLiquidazioniMargine();
+        this.mostraSuccesso('Periodo confermato e congelato nello storico.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile confermare il periodo.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async calcolaMargineGlobale(): Promise<void> {
     this.errore = '';
     this.liquidazioneMargine = null;
     try {
@@ -526,42 +534,31 @@ export class IvaComponent implements OnInit {
 
   async confermaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    if (!window.confirm('Confermi la liquidazione IVA del periodo? Le registrazioni del periodo non potranno più essere modificate o riaperte.')) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
-        `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/conferma`, {}
-      ));
-      await this.caricaLiquidazioniPeriodiche();
-      this.mostraSuccesso('Liquidazione IVA confermata e periodo congelato.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile confermare la liquidazione IVA.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async annullaBozzaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
+    this.apriAzioneModal('Conferma liquidazione IVA', 'La conferma congela le registrazioni del periodo. Verifica prima credito precedente, riporto margine, anomalie e documenti.', 'Conferma liquidazione', false, async () => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
+          `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/conferma`, {}
+        ));
+        await this.caricaLiquidazioniPeriodiche();
+        this.mostraSuccesso('Liquidazione IVA confermata e periodo congelato.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile confermare la liquidazione IVA.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async annullaBozzaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    const motivo = window.prompt('Motivo dell’annullamento della bozza IVA:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
-        `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/annulla`, { motivo }
-      ));
-      await this.caricaLiquidazioniPeriodiche();
-      this.mostraSuccesso('Bozza IVA annullata con motivazione registrata.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza IVA.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async caricaMovimentiF24(): Promise<void> {
+    this.apriAzioneModal('Annulla bozza liquidazione IVA', 'La bozza non verrà eliminata: sarà annullata con audit e motivazione.', 'Annulla bozza', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
+          `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/annulla`, { motivo }
+        ));
+        await this.caricaLiquidazioniPeriodiche();
+        this.mostraSuccesso('Bozza IVA annullata con motivazione registrata.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza IVA.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async caricaMovimentiF24(): Promise<void> {
     try {
       this.movimentiF24 = await firstValueFrom(this.http.get<MovimentoF24[]>(`${this.apiUrl}/iva/f24`));
     } catch (error: any) {
@@ -600,38 +597,27 @@ export class IvaComponent implements OnInit {
 
   async validaMovimentoF24(movimento: MovimentoF24): Promise<void> {
     if (movimento.stato !== 'DA_VERIFICARE' || this.salvataggio) return;
-    if (!window.confirm('Hai verificato la ricevuta e gli importi di questa riga F24?')) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/valida`, {}));
-      await this.caricaMovimentiF24();
-      this.mostraSuccesso('Movimento F24 validato.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile validare il movimento F24.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
+    this.apriAzioneModal('Valida riga F24', 'Confermi di aver verificato ricevuta, codice tributo, periodo e importi?', 'Valida F24', false, async () => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/valida`, {}));
+        await this.caricaMovimentiF24();
+        this.mostraSuccesso('Movimento F24 validato.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile validare il movimento F24.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
     if (movimento.stato === 'ANNULLATO' || this.salvataggio) return;
-    const motivo = window.prompt('Motivo dell’annullamento del movimento F24:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/annulla`, { motivo }));
-      await this.caricaMovimentiF24();
-      this.mostraSuccesso('Movimento F24 annullato con motivazione.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile annullare il movimento F24.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async caricaRegistro(): Promise<void> {
+    this.apriAzioneModal('Annulla movimento F24', 'Il movimento sarà conservato nello storico e annullato con audit. Non viene eliminato.', 'Annulla F24', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/annulla`, { motivo }));
+        await this.caricaMovimentiF24();
+        this.mostraSuccesso('Movimento F24 annullato con motivazione.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare il movimento F24.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async caricaRegistro(): Promise<void> {
     this.errore = '';
     try {
       this.registro = await firstValueFrom(this.http.get<RegistroIva>(
@@ -761,43 +747,32 @@ export class IvaComponent implements OnInit {
   }
 
   async validaOperazione(operazione: OperazioneMargine): Promise<void> {
-    if (!window.confirm('Confermi la verifica del documento, del veicolo e dell’importo?')) return;
-    const motivo = window.prompt('Nota di validazione (facoltativa):', 'Verificato con documento originale');
-    if (motivo === null) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<OperazioneMargine>(
-        `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/valida`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Operazione del margine validata.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile validare l’operazione.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async stornaOperazione(operazione: OperazioneMargine): Promise<void> {
-    const motivo = window.prompt('Motivo dello storno:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<OperazioneMargine>(
-        `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/storna`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Operazione stornata e conservata nello storico.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile stornare l’operazione.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  targaVeicolo(autoId: number): string {
+    if (this.salvataggio) return;
+    this.apriAzioneModal('Valida operazione del margine', 'Confermi documento, veicolo, provenienza, importo e ammissibilità al regime globale?', 'Valida operazione', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<OperazioneMargine>(
+          `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/valida`, { motivo }
+        ));
+        await this.carica();
+        this.mostraSuccesso('Operazione del margine validata.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile validare l’operazione.'; }
+      finally { this.salvataggio = false; }
+    }, 'Verificato con documento originale');
+  }  async stornaOperazione(operazione: OperazioneMargine): Promise<void> {
+    if (this.salvataggio) return;
+    this.apriAzioneModal('Storna operazione del margine', 'Lo storno conserva l’operazione originale e registra motivo, utente e data. Il periodo chiuso resta bloccato.', 'Storna operazione', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<OperazioneMargine>(
+          `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/storna`, { motivo }
+        ));
+        await this.carica();
+        this.mostraSuccesso('Operazione stornata e conservata nello storico.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile stornare l’operazione.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  targaVeicolo(autoId: number): string {
     return this.auto.find(a => a.id === autoId)?.targa || String(autoId);
   }
 
