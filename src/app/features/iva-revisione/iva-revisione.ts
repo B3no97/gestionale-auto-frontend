@@ -27,6 +27,7 @@ interface ReviewRow {
 interface ReviewDocument {
   documentoId: number;
   tipo: string;
+  tipoDocumentoXml?: string | null;
   numeroDocumento: string | null;
   dataDocumento: string;
   direzioneSuggerita: string | null;
