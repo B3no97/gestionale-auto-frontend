@@ -411,6 +411,14 @@ export class IvaComponent implements OnInit {
     return Math.max(1, Math.ceil(count / this.dimensionePaginaDocumentoMargine));
   }
 
+  paginaDocumentoPrecedente(): void {
+    this.paginaDocumentoMargine = Math.max(0, this.paginaDocumentoMargine - 1);
+  }
+
+  paginaDocumentoSuccessiva(): void {
+    this.paginaDocumentoMargine = Math.min(this.numeroPagineDocumentoMargine - 1, this.paginaDocumentoMargine + 1);
+  }
+
   get documentiOperazioneSenzaTipoCoerente(): boolean {
     const disponibili = this.documenti.filter(d => d.stato !== 'BOZZA');
     return disponibili.length > 0 && !disponibili.some(d => {
