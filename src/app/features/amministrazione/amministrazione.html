@@ -5,9 +5,13 @@
       <h1>Amministrazione</h1>
       <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
     </div>
-    <div class="heading-meta">
-      <span>{{ documenti.length }} documenti</span>
-      <span>{{ anagrafiche.length }} anagrafiche</span>
+    <div class="heading-meta" aria-live="polite">
+      <ng-container *ngIf="!caricamento && !errore; else contatoriNonDisponibili">
+        <span>{{ documentiAttivi.length }} documenti attivi</span>
+        <span>{{ documentiArchiviati.length }} archiviati</span>
+        <span>{{ anagrafiche.length }} anagrafiche</span>
+      </ng-container>
+      <ng-template #contatoriNonDisponibili><span class="count-placeholder">{{ caricamento ? 'Caricamento conteggi…' : 'Conteggi non disponibili' }}</span></ng-template>
     </div>
   </header>
 
@@ -15,7 +19,10 @@
     I dati di questa sezione sono autonomi: non vengono importati né sincronizzati automaticamente con Parco Auto e Movimenti.
   </div>
 
-  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
+  <div class="feedback error" *ngIf="errore" role="alert">
+    {{ errore }}
+    <button type="button" class="file-link" (click)="caricaTutto()" [disabled]="caricamento">Riprova</button>
+  </div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
 
   <nav class="tabs" aria-label="Sezioni amministrazione">
@@ -24,7 +31,9 @@
   </nav>
 
   <ng-container *ngIf="sezione === 'documenti'">
-    <section class="panel import-panel">
+    <details class="action-disclosure">
+      <summary><span><strong>Importa documenti</strong><small>XML, PDF e archivi ZIP · massimo 20 file per operazione</small></span><span class="disclosure-action">Apri importazione</span></summary>
+      <section class="panel import-panel">
       <div class="section-heading">
         <div><h2>Importazione automatica</h2><p>Importa XML singoli, PDF di atti privati o ZIP scaricati da Agenzia delle Entrate. Ogni fattura viene revisionata singolarmente.</p></div>
       </div>
@@ -194,9 +203,12 @@
           </div>
         </form>
       </ng-container>
-    </section>
+      </section>
+    </details>
 
-    <section class="panel">
+    <details class="action-disclosure">
+      <summary><span><strong>Inserisci documento manualmente</strong><small>Per documenti non acquisiti da XML/PDF</small></span><span class="disclosure-action">Apri modulo</span></summary>
+      <section class="panel">
       <div class="section-heading">
         <div><h2>Nuovo documento</h2><p>Inserisci i dati principali. Il file originale può essere allegato dopo il salvataggio.</p></div>
       </div>
@@ -245,7 +257,8 @@
           <button class="primary" type="submit" [disabled]="!documentoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva documento' }}</button>
         </div>
       </form>
-    </section>
+      </section>
+    </details>
 
     <section class="panel">
       <div class="section-heading">
@@ -257,23 +270,47 @@
         <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ATTIVI'" (click)="cambiaVistaArchivio('ATTIVI')">Attivi ({{ documentiAttivi.length }})</button>
         <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ARCHIVIATI'" (click)="cambiaVistaArchivio('ARCHIVIATI')">Archiviati ({{ documentiArchiviati.length }})</button>
       </div>
-      <div class="report-filters">
-        <label>Cerca in {{ vistaArchivio === 'ATTIVI' ? 'documenti attivi' : 'documenti archiviati' }}
+      <div class="toolbar document-filter-bar" aria-label="Filtri documenti">
+        <label class="search">Cerca documento
           <input type="search" name="ricercaDocumenti" [(ngModel)]="ricercaDocumenti" (ngModelChange)="paginaDocumenti = 0"
-            placeholder="Numero, tipo, descrizione o data">
+            placeholder="Numero, controparte, descrizione o ID">
         </label>
+        <label>Tipo
+          <select name="filtroTipoDocumento" [(ngModel)]="filtroTipoDocumento" (ngModelChange)="paginaDocumenti = 0">
+            <option value="">Tutti i tipi</option>
+            <option value="FATTURA_ACQUISTO">Fattura di acquisto</option><option value="FATTURA_VENDITA">Fattura di vendita</option>
+            <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
+            <option value="ATTO_ACQUISTO">Atto di acquisto</option><option value="ATTO_VENDITA">Atto di vendita</option>
+            <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Spese</option><option value="ALTRO">Altro</option>
+          </select>
+        </label>
+        <label>Direzione
+          <select name="filtroDirezioneDocumento" [(ngModel)]="filtroDirezioneDocumento" (ngModelChange)="paginaDocumenti = 0">
+            <option value="">Tutte</option><option value="ACQUISTO">Acquisti</option><option value="VENDITA">Vendite</option><option value="DA_VERIFICARE">Da verificare</option>
+          </select>
+        </label>
+        <label>Stato
+          <select name="filtroStatoDocumento" [(ngModel)]="filtroStatoDocumento" (ngModelChange)="paginaDocumenti = 0">
+            <option value="">Tutti gli stati</option><option value="BOZZA">Bozza</option><option value="ACQUISITO">Acquisito</option>
+            <option value="DA_REVISIONARE_IVA">Da revisionare IVA</option><option value="IVA_CONFERMATA">IVA confermata</option>
+            <option value="CONTABILIZZATO">Contabilizzato</option><option value="ARCHIVIATO">Archiviato</option>
+          </select>
+        </label>
+        <label>Dal <input type="date" name="filtroDalDocumento" [(ngModel)]="filtroDalDocumento" (ngModelChange)="paginaDocumenti = 0"></label>
+        <label>Al <input type="date" name="filtroAlDocumento" [(ngModel)]="filtroAlDocumento" (ngModelChange)="paginaDocumenti = 0"></label>
+        <button type="button" class="secondary" (click)="azzeraFiltriDocumenti()" [disabled]="filtriDocumentiAttivi === 0">Azzera filtri ({{ filtriDocumentiAttivi }})</button>
       </div>
       <div class="loading" *ngIf="caricamento">Caricamento…</div>
       <div class="empty" *ngIf="!caricamento && documentiFiltrati.length === 0">
         {{ ricercaDocumenti ? 'Nessun documento corrisponde al filtro.' : 'Nessun documento in questa vista.' }}
       </div>
-      <div class="table-wrap" *ngIf="documentiPaginati.length > 0">
+      <div class="table-wrap" *ngIf="!caricamento && !errore && documentiPaginati.length > 0">
         <table>
           <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
           <tbody>
-            <ng-container *ngFor="let d of documentiPaginati">
+            <ng-container *ngFor="let d of documentiPaginati; trackBy: trackDocumento">
             <tr>
-              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
+              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ nomeStatoDocumento(d) }}</small></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
@@ -418,9 +455,11 @@
   </ng-container>
 
   <ng-container *ngIf="sezione === 'anagrafiche'">
-    <section class="panel">
+    <details class="action-disclosure" [open]="anagraficaInModifica !== null">
+      <summary><span><strong>{{ anagraficaInModifica === null ? 'Nuova anagrafica' : 'Modifica anagrafica' }}</strong><small>Clienti, fornitori e altre controparti amministrative</small></span><span class="disclosure-action">Apri modulo</span></summary>
+      <section class="panel">
       <div class="section-heading">
-        <div><h2>Nuova anagrafica</h2><p>Clienti, fornitori e altre controparti amministrative.</p></div>
+        <div><h2>{{ anagraficaInModifica === null ? 'Nuova anagrafica' : 'Modifica anagrafica' }}</h2><p>Clienti, fornitori e altre controparti amministrative.</p></div>
       </div>
       <form class="form-grid" #anagraficaForm="ngForm" (ngSubmit)="salvaAnagrafica()">
         <label class="wide">Denominazione / ragione sociale
@@ -448,7 +487,8 @@
           <button *ngIf="anagraficaInModifica !== null" type="button" class="secondary" (click)="annullaModificaAnagrafica()">Annulla</button>
         </div>
       </form>
-    </section>
+      </section>
+    </details>
 
     <section class="panel">
       <div class="section-heading"><div><h2>Rubrica amministrativa</h2><p>Controparti censite in VECTO.</p></div><span class="count">{{ anagrafiche.length }} elementi</span></div>
