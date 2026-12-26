@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/importazione-spec"
+  },
+  "files": [
+    "src/app/features/contabilita/contabilita.spec.ts",
+    "src/app/features/amministrazione/importazione-sicurezza.spec.ts"
+  ],
+  "include": []
+}

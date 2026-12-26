@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging, staging-pages-pr29-pr31]
   pull_request:
-    branches: [main]
+    branches: [main, staging]
 
 permissions:
   contents: read
@@ -22,5 +22,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Run isolated Angular tests
+        run: npm test -- --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.importazione.spec.json --include=src/app/features/contabilita/contabilita.spec.ts --include=src/app/features/amministrazione/importazione-sicurezza.spec.ts
       - name: Build Angular application
         run: npm run build

@@ -1,23 +1,45 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { GestioneService } from '../gestione.service';
+import { MarketingComponent } from './marketing';
 
-import { Marketing } from './marketing';
-
-describe('Marketing', () => {
-  let component: Marketing;
-  let fixture: ComponentFixture<Marketing>;
+describe('MarketingComponent', () => {
+  let component: MarketingComponent;
+  let fixture: ComponentFixture<MarketingComponent>;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [Marketing]
-    })
-    .compileComponents();
+    const gestioneService = {
+      loadAuto: async () => [],
+      loadVetrineGestionale: async () => [],
+      loadMovimenti: async () => [],
+      getEconomia: () => undefined
+    };
+    const messageService = {
+      error: () => undefined,
+      success: () => undefined,
+      warning: () => undefined
+    };
 
-    fixture = TestBed.createComponent(Marketing);
+    await TestBed.configureTestingModule({
+      imports: [MarketingComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } },
+        { provide: GestioneService, useValue: gestioneService },
+        { provide: NzMessageService, useValue: messageService }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(MarketingComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    await fixture.whenStable();
   });
 
-  it('should create', () => {
+  it('creates the component with isolated service dependencies', () => {
     expect(component).toBeTruthy();
+    expect(component.datiCaricati).toBeTrue();
+    expect(component.autoList).toEqual([]);
   });
 });
