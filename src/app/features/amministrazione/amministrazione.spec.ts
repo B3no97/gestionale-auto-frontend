@@ -155,6 +155,19 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.progressoMassivo).toBe(50);
   });
 
+  it('separa conteggi e consultazione dei documenti attivi e archiviati', () => {
+    component.documenti = [
+      { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR' },
+      { id: 2, tipo: 'FATTURA_ACQUISTO', stato: 'ARCHIVIATO', numeroDocumento: 'TEST-ARCHIVIATO',
+        dataDocumento: '2026-12-01', valuta: 'EUR' }
+    ];
+    expect(component.documentiAttivi.length).toBe(1);
+    expect(component.documentiArchiviati.length).toBe(1);
+    expect(component.documentiVisibili.map(d => d.id)).toEqual([1]);
+    component.vistaArchivio = 'ARCHIVIATI';
+    expect(component.documentiVisibili.map(d => d.id)).toEqual([2]);
+  });
+
   it('mostra l’azione TEST solo per numero o descrizione con prefisso TEST-', () => {
     component.documenti = [
       { id: 71, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'TEST-IVA-1',
