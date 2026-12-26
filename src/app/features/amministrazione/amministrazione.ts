@@ -178,6 +178,8 @@ export class AmministrazioneComponent implements OnInit {
   riepilogoMassivo: RiepilogoMassivo | null = null;
   esitoMassivo: EsitoMassivo | null = null;
   confermaMassivaInCorso = false;
+  progressoMassivo = 0;
+  totaleMassivo = 0;
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -527,13 +529,31 @@ export class AmministrazioneComponent implements OnInit {
       elementi.push({ id, conferma: { documento, datiEstratti: JSON.stringify(snapshot) } });
     }
     if (!elementi.length) { this.errore = 'Nessun elemento selezionato contiene direzione e dati economici completi. Nessun documento è stato registrato.'; return; }
-    if (!window.confirm('Confermi la registrazione di ' + elementi.length + ' documenti? Gli elementi non validi resteranno in coda. Nessuna controparte verrà associata automaticamente.')) return;
+    if (!window.confirm('Confermi la registrazione di ' + elementi.length +
+        ' documenti? Gli elementi ambigui o incompleti resteranno in coda.')) return;
     this.confermaMassivaInCorso = true;
     this.errore = '';
+    this.progressoMassivo = 0;
+    this.totaleMassivo = elementi.length;
+    this.esitoMassivo = { richiesti: elementi.length, registrati: 0, giaRegistrati: 0,
+      bloccati: 0, errori: 0, elementi: [] };
     try {
-      this.esitoMassivo = await firstValueFrom(this.http.post<EsitoMassivo>(
-        this.baseUrl + '/importazioni/conferma-massiva', { elementi }
-      ));
+      const dimensioneBlocco = 10;
+      for (let offset = 0; offset < elementi.length; offset += dimensioneBlocco) {
+        const blocco = elementi.slice(offset, offset + dimensioneBlocco);
+        const parziale = await firstValueFrom(this.http.post<EsitoMassivo>(
+          this.baseUrl + '/importazioni/conferma-massiva', { elementi: blocco }
+        ));
+        this.esitoMassivo = {
+          richiesti: this.esitoMassivo.richiesti,
+          registrati: this.esitoMassivo.registrati + parziale.registrati,
+          giaRegistrati: this.esitoMassivo.giaRegistrati + parziale.giaRegistrati,
+          bloccati: this.esitoMassivo.bloccati + parziale.bloccati,
+          errori: this.esitoMassivo.errori + parziale.errori,
+          elementi: [...this.esitoMassivo.elementi, ...parziale.elementi]
+        };
+        this.progressoMassivo = Math.min(elementi.length, offset + blocco.length);
+      }
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
       this.selezionatiMassivi.clear();
@@ -541,7 +561,8 @@ export class AmministrazioneComponent implements OnInit {
       this.mostraSuccesso('Conferma massiva conclusa: ' + this.esitoMassivo.registrati + ' registrati, ' +
         this.esitoMassivo.bloccati + ' bloccati, ' + this.esitoMassivo.errori + ' errori.');
     } catch {
-      this.errore = 'La richiesta massiva non è stata completata. Aggiorna la coda prima di riprovare: gli elementi già registrati non verranno duplicati.';
+      this.errore = 'Elaborazione interrotta dopo ' + this.progressoMassivo +
+        ' elementi su ' + this.totaleMassivo + '. Gli esiti parziali sono conservati: aggiorna la coda e riprova; gli elementi già registrati non verranno duplicati.';
       await this.caricaCodaImportazioni();
     } finally {
       this.confermaMassivaInCorso = false;
