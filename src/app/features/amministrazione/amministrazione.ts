@@ -27,6 +27,19 @@ interface Anagrafica {
   note?: string;
 }
 
+type StatoAutomazione = 'IN_ATTESA' | 'BOZZA_GENERATA' | 'CONTABILIZZATA' | 'DA_VERIFICARE';
+
+interface AutomazioneContabile {
+  stato: StatoAutomazione;
+  motivazione?: string | null;
+  primaNotaId?: number | null;
+  causaleId?: number | null;
+  codiceCausale?: string | null;
+  autocontabilizzazioneRichiesta: boolean;
+  autocontabilizzata: boolean;
+  retryConsentito: boolean;
+}
+
 interface Documento {
   id: number;
   tipo: TipoDocumento;
@@ -126,6 +139,8 @@ export class AmministrazioneComponent implements OnInit {
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
   anagrafiche: Anagrafica[] = [];
   documenti: Documento[] = [];
+  automazioniContabili = new Map<number, AutomazioneContabile>();
+  documentoAutomazioneInCorso: number | null = null;
   registrazioniIva = new Map<number, RegistrazioneIva>();
   documentoIvaInCorso: number | null = null;
   registrazioneInModifica: RegistrazioneIva | null = null;
@@ -179,7 +194,7 @@ export class AmministrazioneComponent implements OnInit {
       ]);
       this.anagrafiche = anagrafiche;
       this.documenti = documenti;
-      await this.caricaRegistrazioniIva();
+      await Promise.all([this.caricaRegistrazioniIva(), this.caricaStatiAutomazione()]);
     } catch {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
@@ -187,6 +202,49 @@ export class AmministrazioneComponent implements OnInit {
     }
   }
 
+  private async caricaStatiAutomazione(): Promise<void> {
+    const entries = await Promise.all(this.documenti.map(async documento => {
+      try {
+        const stato = await firstValueFrom(this.http.get<AutomazioneContabile>(
+          this.baseUrl + '/documenti/' + documento.id + '/automazione-contabile'
+        ));
+        return [documento.id, stato] as const;
+      } catch {
+        return [documento.id, { stato: 'IN_ATTESA', motivazione: null, primaNotaId: null,
+          causaleId: null, codiceCausale: null, autocontabilizzazioneRichiesta: false,
+          autocontabilizzata: false, retryConsentito: false } as AutomazioneContabile] as const;
+      }
+    }));
+    this.automazioniContabili = new Map(entries);
+  }
+
+  nomeStatoAutomazione(stato: StatoAutomazione): string {
+    switch (stato) {
+      case 'IN_ATTESA': return 'In attesa';
+      case 'BOZZA_GENERATA': return 'Bozza generata';
+      case 'CONTABILIZZATA': return 'Contabilizzato';
+      case 'DA_VERIFICARE': return 'Da verificare';
+    }
+  }
+
+  async riprovaAutomazione(documento: Documento): Promise<void> {
+    const stato = this.automazioniContabili.get(documento.id);
+    if (!stato?.retryConsentito || stato.stato === 'CONTABILIZZATA' || this.documentoAutomazioneInCorso !== null) return;
+    this.documentoAutomazioneInCorso = documento.id;
+    this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<Documento>(
+        this.baseUrl + '/documenti/' + documento.id + '/riprova-autocontabilizzazione', {}
+      ));
+      await this.caricaStatiAutomazione();
+      this.mostraSuccesso('Automazione contabile aggiornata sul documento già acquisito.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Retry dell’automazione non riuscito. Il documento non è stato riacquisito.';
+      await this.caricaStatiAutomazione();
+    } finally {
+      this.documentoAutomazioneInCorso = null;
+    }
+  }
   private async caricaRegistrazioniIva(): Promise<void> {
     try {
       const items = await firstValueFrom(this.http.get<RegistrazioneIva[]>(`${environment.apiUrl}/iva/registrazioni`));
