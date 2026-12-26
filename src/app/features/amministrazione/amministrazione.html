@@ -5,9 +5,12 @@
       <h1>Amministrazione</h1>
       <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
     </div>
-    <div class="heading-meta">
-      <span>{{ documenti.length }} documenti</span>
-      <span>{{ anagrafiche.length }} anagrafiche</span>
+    <div class="heading-meta" aria-live="polite">
+      <span *ngIf="caricamento" class="skeleton-count" aria-label="Caricamento conteggi"></span>
+      <ng-container *ngIf="!caricamento">
+        <span>{{ documenti.length }} documenti</span>
+        <span>{{ anagrafiche.length }} anagrafiche</span>
+      </ng-container>
     </div>
   </header>
 
@@ -18,12 +21,17 @@
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
 
-  <nav class="tabs" aria-label="Sezioni amministrazione">
-    <button type="button" [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
-    <button type="button" [class.active]="sezione === 'anagrafiche'" (click)="selezionaSezione('anagrafiche')">Anagrafiche</button>
+  <nav class="tabs" role="tablist" aria-label="Sezioni amministrazione">
+    <button id="tab-documenti" type="button" role="tab" [attr.aria-selected]="sezione === 'documenti'"
+      aria-controls="panel-documenti" [tabIndex]="sezione === 'documenti' ? 0 : -1"
+      [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
+    <button id="tab-anagrafiche" type="button" role="tab" [attr.aria-selected]="sezione === 'anagrafiche'"
+      aria-controls="panel-anagrafiche" [tabIndex]="sezione === 'anagrafiche' ? 0 : -1"
+      [class.active]="sezione === 'anagrafiche'" (click)="selezionaSezione('anagrafiche')">Anagrafiche</button>
   </nav>
 
   <ng-container *ngIf="sezione === 'documenti'">
+    <div id="panel-documenti" role="tabpanel" aria-labelledby="tab-documenti">
     <section class="panel import-panel">
       <div class="section-heading">
         <div><h2>Importazione automatica</h2><p>Importa XML singoli, PDF di atti privati o ZIP scaricati da Agenzia delle Entrate. Ogni fattura viene revisionata singolarmente.</p></div>
@@ -197,6 +205,8 @@
     </section>
 
     <section class="panel">
+      <details class="form-disclosure">
+        <summary>Nuovo documento</summary>
       <div class="section-heading">
         <div><h2>Nuovo documento</h2><p>Inserisci i dati principali. Il file originale può essere allegato dopo il salvataggio.</p></div>
       </div>
@@ -245,6 +255,7 @@
           <button class="primary" type="submit" [disabled]="!documentoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva documento' }}</button>
         </div>
       </form>
+      </details>
     </section>
 
     <section class="panel">
@@ -257,15 +268,49 @@
         <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ATTIVI'" (click)="cambiaVistaArchivio('ATTIVI')">Attivi ({{ documentiAttivi.length }})</button>
         <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ARCHIVIATI'" (click)="cambiaVistaArchivio('ARCHIVIATI')">Archiviati ({{ documentiArchiviati.length }})</button>
       </div>
-      <div class="report-filters">
-        <label>Cerca in {{ vistaArchivio === 'ATTIVI' ? 'documenti attivi' : 'documenti archiviati' }}
+      <div class="report-filters admin-filters">
+        <label>Ricerca
           <input type="search" name="ricercaDocumenti" [(ngModel)]="ricercaDocumenti" (ngModelChange)="paginaDocumenti = 0"
-            placeholder="Numero, tipo, descrizione o data">
+            placeholder="Numero, controparte, descrizione o data">
         </label>
+        <label>Tipologia
+          <select name="filtroTipo" [(ngModel)]="filtroTipo" (ngModelChange)="paginaDocumenti = 0">
+            <option value="TUTTI">Tutte</option>
+            <option value="FATTURA_ACQUISTO">Fattura acquisto</option><option value="FATTURA_VENDITA">Fattura vendita</option>
+            <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
+            <option value="ATTO_ACQUISTO">Atto acquisto</option><option value="ATTO_VENDITA">Atto vendita</option>
+            <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Spese</option><option value="ALTRO">Altro</option>
+          </select>
+        </label>
+        <label>Direzione
+          <select name="filtroDirezione" [(ngModel)]="filtroDirezione" (ngModelChange)="paginaDocumenti = 0">
+            <option value="TUTTE">Tutte</option><option value="ACQUISTO">Acquisti</option><option value="VENDITA">Vendite</option>
+          </select>
+        </label>
+        <label>Periodo
+          <input type="month" name="filtroPeriodo" [(ngModel)]="filtroPeriodo" (ngModelChange)="paginaDocumenti = 0">
+        </label>
+        <label>Stato
+          <select name="filtroStato" [(ngModel)]="filtroStato" (ngModelChange)="paginaDocumenti = 0">
+            <option value="TUTTI">Tutti</option><option value="BOZZA">Bozza</option><option value="REGISTRATO">Registrato</option>
+            <option value="IVA_DA_VERIFICARE">Da revisionare IVA</option><option value="IVA_CONFERMATA">IVA confermata</option>
+            <option value="CONTABILIZZATO">Contabilizzato</option>
+          </select>
+        </label>
+        <label>Ordina per
+          <select name="ordinamentoDocumenti" [(ngModel)]="ordinamentoDocumenti" (ngModelChange)="paginaDocumenti = 0">
+            <option value="DATA_DESC">Data più recente</option><option value="DATA_ASC">Data meno recente</option><option value="IMPORTO_DESC">Importo decrescente</option>
+          </select>
+        </label>
+        <button type="button" class="secondary" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
       </div>
-      <div class="loading" *ngIf="caricamento">Caricamento…</div>
+      <div class="loading" *ngIf="caricamento" role="status" aria-live="polite">
+        <span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span>
+        Caricamento documenti…
+      </div>
       <div class="empty" *ngIf="!caricamento && documentiFiltrati.length === 0">
-        {{ ricercaDocumenti ? 'Nessun documento corrisponde al filtro.' : 'Nessun documento in questa vista.' }}
+        <p>{{ ricercaDocumenti || filtroTipo !== 'TUTTI' || filtroPeriodo || filtroStato !== 'TUTTI' ? 'Nessun documento corrisponde ai filtri.' : 'Nessun documento in questa vista.' }}</p>
+        <button type="button" class="secondary" *ngIf="ricercaDocumenti || filtroTipo !== 'TUTTI' || filtroPeriodo || filtroStato !== 'TUTTI'" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
       </div>
       <div class="table-wrap" *ngIf="documentiPaginati.length > 0">
         <table>
@@ -273,7 +318,7 @@
           <tbody>
             <ng-container *ngFor="let d of documentiPaginati">
             <tr>
-              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
+              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
@@ -417,8 +462,14 @@
     </section>
   </ng-container>
 
+  </div>
+  </ng-container>
+
   <ng-container *ngIf="sezione === 'anagrafiche'">
+    <div id="panel-anagrafiche" role="tabpanel" aria-labelledby="tab-anagrafiche">
     <section class="panel">
+      <details class="form-disclosure" [open]="anagraficaInModifica !== null">
+      <summary>{{ anagraficaInModifica === null ? 'Nuova anagrafica' : 'Modifica anagrafica' }}</summary>
       <div class="section-heading">
         <div><h2>Nuova anagrafica</h2><p>Clienti, fornitori e altre controparti amministrative.</p></div>
       </div>
@@ -448,6 +499,7 @@
           <button *ngIf="anagraficaInModifica !== null" type="button" class="secondary" (click)="annullaModificaAnagrafica()">Annulla</button>
         </div>
       </form>
+      </details>
     </section>
 
     <section class="panel">
@@ -460,7 +512,46 @@
         </table>
       </div>
     </section>
+    </div>
   </ng-container>
+
+  <div class="detail-backdrop" *ngIf="documentoDettaglio as dettaglio" (click)="chiudiDettaglioDocumento()">
+    <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="dettaglioTitolo"
+      (click)="$event.stopPropagation()">
+      <header class="detail-heading">
+        <div><p class="eyebrow">SCHEDA DOCUMENTO</p><h2 id="dettaglioTitolo">{{ nomeTipo(dettaglio.tipo) }}</h2>
+          <p>{{ dettaglio.numeroDocumento || 'Numero non indicato' }} · {{ dettaglio.dataDocumento | date:'dd/MM/yyyy' }}</p></div>
+        <button type="button" class="secondary" (click)="chiudiDettaglioDocumento()" aria-label="Chiudi dettaglio">Chiudi</button>
+      </header>
+      <dl class="detail-grid">
+        <div><dt>Stato documento</dt><dd>{{ dettaglio.stato === 'BOZZA' ? 'Bozza' : dettaglio.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</dd></div>
+        <div><dt>Controparte</dt><dd>{{ dettaglio.anagrafica?.denominazione || 'Da associare' }}</dd></div>
+        <div><dt>Imponibile</dt><dd>{{ formattaEuro(dettaglio.imponibile) }}</dd></div>
+        <div><dt>Imposta</dt><dd>{{ formattaEuro(dettaglio.imposta) }}</dd></div>
+        <div><dt>Totale</dt><dd>{{ formattaEuro(dettaglio.totale) }}</dd></div>
+        <div><dt>Descrizione</dt><dd>{{ dettaglio.descrizione || 'Non indicata' }}</dd></div>
+      </dl>
+      <section class="detail-section">
+        <h3>Allegati originali</h3>
+        <p *ngIf="!allegati.has(dettaglio.id)">Caricamento allegati…</p>
+        <p *ngIf="allegati.has(dettaglio.id) && !(allegati.get(dettaglio.id)?.length)">Nessun allegato presente.</p>
+        <ul *ngIf="allegati.get(dettaglio.id)?.length">
+          <li *ngFor="let allegato of allegati.get(dettaglio.id)">
+            {{ allegato.nomeOriginale }} · {{ allegato.tipoContenuto }} · {{ allegato.dimensioneBytes }} byte
+          </li>
+        </ul>
+      </section>
+      <section class="detail-section">
+        <h3>Avanzamento del documento</h3>
+        <p>Registrazione IVA: {{ registrazioniIva.get(dettaglio.id)?.stato === 'VALIDATA' ? 'IVA confermata' : registrazioniIva.get(dettaglio.id)?.stato === 'DA_VERIFICARE' ? 'Da revisionare IVA' : 'Non ancora avviata' }}</p>
+        <p>Automazione contabile: {{ automazioniContabili.get(dettaglio.id) ? nomeStatoAutomazione(automazioniContabili.get(dettaglio.id)!.stato) : 'Stato non disponibile' }}</p>
+      </section>
+      <nav class="detail-next" aria-label="Passo successivo">
+        <a href="/admin/fiscale/revisione-fatture">Vai alla revisione IVA →</a>
+        <a href="/admin/contabilita/prima-nota">Apri prima nota →</a>
+      </nav>
+    </aside>
+  </div>
 
   <div class="confirmation-backdrop" *ngIf="confermaMassivaAperta" (click)="annullaConfermaMassiva()">
     <section #confermaMassivaDialog class="confirmation-dialog" role="dialog" aria-modal="true"
