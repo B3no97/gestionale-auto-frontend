@@ -32,6 +32,9 @@ interface ReviewDocument {
   direzioneSuggerita: string | null;
   statoRevisione: string;
   ammessaAlMargineDocumentata: boolean;
+  veicoloMarginePrevalidatoId?: string | null;
+  aliquotaMarginePrevalidata?: number | null;
+  motivoPrevalidazioneMargine?: string | null;
   totaleDocumento: number | null;
   totaleImpostaXml: number;
   totaleImpostaAttesa: number;
@@ -64,6 +67,10 @@ export class IvaRevisioneComponent implements OnInit {
   dal = this.quarterStart();
   al = this.quarterEnd();
   documenti: ReviewDocument[] = [];
+  veicoli: any[] = [];
+  veicoloIdN5 = '';
+  aliquotaMargineN5: number | null = 22;
+  motivoN5 = '';
   selezionati = new Set<number>();
   attivo: ReviewDocument | null = null;
   righe: EditableRow[] = [];
@@ -105,10 +112,14 @@ export class IvaRevisioneComponent implements OnInit {
   async carica(): Promise<void> {
     this.caricamento = true; this.errore = ''; this.aggregata = null;
     try {
-      const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
-        params: { dal: this.dal, al: this.al }
-      }));
+      const [result, veicoli] = await Promise.all([
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
+          params: { dal: this.dal, al: this.al }
+        })),
+        firstValueFrom(this.http.get<any[]>(this.apiUrl + '/auto'))
+      ]);
       this.documenti = result.documenti || [];
+      this.veicoli = veicoli || [];
       this.selezionati.clear();
     } catch (e: any) {
       this.errore = e?.error?.message || 'Impossibile rianalizzare i documenti del periodo.';
@@ -119,6 +130,9 @@ export class IvaRevisioneComponent implements OnInit {
     this.attivo = doc;
     this.direzione = doc.direzioneSuggerita === 'VENDITA' ? 'VENDITA' : doc.direzioneSuggerita === 'ACQUISTO' ? 'ACQUISTO' : 'DA_VERIFICARE';
     this.motivo = '';
+    this.veicoloIdN5 = doc.veicoloMarginePrevalidatoId || '';
+    this.aliquotaMargineN5 = doc.aliquotaMarginePrevalidata || 22;
+    this.motivoN5 = doc.motivoPrevalidazioneMargine || '';
     this.righe = doc.righe.map(r => {
       const classification = this.defaultClassification(r, this.direzione);
       const treatment = this.treatmentFor(classification);
@@ -134,6 +148,32 @@ export class IvaRevisioneComponent implements OnInit {
       };
     });
     this.modaleAperta = true;
+  }
+
+  soloN5(doc: ReviewDocument | null): boolean {
+    return !!doc && doc.righe.length > 0 && doc.righe.every(r =>
+      r.naturaXml?.toUpperCase() === 'N5' && r.impostaXml === 0 &&
+      (!r.esigibilitaIvaXml || r.esigibilitaIvaXml === 'I'));
+  }
+
+  async prevalidaN5(): Promise<void> {
+    if (!this.attivo || !this.soloN5(this.attivo) || !this.veicoloIdN5 ||
+        this.aliquotaMargineN5 == null || !this.motivoN5.trim() || this.salvataggio) {
+      this.errore = 'Per prevalidare N5 seleziona veicolo, aliquota margine e motivo documentale.';
+      return;
+    }
+    this.salvataggio = true; this.errore = '';
+    try {
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/documenti/' +
+        this.attivo.documentoId + '/prevalidazione-n5', {
+          veicoloId: this.veicoloIdN5, aliquotaMargine: this.aliquotaMargineN5, motivo: this.motivoN5
+        }));
+      this.successo = 'N5 prevalidata con audit. Non è una conferma IVA e non alimenta la liquidazione.';
+      this.modaleAperta = false; this.attivo = null;
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Prevalidazione N5 non riuscita.';
+    } finally { this.salvataggio = false; }
   }
 
   private defaultClassification(row: ReviewRow, direction: string): string {
