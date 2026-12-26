@@ -68,7 +68,7 @@
     <header><div><p class="eyebrow">REVISIONE SINGOLA</p><h2 id="review-title">{{ attivo.tipo }} · {{ attivo.numeroDocumento || ('#' + attivo.documentoId) }}</h2></div>
       <button class="secondary" type="button" (click)="chiudiModale()">Chiudi</button></header>
     <div class="filters">
-      <label>Direzione <select [(ngModel)]="direzione"><option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option></select></label>
+      <label>Direzione <select [(ngModel)]="direzione"><option value="DA_VERIFICARE">Da verificare</option><option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option></select></label>
       <label class="wide">Motivo rettifica (obbligatorio se già confermata)<input [(ngModel)]="motivo" maxlength="1000"></label>
     </div>
     <div class="table-wrap"><table>
