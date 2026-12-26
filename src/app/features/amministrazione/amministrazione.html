@@ -50,7 +50,7 @@
           Direzione suggerita: <strong>{{ preview.campiDocumento['direzioneSuggerita'] }}</strong>. La direzione va verificata prima della registrazione.
         </div>
         <div class="feedback warning" *ngFor="let avviso of preview.avvisi">{{ avviso }}</div>
-        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && fileImportazione">
+        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && fileImportazione && fileImportazione.name.toLowerCase().endsWith('.xml')">
           <p>Prima di registrare la fattura puoi scaricare una copia PDF leggibile dell'XML originale, da usare come riferimento durante il controllo dei dati estratti.</p>
           <button type="button" class="secondary" (click)="scaricaPdfVerificaXml()" [disabled]="pdfVerificaInCorso">
             {{ pdfVerificaInCorso ? 'Generazione PDF…' : 'Scarica PDF di verifica XML' }}
