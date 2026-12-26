@@ -1,0 +1,21 @@
+<section class="fiscal-workspace" aria-label="Percorso fiscale trimestrale">
+  <div class="period-control">
+    <label for="periodo-fiscale">Periodo di lavoro</label>
+    <select id="periodo-fiscale" [value]="periodo.periodo()" (change)="cambiaPeriodo($any($event.target).value)">
+      <option *ngFor="let opzione of opzioniPeriodo" [value]="opzione.value">{{ opzione.label }}</option>
+    </select>
+    <span aria-live="polite">{{ periodo.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodo.intervallo().al | date:'dd/MM/yyyy' }}</span>
+  </div>
+  <nav aria-label="Passaggi del workspace fiscale">
+    <ol class="steps">
+      <li *ngFor="let passo of passi; let i = index" [class.active]="activeStep === passo.id"
+        [class.completed-path]="i < passi.findIndex(p => p.id === activeStep)">
+        <a [routerLink]="passo.path" [attr.aria-current]="activeStep === passo.id ? 'step' : null"
+          [attr.aria-label]="(i + 1) + '. ' + passo.label + (activeStep === passo.id ? ', passaggio corrente' : '')">
+          <span class="number" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="step-label">{{ passo.label }}</span>
+        </a>
+      </li>
+    </ol>
+  </nav>
+</section>
