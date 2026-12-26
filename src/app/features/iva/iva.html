@@ -477,6 +477,7 @@
           <article class="scenario-card">
             <h3>Scenario margine</h3>
             <p class="muted">N5 e righe non-N5 ipoteticamente ammissibili al margine; N1/N4 e nature manuali escluse.</p>
+            <p class="muted">{{ margine.ipotesi }}</p>
             <dl>
               <dt>Imponibile acquisti nello scenario</dt><dd>{{ formattaEuro(margine.imponibileAcquistiScenario) }}</dd>
               <dt>Imponibile vendite nello scenario</dt><dd>{{ formattaEuro(margine.imponibileVenditeScenario) }}</dd>
@@ -495,6 +496,8 @@
           <article class="scenario-card" *ngIf="p.scenariStimati?.ordinario as ordinario">
             <h3>Scenario ordinario</h3>
             <p class="muted">N5 resta nel metodo del margine; detraibilità acquisti mostrata agli estremi teorici 0% e 100%.</p>
+            <p class="muted">{{ ordinario.detraibilitaAcquistiAssunta }}</p>
+            <p class="muted">{{ ordinario.ipotesi }}</p>
             <dl>
               <dt>Imponibile acquisti nello scenario</dt><dd>{{ formattaEuro(ordinario.imponibileAcquistiScenario) }}</dd>
               <dt>Imponibile vendite nello scenario</dt><dd>{{ formattaEuro(ordinario.imponibileVenditeScenario) }}</dd>
