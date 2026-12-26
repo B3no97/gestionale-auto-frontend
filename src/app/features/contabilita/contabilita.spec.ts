@@ -164,6 +164,52 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(component.errore).toBe('Errore simulato');
   });
 
+  it('contabilizza una bozza quadrata solo dopo conferma e con risposta simulata', async () => {
+    spyOn(window, 'confirm').and.returnValue(true);
+    const posting = component.contabilizza({ id: 61, stato: 'BOZZA', differenza: 0 } as any);
+    const request = http.expectOne(`${apiUrl}/contabilita/prima-nota/61/contabilizza`);
+    expect(request.request.method).toBe('POST');
+    request.flush({ id: 61, stato: 'CONTABILIZZATA' });
+    await Promise.resolve();
+    caricaDatiIniziali();
+    await posting;
+    expect(component.salvataggio).toBeFalse();
+    expect(component.successo).toContain('Scrittura contabilizzata');
+  });
+
+  it('annulla una bozza soltanto con un motivo e conserva la risposta API simulata', async () => {
+    spyOn(window, 'prompt').and.returnValue('Annullamento fittizio');
+    const cancelling = component.annullaBozza({ id: 62, stato: 'BOZZA' } as any);
+    const request = http.expectOne(`${apiUrl}/contabilita/prima-nota/62/annulla`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body.motivo).toBe('Annullamento fittizio');
+    request.flush({ id: 62, stato: 'ANNULLATA' });
+    await Promise.resolve();
+    caricaDatiIniziali();
+    await cancelling;
+    expect(component.successo).toContain('Bozza annullata');
+  });
+
+  it('rifiuta date impossibili per lo storno senza inviare richieste', async () => {
+    spyOn(window, 'prompt').and.returnValue('2026-02-30');
+    await component.storna({ id: 63, stato: 'CONTABILIZZATA', stornoId: null } as any);
+    http.expectNone(`${apiUrl}/contabilita/prima-nota/63/storna`);
+    expect(component.errore).toContain('data valida');
+  });
+
+  it('genera uno storno soltanto per una scrittura contabilizzata e invia motivo e data', async () => {
+    spyOn(window, 'prompt').and.returnValues('2026-06-30', 'Storno fittizio');
+    const reversing = component.storna({ id: 64, stato: 'CONTABILIZZATA', stornoId: null } as any);
+    const request = http.expectOne(`${apiUrl}/contabilita/prima-nota/64/storna`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ dataRegistrazione: '2026-06-30', motivo: 'Storno fittizio' });
+    request.flush({ id: 65, stato: 'CONTABILIZZATA', stornoDiId: 64 });
+    await Promise.resolve();
+    caricaDatiIniziali();
+    await reversing;
+    expect(component.successo).toContain('Scrittura inversa generata');
+  });
+
   it('non contabilizza una bozza non quadrata o se la conferma viene annullata', async () => {
     const nonQuadrata = { id: 50, stato: 'BOZZA', differenza: 10 } as any;
     await component.contabilizza(nonQuadrata);
