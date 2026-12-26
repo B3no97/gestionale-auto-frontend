@@ -1,6 +1,5 @@
 import {
   AuditOutline,
-  BalanceOutline,
   BarChartOutline,
   BookOutline,
   CalculatorOutline,
@@ -22,7 +21,6 @@ import {
 
 export const icons = [
   AuditOutline,
-  BalanceOutline,
   BarChartOutline,
   BookOutline,
   CalculatorOutline,
