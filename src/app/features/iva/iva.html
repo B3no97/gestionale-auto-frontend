@@ -320,7 +320,65 @@
   <ng-container *ngIf="sezione === 'registrazioni'">
     <section class="panel">
       <div class="section-heading"><div><h2>Registrazioni IVA da fatture</h2><p>Riepiloghi importati dalle fatture elettroniche. La validazione fiscale e la liquidazione saranno sviluppate nelle fasi successive.</p></div></div>
-      <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Dalla sezione Amministrazione puoi creare una bozza per una fattura XML.</div>
+      <section class="panel nested-panel">
+        <h3>Bozza IVA manuale</h3>
+        <p>Per documenti senza DatiRiepilogo XML (atti, documenti manuali o XML incompleti) inserisci le righe IVA esplicitamente. La bozza resta DA_VERIFICARE e non contabilizza né liquida.</p>
+        <form class="form-grid" #manualVatForm="ngForm" (ngSubmit)="creaBozzaRegistrazioneManuale()">
+          <label class="wide">Documento amministrativo
+            <select name="manualDocumento" [(ngModel)]="nuovaRegistrazioneManuale.documentoId" required>
+              <option [ngValue]="null">Seleziona documento registrato</option>
+              <option *ngFor="let d of documentiPerRegistrazioneManuale" [ngValue]="d.id">
+                {{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}
+              </option>
+            </select>
+          </label>
+          <label>Data registrazione <input type="date" name="manualData" [(ngModel)]="nuovaRegistrazioneManuale.dataRegistrazione" required></label>
+          <label>Direzione
+            <select name="manualDirezione" [(ngModel)]="nuovaRegistrazioneManuale.direzione" required>
+              <option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option>
+            </select>
+          </label>
+          <label>Tipo documento FatturaPA
+            <select name="manualTipo" [(ngModel)]="nuovaRegistrazioneManuale.tipoDocumentoXml">
+              <option value="TD01">TD01 · Fattura</option><option value="TD02">TD02 · Acconto/anticipo</option>
+              <option value="TD03">TD03 · Acconto/anticipo parcella</option><option value="TD04">TD04 · Nota credito</option>
+              <option value="TD05">TD05 · Nota debito</option><option value="TD16">TD16 · Reverse charge interno</option>
+              <option value="TD17">TD17 · Servizi estero</option><option value="TD18">TD18 · Acquisto beni UE</option>
+              <option value="TD19">TD19 · Beni ex art. 17 c. 2</option><option value="TD28">TD28 · San Marino</option>
+            </select>
+          </label>
+          <label class="wide">Motivo / riferimento documentale <input name="manualMotivo" [(ngModel)]="nuovaRegistrazioneManuale.motivo" maxlength="1000"></label>
+          <div class="table-wrap wide">
+            <table>
+              <thead><tr><th>Riga</th><th>Aliquota</th><th>Natura</th><th>Imponibile</th><th>Imposta</th><th>Esigibilità</th><th>Trattamento</th><th>Detraibilità %</th><th></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let r of nuovaRegistrazioneManuale.righe; let i = index">
+                  <td>{{ r.numeroRiga }}</td>
+                  <td><input type="number" min="0" max="100" step="0.01" [name]="'manualRate' + i" [(ngModel)]="r.aliquotaIva"></td>
+                  <td><input [name]="'manualNature' + i" [(ngModel)]="r.natura" maxlength="4" placeholder="N5/N3..."></td>
+                  <td><input type="number" step="0.01" [name]="'manualTaxable' + i" [(ngModel)]="r.imponibile" required></td>
+                  <td><input type="number" step="0.01" [name]="'manualTax' + i" [(ngModel)]="r.imposta" required></td>
+                  <td><select [name]="'manualExigibility' + i" [(ngModel)]="r.esigibilitaIva"><option value="I">Immediata</option><option value="D">Differita</option><option value="S">Scissione</option></select></td>
+                  <td><select [name]="'manualTreatment' + i" [(ngModel)]="r.trattamento">
+                    <option value="DA_VERIFICARE">Da verificare</option><option value="ORDINARIO">Ordinario</option>
+                    <option value="REGIME_MARGINE">Margine</option><option value="ESENTE">Esente</option>
+                    <option value="NON_IMPONIBILE">Non imponibile</option><option value="FUORI_CAMPO">Fuori campo</option>
+                    <option value="REVERSE_CHARGE">Reverse charge</option><option value="ALTRO">Altro</option>
+                  </select></td>
+                  <td><input type="number" min="0" max="100" step="0.01" [name]="'manualDeduction' + i" [(ngModel)]="r.percentualeDetraibilita"></td>
+                  <td><button type="button" class="file-link danger-link" (click)="rimuoviRigaManuale(i)" [disabled]="nuovaRegistrazioneManuale.righe.length <= 1">Rimuovi</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="form-actions wide">
+            <button type="button" class="secondary" (click)="aggiungiRigaManuale()" [disabled]="nuovaRegistrazioneManuale.righe.length >= 100">Aggiungi riga</button>
+            <button type="submit" class="primary" [disabled]="!manualVatForm.valid || !nuovaRegistrazioneManuale.documentoId || salvataggio">{{ salvataggio ? 'Creazione…' : 'Crea bozza IVA manuale' }}</button>
+          </div>
+        </form>
+        <p class="warning-text">TD04 richiede importi negativi; TD05 richiede importi positivi. Per TD02/TD03 la bozza resta bloccata alla verifica finché l'acconto non è collegato alla fattura finale.</p>
+      </section>
+      <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Puoi creare una bozza manuale qui sopra o generarla da un documento XML.</div>
       <div class="table-wrap" *ngIf="registrazioni.length">
         <table>
           <thead><tr><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th></tr></thead>
