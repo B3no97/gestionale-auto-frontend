@@ -535,8 +535,9 @@ export class AmministrazioneComponent implements OnInit {
     this.errore = '';
     this.progressoMassivo = 0;
     this.totaleMassivo = elementi.length;
-    this.esitoMassivo = { richiesti: elementi.length, registrati: 0, giaRegistrati: 0,
+    let aggregato: EsitoMassivo = { richiesti: elementi.length, registrati: 0, giaRegistrati: 0,
       bloccati: 0, errori: 0, elementi: [] };
+    this.esitoMassivo = aggregato;
     try {
       const dimensioneBlocco = 10;
       for (let offset = 0; offset < elementi.length; offset += dimensioneBlocco) {
@@ -544,22 +545,23 @@ export class AmministrazioneComponent implements OnInit {
         const parziale = await firstValueFrom(this.http.post<EsitoMassivo>(
           this.baseUrl + '/importazioni/conferma-massiva', { elementi: blocco }
         ));
-        this.esitoMassivo = {
-          richiesti: this.esitoMassivo.richiesti,
-          registrati: this.esitoMassivo.registrati + parziale.registrati,
-          giaRegistrati: this.esitoMassivo.giaRegistrati + parziale.giaRegistrati,
-          bloccati: this.esitoMassivo.bloccati + parziale.bloccati,
-          errori: this.esitoMassivo.errori + parziale.errori,
-          elementi: [...this.esitoMassivo.elementi, ...parziale.elementi]
+        aggregato = {
+          richiesti: aggregato.richiesti,
+          registrati: aggregato.registrati + parziale.registrati,
+          giaRegistrati: aggregato.giaRegistrati + parziale.giaRegistrati,
+          bloccati: aggregato.bloccati + parziale.bloccati,
+          errori: aggregato.errori + parziale.errori,
+          elementi: [...aggregato.elementi, ...parziale.elementi]
         };
+        this.esitoMassivo = aggregato;
         this.progressoMassivo = Math.min(elementi.length, offset + blocco.length);
       }
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
       this.selezionatiMassivi.clear();
       this.riepilogoMassivo = null;
-      this.mostraSuccesso('Conferma massiva conclusa: ' + this.esitoMassivo.registrati + ' registrati, ' +
-        this.esitoMassivo.bloccati + ' bloccati, ' + this.esitoMassivo.errori + ' errori.');
+      this.mostraSuccesso('Conferma massiva conclusa: ' + aggregato.registrati + ' registrati, ' +
+        aggregato.bloccati + ' bloccati, ' + aggregato.errori + ' errori.');
     } catch {
       this.errore = 'Elaborazione interrotta dopo ' + this.progressoMassivo +
         ' elementi su ' + this.totaleMassivo + '. Gli esiti parziali sono conservati: aggiorna la coda e riprova; gli elementi già registrati non verranno duplicati.';
