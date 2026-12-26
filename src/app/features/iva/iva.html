@@ -342,6 +342,10 @@
               </option>
             </select>
           </label>
+          <div class="wide" *ngIf="documentoManualeSelezionatoTest">
+            <p class="warning-text">Documento etichettato TEST-. L'archiviazione è soft, auditata e bloccata se esistono registrazioni IVA o operazioni margine attive.</p>
+            <button type="button" class="secondary danger-link" (click)="archiviaDocumentoTest()" [disabled]="salvataggio">Archivia documento TEST selezionato</button>
+          </div>
           <label>Data registrazione <input type="date" name="manualData" [(ngModel)]="nuovaRegistrazioneManuale.dataRegistrazione" required></label>
           <label>Direzione
             <select name="manualDirezione" [(ngModel)]="nuovaRegistrazioneManuale.direzione" required>
