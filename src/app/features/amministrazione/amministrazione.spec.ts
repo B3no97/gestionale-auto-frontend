@@ -155,6 +155,29 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.progressoMassivo).toBe(50);
   });
 
+  it('normalizza snapshot completo, incompleto e legacy senza undefined o NaN', () => {
+    const attiva = (preview: any) => {
+      component.codaImportazioni = [{ nomeFile: 'legacy.xml', stato: 'PRONTO', preview } as any];
+      (component as any).attivaImportazione(0);
+      expect(component.anteprimaImportazione).not.toBeNull();
+      expect(Array.isArray(component.anteprimaImportazione?.riepiloghiIva)).toBeTrue();
+      expect(Array.isArray(component.anteprimaImportazione?.righe)).toBeTrue();
+      expect(component.anteprimaImportazione?.campiDocumento).toEqual(jasmine.any(Object));
+      expect(component.nuovoDocumento.imponibile === null || Number.isFinite(component.nuovoDocumento.imponibile)).toBeTrue();
+      expect(component.nuovoDocumento.imposta === null || Number.isFinite(component.nuovoDocumento.imposta)).toBeTrue();
+      expect(JSON.stringify(component.anteprimaImportazione)).not.toContain('undefined');
+      expect(JSON.stringify(component.anteprimaImportazione)).not.toContain('NaN');
+    };
+    attiva({
+      formato: 'XML_FATTURAPA', tipoSuggerito: 'FATTURA_ACQUISTO',
+      campiDocumento: { importoTotaleDocumento: '122,00', data: '2026-12-01' },
+      riepiloghiIva: [{ imponibile: '100,00', imposta: '22,00' }],
+      righe: [], avvisi: []
+    });
+    attiva({ campiDocumento: null, riepiloghiIva: null, righe: null });
+    attiva({});
+  });
+
   it('separa conteggi e consultazione dei documenti attivi e archiviati', () => {
     component.documenti = [
       { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR' },
