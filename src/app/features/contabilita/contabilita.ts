@@ -444,6 +444,11 @@ export class ContabilitaComponent implements OnInit {
     }
   }
 
+  richiedeAnagrafica(contoId: number | null): boolean {
+    const conto = this.conti.find(c => c.id === contoId);
+    return conto !== undefined && conto.tipoPartitario !== 'NESSUNO';
+  }
+
   anagraficheCompatibili(contoId: number | null): AnagraficaAmministrativa[] {
     const conto = this.conti.find(c => c.id === contoId);
     if (!conto) return [];
@@ -623,7 +628,10 @@ export class ContabilitaComponent implements OnInit {
         Number.isFinite(importo) && importo >= 0
           && Math.abs(importo * 100 - Math.round(importo * 100)) < 0.0000001
       );
-      return importiValidi && ((dare > 0 && avere === 0) || (avere > 0 && dare === 0));
+      const anagraficaValida = !this.richiedeAnagrafica(riga.contoId)
+        || this.anagraficheCompatibili(riga.contoId).some(a => a.id === riga.anagraficaId);
+      return importiValidi && anagraficaValida
+        && ((dare > 0 && avere === 0) || (avere > 0 && dare === 0));
     });
   }
 
@@ -633,6 +641,11 @@ export class ContabilitaComponent implements OnInit {
 
   async creaBozzaPrimaNota(): Promise<void> {
     if (this.salvataggio) return;
+    if (this.nuovaScrittura.righe.some(riga => this.richiedeAnagrafica(riga.contoId)
+        && !this.anagraficheCompatibili(riga.contoId).some(a => a.id === riga.anagraficaId))) {
+      this.errore = 'Per ogni conto clienti o fornitori è obbligatorio selezionare una controparte con ruolo compatibile.';
+      return;
+    }
     if (!this.righeBozzaValide) {
       this.errore = 'Ogni riga deve avere un importo positivo solo in Dare oppure solo in Avere, con massimo due decimali.';
       return;

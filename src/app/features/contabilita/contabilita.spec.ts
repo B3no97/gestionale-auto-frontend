@@ -10,7 +10,11 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   const apiUrl = environment.apiUrl;
 
   const caricaDatiIniziali = (): void => {
-    http.expectOne(`${apiUrl}/contabilita/conti`).flush([]);
+    http.expectOne(`${apiUrl}/contabilita/conti`).flush([
+      { id: 1, codice: '110', descrizione: 'Crediti clienti', classe: 'ATTIVITA', tipoPartitario: 'CLIENTE', movimentabile: true, attivo: true },
+      { id: 2, codice: '400', descrizione: 'Ricavi', classe: 'RICAVO', tipoPartitario: 'NESSUNO', movimentabile: true, attivo: true },
+      { id: 3, codice: '210', descrizione: 'Debiti fornitori', classe: 'PASSIVITA', tipoPartitario: 'FORNITORE', movimentabile: true, attivo: true }
+    ]);
     http.expectOne(`${apiUrl}/contabilita/causali`).flush([]);
     http.expectOne(`${apiUrl}/amministrazione/anagrafiche`).flush([
       { id: 10, denominazione: 'Cliente fittizio', ruolo: 'CLIENTE' },
@@ -64,6 +68,38 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
       http.expectNone(`${apiUrl}/contabilita/prima-nota/bozze`);
     }
     expect(component.errore).toContain('massimo due decimali');
+  });
+
+  it('blocca il cliente senza anagrafica sul conto clienti', async () => {
+    component.nuovaScrittura.righe = [
+      { numeroRiga: 1, contoId: 1, anagraficaId: null, descrizione: '', dare: 100, avere: 0 },
+      { numeroRiga: 2, contoId: 2, anagraficaId: null, descrizione: '', dare: 0, avere: 100 }
+    ];
+    expect(component.richiedeAnagrafica(1)).toBeTrue();
+    expect(component.righeBozzaValide).toBeFalse();
+    await component.creaBozzaPrimaNota();
+    http.expectNone(`${apiUrl}/contabilita/prima-nota/bozze`);
+    expect(component.errore).toContain('obbligatorio selezionare');
+  });
+
+  it('blocca il fornitore senza anagrafica sul conto fornitori', async () => {
+    component.nuovaScrittura.righe = [
+      { numeroRiga: 1, contoId: 3, anagraficaId: null, descrizione: '', dare: 100, avere: 0 },
+      { numeroRiga: 2, contoId: 2, anagraficaId: null, descrizione: '', dare: 0, avere: 100 }
+    ];
+    expect(component.righeBozzaValide).toBeFalse();
+    await component.creaBozzaPrimaNota();
+    http.expectNone(`${apiUrl}/contabilita/prima-nota/bozze`);
+  });
+
+  it('rifiuta un ruolo incompatibile e accetta una controparte con ruolo misto', () => {
+    component.nuovaScrittura.righe = [
+      { numeroRiga: 1, contoId: 1, anagraficaId: 20, descrizione: '', dare: 100, avere: 0 },
+      { numeroRiga: 2, contoId: 2, anagraficaId: null, descrizione: '', dare: 0, avere: 100 }
+    ];
+    expect(component.righeBozzaValide).toBeFalse();
+    component.nuovaScrittura.righe[0].anagraficaId = 30;
+    expect(component.righeBozzaValide).toBeTrue();
   });
 
   it('invia una bozza valida soltanto all’API simulata e ricarica le liste simulate', async () => {

@@ -226,7 +226,9 @@
               <option [ngValue]="null">Seleziona conto</option>
               <option *ngFor="let conto of contiMovimentabili" [ngValue]="conto.id">{{ conto.codice }} · {{ conto.descrizione }}</option>
             </select>
-            <select [name]="'anagrafica' + i" [(ngModel)]="riga.anagraficaId" [disabled]="anagraficheCompatibili(riga.contoId).length === 0">
+            <select [name]="'anagrafica' + i" [(ngModel)]="riga.anagraficaId"
+              [required]="richiedeAnagrafica(riga.contoId)"
+              [disabled]="anagraficheCompatibili(riga.contoId).length === 0">
               <option [ngValue]="null">Nessuna controparte</option>
               <option *ngFor="let anagrafica of anagraficheCompatibili(riga.contoId)" [ngValue]="anagrafica.id">{{ anagrafica.denominazione }} · {{ anagrafica.ruolo }}</option>
             </select>
