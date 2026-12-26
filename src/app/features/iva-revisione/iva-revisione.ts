@@ -146,7 +146,7 @@ export class IvaRevisioneComponent implements OnInit {
   get documentiFiltrati(): ReviewDocument[] {
     const query = this.ricerca.trim().toLocaleLowerCase('it-IT');
     return this.documenti.filter(d =>
-      (!query || [d.tipo, d.numeroDocumento || '', String(d.documentoId)].some(v => v.toLocaleLowerCase('it-IT').includes(query))) &&
+      (!query || [d.tipo, d.numeroDocumento || '', d.dataDocumento, String(d.documentoId)].some(v => v.toLocaleLowerCase('it-IT').includes(query))) &&
       (this.filtroDirezione === 'TUTTE' || d.direzioneSuggerita === this.filtroDirezione) &&
       (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato)
     ).sort((a, b) => b.dataDocumento.localeCompare(a.dataDocumento));
@@ -165,6 +165,11 @@ export class IvaRevisioneComponent implements OnInit {
   ngOnInit(): void {
     this.inizializzato = true;
     void this.carica();
+  }
+
+  cambiaFiltri(): void {
+    this.pagina = 0;
+    this.selezionati.clear();
   }
 
   azzeraFiltri(): void {
