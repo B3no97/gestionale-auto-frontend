@@ -9,7 +9,7 @@
   <nav aria-label="Passaggi del workspace fiscale">
     <ol class="steps">
       <li *ngFor="let passo of passi; let i = index" [class.active]="activeStep === passo.id"
-        [class.completed-path]="i < passi.findIndex(p => p.id === activeStep)">
+        [class.completed-path]="i < indicePassoAttivo">
         <a [routerLink]="passo.path" [attr.aria-current]="activeStep === passo.id ? 'step' : null"
           [attr.aria-label]="(i + 1) + '. ' + passo.label + (activeStep === passo.id ? ', passaggio corrente' : '')">
           <span class="number" aria-hidden="true">{{ i + 1 }}</span>
