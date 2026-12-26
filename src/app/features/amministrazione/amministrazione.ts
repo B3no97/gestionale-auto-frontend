@@ -192,6 +192,14 @@ export class AmministrazioneComponent implements OnInit {
     }
   }
 
+  nomeStatoAutomazione(stato: AutomazioneContabileView['stato']): string {
+    return nomeStatoAutomazione(stato);
+  }
+
+  puoRiprovareAutomazione(stato: AutomazioneContabileView): boolean {
+    return puoRiprovareAutomazione(stato);
+  }
+
   private async caricaStatiAutomazione(): Promise<void> {
     const stati = new Map<number, AutomazioneContabileView>();
     const nonDisponibili = new Set<number>();
