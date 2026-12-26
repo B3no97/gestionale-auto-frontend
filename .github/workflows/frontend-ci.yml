@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, fix/importazione-sicura-direzione-importi]
+    branches: [main, feat/automazione-contabile-ui]
   pull_request:
-    branches: [main]
+    branches: [main, fix/importazione-sicura-direzione-importi]
 
 permissions:
   contents: read
@@ -25,6 +25,6 @@ jobs:
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@v1
       - name: Run Angular unit tests
-        run: npm test -- --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.importazione.spec.json --include=src/app/features/amministrazione/importazione-sicurezza.spec.ts --include=src/app/features/amministrazione/automazione-contabile.spec.ts
+        run: npm test -- --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.importazione.spec.json
       - name: Build Angular application
         run: npm run build
