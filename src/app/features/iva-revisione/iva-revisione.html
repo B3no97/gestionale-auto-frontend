@@ -30,7 +30,7 @@
     </div>
     <div class="review-filters">
       <label>Ricerca documento
-        <input type="search" [(ngModel)]="ricerca" (ngModelChange)="pagina = 0" placeholder="Numero o identificativo">
+        <input type="search" [(ngModel)]="ricerca" (ngModelChange)="cambiaFiltri()" placeholder="Numero o identificativo">
       </label>
       <label>Direzione
         <select [(ngModel)]="filtroDirezione" (ngModelChange)="pagina = 0">
