@@ -40,7 +40,7 @@
       </table>
       <p class="empty" *ngIf="!caricamento && !documenti.length">Nessun documento XML nel periodo selezionato.</p>
     </div>
-    <div class="actions"><button class="primary" type="button" (click)="confermaMassiva()" [disabled]="!selezionati.size || salvataggio">Conferma vendite ordinarie idonee ({{ selezionati.size }})</button></div>
+    <div class="actions"><button class="primary" type="button" (click)="apriConfermaMassiva()" [disabled]="!selezionati.size || salvataggio">Conferma vendite ordinarie idonee ({{ selezionati.size }})</button></div>
     <p class="helper">La conferma massiva è limitata a blocchi di 5 e solo a fatture di vendita ordinarie con direzione certa e differenza IVA entro 0,02 €. Acquisti, margine, spese e reverse charge richiedono revisione singola.</p>
   </section>
 
@@ -119,5 +119,15 @@
     <label>Motivo obbligatorio <textarea rows="3" maxlength="1000" [(ngModel)]="motivoAzione"></textarea></label>
     <footer><button class="secondary" type="button" (click)="chiudiAzione()" [disabled]="salvataggio">Annulla</button>
       <button class="primary" type="button" (click)="eseguiAzione()" [disabled]="salvataggio || !motivoAzione.trim()">{{ salvataggio ? 'Elaborazione…' : (azioneTipo === 'RIAPRI' ? 'Riapri revisione' : 'Storna revisione') }}</button></footer>
+  </section>
+</div>
+
+<div class="modal-backdrop" *ngIf="massivaConfermaAperta" (click)="chiudiConfermaMassiva()">
+  <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-title" (click)="$event.stopPropagation()">
+    <h2 id="bulk-title">Conferma massiva in area staging</h2>
+    <p>Hai selezionato {{ selezionati.size }} fatture di vendita ordinarie. Il backend ricontrollerà direzione, codici Natura, aliquote e coerenza dell'imposta per ogni documento, in blocchi da massimo 5.</p>
+    <p>Le fatture non idonee saranno bloccate e resteranno da revisionare singolarmente. Le conferme non creano registrazioni IVA e non alimentano liquidazioni o F24.</p>
+    <footer><button class="secondary" type="button" (click)="chiudiConfermaMassiva()" [disabled]="salvataggio">Annulla</button>
+      <button class="primary" type="button" (click)="confermaMassiva()" [disabled]="salvataggio">{{ salvataggio ? 'Elaborazione…' : 'Conferma solo fatture idonee' }}</button></footer>
   </section>
 </div>
