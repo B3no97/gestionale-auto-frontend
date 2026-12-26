@@ -23,6 +23,7 @@ interface Auto {
 interface Documento {
   id: number;
   tipo: string;
+  tipoDocumentoXml?: string | null;
   stato: string;
   numeroDocumento?: string;
   dataDocumento: string;
