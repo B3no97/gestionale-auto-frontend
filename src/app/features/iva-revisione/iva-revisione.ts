@@ -69,6 +69,7 @@ export class IvaRevisioneComponent implements OnInit {
   motivo = '';
   aggregata: any = null;
   riportoNegativoIniziale: number | null = null;
+  creditoIvaPrecedente: number | null = null;
   caricamento = false;
   salvataggio = false;
   errore = '';
@@ -322,13 +323,15 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   async caricaAnteprimaAggregata(): Promise<void> {
-    if (this.riportoNegativoIniziale == null || this.riportoNegativoIniziale < 0) {
-      this.errore = 'Indica il riporto negativo iniziale verificato. Non viene assunto automaticamente pari a zero.'; return;
+    if (this.riportoNegativoIniziale == null || this.riportoNegativoIniziale < 0 ||
+        this.creditoIvaPrecedente == null || this.creditoIvaPrecedente < 0) {
+      this.errore = 'Indica separatamente il riporto negativo del margine e il credito IVA precedente, entrambi riconciliati. Non vengono assunti automaticamente pari a zero.'; return;
     }
     this.salvataggio = true; this.errore = ''; this.aggregata = null;
     try {
       this.aggregata = await firstValueFrom(this.http.get(this.apiUrl + '/iva/revisione/anteprima-aggregata', {
-        params: { dal: this.dal, al: this.al, riportoNegativoIniziale: String(this.riportoNegativoIniziale) }
+        params: { dal: this.dal, al: this.al, riportoNegativoIniziale: String(this.riportoNegativoIniziale),
+          creditoIvaPrecedente: String(this.creditoIvaPrecedente) }
       }));
     } catch (e: any) {
       this.errore = e?.error?.message || 'Impossibile calcolare l’anteprima aggregata.';
