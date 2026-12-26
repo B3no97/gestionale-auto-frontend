@@ -462,7 +462,8 @@ export class AmministrazioneComponent implements OnInit {
   aggiornaControparteDaDirezione(): void {
     if (!this.anteprimaImportazione) return;
     const tipoXml = this.anteprimaImportazione.campiDocumento['tipoDocumento'];
-    if (this.nuovoDocumento.tipo === 'ALTRO' && tipoXml !== 'TD04' && tipoXml !== 'TD05') {
+    if (this.nuovoDocumento.tipo === 'ALTRO' && tipoXml !== 'TD04' && tipoXml !== 'TD05'
+      && (this.direzioneDocumento === 'ACQUISTO' || this.direzioneDocumento === 'VENDITA')) {
       this.nuovoDocumento.tipo = this.direzioneDocumento === 'VENDITA' ? 'FATTURA_VENDITA' : 'FATTURA_ACQUISTO';
     }
     const soggetto = soggettoPerDirezione(this.anteprimaImportazione, this.direzioneDocumento);
