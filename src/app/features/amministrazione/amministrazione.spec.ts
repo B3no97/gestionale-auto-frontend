@@ -148,7 +148,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     await component.eseguiConfermaMassiva();
 
     expect(post).toHaveBeenCalledTimes(2);
-    expect(post.calls.argsFor(0)[1].elementi.length).toBe(10);
-    expect(post.calls.argsFor(1)[1].elementi.length).toBe(1);
+    expect((post.calls.argsFor(0)[1] as { elementi: unknown[] }).elementi.length).toBe(10);
+    expect((post.calls.argsFor(1)[1] as { elementi: unknown[] }).elementi.length).toBe(1);
   });
 });
