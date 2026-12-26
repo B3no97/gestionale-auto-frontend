@@ -6,7 +6,11 @@ import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
+export type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
+
+export function trattamentoDaNaturaXml(natura: string | null): Treatment {
+  return (natura || '').trim().toUpperCase() === 'N5' ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
+}
 interface ReviewRow {
   numeroRiga: number;
   aliquotaIvaXml: number | null;
@@ -208,24 +212,16 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   private trattamentoDaNatura(row: EditableRow): Treatment {
-    const natura = row.naturaXml || '';
-    if (natura.startsWith('N1') || natura.startsWith('N2')) return 'FUORI_CAMPO';
-    if (natura.startsWith('N3')) return 'NON_IMPONIBILE';
-    if (natura.startsWith('N4')) return 'ESENTE';
-    if (natura.startsWith('N5')) return 'REGIME_MARGINE';
-    if (natura.startsWith('N6')) return 'REVERSE_CHARGE';
-    return row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 ? 'ORDINARIO' : 'DA_VERIFICARE';
+    // Solo N5 può preimpostare il registro margine. Ogni altro codice richiede
+    // una scelta esplicita di Simone, anche quando il trattamento sembra deducibile dal codice.
+    return trattamentoDaNaturaXml(row.naturaXml);
   }
 
   private trattamentoSpesaMargine(row: EditableRow): Treatment {
-    const natura = row.naturaXml || '';
-    if (natura.startsWith('N1') || natura.startsWith('N2')) return 'FUORI_CAMPO';
-    if (natura.startsWith('N3')) return 'NON_IMPONIBILE';
-    if (natura.startsWith('N4')) return 'ESENTE';
-    if (natura.startsWith('N5')) return 'REGIME_MARGINE';
-    if (natura.startsWith('N6')) return 'REVERSE_CHARGE';
-    if (row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 && !natura) return 'ORDINARIO';
-    return 'DA_VERIFICARE';
+    // Le spese non diventano automaticamente margine/ordinario in base al solo XML.
+    // N5 resta l'unico codice con proposta automatica; gli altri richiedono scelta.
+    return (row.naturaXml || '').trim().toUpperCase() === 'N5'
+      ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
   }
 
   private treatmentFor(classification: string): Treatment {

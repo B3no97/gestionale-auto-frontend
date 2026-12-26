@@ -42,7 +42,7 @@
       <p class="empty" *ngIf="!caricamento && !documenti.length">Nessun documento XML nel periodo selezionato.</p>
     </div>
     <div class="actions"><button class="primary" type="button" (click)="apriConfermaMassiva()" [disabled]="!selezionati.size || salvataggio">Conferma vendite ordinarie idonee ({{ selezionati.size }})</button></div>
-    <p class="helper">La conferma massiva è limitata a blocchi di 5 e solo a fatture di vendita ordinarie con direzione certa e differenza IVA entro 0,02 €. Acquisti, margine, spese e reverse charge richiedono revisione singola.</p>
+    <p class="helper">La conferma massiva è limitata a blocchi di 5 e solo a fatture composte esclusivamente da righe N5 coerenti, prevalidate da Simone con veicolo, aliquota e prova documentale. Ogni riga non-N5 richiede scelta manuale singola.</p>
   </section>
 
   <section class="panel" *ngIf="aggregata as a">
