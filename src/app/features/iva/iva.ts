@@ -473,8 +473,18 @@ export class IvaComponent implements OnInit {
   }
 
 
+  get liquidazioneIvaPrecedenteDaGestire(): LiquidazionePeriodicaIvaSalvata | null {
+    return this.liquidazioniPeriodiche
+      .filter(l => l.stato !== 'ANNULLATA' && l.prospetto.al < this.liquidazioneMargineDal)
+      .sort((a, b) => b.prospetto.al.localeCompare(a.prospetto.al))[0] || null;
+  }
+
   get haLiquidazioneIvaPrecedente(): boolean {
-    return this.liquidazioniPeriodiche.some(l => l.stato !== 'ANNULLATA');
+    return this.liquidazioneIvaPrecedenteDaGestire?.stato === 'CONFERMATA';
+  }
+
+  get haBozzaIvaPrecedente(): boolean {
+    return this.liquidazioneIvaPrecedenteDaGestire?.stato === 'BOZZA';
   }
 
   async caricaLiquidazioniPeriodiche(): Promise<void> {
@@ -489,6 +499,10 @@ export class IvaComponent implements OnInit {
 
   async creaBozzaLiquidazionePeriodica(): Promise<void> {
     if (this.salvataggio) return;
+    if (this.haBozzaIvaPrecedente) {
+      this.errore = 'La liquidazione precedente è ancora in bozza. Gestisci quella bozza prima di procedere; non viene ignorata né sostituita.';
+      return;
+    }
     this.salvataggio = true;
     this.errore = '';
     try {
