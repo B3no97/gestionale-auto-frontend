@@ -63,19 +63,63 @@ export const routes: Routes = [
       },
       {
         path: 'amministrazione',
-        loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+        children: [
+          { path: '', redirectTo: 'documenti', pathMatch: 'full' },
+          {
+            path: 'documenti',
+            data: { sezione: 'documenti' },
+            loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+          },
+          {
+            path: 'anagrafiche',
+            data: { sezione: 'anagrafiche' },
+            loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+          }
+        ]
       },
+      {
+        path: 'fiscale',
+        children: [
+          { path: '', redirectTo: 'registri', pathMatch: 'full' },
+          {
+            path: 'revisione-fatture',
+            loadComponent: () => import('./features/iva-revisione/iva-revisione').then(m => m.IvaRevisioneComponent)
+          },
+          ...[
+            { path: 'impostazioni', sezione: 'configurazione' },
+            { path: 'veicoli', sezione: 'veicoli' },
+            { path: 'registri', sezione: 'registro' },
+            { path: 'registro-margine', sezione: 'margine' },
+            { path: 'registrazioni', sezione: 'registrazioni' },
+            { path: 'liquidazione', sezione: 'liquidazione' },
+            { path: 'f24', sezione: 'f24' },
+            { path: 'anteprima', sezione: 'anteprima' }
+          ].map(({ path, sezione }) => ({
+            path,
+            data: { sezione },
+            loadComponent: () => import('./features/iva/iva').then(m => m.IvaComponent)
+          }))
+        ]
+      },
+      { path: 'iva', redirectTo: 'fiscale/registri', pathMatch: 'full' },
+      { path: 'iva-revisione', redirectTo: 'fiscale/revisione-fatture', pathMatch: 'full' },
       {
         path: 'contabilita',
-        loadComponent: () => import('./features/contabilita/contabilita').then(m => m.ContabilitaComponent)
-      },
-      {
-        path: 'iva',
-        loadComponent: () => import('./features/iva/iva').then(m => m.IvaComponent)
-      },
-      {
-        path: 'iva-revisione',
-        loadComponent: () => import('./features/iva-revisione/iva-revisione').then(m => m.IvaRevisioneComponent)
+        children: [
+          { path: '', redirectTo: 'prima-nota', pathMatch: 'full' },
+          ...[
+            { path: 'impostazioni', sezione: 'conti' },
+            { path: 'causali', sezione: 'causali' },
+            { path: 'prima-nota', sezione: 'prima-nota' },
+            { path: 'partitari', sezione: 'partitario' },
+            { path: 'bilancio', sezione: 'bilancio' },
+            { path: 'periodi', sezione: 'periodi' }
+          ].map(({ path, sezione }) => ({
+            path,
+            data: { sezione },
+            loadComponent: () => import('./features/contabilita/contabilita').then(m => m.ContabilitaComponent)
+          }))
+        ]
       },
       {
         path: 'marketing',
