@@ -586,7 +586,7 @@ export class AmministrazioneComponent implements OnInit {
       bloccati: 0, errori: 0, elementi: [] };
     this.esitoMassivo = aggregato;
     try {
-      const dimensioneBlocco = 10;
+      const dimensioneBlocco = 5;
       for (let offset = 0; offset < elementi.length; offset += dimensioneBlocco) {
         const blocco = elementi.slice(offset, offset + dimensioneBlocco);
         const parziale = await firstValueFrom(this.http.post<EsitoMassivo>(
@@ -614,6 +614,8 @@ export class AmministrazioneComponent implements OnInit {
         ' elementi su ' + this.totaleMassivo + '. Gli esiti parziali sono conservati: aggiorna la coda e riprova; gli elementi già registrati non verranno duplicati.';
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
+      this.selezionatiMassivi.clear();
+      this.riepilogoMassivo = null;
     } finally {
       this.confermaMassivaInCorso = false;
       this.confermaMassivaAperta = false;
