@@ -46,14 +46,15 @@
 
   <section class="panel" *ngIf="aggregata as a">
     <h2>Anteprima aggregata — {{ a.dal | date:'dd/MM/yyyy' }} – {{ a.al | date:'dd/MM/yyyy' }}</h2>
+    <p class="helper">{{ a.anteprimaCompleta ? 'Tutti i documenti XML sono confermati e non risultano blocchi.' : 'Anteprima parziale: non usare il saldo come liquidazione finché documenti e anomalie non sono risolti.' }}</p>
     <div class="summary">
       <span>{{ a.documentiConfermati }} confermati in staging</span><span>{{ a.documentiDaConfermare }} da confermare</span>
       <span>IVA a debito {{ formatEuro(a.ivaDebitoOrdinariaEReverse) }}</span>
       <span>IVA detraibile {{ formatEuro(a.ivaCreditoDetraibile) }}</span>
       <span>Saldo proposto {{ formatEuro(a.saldoIvaProposto) }}</span><span>F24 proposto {{ formatEuro(a.f24Proposto) }}</span>
     </div>
-    <div class="table-wrap"><table><thead><tr><th>Gruppo IVA</th><th>Imponibile</th></tr></thead><tbody>
-      <tr *ngFor="let g of a.gruppiIva"><td>{{ g.chiave }}</td><td>{{ formatEuro(g.imponibile) }}</td></tr>
+    <div class="table-wrap"><table><thead><tr><th>Gruppo IVA</th><th>Imponibile XML</th><th>Imponibile confermato</th></tr></thead><tbody>
+      <tr *ngFor="let g of a.gruppiIva"><td>{{ g.chiave }}</td><td>{{ formatEuro(g.imponibileXml) }}</td><td>{{ formatEuro(g.imponibileConfermato) }}</td></tr>
     </tbody></table></div>
     <div class="notice warning" *ngIf="a.margineGlobale">
       <strong>Simulazione margine globale</strong>
@@ -61,6 +62,7 @@
       <p>Margine dopo riporto {{ formatEuro(a.margineGlobale.margineCompensato) }} · IVA margine {{ formatEuro(a.margineGlobale.ivaSuMargine) }} · Riporto negativo {{ formatEuro(a.margineGlobale.riportoNegativoFinale) }}</p>
       <p *ngIf="a.margineGlobale.bloccato">Simulazione bloccata: {{ a.margineGlobale.anomalie.length }} anomalie da risolvere. Saldo e F24 non sono proposti finché i blocchi non vengono risolti.</p>
     </div>
+    <ul class="helper" *ngIf="a.anomalie?.length"><li *ngFor="let anomaly of a.anomalie">{{ anomaly }}</li></ul>
     <p class="helper">{{ a.nota }}</p>
     <p class="helper">Questo prospetto non viene salvato come liquidazione e non genera F24.</p>
   </section>
