@@ -26,6 +26,7 @@ interface Documento {
   tipoDocumentoXml?: string | null;
   stato: string;
   numeroDocumento?: string;
+  descrizione?: string;
   dataDocumento: string;
   totale?: number | null;
 }
