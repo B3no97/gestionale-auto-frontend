@@ -31,7 +31,7 @@
       <label class="import-picker">Seleziona XML, PDF o archivio ZIP
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
-      <p class="helper">Gli ZIP vengono aperti temporaneamente: VECTO analizza gli XML al loro interno senza salvarli. Puoi poi verificare e registrare le fatture una alla volta. Sono supportati anche XML e PDF singoli.</p>
+      <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
       <div class="import-queue" *ngIf="codaImportazioni.length">
         <strong>Coda importazioni ({{ codaImportazioni.length }} file)</strong>
         <div class="queue-item" *ngFor="let item of codaImportazioni; let i = index" [class.active]="i === indiceImportazioneAttiva">
@@ -50,7 +50,7 @@
           Direzione suggerita: <strong>{{ preview.campiDocumento['direzioneSuggerita'] }}</strong>. La direzione va verificata prima della registrazione.
         </div>
         <div class="feedback warning" *ngFor="let avviso of preview.avvisi">{{ avviso }}</div>
-        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && fileImportazione && fileImportazione.name.toLowerCase().endsWith('.xml')">
+        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && importazioneIdAttiva">
           <p>Prima di registrare la fattura puoi scaricare una copia PDF leggibile dell'XML originale, da usare come riferimento durante il controllo dei dati estratti.</p>
           <button type="button" class="secondary" (click)="scaricaPdfVerificaXml()" [disabled]="pdfVerificaInCorso">
             {{ pdfVerificaInCorso ? 'Generazione PDF…' : 'Scarica PDF di verifica XML' }}
