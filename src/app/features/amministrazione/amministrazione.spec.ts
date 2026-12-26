@@ -167,6 +167,10 @@ describe('Amministrazione - conferma massiva importazioni', () => {
       expect(component.nuovoDocumento.imposta === null || Number.isFinite(component.nuovoDocumento.imposta)).toBeTrue();
       expect(JSON.stringify(component.anteprimaImportazione)).not.toContain('undefined');
       expect(JSON.stringify(component.anteprimaImportazione)).not.toContain('NaN');
+      fixture.detectChanges();
+      const rendered = fixture.nativeElement.textContent as string;
+      expect(rendered).not.toContain('undefined');
+      expect(rendered).not.toContain('NaN');
     };
     attiva({
       formato: 'XML_FATTURAPA', tipoSuggerito: 'FATTURA_ACQUISTO',
