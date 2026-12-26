@@ -306,6 +306,10 @@ export class IvaComponent implements OnInit {
     await modal.esegui(modal.motivo.trim());
   }
 
+  ricercaDocumentoMargine = '';
+  paginaDocumentoMargine = 0;
+  readonly dimensionePaginaDocumentoMargine = 10;
+
   nuovaRegistrazioneManuale = {
     documentoId: null as number | null,
     dataRegistrazione: new Date().toISOString().slice(0, 10),
@@ -355,8 +359,9 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiAcquisto(): Documento[] {
-    return this.documenti.filter(d => d.stato !== 'BOZZA'
-      && (d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO'));
+    const disponibili = this.documenti.filter(d => d.stato !== 'BOZZA');
+    const acquisti = disponibili.filter(d => d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO' || d.tipo === 'RICEVUTA');
+    return acquisti.length ? acquisti : disponibili;
   }
 
   richiedeAliquotaVendita(): boolean {
@@ -370,22 +375,53 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiOperazione(): Documento[] {
-    return this.documenti.filter(d => {
-      if (d.stato === 'BOZZA') return false;
+    const disponibili = this.documenti.filter(d => d.stato !== 'BOZZA');
+    const coerenti = disponibili.filter(d => {
       switch (this.nuovaOperazione.tipo) {
-        case 'ACQUISTO':
-          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO';
-        case 'VENDITA':
-          return d.tipo === 'FATTURA_VENDITA' || d.tipo === 'ATTO_VENDITA';
+        case 'ACQUISTO': return ['FATTURA_ACQUISTO', 'ATTO_ACQUISTO', 'RICEVUTA'].includes(d.tipo);
+        case 'VENDITA': return ['FATTURA_VENDITA', 'ATTO_VENDITA'].includes(d.tipo);
         case 'RIPARAZIONE':
-        case 'SPESA_ACCESSORIA':
-          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'SPESE';
+        case 'SPESA_ACCESSORIA': return ['FATTURA_ACQUISTO', 'SPESE'].includes(d.tipo);
         case 'RETTIFICA_ACQUISTO':
-        case 'RETTIFICA_VENDITA':
-          return d.tipo === 'NOTA_CREDITO';
+        case 'RETTIFICA_VENDITA': return d.tipo === 'NOTA_CREDITO';
         case 'INTEGRAZIONE_ACQUISTO':
-        case 'INTEGRAZIONE_VENDITA':
-          return d.tipo === 'NOTA_DEBITO';
+        case 'INTEGRAZIONE_VENDITA': return d.tipo === 'NOTA_DEBITO';
+      }
+    });
+    // Non lasciare la tendina vuota: i documenti di tipo ALTRO/manuale sono visibili,
+    // ma il backend richiede motivazione e verifica prima di accettare l'operazione.
+    return coerenti.length ? coerenti : disponibili;
+  }
+
+  get documentiOperazionePaginati(): Documento[] {
+    const query = this.ricercaDocumentoMargine.trim().toLocaleLowerCase('it-IT');
+    const filtrati = this.documentiOperazione.filter(d =>
+      !query || [d.tipo, d.numeroDocumento || '', String(d.id), d.dataDocumento || '']
+        .some(value => value.toLocaleLowerCase('it-IT').includes(query)));
+    const start = this.paginaDocumentoMargine * this.dimensionePaginaDocumentoMargine;
+    return filtrati.slice(start, start + this.dimensionePaginaDocumentoMargine);
+  }
+
+  get numeroPagineDocumentoMargine(): number {
+    const query = this.ricercaDocumentoMargine.trim().toLocaleLowerCase('it-IT');
+    const count = this.documentiOperazione.filter(d =>
+      !query || [d.tipo, d.numeroDocumento || '', String(d.id), d.dataDocumento || '']
+        .some(value => value.toLocaleLowerCase('it-IT').includes(query))).length;
+    return Math.max(1, Math.ceil(count / this.dimensionePaginaDocumentoMargine));
+  }
+
+  get documentiOperazioneSenzaTipoCoerente(): boolean {
+    const disponibili = this.documenti.filter(d => d.stato !== 'BOZZA');
+    return disponibili.length > 0 && !disponibili.some(d => {
+      switch (this.nuovaOperazione.tipo) {
+        case 'ACQUISTO': return ['FATTURA_ACQUISTO', 'ATTO_ACQUISTO', 'RICEVUTA'].includes(d.tipo);
+        case 'VENDITA': return ['FATTURA_VENDITA', 'ATTO_VENDITA'].includes(d.tipo);
+        case 'RIPARAZIONE':
+        case 'SPESA_ACCESSORIA': return ['FATTURA_ACQUISTO', 'SPESE'].includes(d.tipo);
+        case 'RETTIFICA_ACQUISTO':
+        case 'RETTIFICA_VENDITA': return d.tipo === 'NOTA_CREDITO';
+        case 'INTEGRAZIONE_ACQUISTO':
+        case 'INTEGRAZIONE_VENDITA': return d.tipo === 'NOTA_DEBITO';
       }
     });
   }
