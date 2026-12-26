@@ -35,10 +35,46 @@
       <div class="import-queue" *ngIf="codaImportazioni.length">
         <strong>Coda importazioni ({{ codaImportazioni.length }} file)</strong>
         <div class="queue-item" *ngFor="let item of codaImportazioni; let i = index" [class.active]="i === indiceImportazioneAttiva">
+          <input *ngIf="item.stato === 'PRONTO' && item.id" type="checkbox"
+            [checked]="isSelezionatoMassivo(item.id)"
+            [disabled]="confermaMassivaInCorso"
+            (change)="impostaSelezioneMassiva(item.id, $any($event.target).checked)"
+            [attr.aria-label]="'Seleziona ' + item.nomeFile">
           <span>{{ item.nomeFile }}</span>
           <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : 'Ignorato' }}</small>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
+        <div class="massive-actions">
+          <button type="button" class="secondary" (click)="riepilogaSelezioneMassiva(true)" [disabled]="confermaMassivaInCorso">Seleziona validi</button>
+          <button type="button" class="secondary" (click)="riepilogaSelezioneMassiva()" [disabled]="confermaMassivaInCorso || selezionatiMassivi.size === 0">Riepilogo selezionati ({{ selezionatiMassivi.size }})</button>
+        </div>
+        <section class="massive-summary" *ngIf="riepilogoMassivo as riepilogo">
+          <h3>Riepilogo prima della conferma</h3>
+          <p>{{ riepilogo.validi }} validi · {{ riepilogo.bloccati }} bloccati · {{ riepilogo.duplicati }} duplicati</p>
+          <p>Acquisti: {{ riepilogo.acquisto }} · Vendite: {{ riepilogo.vendita }} · Da verificare: {{ riepilogo.daVerificare }} · Anomalie: {{ riepilogo.anomalie }}</p>
+          <div class="massive-row" *ngFor="let voce of riepilogo.elementi">
+            <strong>#{{ voce.id }} · {{ voce.direzione }} · {{ voce.esito }}</strong>
+            <small *ngFor="let motivo of voce.motivi">{{ motivo }}</small>
+            <small *ngFor="let avviso of voce.avvisi">Avviso: {{ avviso }}</small>
+          </div>
+          <button type="button" class="primary" (click)="confermaSelezionatiMassivo()"
+            [disabled]="confermaMassivaInCorso || selezionatiMassivi.size === 0 || riepilogo.validi === 0">
+            {{ confermaMassivaInCorso ? 'Conferma in corso…' : 'Conferma ' + selezionatiMassivi.size + ' documenti selezionati' }}
+          </button>
+          <small><div class="massive-progress" *ngIf="confermaMassivaInCorso">
+            <progress [value]="progressoMassivo" [max]="totaleMassivo"></progress>
+            <small>Elaborati {{ progressoMassivo }} di {{ totaleMassivo }} elementi.</small>
+          </div>
+          Gli elementi non validi restano in coda e non ricevono una controparte.</small>
+        </section>
+        <section class="massive-summary" *ngIf="esitoMassivo as esito">
+          <h3>Esito elaborazione</h3>
+          <p>{{ esito.registrati }} registrati · {{ esito.giaRegistrati }} già registrati · {{ esito.bloccati }} bloccati · {{ esito.errori }} errori</p>
+          <div class="massive-row" *ngFor="let voce of esito.elementi">
+            <strong>#{{ voce.id }} · {{ voce.esito }}</strong>
+            <small>{{ voce.motivazione }}</small>
+          </div>
+        </section>
       </div>
       <p class="helper" *ngIf="analisiInCorso">Analisi del documento in corso…</p>
       <ng-container *ngIf="anteprimaImportazione as preview">

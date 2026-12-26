@@ -80,6 +80,16 @@ interface ImportazioneCodaView {
   dimensioneBytes: number;
 }
 
+interface RiepilogoMassivo {
+  selezionati: number; validi: number; bloccati: number; duplicati: number;
+  acquisto: number; vendita: number; daVerificare: number; anomalie: number;
+  elementi: { id: number; nomeOriginale: string; direzione: string; esito: string;
+    confermabile: boolean; motivi: string[]; avvisi: string[] }[];
+}
+interface EsitoMassivo {
+  richiesti: number; registrati: number; giaRegistrati: number; bloccati: number; errori: number;
+  elementi: { id: number; esito: string; documentoId: number | null; motivazione: string }[];
+}
 interface DownloadUrlAllegato {
   url: string;
   expiresInSeconds: number;
@@ -164,6 +174,12 @@ export class AmministrazioneComponent implements OnInit {
   analisiInCorso = false;
   pdfVerificaInCorso = false;
   direzioneDocumento: DirezioneImportazione = 'DA_VERIFICARE';
+  selezionatiMassivi = new Set<number>();
+  riepilogoMassivo: RiepilogoMassivo | null = null;
+  esitoMassivo: EsitoMassivo | null = null;
+  confermaMassivaInCorso = false;
+  progressoMassivo = 0;
+  totaleMassivo = 0;
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -455,6 +471,103 @@ export class AmministrazioneComponent implements OnInit {
       }
     } finally {
       this.analisiInCorso = false;
+    }
+  }
+
+  isSelezionatoMassivo(id?: number): boolean { return !!id && this.selezionatiMassivi.has(id); }
+
+  impostaSelezioneMassiva(id: number | undefined, selezionato: boolean): void {
+    if (!id || this.confermaMassivaInCorso) return;
+    if (selezionato) this.selezionatiMassivi.add(id); else this.selezionatiMassivi.delete(id);
+    this.riepilogoMassivo = null;
+    this.esitoMassivo = null;
+  }
+
+  async riepilogaSelezioneMassiva(selezionaValidi = false): Promise<void> {
+    const ids = selezionaValidi ? this.codaImportazioni.filter(x => x.stato === 'PRONTO' && x.id).map(x => x.id!) :
+      Array.from(this.selezionatiMassivi);
+    if (!selezionaValidi && ids.length === 0) { this.errore = 'Seleziona almeno un documento.'; return; }
+    try {
+      const riepilogo = await firstValueFrom(this.http.post<RiepilogoMassivo>(
+        this.baseUrl + '/importazioni/riepilogo-massivo', { ids }
+      ));
+      this.riepilogoMassivo = riepilogo;
+      this.esitoMassivo = null;
+      if (selezionaValidi) {
+        this.selezionatiMassivi = new Set(riepilogo.elementi.filter(x => x.confermabile).map(x => x.id));
+      }
+    } catch {
+      this.errore = 'Non è stato possibile calcolare il riepilogo della conferma massiva.';
+    }
+  }
+
+  async confermaSelezionatiMassivo(): Promise<void> {
+    if (this.confermaMassivaInCorso || !this.riepilogoMassivo || this.selezionatiMassivi.size === 0) return;
+    const ids = Array.from(this.selezionatiMassivi);
+    const elementi: any[] = [];
+    for (const id of ids) {
+      const item = this.codaImportazioni.find(x => x.id === id && x.stato === 'PRONTO');
+      const preview = item?.preview;
+      if (!item || !preview) continue;
+      const fields = preview.campiDocumento || {};
+      const direzione = fields['direzioneSuggerita'];
+      const tipo = preview.tipoSuggerito;
+      if ((direzione !== 'ACQUISTO' && direzione !== 'VENDITA') ||
+          (tipo !== 'FATTURA_ACQUISTO' && tipo !== 'FATTURA_VENDITA')) continue;
+      const imponibile = sommaImportiEstratti(preview.riepiloghiIva, 'imponibile');
+      const imposta = sommaImportiEstratti(preview.riepiloghiIva, 'imposta');
+      const totale = parseImportoEstratto(fields['importoTotaleDocumento']);
+      const dataDocumento = this.dataIso(fields['data']);
+      if (imponibile === null || imposta === null || totale === null || !dataDocumento) continue;
+      const documento = {
+        tipo, stato: 'BOZZA', numeroDocumento: fields['numero'] || null, dataDocumento,
+        dataScadenza: this.dataIso(fields['primaScadenzaPagamento']) || null,
+        anagraficaId: null, imponibile, imposta, totale,
+        valuta: fields['divisa'] || 'EUR', descrizione: fields['causale'] || 'Importazione massiva'
+      };
+      const snapshot = { ...preview, direzioneConfermata: direzione, verificatoDallUtenteIl: new Date().toISOString() };
+      elementi.push({ id, conferma: { documento, datiEstratti: JSON.stringify(snapshot) } });
+    }
+    if (!elementi.length) { this.errore = 'Nessun elemento selezionato contiene direzione e dati economici completi. Nessun documento è stato registrato.'; return; }
+    if (!window.confirm('Confermi la registrazione di ' + elementi.length +
+        ' documenti? Gli elementi ambigui o incompleti resteranno in coda.')) return;
+    this.confermaMassivaInCorso = true;
+    this.errore = '';
+    this.progressoMassivo = 0;
+    this.totaleMassivo = elementi.length;
+    let aggregato: EsitoMassivo = { richiesti: elementi.length, registrati: 0, giaRegistrati: 0,
+      bloccati: 0, errori: 0, elementi: [] };
+    this.esitoMassivo = aggregato;
+    try {
+      const dimensioneBlocco = 10;
+      for (let offset = 0; offset < elementi.length; offset += dimensioneBlocco) {
+        const blocco = elementi.slice(offset, offset + dimensioneBlocco);
+        const parziale = await firstValueFrom(this.http.post<EsitoMassivo>(
+          this.baseUrl + '/importazioni/conferma-massiva', { elementi: blocco }
+        ));
+        aggregato = {
+          richiesti: aggregato.richiesti,
+          registrati: aggregato.registrati + parziale.registrati,
+          giaRegistrati: aggregato.giaRegistrati + parziale.giaRegistrati,
+          bloccati: aggregato.bloccati + parziale.bloccati,
+          errori: aggregato.errori + parziale.errori,
+          elementi: [...aggregato.elementi, ...parziale.elementi]
+        };
+        this.esitoMassivo = aggregato;
+        this.progressoMassivo = Math.min(elementi.length, offset + blocco.length);
+      }
+      await this.caricaTutto();
+      await this.caricaCodaImportazioni();
+      this.selezionatiMassivi.clear();
+      this.riepilogoMassivo = null;
+      this.mostraSuccesso('Conferma massiva conclusa: ' + aggregato.registrati + ' registrati, ' +
+        aggregato.bloccati + ' bloccati, ' + aggregato.errori + ' errori.');
+    } catch {
+      this.errore = 'Elaborazione interrotta dopo ' + this.progressoMassivo +
+        ' elementi su ' + this.totaleMassivo + '. Gli esiti parziali sono conservati: aggiorna la coda e riprova; gli elementi già registrati non verranno duplicati.';
+      await this.caricaCodaImportazioni();
+    } finally {
+      this.confermaMassivaInCorso = false;
     }
   }
 
