@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -22,8 +23,10 @@ interface Auto {
 interface Documento {
   id: number;
   tipo: string;
+  tipoDocumentoXml?: string | null;
   stato: string;
   numeroDocumento?: string;
+  descrizione?: string;
   dataDocumento: string;
   totale?: number | null;
 }
@@ -81,6 +84,18 @@ interface RegistrazioneIva {
   direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
   stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
   righe: { aliquotaIva?: number | null; natura?: string | null; imponibile?: number | null; imposta?: number | null; trattamento?: TrattamentoRigaIva | null; percentualeDetraibilita?: number | null }[];
+}
+
+interface RigaIvaManuale {
+  numeroRiga: number;
+  aliquotaIva: number | null;
+  natura: string;
+  imponibile: number;
+  imposta: number;
+  esigibilitaIva: string;
+  riferimentoNormativo: string;
+  trattamento: TrattamentoRigaIva;
+  percentualeDetraibilita: number | null;
 }
 
 interface RigaRegistroIva {
@@ -201,7 +216,7 @@ interface RegistroIva {
 @Component({
   selector: 'app-iva',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './iva.html',
   styleUrl: './iva.scss'
 })
@@ -274,6 +289,42 @@ export class IvaComponent implements OnInit {
     note: ''
   };
 
+  azioneModal: { titolo: string; messaggio: string; etichettaConferma: string; richiedeMotivo: boolean;
+    motivo: string; esegui: (motivo: string) => Promise<void> } | null = null;
+
+  apriAzioneModal(titolo: string, messaggio: string, etichettaConferma: string,
+      richiedeMotivo: boolean, esegui: (motivo: string) => Promise<void>, motivoIniziale = ''): void {
+    this.azioneModal = { titolo, messaggio, etichettaConferma, richiedeMotivo, motivo: motivoIniziale, esegui };
+  }
+
+  chiudiAzioneModal(): void {
+    if (!this.salvataggio) this.azioneModal = null;
+  }
+
+  async confermaAzioneModal(): Promise<void> {
+    const modal = this.azioneModal;
+    if (!modal || this.salvataggio || (modal.richiedeMotivo && !modal.motivo.trim())) return;
+    this.azioneModal = null;
+    await modal.esegui(modal.motivo.trim());
+  }
+
+  ricercaDocumentoMargine = '';
+  paginaDocumentoMargine = 0;
+  readonly dimensionePaginaDocumentoMargine = 10;
+
+  nuovaRegistrazioneManuale = {
+    documentoId: null as number | null,
+    dataRegistrazione: new Date().toISOString().slice(0, 10),
+    direzione: 'ACQUISTO' as 'ACQUISTO' | 'VENDITA',
+    tipoDocumentoXml: 'TD01',
+    motivo: '',
+    righe: [{
+      numeroRiga: 1, aliquotaIva: 22, natura: '', imponibile: 0, imposta: 0,
+      esigibilitaIva: 'I', riferimentoNormativo: '',
+      trattamento: 'DA_VERIFICARE' as TrattamentoRigaIva, percentualeDetraibilita: null as number | null
+    }] as RigaIvaManuale[]
+  };
+
   ngOnInit(): void {
     void this.carica();
   }
@@ -290,13 +341,9 @@ export class IvaComponent implements OnInit {
         firstValueFrom(this.http.get<OperazioneMargine[]>(`${this.apiUrl}/iva/margine/operazioni`)),
         firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`))
       ]);
+      // Non sostituire mai i valori persistiti con default UI: anche una configurazione
+      // ancora da confermare deve mantenere metodo, periodicità e note scelte dall'utente.
       this.configurazione = { ...config };
-      if (this.configurazione.stato !== 'CONFERMATA'
-          && this.configurazione.regimeFiscale === 'MARGINE'
-          && this.configurazione.metodoMargine === 'DA_VERIFICARE') {
-        this.configurazione.metodoMargine = 'GLOBALE';
-        this.configurazione.note = 'Metodo globale indicato dall’azienda; periodicità, decorrenza e documentazione fiscale da confermare.';
-      }
       this.inizializzaPeriodoMargine();
       this.auto = auto;
       this.documenti = documenti;
@@ -314,8 +361,9 @@ export class IvaComponent implements OnInit {
   }
 
   get documentiAcquisto(): Documento[] {
-    return this.documenti.filter(d => d.stato !== 'BOZZA'
-      && (d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO'));
+    const disponibili = this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
+    const acquisti = disponibili.filter(d => d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO' || d.tipo === 'RICEVUTA');
+    return acquisti.length ? acquisti : disponibili;
   }
 
   richiedeAliquotaVendita(): boolean {
@@ -326,25 +374,99 @@ export class IvaComponent implements OnInit {
 
   aggiornaAliquotaOperazione(): void {
     if (!this.richiedeAliquotaVendita()) this.nuovaOperazione.aliquotaIva = null;
+    this.paginaDocumentoMargine = 0;
   }
 
   get documentiOperazione(): Documento[] {
-    return this.documenti.filter(d => {
-      if (d.stato === 'BOZZA') return false;
+    const disponibili = this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
+    const coerenti = disponibili.filter(d => {
       switch (this.nuovaOperazione.tipo) {
-        case 'ACQUISTO':
-          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'ATTO_ACQUISTO';
-        case 'VENDITA':
-          return d.tipo === 'FATTURA_VENDITA' || d.tipo === 'ATTO_VENDITA';
+        case 'ACQUISTO': return ['FATTURA_ACQUISTO', 'ATTO_ACQUISTO', 'RICEVUTA'].includes(d.tipo);
+        case 'VENDITA': return ['FATTURA_VENDITA', 'ATTO_VENDITA'].includes(d.tipo);
         case 'RIPARAZIONE':
-        case 'SPESA_ACCESSORIA':
-          return d.tipo === 'FATTURA_ACQUISTO' || d.tipo === 'SPESE';
+        case 'SPESA_ACCESSORIA': return ['FATTURA_ACQUISTO', 'SPESE'].includes(d.tipo);
         case 'RETTIFICA_ACQUISTO':
-        case 'RETTIFICA_VENDITA':
-          return d.tipo === 'NOTA_CREDITO';
+        case 'RETTIFICA_VENDITA': return d.tipo === 'NOTA_CREDITO';
         case 'INTEGRAZIONE_ACQUISTO':
-        case 'INTEGRAZIONE_VENDITA':
-          return d.tipo === 'NOTA_DEBITO';
+        case 'INTEGRAZIONE_VENDITA': return d.tipo === 'NOTA_DEBITO';
+      }
+    });
+    // Non lasciare la tendina vuota: i documenti di tipo ALTRO/manuale sono visibili,
+    // ma il backend richiede motivazione e verifica prima di accettare l'operazione.
+    return coerenti.length ? coerenti : disponibili;
+  }
+
+  get documentiOperazionePaginati(): Documento[] {
+    const query = this.ricercaDocumentoMargine.trim().toLocaleLowerCase('it-IT');
+    const filtrati = this.documentiOperazione.filter(d =>
+      !query || [d.tipo, d.numeroDocumento || '', String(d.id), d.dataDocumento || '']
+        .some(value => value.toLocaleLowerCase('it-IT').includes(query)));
+    const start = this.paginaDocumentoMargine * this.dimensionePaginaDocumentoMargine;
+    return filtrati.slice(start, start + this.dimensionePaginaDocumentoMargine);
+  }
+
+  get numeroPagineDocumentoMargine(): number {
+    const query = this.ricercaDocumentoMargine.trim().toLocaleLowerCase('it-IT');
+    const count = this.documentiOperazione.filter(d =>
+      !query || [d.tipo, d.numeroDocumento || '', String(d.id), d.dataDocumento || '']
+        .some(value => value.toLocaleLowerCase('it-IT').includes(query))).length;
+    return Math.max(1, Math.ceil(count / this.dimensionePaginaDocumentoMargine));
+  }
+
+  paginaDocumentoPrecedente(): void {
+    this.paginaDocumentoMargine = Math.max(0, this.paginaDocumentoMargine - 1);
+  }
+
+  paginaDocumentoSuccessiva(): void {
+    this.paginaDocumentoMargine = Math.min(this.numeroPagineDocumentoMargine - 1, this.paginaDocumentoMargine + 1);
+  }
+
+  get documentoOperazioneSelezionato(): Documento | undefined {
+    return this.documenti.find(d => d.id === this.nuovaOperazione.documentoId);
+  }
+
+  get documentoManualeSelezionato(): Documento | undefined {
+    return this.documenti.find(d => d.id === this.nuovaRegistrazioneManuale.documentoId);
+  }
+
+  get documentoManualeSelezionatoTest(): boolean {
+    const d = this.documentoManualeSelezionato;
+    return !!d && ((d.numeroDocumento || '').toUpperCase().startsWith('TEST-') ||
+      (d.descrizione || '').toUpperCase().startsWith('TEST-'));
+  }
+
+  async archiviaDocumentoTest(): Promise<void> {
+    const documento = this.documentoManualeSelezionato;
+    if (!documento || !this.documentoManualeSelezionatoTest || this.salvataggio) return;
+    this.apriAzioneModal('Archivia documento di test', 'Il documento sarà marcato ARCHIVIATO, non eliminato. È consentito solo per etichette TEST- e solo se non ha registrazioni IVA o operazioni margine attive.', 'Archivia TEST', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/documenti/${documento.id}/archivia-test`, { motivo }));
+        this.nuovaRegistrazioneManuale.documentoId = null;
+        await this.carica();
+        this.mostraSuccesso('Documento TEST archiviato con audit; nessun dato è stato eliminato.');
+      } catch (error: any) {
+        this.errore = error?.error?.message || 'Archiviazione TEST non riuscita.';
+      } finally { this.salvataggio = false; }
+    });
+  }
+
+  get richiedeMotivoDocumentoGenerico(): boolean {
+    return this.documentoOperazioneSelezionato?.tipo === 'ALTRO';
+  }
+
+  get documentiOperazioneSenzaTipoCoerente(): boolean {
+    const disponibili = this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
+    return disponibili.length > 0 && !disponibili.some(d => {
+      switch (this.nuovaOperazione.tipo) {
+        case 'ACQUISTO': return ['FATTURA_ACQUISTO', 'ATTO_ACQUISTO', 'RICEVUTA'].includes(d.tipo);
+        case 'VENDITA': return ['FATTURA_VENDITA', 'ATTO_VENDITA'].includes(d.tipo);
+        case 'RIPARAZIONE':
+        case 'SPESA_ACCESSORIA': return ['FATTURA_ACQUISTO', 'SPESE'].includes(d.tipo);
+        case 'RETTIFICA_ACQUISTO':
+        case 'RETTIFICA_VENDITA': return d.tipo === 'NOTA_CREDITO';
+        case 'INTEGRAZIONE_ACQUISTO':
+        case 'INTEGRAZIONE_VENDITA': return d.tipo === 'NOTA_DEBITO';
       }
     });
   }
@@ -402,42 +524,31 @@ export class IvaComponent implements OnInit {
 
   async annullaBozzaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    const motivo = window.prompt('Motivo dell’annullamento della bozza:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
-        `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/annulla`, { motivo }
-      ));
-      await this.caricaLiquidazioniMargine();
-      this.mostraSuccesso('Bozza annullata. Il periodo può essere nuovamente elaborato.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async confermaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
+    this.apriAzioneModal('Annulla bozza margine', 'La bozza resterà nello storico con motivazione. Il periodo potrà essere rielaborato solo se non è chiuso.', 'Annulla bozza', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+          `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/annulla`, { motivo }
+        ));
+        await this.caricaLiquidazioniMargine();
+        this.mostraSuccesso('Bozza annullata. Il periodo può essere nuovamente elaborato.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async confermaLiquidazioneMargine(liquidazione: LiquidazioneMargineSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    if (!window.confirm('Confermi la chiusura del periodo? Dopo la conferma le operazioni di quel periodo non potranno più essere modificate o stornate.')) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
-        `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/conferma`, {}
-      ));
-      await this.caricaLiquidazioniMargine();
-      this.mostraSuccesso('Periodo confermato e congelato nello storico.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile confermare il periodo.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async calcolaMargineGlobale(): Promise<void> {
+    this.apriAzioneModal('Conferma chiusura margine', 'La conferma congela le operazioni del periodo: non potranno essere modificate o stornate.', 'Conferma chiusura', false, async () => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
+          `${this.apiUrl}/iva/margine/liquidazioni/${liquidazione.id}/conferma`, {}
+        ));
+        await this.caricaLiquidazioniMargine();
+        this.mostraSuccesso('Periodo confermato e congelato nello storico.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile confermare il periodo.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async calcolaMargineGlobale(): Promise<void> {
     this.errore = '';
     this.liquidazioneMargine = null;
     try {
@@ -451,8 +562,18 @@ export class IvaComponent implements OnInit {
   }
 
 
+  get liquidazioneIvaPrecedenteDaGestire(): LiquidazionePeriodicaIvaSalvata | null {
+    return this.liquidazioniPeriodiche
+      .filter(l => l.stato !== 'ANNULLATA' && l.prospetto.al < this.liquidazioneMargineDal)
+      .sort((a, b) => b.prospetto.al.localeCompare(a.prospetto.al))[0] || null;
+  }
+
   get haLiquidazioneIvaPrecedente(): boolean {
-    return this.liquidazioniPeriodiche.some(l => l.stato !== 'ANNULLATA');
+    return this.liquidazioneIvaPrecedenteDaGestire?.stato === 'CONFERMATA';
+  }
+
+  get haBozzaIvaPrecedente(): boolean {
+    return this.liquidazioneIvaPrecedenteDaGestire?.stato === 'BOZZA';
   }
 
   async caricaLiquidazioniPeriodiche(): Promise<void> {
@@ -467,6 +588,10 @@ export class IvaComponent implements OnInit {
 
   async creaBozzaLiquidazionePeriodica(): Promise<void> {
     if (this.salvataggio) return;
+    if (this.haBozzaIvaPrecedente) {
+      this.errore = 'La liquidazione precedente è ancora in bozza. Gestisci quella bozza prima di procedere; non viene ignorata né sostituita.';
+      return;
+    }
     this.salvataggio = true;
     this.errore = '';
     try {
@@ -490,42 +615,31 @@ export class IvaComponent implements OnInit {
 
   async confermaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    if (!window.confirm('Confermi la liquidazione IVA del periodo? Le registrazioni del periodo non potranno più essere modificate o riaperte.')) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
-        `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/conferma`, {}
-      ));
-      await this.caricaLiquidazioniPeriodiche();
-      this.mostraSuccesso('Liquidazione IVA confermata e periodo congelato.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile confermare la liquidazione IVA.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async annullaBozzaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
+    this.apriAzioneModal('Conferma liquidazione IVA', 'La conferma congela le registrazioni del periodo. Verifica prima credito precedente, riporto margine, anomalie e documenti.', 'Conferma liquidazione', false, async () => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
+          `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/conferma`, {}
+        ));
+        await this.caricaLiquidazioniPeriodiche();
+        this.mostraSuccesso('Liquidazione IVA confermata e periodo congelato.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile confermare la liquidazione IVA.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async annullaBozzaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
     if (liquidazione.stato !== 'BOZZA' || this.salvataggio) return;
-    const motivo = window.prompt('Motivo dell’annullamento della bozza IVA:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
-        `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/annulla`, { motivo }
-      ));
-      await this.caricaLiquidazioniPeriodiche();
-      this.mostraSuccesso('Bozza IVA annullata con motivazione registrata.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza IVA.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async caricaMovimentiF24(): Promise<void> {
+    this.apriAzioneModal('Annulla bozza liquidazione IVA', 'La bozza non verrà eliminata: sarà annullata con audit e motivazione.', 'Annulla bozza', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
+          `${this.apiUrl}/iva/liquidazioni-periodiche/${liquidazione.id}/annulla`, { motivo }
+        ));
+        await this.caricaLiquidazioniPeriodiche();
+        this.mostraSuccesso('Bozza IVA annullata con motivazione registrata.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza IVA.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async caricaMovimentiF24(): Promise<void> {
     try {
       this.movimentiF24 = await firstValueFrom(this.http.get<MovimentoF24[]>(`${this.apiUrl}/iva/f24`));
     } catch (error: any) {
@@ -564,38 +678,27 @@ export class IvaComponent implements OnInit {
 
   async validaMovimentoF24(movimento: MovimentoF24): Promise<void> {
     if (movimento.stato !== 'DA_VERIFICARE' || this.salvataggio) return;
-    if (!window.confirm('Hai verificato la ricevuta e gli importi di questa riga F24?')) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/valida`, {}));
-      await this.caricaMovimentiF24();
-      this.mostraSuccesso('Movimento F24 validato.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile validare il movimento F24.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
+    this.apriAzioneModal('Valida riga F24', 'Confermi di aver verificato ricevuta, codice tributo, periodo e importi?', 'Valida F24', false, async () => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/valida`, {}));
+        await this.caricaMovimentiF24();
+        this.mostraSuccesso('Movimento F24 validato.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile validare il movimento F24.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
     if (movimento.stato === 'ANNULLATO' || this.salvataggio) return;
-    const motivo = window.prompt('Motivo dell’annullamento del movimento F24:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/annulla`, { motivo }));
-      await this.caricaMovimentiF24();
-      this.mostraSuccesso('Movimento F24 annullato con motivazione.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile annullare il movimento F24.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async caricaRegistro(): Promise<void> {
+    this.apriAzioneModal('Annulla movimento F24', 'Il movimento sarà conservato nello storico e annullato con audit. Non viene eliminato.', 'Annulla F24', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/f24/${movimento.id}/annulla`, { motivo }));
+        await this.caricaMovimentiF24();
+        this.mostraSuccesso('Movimento F24 annullato con motivazione.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare il movimento F24.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  async caricaRegistro(): Promise<void> {
     this.errore = '';
     try {
       this.registro = await firstValueFrom(this.http.get<RegistroIva>(
@@ -605,6 +708,43 @@ export class IvaComponent implements OnInit {
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile generare il registro IVA.';
     }
+  }
+
+  get documentiPerRegistrazioneManuale(): Documento[] {
+    return this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
+  }
+
+  aggiungiRigaManuale(): void {
+    const next = this.nuovaRegistrazioneManuale.righe.length + 1;
+    this.nuovaRegistrazioneManuale.righe.push({
+      numeroRiga: next, aliquotaIva: 22, natura: '', imponibile: 0, imposta: 0,
+      esigibilitaIva: 'I', riferimentoNormativo: '',
+      trattamento: 'DA_VERIFICARE', percentualeDetraibilita: null
+    });
+  }
+
+  rimuoviRigaManuale(index: number): void {
+    if (this.nuovaRegistrazioneManuale.righe.length <= 1) return;
+    this.nuovaRegistrazioneManuale.righe.splice(index, 1);
+    this.nuovaRegistrazioneManuale.righe.forEach((r, i) => r.numeroRiga = i + 1);
+  }
+
+  async creaBozzaRegistrazioneManuale(): Promise<void> {
+    const form = this.nuovaRegistrazioneManuale;
+    if (!form.documentoId || !form.dataRegistrazione || !form.righe.length || this.salvataggio) return;
+    this.salvataggio = true; this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<RegistrazioneIva>(
+        `${this.apiUrl}/iva/documenti/${form.documentoId}/registrazione/bozza-manuale`,
+        { dataRegistrazione: form.dataRegistrazione, direzione: form.direzione,
+          tipoDocumentoXml: form.tipoDocumentoXml, motivo: form.motivo,
+          righe: form.righe.map(r => ({ ...r, natura: r.natura || null })) }
+      ));
+      this.registrazioni = await firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`));
+      this.mostraSuccesso('Bozza IVA manuale creata. Resta da verificare e non è contabilizzata.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile creare la bozza IVA manuale.';
+    } finally { this.salvataggio = false; }
   }
 
   async salvaConfigurazione(): Promise<void> {
@@ -688,43 +828,32 @@ export class IvaComponent implements OnInit {
   }
 
   async validaOperazione(operazione: OperazioneMargine): Promise<void> {
-    if (!window.confirm('Confermi la verifica del documento, del veicolo e dell’importo?')) return;
-    const motivo = window.prompt('Nota di validazione (facoltativa):', 'Verificato con documento originale');
-    if (motivo === null) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<OperazioneMargine>(
-        `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/valida`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Operazione del margine validata.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile validare l’operazione.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  async stornaOperazione(operazione: OperazioneMargine): Promise<void> {
-    const motivo = window.prompt('Motivo dello storno:');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<OperazioneMargine>(
-        `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/storna`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Operazione stornata e conservata nello storico.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile stornare l’operazione.';
-    } finally {
-      this.salvataggio = false;
-    }
-  }
-
-  targaVeicolo(autoId: number): string {
+    if (this.salvataggio) return;
+    this.apriAzioneModal('Valida operazione del margine', 'Confermi documento, veicolo, provenienza, importo e ammissibilità al regime globale?', 'Valida operazione', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<OperazioneMargine>(
+          `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/valida`, { motivo }
+        ));
+        await this.carica();
+        this.mostraSuccesso('Operazione del margine validata.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile validare l’operazione.'; }
+      finally { this.salvataggio = false; }
+    }, 'Verificato con documento originale');
+  }  async stornaOperazione(operazione: OperazioneMargine): Promise<void> {
+    if (this.salvataggio) return;
+    this.apriAzioneModal('Storna operazione del margine', 'Lo storno conserva l’operazione originale e registra motivo, utente e data. Il periodo chiuso resta bloccato.', 'Storna operazione', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post<OperazioneMargine>(
+          `${this.apiUrl}/iva/margine/operazioni/${operazione.id}/storna`, { motivo }
+        ));
+        await this.carica();
+        this.mostraSuccesso('Operazione stornata e conservata nello storico.');
+      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile stornare l’operazione.'; }
+      finally { this.salvataggio = false; }
+    });
+  }  targaVeicolo(autoId: number): string {
     return this.auto.find(a => a.id === autoId)?.targa || String(autoId);
   }
 

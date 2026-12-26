@@ -4,6 +4,7 @@
       <p class="eyebrow">FISCALITÀ E REGISTRI</p>
       <h1>IVA</h1>
       <p class="subtitle">Configurazione fiscale, registri, margine globale e liquidazioni periodiche.</p>
+      <a class="secondary" routerLink="/admin/iva-revisione">Apri revisione IVA fatture</a>
     </div>
     <div class="heading-meta">
       <span>{{ regimi.length }} veicoli classificati</span>
@@ -185,12 +186,21 @@
             <option value="INTEGRAZIONE_VENDITA">Nota di debito su vendita</option>
           </select>
         </label>
+        <label class="wide">Cerca documento
+          <input name="ricercaDocumentoMargine" [(ngModel)]="ricercaDocumentoMargine" (ngModelChange)="paginaDocumentoMargine = 0" placeholder="Numero, ID, tipo o data">
+        </label>
         <label class="wide">Documento
           <select name="documentoOperazione" [(ngModel)]="nuovaOperazione.documentoId" required>
             <option [ngValue]="null">Seleziona documento</option>
-            <option *ngFor="let d of documentiOperazione" [ngValue]="d.id">{{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</option>
+            <option *ngFor="let d of documentiOperazionePaginati" [ngValue]="d.id">{{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</option>
           </select>
+          <small>Pagina {{ paginaDocumentoMargine + 1 }} di {{ numeroPagineDocumentoMargine }} · {{ documentiOperazione.length }} documenti disponibili.</small>
         </label>
+        <div class="form-actions wide">
+          <button type="button" class="secondary" (click)="paginaDocumentoPrecedente()" [disabled]="paginaDocumentoMargine <= 0">Precedenti</button>
+          <button type="button" class="secondary" (click)="paginaDocumentoSuccessiva()" [disabled]="paginaDocumentoMargine >= numeroPagineDocumentoMargine - 1">Successivi</button>
+        </div>
+        <p class="warning-text wide" *ngIf="documentiOperazioneSenzaTipoCoerente">Non risultano documenti con tipo già coerente: sono mostrati anche documenti generici/manuali. Il backend li accetterà solo con evidenza e motivazione; non verranno classificati automaticamente.</p>
         <label>Importo lordo (€)
           <input type="number" name="importoLordo" min="0.01" step="0.01" [(ngModel)]="nuovaOperazione.importoLordo" required>
         </label>
@@ -200,8 +210,9 @@
         <label>Riferimento riga
           <input name="riferimentoRiga" maxlength="120" [(ngModel)]="nuovaOperazione.riferimentoRiga" placeholder="Es. veicolo / riga documento">
         </label>
-        <label class="wide">Note
-          <textarea name="noteOperazione" rows="2" maxlength="1000" [(ngModel)]="nuovaOperazione.note"></textarea>
+        <label class="wide">Note / riferimento probatorio
+          <textarea name="noteOperazione" rows="2" maxlength="1000" [(ngModel)]="nuovaOperazione.note" [required]="richiedeMotivoDocumentoGenerico"></textarea>
+          <small *ngIf="richiedeMotivoDocumentoGenerico">Documento generico/manuale: la motivazione e la prova sono obbligatorie.</small>
         </label>
         <div class="form-actions wide">
           <button type="submit" class="primary" [disabled]="!operazioneForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Aggiungi al registro' }}</button>
@@ -319,7 +330,70 @@
   <ng-container *ngIf="sezione === 'registrazioni'">
     <section class="panel">
       <div class="section-heading"><div><h2>Registrazioni IVA da fatture</h2><p>Riepiloghi importati dalle fatture elettroniche. La validazione fiscale e la liquidazione saranno sviluppate nelle fasi successive.</p></div></div>
-      <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Dalla sezione Amministrazione puoi creare una bozza per una fattura XML.</div>
+      <section class="panel nested-panel">
+        <h3>Bozza IVA manuale</h3>
+        <p>Per documenti senza DatiRiepilogo XML (atti, documenti manuali o XML incompleti) inserisci le righe IVA esplicitamente. La bozza resta DA_VERIFICARE e non contabilizza né liquida.</p>
+        <form class="form-grid" #manualVatForm="ngForm" (ngSubmit)="creaBozzaRegistrazioneManuale()">
+          <label class="wide">Documento amministrativo
+            <select name="manualDocumento" [(ngModel)]="nuovaRegistrazioneManuale.documentoId" required>
+              <option [ngValue]="null">Seleziona documento registrato</option>
+              <option *ngFor="let d of documentiPerRegistrazioneManuale" [ngValue]="d.id">
+                {{ d.tipo }} · {{ d.numeroDocumento || ('#' + d.id) }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}
+              </option>
+            </select>
+          </label>
+          <div class="wide" *ngIf="documentoManualeSelezionatoTest">
+            <p class="warning-text">Documento etichettato TEST-. L'archiviazione è soft, auditata e bloccata se esistono registrazioni IVA o operazioni margine attive.</p>
+            <button type="button" class="secondary danger-link" (click)="archiviaDocumentoTest()" [disabled]="salvataggio">Archivia documento TEST selezionato</button>
+          </div>
+          <label>Data registrazione <input type="date" name="manualData" [(ngModel)]="nuovaRegistrazioneManuale.dataRegistrazione" required></label>
+          <label>Direzione
+            <select name="manualDirezione" [(ngModel)]="nuovaRegistrazioneManuale.direzione" required>
+              <option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option>
+            </select>
+          </label>
+          <label>Tipo documento FatturaPA
+            <select name="manualTipo" [(ngModel)]="nuovaRegistrazioneManuale.tipoDocumentoXml">
+              <option value="TD01">TD01 · Fattura</option><option value="TD02">TD02 · Acconto/anticipo</option>
+              <option value="TD03">TD03 · Acconto/anticipo parcella</option><option value="TD04">TD04 · Nota credito</option>
+              <option value="TD05">TD05 · Nota debito</option><option value="TD16">TD16 · Reverse charge interno</option>
+              <option value="TD17">TD17 · Servizi estero</option><option value="TD18">TD18 · Acquisto beni UE</option>
+              <option value="TD19">TD19 · Beni ex art. 17 c. 2</option><option value="TD28">TD28 · San Marino</option>
+              <option value="DOGANA">Importazione extra-UE · Dogana</option><option value="PERMUTA">Permuta · due cessioni da separare</option>
+            </select>
+          </label>
+          <label class="wide">Motivo / riferimento documentale <input name="manualMotivo" [(ngModel)]="nuovaRegistrazioneManuale.motivo" maxlength="1000"></label>
+          <div class="table-wrap wide">
+            <table>
+              <thead><tr><th>Riga</th><th>Aliquota</th><th>Natura</th><th>Imponibile</th><th>Imposta</th><th>Esigibilità</th><th>Trattamento</th><th>Detraibilità %</th><th></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let r of nuovaRegistrazioneManuale.righe; let i = index">
+                  <td>{{ r.numeroRiga }}</td>
+                  <td><input type="number" min="0" max="100" step="0.01" [name]="'manualRate' + i" [(ngModel)]="r.aliquotaIva"></td>
+                  <td><input [name]="'manualNature' + i" [(ngModel)]="r.natura" maxlength="4" placeholder="N5/N3..."></td>
+                  <td><input type="number" step="0.01" [name]="'manualTaxable' + i" [(ngModel)]="r.imponibile" required></td>
+                  <td><input type="number" step="0.01" [name]="'manualTax' + i" [(ngModel)]="r.imposta" required></td>
+                  <td><select [name]="'manualExigibility' + i" [(ngModel)]="r.esigibilitaIva"><option value="I">Immediata</option><option value="D">Differita</option><option value="S">Scissione</option></select></td>
+                  <td><select [name]="'manualTreatment' + i" [(ngModel)]="r.trattamento">
+                    <option value="DA_VERIFICARE">Da verificare</option><option value="ORDINARIO">Ordinario</option>
+                    <option value="REGIME_MARGINE">Margine</option><option value="ESENTE">Esente</option>
+                    <option value="NON_IMPONIBILE">Non imponibile</option><option value="FUORI_CAMPO">Fuori campo</option>
+                    <option value="REVERSE_CHARGE">Reverse charge</option><option value="ALTRO">Altro</option>
+                  </select></td>
+                  <td><input type="number" min="0" max="100" step="0.01" [name]="'manualDeduction' + i" [(ngModel)]="r.percentualeDetraibilita"></td>
+                  <td><button type="button" class="file-link danger-link" (click)="rimuoviRigaManuale(i)" [disabled]="nuovaRegistrazioneManuale.righe.length <= 1">Rimuovi</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="form-actions wide">
+            <button type="button" class="secondary" (click)="aggiungiRigaManuale()" [disabled]="nuovaRegistrazioneManuale.righe.length >= 100">Aggiungi riga</button>
+            <button type="submit" class="primary" [disabled]="!manualVatForm.valid || !nuovaRegistrazioneManuale.documentoId || salvataggio">{{ salvataggio ? 'Creazione…' : 'Crea bozza IVA manuale' }}</button>
+          </div>
+        </form>
+        <p class="warning-text">TD04 richiede importi negativi; TD05 richiede importi positivi. Per TD02/TD03 la bozza resta bloccata alla verifica finché l'acconto non è collegato alla fattura finale.</p>
+      </section>
+      <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Puoi creare una bozza manuale qui sopra o generarla da un documento XML.</div>
       <div class="table-wrap" *ngIf="registrazioni.length">
         <table>
           <thead><tr><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th></tr></thead>
@@ -342,12 +416,24 @@
         <div><h2>Nuova liquidazione IVA periodica</h2><p>Combina IVA sulle vendite ordinarie, IVA sul margine globale e IVA detraibile sugli acquisti.</p></div>
       </div>
       <div class="notice warning">Prospetto gestionale: non è una liquidazione ufficiale. La prima liquidazione richiede il credito iniziale riconciliato con la contabilità precedente; i periodi successivi ereditano automaticamente il credito dalla liquidazione confermata precedente. Le registrazioni vengono bloccate dopo la conferma.</div>
+      <div class="notice info">
+        <strong>Anteprima trimestrale senza salvataggio</strong>
+        <p>Prima di creare o confermare una liquidazione, controlla il riepilogo aggregato, il credito IVA precedente e il riporto negativo del margine.</p>
+        <a routerLink="/admin/iva-revisione">Apri anteprima IVA aggregata (dry-run)</a>
+      </div>
+      <div class="notice warning" *ngIf="liquidazioneIvaPrecedenteDaGestire as precedente">
+        <strong>Liquidazione precedente da gestire</strong>
+        <p>{{ precedente.prospetto.dal | date:'dd/MM/yyyy' }} – {{ precedente.prospetto.al | date:'dd/MM/yyyy' }} · Stato: {{ precedente.stato }}.</p>
+        <p *ngIf="precedente.stato === 'BOZZA'">La nuova liquidazione è bloccata. Apri lo storico e annulla o completa la bozza precedente con motivazione; VECTO non la salta e non la sovrascrive.</p>
+        <p *ngIf="precedente.stato === 'CONFERMATA'">Credito da riportare: {{ formattaEuro(precedente.prospetto.creditoDaRiportare) }}. Il valore viene ereditato automaticamente.</p>
+      </div>
       <div class="report-filters">
         <label>Dal<input type="date" name="liquidazioneIvaDal" [(ngModel)]="liquidazioneMargineDal"></label>
         <label>Al<input type="date" name="liquidazioneIvaAl" [(ngModel)]="liquidazioneMargineAl"></label>
         <label *ngIf="!haLiquidazioneIvaPrecedente">Credito IVA iniziale (€)<input type="number" name="creditoIvaPrecedente" min="0" step="0.01" [(ngModel)]="creditoIvaPrecedente" placeholder="Inserire anche 0, se assente" required></label>
         <p *ngIf="haLiquidazioneIvaPrecedente" class="muted">Il credito sarà riportato automaticamente dalla liquidazione precedente confermata.</p>
-        <button type="button" class="primary" (click)="creaBozzaLiquidazionePeriodica()" [disabled]="salvataggio || (!haLiquidazioneIvaPrecedente && creditoIvaPrecedente == null)">Calcola e salva bozza</button>
+        <p *ngIf="haBozzaIvaPrecedente" class="warning-text">Bozza precedente non chiusa: prima gestire il periodo precedente.</p>
+        <button type="button" class="primary" (click)="creaBozzaLiquidazionePeriodica()" [disabled]="salvataggio || haBozzaIvaPrecedente || (!haLiquidazioneIvaPrecedente && creditoIvaPrecedente == null)">Calcola e salva bozza</button>
       </div>
     </section>
     <section class="panel">
@@ -481,6 +567,22 @@
           </tr></tbody>
         </table>
       </div>
+
+<div class="modal-backdrop" *ngIf="azioneModal as modal" (click)="chiudiAzioneModal()">
+  <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="iva-action-title" (click)="$event.stopPropagation()">
+    <h2 id="iva-action-title">{{ modal.titolo }}</h2>
+    <p>{{ modal.messaggio }}</p>
+    <label *ngIf="modal.richiedeMotivo">Motivo obbligatorio per l'audit
+      <textarea rows="3" maxlength="1000" [(ngModel)]="modal.motivo" name="motivoAzioneIva"></textarea>
+    </label>
+    <footer>
+      <button type="button" class="secondary" (click)="chiudiAzioneModal()" [disabled]="salvataggio">Annulla</button>
+      <button type="button" class="primary" (click)="confermaAzioneModal()" [disabled]="salvataggio || (modal.richiedeMotivo && !modal.motivo.trim())">
+        {{ salvataggio ? 'Elaborazione…' : modal.etichettaConferma }}
+      </button>
+    </footer>
+  </section>
+</div>
     </section>
   </ng-container>
 </div>
