@@ -217,7 +217,7 @@
       <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
       <div class="table-wrap" *ngIf="documenti.length > 0">
         <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
+          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
           <tbody>
             <ng-container *ngFor="let d of documenti">
             <tr>
@@ -283,9 +283,16 @@
                   </label>
                 </div>
               </td>
+              <td class="iva-cell test-archive-cell">
+                <button *ngIf="puoArchiviareDocumentoTest(d)" type="button" class="file-link"
+                  (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">
+                  Archivia TEST
+                </button>
+                <small *ngIf="!puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
+              </td>
             </tr>
             <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
-              <td colspan="7">
+              <td colspan="8">
                 <div class="iva-editor">
                   <div class="section-heading">
                     <div><h3>Revisione registrazione IVA #{{ registrazioneInModifica.id }}</h3><p>Correggi i dati rispetto alla fattura originale. Ogni modifica viene registrata nello storico.</p></div>
@@ -437,5 +444,28 @@
         </button>
       </div>
     </section>
+  <div class="confirmation-backdrop" *ngIf="documentoTestDaArchiviare" (click)="chiudiArchiviazioneTest()">
+    <section class="confirmation-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="archiviaTestTitolo" (click)="$event.stopPropagation()">
+      <h2 id="archiviaTestTitolo">Archivia documento di test</h2>
+      <p *ngIf="documentoTestDaArchiviare as documento">
+        Il documento <strong>{{ documento.numeroDocumento || documento.descrizione }}</strong>
+        verrà marcato ARCHIVIATO. Non verranno eliminati fisicamente dati o allegati.
+      </p>
+      <label class="iva-reason">Motivo obbligatorio
+        <textarea name="motivoArchiviazioneTest" [(ngModel)]="motivoArchiviazioneTest"
+          rows="3" maxlength="1000" placeholder="Indica perché il documento TEST deve essere archiviato."></textarea>
+      </label>
+      <p class="iva-warning" *ngIf="erroreArchiviazioneTest" role="alert">{{ erroreArchiviazioneTest }}</p>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" [disabled]="archiviazioneTestInCorso"
+          (click)="chiudiArchiviazioneTest()">Annulla</button>
+        <button type="button" class="primary" [disabled]="archiviazioneTestInCorso || !motivoArchiviazioneTest.trim()"
+          (click)="confermaArchiviazioneTest()">
+          {{ archiviazioneTestInCorso ? 'Archiviazione…' : 'Conferma archiviazione TEST' }}
+        </button>
+      </div>
+    </section>
+  </div>
   </div>
 </div>
