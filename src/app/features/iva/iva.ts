@@ -246,7 +246,7 @@ interface RegistroIva {
 })
 export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly route = inject(ActivatedRoute);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
 
   sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'anteprima' | 'liquidazione' | 'f24' = 'configurazione';
@@ -357,7 +357,7 @@ export class IvaComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    const sezione = this.route.snapshot.data['sezione'];
+    const sezione = this.route?.snapshot.data['sezione'];
     const sezioni: string[] = ['configurazione', 'veicoli', 'margine', 'registrazioni', 'registro', 'anteprima', 'liquidazione', 'f24'];
     if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;
     void this.carica();
