@@ -12,6 +12,15 @@ type TrattamentoIva = 'DA_VERIFICARE' | 'REGIME_MARGINE' | 'ORDINARIO' | 'ESENTE
 type TrattamentoRigaIva = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
 type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA' | 'INTEGRAZIONE_ACQUISTO' | 'INTEGRAZIONE_VENDITA';
 
+export function parametriAnteprimaAggregata(dal: string, al: string, riporto: number | null, credito: number | null): Record<string, string> {
+  return {
+    dal,
+    al,
+    riportoNegativoIniziale: String(riporto ?? 0),
+    creditoIvaPrecedente: String(credito ?? 0)
+  };
+}
+
 interface Auto {
   id: number;
   targa: string;
@@ -573,12 +582,10 @@ export class IvaComponent implements OnInit {
     try {
       this.anteprimaAggregata = await firstValueFrom(this.http.get<any>(
         `${this.apiUrl}/iva/revisione/anteprima-aggregata`,
-        { params: {
-          dal: this.anteprimaDal,
-          al: this.anteprimaAl,
-          riportoNegativoIniziale: String(this.anteprimaRiportoNegativoIniziale ?? 0),
-          creditoIvaPrecedente: String(this.anteprimaCreditoIvaPrecedente ?? 0)
-        } }
+        { params: parametriAnteprimaAggregata(
+          this.anteprimaDal, this.anteprimaAl,
+          this.anteprimaRiportoNegativoIniziale, this.anteprimaCreditoIvaPrecedente
+        ) }
       ));
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile calcolare la simulazione aggregata IVA.';
