@@ -22,8 +22,7 @@ export function parametriAnteprimaAggregata(dal: string, al: string, riporto: nu
 }
 
 export function formattaEuroSeguro(value?: number | null): string {
-  if (value == null || !Number.isNaN(value) && !Number.isFinite(value)) return '—';
-  if (!Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) return '—';
   return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
 }
 
