@@ -12,7 +12,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   const caricaDatiIniziali = (): void => {
     http.expectOne(`${apiUrl}/contabilita/conti`).flush([]);
     http.expectOne(`${apiUrl}/contabilita/causali`).flush([]);
-    http.expectOne(`${apiUrl}/amministrazione/anagrafiche').flush([
+    http.expectOne(`${apiUrl}/amministrazione/anagrafiche`).flush([
       { id: 10, denominazione: 'Cliente fittizio', ruolo: 'CLIENTE' },
       { id: 20, denominazione: 'Fornitore fittizio', ruolo: 'FORNITORE' },
       { id: 30, denominazione: 'Controparte mista', ruolo: 'ENTRAMBI' }
