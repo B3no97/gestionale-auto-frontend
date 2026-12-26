@@ -301,14 +301,6 @@
         <button type="button" class="secondary" (click)="azzeraFiltriDocumenti()" [disabled]="filtriDocumentiAttivi === 0">Azzera filtri ({{ filtriDocumentiAttivi }})</button>
       </div>
       <div class="loading" *ngIf="caricamento">Caricamento…</div>
-      <div class="empty document-empty" *ngIf="!caricamento && !errore && documentiFiltrati.length === 0">
-        <strong>{{ filtriDocumentiAttivi ? 'Nessun documento corrisponde ai filtri' : 'Nessun documento in questa vista' }}</strong>
-        <p>{{ filtriDocumentiAttivi ? 'Prova a rimuovere uno o più filtri.' : 'Acquisisci un documento o inseriscilo manualmente per iniziare il percorso amministrativo.' }}</p>
-        <div class="form-actions">
-          <button type="button" class="secondary" *ngIf="filtriDocumentiAttivi" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
-          <a class="primary-link" routerLink="/admin/fiscale/revisione-fatture">Apri revisione IVA</a>
-        </div>
-      </div>
       <div class="table-wrap documents-table-wrap" *ngIf="!caricamento && !errore && documentiPaginati.length > 0">
         <table class="documents-table">
           <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Stato</th><th>Dettaglio</th></tr></thead>
