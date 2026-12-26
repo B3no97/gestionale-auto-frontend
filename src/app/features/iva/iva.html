@@ -536,7 +536,7 @@
       <div class="notice info">
         <strong>Anteprima trimestrale senza salvataggio</strong>
         <p>Prima di creare o confermare una liquidazione, controlla il riepilogo aggregato, il credito IVA precedente e il riporto negativo del margine.</p>
-        <a routerLink="/admin/iva-revisione">Apri anteprima IVA aggregata (dry-run)</a>
+        <button type="button" class="secondary" (click)="sezione = 'anteprima'">Apri simulazione IVA aggregata non vincolante</button>
       </div>
       <div class="notice warning" *ngIf="liquidazioneIvaPrecedenteDaGestire as precedente">
         <strong>Liquidazione precedente da gestire</strong>
