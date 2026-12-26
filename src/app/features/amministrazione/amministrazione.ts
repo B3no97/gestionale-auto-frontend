@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
 import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
-import type { StatoAutomazione } from './automazione-contabile';
+import type { AutomazioneContabileView } from './automazione-contabile';
 
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
@@ -27,17 +27,6 @@ interface Anagrafica {
   cap?: string;
   provincia?: string;
   note?: string;
-}
-
-interface AutomazioneContabile {
-  stato: StatoAutomazione;
-  motivazione?: string | null;
-  primaNotaId?: number | null;
-  causaleId?: number | null;
-  codiceCausale?: string | null;
-  autocontabilizzazioneRichiesta: boolean;
-  autocontabilizzata: boolean;
-  retryConsentito: boolean;
 }
 
 interface Documento {
@@ -139,7 +128,8 @@ export class AmministrazioneComponent implements OnInit {
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
   anagrafiche: Anagrafica[] = [];
   documenti: Documento[] = [];
-  automazioniContabili = new Map<number, AutomazioneContabile>();
+  automazioniContabili = new Map<number, AutomazioneContabileView>();
+  automazioniNonDisponibili = new Set<number>();
   documentoAutomazioneInCorso: number | null = null;
   registrazioniIva = new Map<number, RegistrazioneIva>();
   documentoIvaInCorso: number | null = null;
@@ -203,24 +193,26 @@ export class AmministrazioneComponent implements OnInit {
   }
 
   private async caricaStatiAutomazione(): Promise<void> {
-    const entries = await Promise.all(this.documenti.map(async documento => {
+    const stati = new Map<number, AutomazioneContabileView>();
+    const nonDisponibili = new Set<number>();
+    await Promise.all(this.documenti.map(async documento => {
       try {
-        const stato = await firstValueFrom(this.http.get<AutomazioneContabile>(
+        const stato = await firstValueFrom(this.http.get<AutomazioneContabileView>(
           this.baseUrl + '/documenti/' + documento.id + '/automazione-contabile'
         ));
-        return [documento.id, stato] as const;
+        stati.set(documento.id, stato);
       } catch {
-        return [documento.id, { stato: 'IN_ATTESA', motivazione: null, primaNotaId: null,
-          causaleId: null, codiceCausale: null, autocontabilizzazioneRichiesta: false,
-          autocontabilizzata: false, retryConsentito: false } as AutomazioneContabile] as const;
+        // Non simulare IN_ATTESA: un endpoint assente o non raggiungibile non equivale a uno stato reale.
+        nonDisponibili.add(documento.id);
       }
     }));
-    this.automazioniContabili = new Map(entries);
+    this.automazioniContabili = stati;
+    this.automazioniNonDisponibili = nonDisponibili;
   }
 
   async riprovaAutomazione(documento: Documento): Promise<void> {
     const stato = this.automazioniContabili.get(documento.id);
-    if (!stato?.retryConsentito || stato.stato === 'CONTABILIZZATA' || this.documentoAutomazioneInCorso !== null) return;
+    if (!stato || !puoRiprovareAutomazione(stato) || this.documentoAutomazioneInCorso !== null) return;
     this.documentoAutomazioneInCorso = documento.id;
     this.errore = '';
     try {
