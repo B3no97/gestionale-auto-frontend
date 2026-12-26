@@ -372,6 +372,7 @@ export class IvaComponent implements OnInit {
 
   aggiornaAliquotaOperazione(): void {
     if (!this.richiedeAliquotaVendita()) this.nuovaOperazione.aliquotaIva = null;
+    this.paginaDocumentoMargine = 0;
   }
 
   get documentiOperazione(): Documento[] {
