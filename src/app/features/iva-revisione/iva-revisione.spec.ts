@@ -54,24 +54,24 @@ describe('workspace fiscale trimestrale', () => {
   it('filtra e pagina la coda di revisione senza alterare l’insieme originale', () => {
     const componente = Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
     componente.documenti = [
-      { documentoId: 1, tipo: 'FATTURA_ACQUISTO', numeroDocumento: 'A-1', dataDocumento: '2026-07-10',
-        direzioneSuggerita: 'ACQUISTO', statoRevisione: 'DA_CONFERMARE', ammessaAlMargineDocumentata: false,
-        totaleDocumento: 120, totaleImpostaXml: 22, totaleImpostaAttesa: 22, righe: [] },
-      { documentoId: 2, tipo: 'FATTURA_VENDITA', numeroDocumento: 'V-2', dataDocumento: '2026-08-10',
+      ...Array.from({ length: 11 }, (_, i) => ({
+        documentoId: i + 1, tipo: 'FATTURA_ACQUISTO', numeroDocumento: 'A-' + (i + 1),
+        dataDocumento: `2026-09-${String(i + 1).padStart(2, '0')}`, direzioneSuggerita: 'ACQUISTO',
+        statoRevisione: 'DA_CONFERMARE', ammessaAlMargineDocumentata: false,
+        totaleDocumento: 120, totaleImpostaXml: 22, totaleImpostaAttesa: 22, righe: []
+      })),
+      { documentoId: 12, tipo: 'FATTURA_VENDITA', numeroDocumento: 'V-12', dataDocumento: '2026-09-30',
         direzioneSuggerita: 'VENDITA', statoRevisione: 'CONFERMATA_STAGING', ammessaAlMargineDocumentata: false,
-        totaleDocumento: 240, totaleImpostaXml: 44, totaleImpostaAttesa: 44, righe: [] },
-      { documentoId: 3, tipo: 'FATTURA_ACQUISTO', numeroDocumento: 'A-3', dataDocumento: '2026-09-10',
-        direzioneSuggerita: 'ACQUISTO', statoRevisione: 'DA_CONFERMARE', ammessaAlMargineDocumentata: false,
-        totaleDocumento: 60, totaleImpostaXml: 11, totaleImpostaAttesa: 11, righe: [] }
-    ];
+        totaleDocumento: 240, totaleImpostaXml: 44, totaleImpostaAttesa: 44, righe: [] }
+    ] as any;
     componente.ricerca = '';
     componente.filtroDirezione = 'ACQUISTO';
     componente.filtroStato = 'DA_CONFERMARE';
     componente.pagina = 0;
-    componente.dimensionePagina = 1;
-    expect(componente.documentiFiltrati.map(d => d.documentoId)).toEqual([3, 1]);
-    expect(componente.documentiPaginati.map(d => d.documentoId)).toEqual([3]);
+    expect(componente.documentiFiltrati.length).toBe(11);
+    expect(componente.documentiPaginati.length).toBe(10);
+    expect(componente.documentiPaginati[0].documentoId).toBe(11);
     expect(componente.numeroPagine).toBe(2);
-    expect(componente.documenti.length).toBe(3);
+    expect(componente.documenti.length).toBe(12);
   });
 });
