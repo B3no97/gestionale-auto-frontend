@@ -222,6 +222,42 @@ export class AmministrazioneComponent implements OnInit {
   }
 
   trackDocumento(_: number, documento: Documento): number { return documento.id; }
+
+  apriDettaglioDocumento(documento: Documento, event?: Event): void {
+    this.documentoDettaglio = documento;
+    this.triggerDettaglioDocumento = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    this.documentoSelezionato = documento.id;
+    void this.caricaAllegati(documento.id);
+    queueMicrotask(() => this.dialogoDocumento?.nativeElement.focus());
+  }
+
+  chiudiDettaglioDocumento(): void {
+    this.documentoDettaglio = null;
+    this.documentoSelezionato = null;
+    queueMicrotask(() => this.triggerDettaglioDocumento?.focus());
+  }
+
+  gestisciTastieraDettaglioDocumento(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.chiudiDettaglioDocumento();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const elements = Array.from(this.dialogoDocumento?.nativeElement.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ) ?? []).filter(element => element.getClientRects().length > 0);
+    if (!elements.length) return;
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
   get documentiPaginati(): Documento[] {
     const start = this.paginaDocumenti * this.dimensionePaginaDocumenti;
     return this.documentiFiltrati.slice(start, start + this.dimensionePaginaDocumenti);
@@ -275,6 +311,9 @@ export class AmministrazioneComponent implements OnInit {
   private elementoFocusPrecedente: HTMLElement | null = null;
   @ViewChild('confermaMassivaAnnulla') private pulsanteAnnullaMassivo?: ElementRef<HTMLButtonElement>;
   @ViewChild('confermaMassivaDialog') private dialogoMassivo?: ElementRef<HTMLElement>;
+  @ViewChild('dettaglioDocumentoDialog') private dialogoDocumento?: ElementRef<HTMLElement>;
+  documentoDettaglio: Documento | null = null;
+  private triggerDettaglioDocumento: HTMLElement | null = null;
   progressoMassivo = 0;
   totaleMassivo = 0;
 
