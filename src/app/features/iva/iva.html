@@ -412,6 +412,11 @@
         <div><h2>Nuova liquidazione IVA periodica</h2><p>Combina IVA sulle vendite ordinarie, IVA sul margine globale e IVA detraibile sugli acquisti.</p></div>
       </div>
       <div class="notice warning">Prospetto gestionale: non è una liquidazione ufficiale. La prima liquidazione richiede il credito iniziale riconciliato con la contabilità precedente; i periodi successivi ereditano automaticamente il credito dalla liquidazione confermata precedente. Le registrazioni vengono bloccate dopo la conferma.</div>
+      <div class="notice info">
+        <strong>Anteprima trimestrale senza salvataggio</strong>
+        <p>Prima di creare o confermare una liquidazione, controlla il riepilogo aggregato, il credito IVA precedente e il riporto negativo del margine.</p>
+        <a routerLink="/admin/iva-revisione">Apri anteprima IVA aggregata (dry-run)</a>
+      </div>
       <div class="notice warning" *ngIf="liquidazioneIvaPrecedenteDaGestire as precedente">
         <strong>Liquidazione precedente da gestire</strong>
         <p>{{ precedente.prospetto.dal | date:'dd/MM/yyyy' }} – {{ precedente.prospetto.al | date:'dd/MM/yyyy' }} · Stato: {{ precedente.stato }}.</p>
