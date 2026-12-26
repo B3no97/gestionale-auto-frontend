@@ -170,6 +170,23 @@ export class IvaRevisioneComponent implements OnInit {
     return Math.round((row.imponibileConfermato * rate + Number.EPSILON) * 100 / 100) / 100;
   }
 
+  effettoLiquidazione(row: EditableRow): string {
+    if (row.classificazione.includes('MARGINE')) {
+      if (row.classificazione.startsWith('VENDITA') || row.classificazione.includes('VENDITA_')) return 'Debito da margine globale';
+      return 'Costo nel margine globale';
+    }
+    if (row.trattamento === 'ESENTE' || row.trattamento === 'NON_IMPONIBILE' || row.trattamento === 'FUORI_CAMPO') return 'Neutro';
+    if (row.trattamento === 'REVERSE_CHARGE') return 'Debito reverse + credito secondo detraibilità';
+    if (row.trattamento === 'ORDINARIO' && this.direzione === 'VENDITA') return 'IVA a debito';
+    if (row.trattamento === 'ORDINARIO' && this.direzione === 'ACQUISTO') {
+      if (row.percentualeDetraibilita == null) return 'Detraibilità da definire';
+      if (row.percentualeDetraibilita === 0) return 'Costo — IVA indetraibile';
+      if (row.percentualeDetraibilita === 100) return 'IVA a credito';
+      return 'IVA a credito parziale';
+    }
+    return 'Da classificare';
+  }
+
   aggiornaImpostaCalcolata(row: EditableRow): void {
     const expected = this.impostaAttesa(row);
     if (expected != null) row.impostaConfermata = expected;
