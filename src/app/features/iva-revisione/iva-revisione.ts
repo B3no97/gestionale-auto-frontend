@@ -129,7 +129,7 @@ export class IvaRevisioneComponent implements OnInit {
         percentualeDetraibilita: classification.includes('MARGINE') && this.direzione === 'ACQUISTO' ? 0 : null,
         aliquotaConfermata: rate,
         ammessaAlMargine: false,
-        tipoSpesa: classification.includes('RIPARAZIONE') ? 'RIPARAZIONE' : 'ACCESSORIA',
+        tipoSpesa: classification.includes('RIPARAZIONE') ? 'RIPARAZIONE' : 'ACCESSORIA_ACQUISTO',
         veicoloId: '', aliquotaMargine: rate, documentoOrigineId: ''
       };
     });
@@ -161,7 +161,7 @@ export class IvaRevisioneComponent implements OnInit {
       row.percentualeDetraibilita = 0;
     }
     if (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE') row.tipoSpesa = 'RIPARAZIONE';
-    if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA';
+    if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA_ACQUISTO';
     if (row.classificazione === 'SPESA_DETRAIBILE') row.percentualeDetraibilita = 100;
     if (row.classificazione === 'SPESA_INDETRAIBILE') row.percentualeDetraibilita = 0;
   }
