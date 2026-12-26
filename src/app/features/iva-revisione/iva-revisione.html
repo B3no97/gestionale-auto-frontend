@@ -72,9 +72,10 @@
         {{ salvataggio ? 'Salvataggio…' : 'Prevalida N5 con audit' }}
       </button>
     </section>
-    <div class="table-wrap"><table><thead><tr><th>Gruppo IVA</th><th>Imponibile XML</th><th>Imponibile confermato</th></tr></thead><tbody>
-      <tr *ngFor="let g of a.gruppiIva"><td>{{ g.chiave }}</td><td>{{ formatEuro(g.imponibileXml) }}</td><td>{{ formatEuro(g.imponibileConfermato) }}</td></tr>
+    <div class="table-wrap"><table><thead><tr><th>Gruppo IVA</th><th>Imponibile XML</th><th>Imposta XML</th><th>Imposta calcolata</th><th>Differenza XML − calcolata</th><th>Imponibile confermato</th><th>Imposta confermata</th></tr></thead><tbody>
+      <tr *ngFor="let g of a.gruppiIva"><td>{{ g.chiave }}</td><td>{{ formatEuro(g.imponibileXml) }}</td><td>{{ formatEuro(g.impostaXml) }}</td><td>{{ formatEuro(g.impostaCalcolata) }}</td><td>{{ formatEuro(g.differenzaImpostaXmlCalcolata) }}</td><td>{{ formatEuro(g.imponibileConfermato) }}</td><td>{{ formatEuro(g.impostaConfermata) }}</td></tr>
     </tbody></table></div>
+    <p class="helper">Totali XML: imposta {{ formatEuro(a.totaleImpostaXml) }} · calcolata {{ formatEuro(a.totaleImpostaCalcolata) }} · differenza {{ formatEuro(a.differenzaImpostaXmlCalcolata) }}.</p>
     <div class="notice warning" *ngIf="a.margineGlobale">
       <strong>Simulazione margine globale</strong>
       <p>Vendite {{ formatEuro(a.margineGlobale.venditeLorde) }} · Acquisti {{ formatEuro(a.margineGlobale.acquistiVeicoli) }} · Spese ammesse {{ formatEuro(a.margineGlobale.speseAmmesse) }}</p>
