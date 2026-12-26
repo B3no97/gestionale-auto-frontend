@@ -22,6 +22,7 @@ interface ReviewRow {
   classificazioneSuggerita: string;
   calcoloCoerente: boolean;
   trattamentoConfermato?: Treatment | null;
+  ammessaAlMargine?: boolean;
 }
 interface ReviewDocument {
   documentoId: number;
@@ -125,7 +126,7 @@ export class IvaRevisioneComponent implements OnInit {
         ...r, trattamento: treatment, classificazione: classification,
         imponibileConfermato: r.imponibileXml, impostaConfermata: r.impostaXml,
         percentualeDetraibilita: null, aliquotaConfermata: rate,
-        ammessaAlMargine: classification.endsWith('_MARGINE') && classification.startsWith('SPESA_'),
+        ammessaAlMargine: false,
         tipoSpesa: classification.includes('RIPARAZIONE') ? 'RIPARAZIONE' : 'ACCESSORIA',
         veicoloId: '', aliquotaMargine: rate, documentoOrigineId: ''
       };
@@ -151,7 +152,7 @@ export class IvaRevisioneComponent implements OnInit {
     row.trattamento = (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE')
       ? this.trattamentoSpesaMargine(row)
       : row.classificazione.includes('MARGINE') ? this.trattamentoDaNatura(row) : this.treatmentFor(row.classificazione);
-    row.ammessaAlMargine = row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE';
+    if (!row.classificazione.includes('MARGINE')) row.ammessaAlMargine = false;
     if (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE') row.tipoSpesa = 'RIPARAZIONE';
     if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA';
     if (row.classificazione === 'SPESA_DETRAIBILE') row.percentualeDetraibilita = 100;
@@ -256,6 +257,18 @@ export class IvaRevisioneComponent implements OnInit {
 
   async confermaFattura(): Promise<void> {
     if (!this.attivo || this.salvataggio) return;
+    if (this.righe.some(r => r.naturaXml?.toUpperCase() !== 'N5') && !this.motivo.trim()) {
+      this.errore = 'Motiva la scelta manuale di Simone per tutte le righe non-N5.';
+      return;
+    }
+    if (this.righe.some(r => r.classificazione.includes('MARGINE') && !r.ammessaAlMargine)) {
+      this.errore = 'Per il registro margine devi confermare esplicitamente l’ammissibilità documentale del veicolo e della provenienza.';
+      return;
+    }
+    if (this.righe.some(r => !r.classificazione.includes('MARGINE') && r.ammessaAlMargine)) {
+      this.errore = 'Un bene dichiarato ammissibile al margine non può essere trattato come ordinario per scelta libera su singola cessione nel metodo globale.';
+      return;
+    }
     this.salvataggio = true; this.errore = '';
     try {
       const body = {
