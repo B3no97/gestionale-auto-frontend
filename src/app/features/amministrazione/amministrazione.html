@@ -86,6 +86,45 @@
           Direzione suggerita: <strong>{{ preview.campiDocumento['direzioneSuggerita'] }}</strong>. La direzione va verificata prima della registrazione.
         </div>
         <div class="feedback warning" *ngFor="let avviso of preview.avvisi">{{ avviso }}</div>
+        <section class="wide extraction-details" *ngIf="preview.formato === 'XML_FATTURAPA' && preview.campiDocumento['quadraturaIva'] as quadratura"
+          aria-live="polite">
+          <h3>Quadratura IVA del documento</h3>
+          <div class="feedback" [class.warning]="!quadratura['coerente']" [class.success]="quadratura['coerente']">
+            <strong>{{ quadratura['coerente'] ? 'Quadratura XML coerente' : 'QUADRATURA XML BLOCCANTE' }}</strong>
+            <span> · Tolleranza {{ quadratura['tolleranza'] }} € · {{ quadratura['numeroRiepiloghi'] }} riepiloghi · {{ quadratura['numeroRigheDettaglio'] }} righe</span>
+          </div>
+          <div class="summary-grid">
+            <div><small>Imponibile riepiloghi</small><strong>{{ quadratura['imponibileRiepiloghi'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Imposta riepiloghi</small><strong>{{ quadratura['impostaRiepiloghi'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Totale calcolato</small><strong>{{ quadratura['totaleCalcolato'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Totale XML</small><strong>{{ quadratura['totaleDichiarato'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Differenza</small><strong>{{ quadratura['differenzaTotale'] | number:'1.2-2' }} €</strong></div>
+          </div>
+          <div class="table-wrap" *ngIf="preview.riepiloghiIva.length">
+            <table>
+              <thead><tr><th>#</th><th>Aliquota</th><th>Natura</th><th>Esigibilità</th><th>Imponibile</th><th>Imposta</th><th>Spese</th><th>Arrotond.</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let r of preview.riepiloghiIva; let i = index">
+                  <td>{{ i + 1 }}</td><td>{{ r['aliquotaIva'] || '—' }}%</td><td>{{ r['natura'] || '—' }}</td>
+                  <td>{{ r['esigibilitaIva'] || '—' }}</td><td>{{ r['imponibile'] || '—' }}</td>
+                  <td>{{ r['imposta'] || '—' }}</td><td>{{ r['speseAccessorie'] || '—' }}</td>
+                  <td>{{ r['arrotondamento'] || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul *ngIf="quadratura['gruppi']?.length">
+            <li *ngFor="let gruppo of quadratura['gruppi']">
+              {{ gruppo['chiaveAliquotaNatura'] }} · righe {{ gruppo['imponibileDettaglioLinee'] | number:'1.2-2' }} €
+              · riepilogo {{ gruppo['imponibileRiepilogo'] | number:'1.2-2' }} €
+              · differenza {{ gruppo['differenza'] | number:'1.2-2' }} €
+              · {{ gruppo['coerente'] ? 'OK' : 'DA CORREGGERE' }}
+            </li>
+          </ul>
+          <p *ngIf="!quadratura['coerente']" class="feedback warning">
+            Il documento può essere salvato in archivio per la revisione, ma non è idoneo a conferma IVA massiva o simulazioni finché la quadratura non è corretta.
+          </p>
+        </section>
         <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && importazioneIdAttiva">
           <p>Prima di registrare la fattura puoi scaricare una copia PDF leggibile dell'XML originale, da usare come riferimento durante il controllo dei dati estratti.</p>
           <button type="button" class="secondary" (click)="scaricaPdfVerificaXml()" [disabled]="pdfVerificaInCorso">
@@ -217,7 +256,7 @@
       <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
       <div class="table-wrap" *ngIf="documenti.length > 0">
         <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
+          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
           <tbody>
             <ng-container *ngFor="let d of documenti">
             <tr>
@@ -283,9 +322,16 @@
                   </label>
                 </div>
               </td>
+              <td class="iva-cell test-archive-cell">
+                <button *ngIf="puoArchiviareDocumentoTest(d)" type="button" class="file-link"
+                  (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">
+                  Archivia TEST
+                </button>
+                <small *ngIf="!puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
+              </td>
             </tr>
             <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
-              <td colspan="7">
+              <td colspan="8">
                 <div class="iva-editor">
                   <div class="section-heading">
                     <div><h3>Revisione registrazione IVA #{{ registrazioneInModifica.id }}</h3><p>Correggi i dati rispetto alla fattura originale. Ogni modifica viene registrata nello storico.</p></div>
@@ -438,4 +484,28 @@
       </div>
     </section>
   </div>
+  <div class="confirmation-backdrop" *ngIf="documentoTestDaArchiviare" (click)="chiudiArchiviazioneTest()">
+    <section class="confirmation-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="archiviaTestTitolo" (click)="$event.stopPropagation()">
+      <h2 id="archiviaTestTitolo">Archivia documento di test</h2>
+      <p *ngIf="documentoTestDaArchiviare as documento">
+        Il documento <strong>{{ documento.numeroDocumento || documento.descrizione }}</strong>
+        verrà marcato ARCHIVIATO. Non verranno eliminati fisicamente dati o allegati.
+      </p>
+      <label class="iva-reason">Motivo obbligatorio
+        <textarea name="motivoArchiviazioneTest" [(ngModel)]="motivoArchiviazioneTest"
+          rows="3" maxlength="1000" placeholder="Indica perché il documento TEST deve essere archiviato."></textarea>
+      </label>
+      <p class="iva-warning" *ngIf="erroreArchiviazioneTest" role="alert">{{ erroreArchiviazioneTest }}</p>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" [disabled]="archiviazioneTestInCorso"
+          (click)="chiudiArchiviazioneTest()">Annulla</button>
+        <button type="button" class="primary" [disabled]="archiviazioneTestInCorso || !motivoArchiviazioneTest.trim()"
+          (click)="confermaArchiviazioneTest()">
+          {{ archiviazioneTestInCorso ? 'Archiviazione…' : 'Conferma archiviazione TEST' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
 </div>
