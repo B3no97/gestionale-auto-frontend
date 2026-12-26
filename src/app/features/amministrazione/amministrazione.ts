@@ -561,7 +561,6 @@ export class AmministrazioneComponent implements OnInit {
       } else {
         await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, form));
       }
-      const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
       if (corrente) corrente.stato = 'COMPLETATO';
       this.nuovoDocumento = this.formDocumentoVuoto();
       await this.caricaTutto();
