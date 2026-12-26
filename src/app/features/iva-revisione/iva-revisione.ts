@@ -244,7 +244,8 @@ export class IvaRevisioneComponent implements OnInit {
   selezionabile(doc: ReviewDocument): boolean {
     return doc.tipo === 'FATTURA_VENDITA' && doc.direzioneSuggerita === 'VENDITA' &&
       doc.statoRevisione === 'DA_CONFERMARE' && (!doc.audit || doc.audit.length === 0) && doc.righe.length > 0 &&
-      doc.righe.every(r => r.calcoloCoerente && r.classificazioneSuggerita === 'ORDINARIO_DA_CONFERMARE');
+      doc.righe.every(r => r.calcoloCoerente && r.classificazioneSuggerita === 'ORDINARIO_DA_CONFERMARE' &&
+        (!r.esigibilitaIvaXml || r.esigibilitaIvaXml === 'I'));
   }
 
   toggle(id: number, checked: boolean): void {
