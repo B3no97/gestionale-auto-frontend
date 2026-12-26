@@ -12,6 +12,15 @@ type TrattamentoIva = 'DA_VERIFICARE' | 'REGIME_MARGINE' | 'ORDINARIO' | 'ESENTE
 type TrattamentoRigaIva = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
 type TipoOperazioneMargine = 'ACQUISTO' | 'VENDITA' | 'RIPARAZIONE' | 'SPESA_ACCESSORIA' | 'RETTIFICA_ACQUISTO' | 'RETTIFICA_VENDITA' | 'INTEGRAZIONE_ACQUISTO' | 'INTEGRAZIONE_VENDITA';
 
+export function parametriAnteprimaAggregata(dal: string, al: string, riporto: number | null, credito: number | null): Record<string, string> {
+  return {
+    dal,
+    al,
+    riportoNegativoIniziale: String(riporto ?? 0),
+    creditoIvaPrecedente: String(credito ?? 0)
+  };
+}
+
 interface Auto {
   id: number;
   targa: string;
@@ -229,7 +238,7 @@ export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'liquidazione' | 'f24' = 'configurazione';
+  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'anteprima' | 'liquidazione' | 'f24' = 'configurazione';
   caricamento = false;
   salvataggio = false;
   errore = '';
@@ -259,6 +268,12 @@ export class IvaComponent implements OnInit {
   riportoNegativoIniziale: number | null = null;
   liquidazioniPeriodiche: LiquidazionePeriodicaIvaSalvata[] = [];
   creditoIvaPrecedente: number | null = null;
+  anteprimaDal = '';
+  anteprimaAl = '';
+  anteprimaRiportoNegativoIniziale = 0;
+  anteprimaCreditoIvaPrecedente = 0;
+  anteprimaAggregata: any | null = null;
+  anteprimaInCaricamento = false;
   movimentiF24: MovimentoF24[] = [];
   nuovoF24 = {
     dataPagamento: new Date().toISOString().slice(0, 10),
@@ -488,6 +503,9 @@ export class IvaComponent implements OnInit {
     const isoLocale = (data: Date) => `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
     this.liquidazioneMargineDal = isoLocale(inizio);
     this.liquidazioneMargineAl = isoLocale(fine);
+    this.anteprimaDal = isoLocale(inizio);
+    this.anteprimaAl = isoLocale(fine);
+    this.anteprimaAggregata = null;
     this.liquidazioneMargine = null;
   }
 
@@ -553,7 +571,30 @@ export class IvaComponent implements OnInit {
       } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile confermare il periodo.'; }
       finally { this.salvataggio = false; }
     });
-  }  async calcolaMargineGlobale(): Promise<void> {
+  }  async calcolaAnteprimaAggregata(): Promise<void> {
+    this.errore = '';
+    this.anteprimaAggregata = null;
+    if (!this.anteprimaDal || !this.anteprimaAl || this.anteprimaDal > this.anteprimaAl) {
+      this.errore = 'Seleziona un intervallo valido per la simulazione IVA.';
+      return;
+    }
+    this.anteprimaInCaricamento = true;
+    try {
+      this.anteprimaAggregata = await firstValueFrom(this.http.get<any>(
+        `${this.apiUrl}/iva/revisione/anteprima-aggregata`,
+        { params: parametriAnteprimaAggregata(
+          this.anteprimaDal, this.anteprimaAl,
+          this.anteprimaRiportoNegativoIniziale, this.anteprimaCreditoIvaPrecedente
+        ) }
+      ));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile calcolare la simulazione aggregata IVA.';
+    } finally {
+      this.anteprimaInCaricamento = false;
+    }
+  }
+
+  async calcolaMargineGlobale(): Promise<void> {
     this.errore = '';
     this.liquidazioneMargine = null;
     try {
