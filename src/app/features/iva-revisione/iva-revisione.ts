@@ -1,0 +1,241 @@
+import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+
+type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
+interface ReviewRow {
+  numeroRiga: number;
+  aliquotaIvaXml: number | null;
+  naturaXml: string | null;
+  esigibilitaIvaXml: string | null;
+  imponibileXml: number | null;
+  impostaXml: number | null;
+  impostaAttesa: number | null;
+  differenzaImposta: number | null;
+  speseAccessorieXml: number | null;
+  arrotondamentoXml: number | null;
+  riferimentoNormativo: string | null;
+  classificazioneSuggerita: string;
+  calcoloCoerente: boolean;
+  trattamentoConfermato?: Treatment | null;
+}
+interface ReviewDocument {
+  documentoId: number;
+  tipo: string;
+  numeroDocumento: string | null;
+  dataDocumento: string;
+  direzioneSuggerita: string | null;
+  statoRevisione: string;
+  totaleDocumento: number | null;
+  totaleImpostaXml: number;
+  totaleImpostaAttesa: number;
+  righe: ReviewRow[];
+  audit?: any[];
+}
+interface EditableRow extends ReviewRow {
+  trattamento: Treatment;
+  classificazione: string;
+  imponibileConfermato: number | null;
+  impostaConfermata: number | null;
+  percentualeDetraibilita: number | null;
+  aliquotaConfermata: number | null;
+  ammessaAlMargine: boolean;
+  tipoSpesa: string;
+  veicoloId: string;
+  aliquotaMargine: number | null;
+  documentoOrigineId: string;
+}
+@Component({
+  selector: 'app-iva-revisione',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './iva-revisione.html',
+  styleUrl: './iva-revisione.scss'
+})
+export class IvaRevisioneComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = environment.apiUrl;
+  dal = this.quarterStart();
+  al = this.quarterEnd();
+  documenti: ReviewDocument[] = [];
+  selezionati = new Set<number>();
+  attivo: ReviewDocument | null = null;
+  righe: EditableRow[] = [];
+  direzione = 'ACQUISTO';
+  motivo = '';
+  aggregata: any = null;
+  caricamento = false;
+  salvataggio = false;
+  errore = '';
+  successo = '';
+  progresso = '';
+  modaleAperta = false;
+
+  ngOnInit(): void { void this.carica(); }
+
+  private quarterStart(): string {
+    const d = new Date();
+    const m = Math.floor(d.getMonth() / 3) * 3;
+    return this.iso(new Date(d.getFullYear(), m, 1));
+  }
+  private quarterEnd(): string {
+    const d = new Date();
+    const m = Math.floor(d.getMonth() / 3) * 3;
+    return this.iso(new Date(d.getFullYear(), m + 3, 0));
+  }
+  private iso(d: Date): string {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  async carica(): Promise<void> {
+    this.caricamento = true; this.errore = ''; this.aggregata = null;
+    try {
+      const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
+        params: { dal: this.dal, al: this.al }
+      }));
+      this.documenti = result.documenti || [];
+      this.selezionati.clear();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Impossibile rianalizzare i documenti del periodo.';
+    } finally { this.caricamento = false; }
+  }
+
+  apri(doc: ReviewDocument): void {
+    this.attivo = doc;
+    this.direzione = doc.direzioneSuggerita === 'VENDITA' ? 'VENDITA' : 'ACQUISTO';
+    this.motivo = '';
+    this.righe = doc.righe.map(r => {
+      const classification = this.defaultClassification(r, this.direzione);
+      const treatment = this.treatmentFor(classification);
+      const rate = r.aliquotaIvaXml && r.aliquotaIvaXml > 0 ? r.aliquotaIvaXml : null;
+      return {
+        ...r, trattamento: treatment, classificazione: classification,
+        imponibileConfermato: r.imponibileXml, impostaConfermata: r.impostaXml,
+        percentualeDetraibilita: null, aliquotaConfermata: rate,
+        ammessaAlMargine: classification.endsWith('_MARGINE') && classification.startsWith('SPESA_'),
+        tipoSpesa: classification.includes('RIPARAZIONE') ? 'RIPARAZIONE' : 'ACCESSORIA',
+        veicoloId: '', aliquotaMargine: rate, documentoOrigineId: ''
+      };
+    });
+    this.modaleAperta = true;
+  }
+
+  private defaultClassification(row: ReviewRow, direction: string): string {
+    switch (row.classificazioneSuggerita) {
+      case 'ORDINARIO_DA_CONFERMARE': return direction === 'VENDITA' ? 'VENDITA_ORDINARIA' : 'SPESA_DETRAIBILE';
+      case 'FUORI_CAMPO': return 'FUORI_CAMPO';
+      case 'NON_IMPONIBILE': return 'NON_IMPONIBILE';
+      case 'ESENTE': return 'ESENTE';
+      case 'REGIME_MARGINE': return direction === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'ACQUISTO_VEICOLO_MARGINE';
+      case 'REVERSE_CHARGE': return 'REVERSE_CHARGE';
+      default: return 'DA_VERIFICARE';
+    }
+  }
+
+  aggiornaClassificazione(row: EditableRow): void {
+    row.trattamento = this.treatmentFor(row.classificazione);
+    row.ammessaAlMargine = row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE';
+    if (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE') row.tipoSpesa = 'RIPARAZIONE';
+    if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA';
+    if (row.classificazione === 'SPESA_DETRAIBILE') row.percentualeDetraibilita = 100;
+    if (row.classificazione === 'SPESA_INDETRAIBILE') row.percentualeDetraibilita = 0;
+  }
+
+  private treatmentFor(classification: string): Treatment {
+    if (classification.includes('MARGINE')) return 'REGIME_MARGINE';
+    if (classification === 'ESENTE') return 'ESENTE';
+    if (classification === 'NON_IMPONIBILE') return 'NON_IMPONIBILE';
+    if (classification === 'FUORI_CAMPO') return 'FUORI_CAMPO';
+    if (classification === 'REVERSE_CHARGE') return 'REVERSE_CHARGE';
+    if (classification === 'DA_VERIFICARE') return 'DA_VERIFICARE';
+    if (classification === 'ALTRO') return 'ALTRO';
+    return 'ORDINARIO';
+  }
+
+  impostaAttesa(row: EditableRow): number | null {
+    const rate = row.trattamento === 'REVERSE_CHARGE' ? row.aliquotaConfermata : row.aliquotaIvaXml;
+    if (rate == null || row.imponibileConfermato == null || rate <= 0 ||
+        (row.naturaXml && row.trattamento !== 'REVERSE_CHARGE')) return null;
+    return Math.round((row.imponibileConfermato * rate + Number.EPSILON) * 100 / 100) / 100;
+  }
+
+  aggiornaImpostaCalcolata(row: EditableRow): void {
+    const expected = this.impostaAttesa(row);
+    if (expected != null) row.impostaConfermata = expected;
+  }
+
+  async confermaFattura(): Promise<void> {
+    if (!this.attivo || this.salvataggio) return;
+    this.salvataggio = true; this.errore = '';
+    try {
+      const body = {
+        direzione: this.direzione, motivo: this.motivo || null,
+        righe: this.righe.map(r => ({
+          numeroRiga: r.numeroRiga, trattamento: r.trattamento,
+          imponibileConfermato: r.imponibileConfermato, impostaConfermata: r.impostaConfermata,
+          percentualeDetraibilita: r.percentualeDetraibilita, aliquotaConfermata: r.aliquotaConfermata,
+          classificazione: r.classificazione, ammessaAlMargine: r.ammessaAlMargine,
+          tipoSpesa: r.tipoSpesa, veicoloId: r.veicoloId || null,
+          aliquotaMargine: r.aliquotaMargine, documentoOrigineId: r.documentoOrigineId || null
+        }))
+      };
+      await firstValueFrom(this.http.put(this.apiUrl + '/iva/revisione/documenti/' + this.attivo.documentoId + '/conferma', body));
+      this.successo = 'Revisione salvata nell’area staging. Nessuna liquidazione è stata alimentata.';
+      this.modaleAperta = false; this.attivo = null;
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'La revisione non è stata confermata. Verifica classificazione e calcolo.';
+    } finally { this.salvataggio = false; }
+  }
+
+  selezionabile(doc: ReviewDocument): boolean {
+    return doc.tipo === 'FATTURA_VENDITA' && doc.direzioneSuggerita === 'VENDITA' &&
+      doc.statoRevisione !== 'CONFERMATA_STAGING' && doc.righe.length > 0 &&
+      doc.righe.every(r => r.calcoloCoerente && r.classificazioneSuggerita === 'ORDINARIO_DA_CONFERMARE');
+  }
+
+  toggle(id: number, checked: boolean): void {
+    if (checked) this.selezionati.add(id); else this.selezionati.delete(id);
+  }
+
+  async confermaMassiva(): Promise<void> {
+    const ids = [...this.selezionati];
+    if (!ids.length || this.salvataggio) return;
+    this.salvataggio = true; this.errore = ''; this.progresso = '';
+    let confirmed = 0, blocked = 0;
+    try {
+      for (let i = 0; i < ids.length; i += 5) {
+        const batch = ids.slice(i, i + 5);
+        const result: any = await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/conferma-massiva', {
+          dal: this.dal, al: this.al, documentoIds: batch
+        }));
+        confirmed += result.confermatiStaging || 0; blocked += result.bloccati || 0;
+        this.progresso = 'Elaborati ' + Math.min(i + batch.length, ids.length) + ' di ' + ids.length;
+      }
+      this.successo = confirmed + ' confermate in staging; ' + blocked + ' bloccate e lasciate da revisionare.';
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Conferma massiva interrotta. Ricarica l’elenco: i blocchi già completati sono idempotenti.';
+      await this.carica();
+    } finally { this.salvataggio = false; this.progresso = ''; }
+  }
+
+  async caricaAnteprimaAggregata(): Promise<void> {
+    this.salvataggio = true; this.errore = ''; this.aggregata = null;
+    try {
+      this.aggregata = await firstValueFrom(this.http.get(this.apiUrl + '/iva/revisione/anteprima-aggregata', {
+        params: { dal: this.dal, al: this.al, riportoNegativoIniziale: '0' }
+      }));
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Impossibile calcolare l’anteprima aggregata.';
+    } finally { this.salvataggio = false; }
+  }
+
+  chiudiModale(): void { if (!this.salvataggio) { this.modaleAperta = false; this.attivo = null; } }
+  formatEuro(value: number | null | undefined): string {
+    return value == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
+  }
+}
