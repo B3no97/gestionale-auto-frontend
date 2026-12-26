@@ -196,6 +196,29 @@ export class IvaRevisioneComponent implements OnInit {
     return Math.round((row.imponibileConfermato * rate / 100 + Number.EPSILON) * 100) / 100;
   }
 
+  scenarioMargine(row: EditableRow): string {
+    const amount = (row.imponibileConfermato ?? row.imponibileXml ?? 0) + (row.impostaConfermata ?? row.impostaXml ?? 0);
+    if (row.classificazione.startsWith('SPESA_')) return 'Costo potenziale ' + this.formatEuro(amount) + '; IVA sulle spese riferibili ai beni in margine non detraibile; ammissibilità da provare.';
+    if (this.direzione === 'VENDITA') return 'Corrispettivo lordo +' + this.formatEuro(amount) + '; IVA non attribuita alla singola fattura, calcolata sul margine globale trimestrale.';
+    return 'Acquisto lordo −' + this.formatEuro(amount) + '; IVA del bene in margine non detraibile.';
+  }
+
+  scenarioOrdinario(row: EditableRow): string {
+    const nature = row.naturaXml || '';
+    if (nature.startsWith('N3')) return 'Non imponibile: nessuna IVA a debito/credito; verificare titolo e prova dell’operazione.';
+    if (nature.startsWith('N4')) return 'Esente: nessuna IVA esposta; verificare norma e possibili effetti sul pro-rata.';
+    if (nature.startsWith('N1') || nature.startsWith('N2')) return 'Fuori campo/non soggetta: nessuna IVA, verificare territorialità e presupposto.';
+    if (nature.startsWith('N6')) return 'Reverse charge: IVA a debito e, se spettante, credito secondo detraibilità.';
+    const tax = this.impostaAttesa(row);
+    if (this.direzione === 'VENDITA') return 'IVA a debito potenziale ' + this.formatEuro(tax) + '.';
+    if (row.percentualeDetraibilita == null) return 'IVA potenzialmente detraibile ' + this.formatEuro(tax) + ', percentuale da decidere; non conteggiata.';
+    return 'IVA a credito potenziale ' + this.formatEuro((tax ?? 0) * row.percentualeDetraibilita / 100) + ' (' + row.percentualeDetraibilita + '%).';
+  }
+
+  sceltaRegimeObbligatoria(row: EditableRow): boolean {
+    return row.naturaXml?.toUpperCase() !== 'N5';
+  }
+
   effettoLiquidazione(row: EditableRow): string {
     if (row.classificazione.includes('MARGINE')) {
       if (row.classificazione.startsWith('SPESA_') && row.trattamento === 'ORDINARIO') return 'Costo nel margine + IVA secondo detraibilità';
