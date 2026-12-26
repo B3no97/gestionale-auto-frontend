@@ -145,7 +145,9 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   aggiornaClassificazione(row: EditableRow): void {
-    row.trattamento = this.treatmentFor(row.classificazione);
+    row.trattamento = (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE')
+      ? (row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 && !row.naturaXml ? 'ORDINARIO' : 'REGIME_MARGINE')
+      : this.treatmentFor(row.classificazione);
     row.ammessaAlMargine = row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE';
     if (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE') row.tipoSpesa = 'RIPARAZIONE';
     if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA';
@@ -173,6 +175,7 @@ export class IvaRevisioneComponent implements OnInit {
 
   effettoLiquidazione(row: EditableRow): string {
     if (row.classificazione.includes('MARGINE')) {
+      if (row.classificazione.startsWith('SPESA_') && row.trattamento === 'ORDINARIO') return 'Costo nel margine + IVA secondo detraibilità';
       if (row.classificazione.startsWith('NOTA_CREDITO_VENDITA')) return 'Rettifica vendite margine (−)';
       if (row.classificazione.startsWith('NOTA_DEBITO_VENDITA')) return 'Rettifica vendite margine (+)';
       if (row.classificazione.startsWith('NOTA_CREDITO_ACQUISTO')) return 'Rettifica acquisti margine (−)';
