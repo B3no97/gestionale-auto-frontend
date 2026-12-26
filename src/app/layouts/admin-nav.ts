@@ -44,7 +44,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     items: [
       { label: 'Prima nota', icon: 'book', path: '/admin/contabilita/prima-nota' },
       { label: 'Partitari', icon: 'unordered-list', path: '/admin/contabilita/partitari' },
-      { label: 'Bilancio', icon: 'balance', path: '/admin/contabilita/bilancio' },
+      { label: 'Bilancio', icon: 'wallet', path: '/admin/contabilita/bilancio' },
       { label: 'Impostazioni contabili', icon: 'setting', path: '/admin/contabilita/impostazioni', also: ['/admin/contabilita/causali', '/admin/contabilita/periodi'] },
     ],
   },
