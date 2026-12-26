@@ -420,6 +420,14 @@ export class IvaComponent implements OnInit {
     this.paginaDocumentoMargine = Math.min(this.numeroPagineDocumentoMargine - 1, this.paginaDocumentoMargine + 1);
   }
 
+  get documentoOperazioneSelezionato(): Documento | undefined {
+    return this.documenti.find(d => d.id === this.nuovaOperazione.documentoId);
+  }
+
+  get richiedeMotivoDocumentoGenerico(): boolean {
+    return this.documentoOperazioneSelezionato?.tipo === 'ALTRO';
+  }
+
   get documentiOperazioneSenzaTipoCoerente(): boolean {
     const disponibili = this.documenti.filter(d => d.stato !== 'ARCHIVIATO');
     return disponibili.length > 0 && !disponibili.some(d => {
