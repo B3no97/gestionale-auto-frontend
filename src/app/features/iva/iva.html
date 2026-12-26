@@ -68,8 +68,9 @@
             <option value="CONFERMATA">Confermata</option>
           </select>
         </label>
-        <label class="wide">Note e riferimenti
+        <label class="wide">Nuove note e riferimenti (storico conservato)
           <textarea name="note" rows="3" maxlength="4000" [(ngModel)]="configurazione.note"></textarea>
+          <small>Le note già registrate non vengono cancellate: eventuali nuove decisioni sono aggiunte allo storico con data e ora. Lascia invariato il testo se non hai aggiornamenti.</small>
         </label>
         <div class="form-actions wide">
           <button type="submit" class="primary" [disabled]="!configForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva configurazione' }}</button>
