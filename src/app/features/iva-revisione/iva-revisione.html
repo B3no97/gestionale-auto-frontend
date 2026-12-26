@@ -53,7 +53,7 @@
     <p class="helper">{{ a.anteprimaCompleta ? 'Tutti i documenti XML sono confermati e non risultano blocchi.' : 'Anteprima parziale: non usare il saldo come liquidazione finché documenti e anomalie non sono risolti.' }}</p>
     <div class="summary">
       <span>{{ a.documentiConfermati }} confermati in staging</span><span>{{ a.documentiDaConfermare }} da confermare</span>
-      <span>{{ a.quadraturaDocumenti?.totale }} documenti nel periodo</span><span [class.success-text]="a.quadraturaDocumenti?.coerente" [class.error-text]="!a.quadraturaDocumenti?.coerente">Quadratura conteggi: {{ a.quadraturaDocumenti?.coerente ? "OK" : "ERRORE" }}</span>
+      <span>{{ a.quadraturaDocumenti?.totale }} documenti nel periodo</span><span>Lista ↔ aggregato: {{ documenti.length === a.documentiAnalizzati ? "OK" : "DISALLINEAMENTO" }}</span><span [class.success-text]="a.quadraturaDocumenti?.coerente" [class.error-text]="!a.quadraturaDocumenti?.coerente">Quadratura conteggi: {{ a.quadraturaDocumenti?.coerente ? "OK" : "ERRORE" }}</span>
       <span>IVA a debito {{ formatEuro(a.ivaDebitoOrdinariaEReverse) }}</span>
       <span>IVA detraibile {{ formatEuro(a.ivaCreditoDetraibile) }}</span>
       <span>Credito IVA precedente {{ formatEuro(a.creditoIvaPrecedente) }}</span>
