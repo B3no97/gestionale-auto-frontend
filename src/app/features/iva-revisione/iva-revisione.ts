@@ -146,13 +146,23 @@ export class IvaRevisioneComponent implements OnInit {
 
   aggiornaClassificazione(row: EditableRow): void {
     row.trattamento = (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE')
-      ? (row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 && !row.naturaXml ? 'ORDINARIO' : 'REGIME_MARGINE')
-      : this.treatmentFor(row.classificazione);
+      ? this.trattamentoSpesaMargine(row) : this.treatmentFor(row.classificazione);
     row.ammessaAlMargine = row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE';
     if (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE') row.tipoSpesa = 'RIPARAZIONE';
     if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA';
     if (row.classificazione === 'SPESA_DETRAIBILE') row.percentualeDetraibilita = 100;
     if (row.classificazione === 'SPESA_INDETRAIBILE') row.percentualeDetraibilita = 0;
+  }
+
+  private trattamentoSpesaMargine(row: EditableRow): Treatment {
+    const natura = row.naturaXml || '';
+    if (natura.startsWith('N1') || natura.startsWith('N2')) return 'FUORI_CAMPO';
+    if (natura.startsWith('N3')) return 'NON_IMPONIBILE';
+    if (natura.startsWith('N4')) return 'ESENTE';
+    if (natura.startsWith('N5')) return 'REGIME_MARGINE';
+    if (natura.startsWith('N6')) return 'REVERSE_CHARGE';
+    if (row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 && !natura) return 'ORDINARIO';
+    return 'DA_VERIFICARE';
   }
 
   private treatmentFor(classification: string): Treatment {
