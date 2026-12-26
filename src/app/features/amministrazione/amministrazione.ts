@@ -146,7 +146,7 @@ interface EventoRegistrazioneIva {
 })
 export class AmministrazioneComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly route = inject(ActivatedRoute);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly baseUrl = `${environment.apiUrl}/amministrazione`;
 
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
@@ -283,7 +283,7 @@ export class AmministrazioneComponent implements OnInit {
   nuovoDocumento = this.formDocumentoVuoto();
 
   async ngOnInit(): Promise<void> {
-    this.sezione = this.route.snapshot.data['sezione'] === 'anagrafiche' ? 'anagrafiche' : 'documenti';
+    this.sezione = this.route?.snapshot.data['sezione'] === 'anagrafiche' ? 'anagrafiche' : 'documenti';
     await this.caricaTutto();
     await this.caricaCodaImportazioni();
   }
