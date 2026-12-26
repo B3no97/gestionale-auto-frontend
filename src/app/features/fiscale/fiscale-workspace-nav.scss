@@ -1,0 +1,17 @@
+:host { display: block; margin: 0 0 18px; }
+.fiscal-workspace { display: grid; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.period-control { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.period-control label { color: var(--muted); font-size: 12px; font-weight: 800; }
+.period-control select { min-width: 150px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; }
+.period-control span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.steps li { min-width: 0; }
+.steps a { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--muted); text-decoration: none; }
+.steps a:hover, .steps a:focus-visible { border-color: var(--primary); background: var(--surface-subtle); }
+.steps a:focus-visible, .period-control select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.number { display: grid; flex: none; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--surface-subtle); color: var(--ink); font-size: 12px; font-weight: 800; }
+.step-label { min-width: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 700; }
+.steps li.active a { border-color: var(--primary); background: var(--surface-subtle); color: var(--ink); box-shadow: inset 0 -2px 0 var(--primary); }
+.steps li.active .number { background: var(--primary); color: white; }
+.steps li.completed-path .number { border: 1px solid var(--positive); color: var(--positive); }
+@media (max-width: 760px) { .steps { grid-template-columns: 1fr; } .steps a { min-height: 40px; } }
