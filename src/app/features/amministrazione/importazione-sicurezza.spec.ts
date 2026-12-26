@@ -30,6 +30,10 @@ describe('sicurezza importazione', () => {
       { imponibile: '100,00' },
       { imponibile: '20,00' }
     ], 'imponibile')).toBe(120);
+    expect(sommaImportiEstratti([
+      { imponibile: '0,10' },
+      { imponibile: '0,20' }
+    ], 'imponibile')).toBe(0.3);
   });
 
   it('non assegna controparte con direzione non confermata o anomala', () => {
