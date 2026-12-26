@@ -150,6 +150,10 @@ export class AmministrazioneComponent implements OnInit {
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
   anagrafiche: Anagrafica[] = [];
   documenti: Documento[] = [];
+  vistaArchivio: 'ATTIVI' | 'ARCHIVIATI' = 'ATTIVI';
+  get documentiAttivi(): Documento[] { return this.documenti.filter(d => d.stato !== 'ARCHIVIATO'); }
+  get documentiArchiviati(): Documento[] { return this.documenti.filter(d => d.stato === 'ARCHIVIATO'); }
+  get documentiVisibili(): Documento[] { return this.vistaArchivio === 'ARCHIVIATI' ? this.documentiArchiviati : this.documentiAttivi; }
   automazioniContabili = new Map<number, AutomazioneContabileView>();
   automazioniNonDisponibili = new Set<number>();
   documentoAutomazioneInCorso: number | null = null;
@@ -716,9 +720,23 @@ export class AmministrazioneComponent implements OnInit {
     this.indiceImportazioneAttiva = indice;
     this.importazioneIdAttiva = elemento.id ?? null;
     this.nomeFileImportazione = elemento.nomeFile;
-    this.anteprimaImportazione = elemento.preview;
-    const preview = elemento.preview;
-    const fields = preview.campiDocumento || {};
+    const preview = {
+      ...elemento.preview,
+      formato: elemento.preview.formato || 'FORMATO_NON_SPECIFICATO',
+      tipoSuggerito: elemento.preview.tipoSuggerito || 'ALTRO',
+      metodoEstrazione: elemento.preview.metodoEstrazione || 'NON_SPECIFICATO',
+      campiDocumento: elemento.preview.campiDocumento && typeof elemento.preview.campiDocumento === 'object'
+        ? elemento.preview.campiDocumento : {},
+      riepiloghiIva: Array.isArray(elemento.preview.riepiloghiIva) ? elemento.preview.riepiloghiIva : [],
+      righe: Array.isArray(elemento.preview.righe) ? elemento.preview.righe : [],
+      pagamenti: Array.isArray(elemento.preview.pagamenti) ? elemento.preview.pagamenti : [],
+      avvisi: Array.isArray(elemento.preview.avvisi) ? elemento.preview.avvisi : [],
+      cedentePrestatore: elemento.preview.cedentePrestatore || {},
+      cessionarioCommittente: elemento.preview.cessionarioCommittente || {},
+      veicolo: elemento.preview.veicolo || {}
+    } as ImportazionePreview;
+    this.anteprimaImportazione = preview;
+    const fields = preview.campiDocumento;
     const imponibile = sommaImportiEstratti(preview.riepiloghiIva, 'imponibile');
     const imposta = sommaImportiEstratti(preview.riepiloghiIva, 'imposta');
     const totaleEstratto = parseImportoEstratto(fields['importoTotaleDocumento']);
@@ -753,7 +771,7 @@ export class AmministrazioneComponent implements OnInit {
 
   aggiornaControparteDaDirezione(): void {
     if (!this.anteprimaImportazione) return;
-    const tipoXml = this.anteprimaImportazione.campiDocumento['tipoDocumento'];
+    const tipoXml = this.anteprimaImportazione.campiDocumento?.['tipoDocumento'];
     if (this.nuovoDocumento.tipo === 'ALTRO' && tipoXml !== 'TD04' && tipoXml !== 'TD05'
       && (this.direzioneDocumento === 'ACQUISTO' || this.direzioneDocumento === 'VENDITA')) {
       this.nuovoDocumento.tipo = this.direzioneDocumento === 'VENDITA' ? 'FATTURA_VENDITA' : 'FATTURA_ACQUISTO';

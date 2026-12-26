@@ -155,6 +155,47 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.progressoMassivo).toBe(50);
   });
 
+  it('normalizza snapshot completo, incompleto e legacy senza undefined o NaN', () => {
+    const attiva = (preview: any) => {
+      component.codaImportazioni = [{ nomeFile: 'legacy.xml', stato: 'PRONTO', preview } as any];
+      (component as any).attivaImportazione(0);
+      expect(component.anteprimaImportazione).not.toBeNull();
+      expect(Array.isArray(component.anteprimaImportazione?.riepiloghiIva)).toBeTrue();
+      expect(Array.isArray(component.anteprimaImportazione?.righe)).toBeTrue();
+      expect(component.anteprimaImportazione?.campiDocumento).toEqual(jasmine.any(Object));
+      expect(component.nuovoDocumento.imponibile === null || Number.isFinite(component.nuovoDocumento.imponibile)).toBeTrue();
+      expect(component.nuovoDocumento.imposta === null || Number.isFinite(component.nuovoDocumento.imposta)).toBeTrue();
+      expect(JSON.stringify(component.anteprimaImportazione)).not.toContain('undefined');
+      expect(JSON.stringify(component.anteprimaImportazione)).not.toContain('NaN');
+      fixture.detectChanges();
+      const rendered = fixture.nativeElement.textContent as string;
+      expect(rendered).not.toContain('undefined');
+      expect(/\\bnull\\b/i.test(rendered)).toBeFalse();
+      expect(rendered).not.toContain('NaN');
+    };
+    attiva({
+      formato: 'XML_FATTURAPA', tipoSuggerito: 'FATTURA_ACQUISTO',
+      campiDocumento: { importoTotaleDocumento: '122,00', data: '2026-12-01' },
+      riepiloghiIva: [{ imponibile: '100,00', imposta: '22,00' }],
+      righe: [], avvisi: []
+    });
+    attiva({ campiDocumento: null, riepiloghiIva: null, righe: null });
+    attiva({});
+  });
+
+  it('separa conteggi e consultazione dei documenti attivi e archiviati', () => {
+    component.documenti = [
+      { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR' },
+      { id: 2, tipo: 'FATTURA_ACQUISTO', stato: 'ARCHIVIATO', numeroDocumento: 'TEST-ARCHIVIATO',
+        dataDocumento: '2026-12-01', valuta: 'EUR' }
+    ];
+    expect(component.documentiAttivi.length).toBe(1);
+    expect(component.documentiArchiviati.length).toBe(1);
+    expect(component.documentiVisibili.map(d => d.id)).toEqual([1]);
+    component.vistaArchivio = 'ARCHIVIATI';
+    expect(component.documentiVisibili.map(d => d.id)).toEqual([2]);
+  });
+
   it('mostra l’azione TEST solo per numero o descrizione con prefisso TEST-', () => {
     component.documenti = [
       { id: 71, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'TEST-IVA-1',
