@@ -75,6 +75,7 @@ export class IvaRevisioneComponent implements OnInit {
   successo = '';
   progresso = '';
   modaleAperta = false;
+  massivaConfermaAperta = false;
   azioneDoc: ReviewDocument | null = null;
   azioneTipo: 'RIAPRI' | 'STORNA' | null = null;
   motivoAzione = '';
@@ -230,6 +231,14 @@ export class IvaRevisioneComponent implements OnInit {
     if (checked) this.selezionati.add(id); else this.selezionati.delete(id);
   }
 
+  apriConfermaMassiva(): void {
+    if (this.selezionati.size > 0 && !this.salvataggio) this.massivaConfermaAperta = true;
+  }
+
+  chiudiConfermaMassiva(): void {
+    if (!this.salvataggio) this.massivaConfermaAperta = false;
+  }
+
   async confermaMassiva(): Promise<void> {
     const ids = [...this.selezionati];
     if (!ids.length || this.salvataggio) return;
@@ -245,6 +254,7 @@ export class IvaRevisioneComponent implements OnInit {
         this.progresso = 'Elaborati ' + Math.min(i + batch.length, ids.length) + ' di ' + ids.length;
       }
       this.successo = confirmed + ' confermate in staging; ' + blocked + ' bloccate e lasciate da revisionare.';
+      this.massivaConfermaAperta = false;
       await this.carica();
     } catch (e: any) {
       this.errore = e?.error?.message || 'Conferma massiva interrotta. Ricarica l’elenco: i blocchi già completati sono idempotenti.';
