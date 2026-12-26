@@ -4,6 +4,8 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
+import type { DirezioneImportazione } from './importazione-sicurezza';
 
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
@@ -144,7 +146,7 @@ export class AmministrazioneComponent implements OnInit {
   indiceImportazioneAttiva = -1;
   analisiInCorso = false;
   pdfVerificaInCorso = false;
-  direzioneDocumento: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' = 'DA_VERIFICARE';
+  direzioneDocumento: DirezioneImportazione = 'DA_VERIFICARE';
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -425,14 +427,17 @@ export class AmministrazioneComponent implements OnInit {
     this.anteprimaImportazione = elemento.preview;
     const preview = elemento.preview;
     const fields = preview.campiDocumento || {};
-    const imponibile = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imponibile']), 0);
-    const imposta = preview.riepiloghiIva.reduce((sum, row) => sum + this.numeroImporto(row['imposta']), 0);
-    const totale = this.numeroImporto(fields['importoTotaleDocumento']) || (imponibile + imposta);
+    const imponibile = sommaImportiEstratti(preview.riepiloghiIva, 'imponibile');
+    const imposta = sommaImportiEstratti(preview.riepiloghiIva, 'imposta');
+    const totaleEstratto = parseImportoEstratto(fields['importoTotaleDocumento']);
+    const prezzoAtto = preview.formato === 'PDF_ATTO_PRIVATO' ? parseImportoEstratto(fields['prezzo']) : null;
+    const totale = totaleEstratto ?? prezzoAtto;
     const direzione = fields['direzioneSuggerita'];
     this.direzioneDocumento = preview.formato === 'PDF_ATTO_PRIVATO'
       ? 'ACQUISTO'
-      : direzione === 'VENDITA' || direzione === 'ACQUISTO' ? direzione : 'DA_VERIFICARE';
-    const controparteXml = direzione === 'VENDITA' ? preview.cessionarioCommittente : preview.cedentePrestatore;
+      : direzione === 'VENDITA' || direzione === 'ACQUISTO' || direzione === 'ANOMALIA'
+        ? direzione : 'DA_VERIFICARE';
+    const controparteXml = soggettoPerDirezione(preview, this.direzioneDocumento);
     const partitaIva = controparteXml?.['partitaIva'];
     const codiceFiscale = controparteXml?.['codiceFiscale'];
     const controparte = this.anagrafiche.find(a =>
@@ -445,9 +450,9 @@ export class AmministrazioneComponent implements OnInit {
       numeroDocumento: fields['numero'] || '',
       dataDocumento: this.dataIso(fields['data']) || '',
       dataScadenza: this.dataIso(fields['primaScadenzaPagamento']) || '',
-      imponibile: preview.riepiloghiIva.length ? imponibile : null,
-      imposta: preview.riepiloghiIva.length ? imposta : null,
-      totale: totale || this.numeroImporto(fields['prezzo']) || null,
+      imponibile,
+      imposta,
+      totale,
       valuta: fields['divisa'] || 'EUR',
       descrizione: fields['causale'] || (preview.formato === 'PDF_ATTO_PRIVATO' ? 'Atto di acquisto da privato' : '')
     };
@@ -457,12 +462,15 @@ export class AmministrazioneComponent implements OnInit {
   aggiornaControparteDaDirezione(): void {
     if (!this.anteprimaImportazione) return;
     const tipoXml = this.anteprimaImportazione.campiDocumento['tipoDocumento'];
-    if (this.nuovoDocumento.tipo === 'ALTRO' && tipoXml !== 'TD04' && tipoXml !== 'TD05') {
+    if (this.nuovoDocumento.tipo === 'ALTRO' && tipoXml !== 'TD04' && tipoXml !== 'TD05'
+      && (this.direzioneDocumento === 'ACQUISTO' || this.direzioneDocumento === 'VENDITA')) {
       this.nuovoDocumento.tipo = this.direzioneDocumento === 'VENDITA' ? 'FATTURA_VENDITA' : 'FATTURA_ACQUISTO';
     }
-    const soggetto = this.direzioneDocumento === 'VENDITA'
-      ? this.anteprimaImportazione.cessionarioCommittente
-      : this.anteprimaImportazione.cedentePrestatore;
+    const soggetto = soggettoPerDirezione(this.anteprimaImportazione, this.direzioneDocumento);
+    if (!soggetto) {
+      this.nuovoDocumento.anagraficaId = null;
+      return;
+    }
     const partitaIva = soggetto?.['partitaIva'];
     const codiceFiscale = soggetto?.['codiceFiscale'];
     const controparte = this.anagrafiche.find(a =>
@@ -487,15 +495,6 @@ export class AmministrazioneComponent implements OnInit {
       this.indiceImportazioneAttiva = -1;
       this.mostraSuccesso('Revisione della coda completata.');
     }
-  }
-
-  private numeroImporto(value?: string): number {
-    if (!value) return 0;
-    const normalized = value.includes(',')
-      ? value.replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '')
-      : value.replace(/[^0-9.-]/g, '');
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : 0;
   }
 
   private dataIso(value?: string): string {
