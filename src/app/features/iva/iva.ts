@@ -251,15 +251,17 @@ export class IvaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
-  private readonly sincronizzaPeriodo = effect(() => {
-    const intervallo = this.periodoFiscale.intervallo();
-    this.liquidazioneMargineDal = intervallo.dal;
-    this.liquidazioneMargineAl = intervallo.al;
-    this.anteprimaDal = intervallo.dal;
-    this.anteprimaAl = intervallo.al;
-    this.registroDal = intervallo.dal;
-    this.registroAl = intervallo.al;
-  });
+  constructor() {
+    effect(() => {
+      const intervallo = this.periodoFiscale.intervallo();
+      this.liquidazioneMargineDal = intervallo.dal;
+      this.liquidazioneMargineAl = intervallo.al;
+      this.anteprimaDal = intervallo.dal;
+      this.anteprimaAl = intervallo.al;
+      this.registroDal = intervallo.dal;
+      this.registroAl = intervallo.al;
+    });
+  }
 
   sezione: 'periodo' | 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'anteprima' | 'liquidazione' | 'f24' = 'configurazione';
   caricamento = false;
