@@ -12,11 +12,36 @@ type RuoloAnagrafica = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoPartitarioConto = 'NESSUNO' | 'CLIENTE' | 'FORNITORE';
 type TipoPartitarioOperativo = 'CLIENTE' | 'FORNITORE';
 type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
+type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
+type FonteImporto = 'TOTALE_DOCUMENTO' | 'TOTALE_DOCUMENTO_MENO_RITENUTE' | 'IMPONIBILE_DOCUMENTO' | 'IMPOSTA_DOCUMENTO' | 'RITENUTA_DOCUMENTO' | 'IMPORTO_ATTO' | 'RIEPILOGO_IVA_IMPONIBILE' | 'RIEPILOGO_IVA_IMPOSTA';
+type VersoContabile = 'DARE' | 'AVERE';
 
 interface AnagraficaAmministrativa {
   id: number;
   denominazione: string;
   ruolo: RuoloAnagrafica;
+}
+
+interface RigaCausale {
+  numeroRiga: number;
+  contoId: number | null;
+  fonteImporto: FonteImporto;
+  verso: VersoContabile;
+  descrizione: string;
+  associaAnagraficaDocumento: boolean;
+}
+
+interface CausaleContabile {
+  id: number;
+  codice: string;
+  descrizione: string;
+  tipoDocumento: TipoDocumento;
+  anagraficaId: number | null;
+  anagraficaDenominazione?: string | null;
+  attiva: boolean;
+  versione: number;
+  autocontabilizza: boolean;
+  righe: RigaCausale[];
 }
 
 interface RigaPartitario {
@@ -33,7 +58,6 @@ interface RigaPartitario {
   avere: number;
   saldoProgressivo: number;
 }
-
 interface ContoContabile {
   id: number;
   codice: string;
@@ -127,8 +151,9 @@ export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'conti' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' = 'conti';
+  sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' = 'conti';
   conti: ContoContabile[] = [];
+  causali: CausaleContabile[] = [];
   anagrafiche: AnagraficaAmministrativa[] = [];
   anagraficaPartitarioId: number | null = null;
   tipoPartitarioPartitario: TipoPartitarioOperativo = 'CLIENTE';
@@ -160,6 +185,40 @@ export class ContabilitaComponent implements OnInit {
     attivo: true
   };
 
+  nuovaCausale: {
+    id: number | null;
+    codice: string;
+    descrizione: string;
+    tipoDocumento: TipoDocumento;
+    anagraficaId: number | null;
+    attiva: boolean;
+    autocontabilizza: boolean;
+    righe: RigaCausale[];
+  } = this.modelloCausale();
+
+  readonly tipiDocumento: { valore: TipoDocumento; etichetta: string }[] = [
+    { valore: 'FATTURA_ACQUISTO', etichetta: 'Fattura di acquisto' },
+    { valore: 'FATTURA_VENDITA', etichetta: 'Fattura di vendita' },
+    { valore: 'NOTA_CREDITO', etichetta: 'Nota di credito' },
+    { valore: 'NOTA_DEBITO', etichetta: 'Nota di debito' },
+    { valore: 'ATTO_ACQUISTO', etichetta: 'Atto di acquisto' },
+    { valore: 'ATTO_VENDITA', etichetta: 'Atto di vendita' },
+    { valore: 'RICEVUTA', etichetta: 'Ricevuta' },
+    { valore: 'SPESE', etichetta: 'Spese' },
+    { valore: 'ALTRO', etichetta: 'Altro' }
+  ];
+
+  readonly fontiImporto: { valore: FonteImporto; etichetta: string }[] = [
+    { valore: 'TOTALE_DOCUMENTO', etichetta: 'Totale documento' },
+    { valore: 'TOTALE_DOCUMENTO_MENO_RITENUTE', etichetta: 'Totale al netto ritenute' },
+    { valore: 'IMPONIBILE_DOCUMENTO', etichetta: 'Imponibile documento' },
+    { valore: 'IMPOSTA_DOCUMENTO', etichetta: 'Imposta documento' },
+    { valore: 'RITENUTA_DOCUMENTO', etichetta: 'Ritenuta' },
+    { valore: 'IMPORTO_ATTO', etichetta: 'Importo atto' },
+    { valore: 'RIEPILOGO_IVA_IMPONIBILE', etichetta: 'Riepilogo IVA · imponibile' },
+    { valore: 'RIEPILOGO_IVA_IMPOSTA', etichetta: 'Riepilogo IVA · imposta' }
+  ];
+
   nuovaScrittura = {
     dataRegistrazione: this.dataIsoLocale(new Date()),
     origine: 'MANUALE' as OrigineScrittura,
@@ -179,13 +238,17 @@ export class ContabilitaComponent implements OnInit {
     this.caricamento = true;
     this.errore = '';
     try {
-      const [conti, primaNota, periodi, anagrafiche] = await Promise.all([
+      const [conti, causali, anagrafiche, primaNota, periodi] = await Promise.all([
         firstValueFrom(this.http.get<ContoContabile[]>(`${this.apiUrl}/contabilita/conti`)),
+        firstValueFrom(this.http.get<CausaleContabile[]>(`${this.apiUrl}/contabilita/causali`)),
+        firstValueFrom(this.http.get<AnagraficaAmministrativa[]>(`${this.apiUrl}/amministrazione/anagrafiche`)),
         firstValueFrom(this.http.get<PrimaNota[]>(`${this.apiUrl}/contabilita/prima-nota`)),
         firstValueFrom(this.http.get<PeriodoContabile[]>(`${this.apiUrl}/contabilita/periodi`)),
         firstValueFrom(this.http.get<AnagraficaAmministrativa[]>(`${this.apiUrl}/amministrazione/anagrafiche`))
       ]);
       this.conti = conti;
+      this.causali = causali;
+      this.anagrafiche = anagrafiche;
       this.primaNota = primaNota;
       this.periodi = periodi;
       this.anagrafiche = anagrafiche;
@@ -389,6 +452,116 @@ export class ContabilitaComponent implements OnInit {
       this.mostraSuccesso('Conto aggiunto al piano dei conti.');
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile creare il conto.';
+    } finally {
+      this.salvataggio = false;
+    }
+  }
+
+  private modelloCausale() {
+    return {
+      id: null as number | null,
+      codice: '',
+      descrizione: '',
+      tipoDocumento: 'FATTURA_ACQUISTO' as TipoDocumento,
+      anagraficaId: null as number | null,
+      attiva: true,
+      autocontabilizza: false,
+      righe: [
+        this.nuovaRigaCausale(1),
+        this.nuovaRigaCausale(2)
+      ]
+    };
+  }
+
+  private nuovaRigaCausale(numeroRiga: number): RigaCausale {
+    return {
+      numeroRiga,
+      contoId: null,
+      fonteImporto: 'TOTALE_DOCUMENTO',
+      verso: numeroRiga === 1 ? 'DARE' : 'AVERE',
+      descrizione: '',
+      associaAnagraficaDocumento: false
+    };
+  }
+
+  aggiungiRigaCausale(): void {
+    this.nuovaCausale.righe.push(this.nuovaRigaCausale(this.nuovaCausale.righe.length + 1));
+  }
+
+  rimuoviRigaCausale(index: number): void {
+    if (this.nuovaCausale.righe.length <= 2) return;
+    this.nuovaCausale.righe.splice(index, 1);
+    this.nuovaCausale.righe.forEach((riga, i) => riga.numeroRiga = i + 1);
+  }
+
+  cambiaAnagraficaCausale(anagraficaId: number | null): void {
+    this.nuovaCausale.anagraficaId = anagraficaId;
+    if (!anagraficaId) this.nuovaCausale.autocontabilizza = false;
+  }
+
+  modificaCausale(causale: CausaleContabile): void {
+    this.nuovaCausale = {
+      id: causale.id,
+      codice: causale.codice,
+      descrizione: causale.descrizione,
+      tipoDocumento: causale.tipoDocumento,
+      anagraficaId: causale.anagraficaId,
+      attiva: causale.attiva,
+      autocontabilizza: causale.autocontabilizza,
+      righe: causale.righe.map(riga => ({ ...riga }))
+    };
+    this.errore = '';
+    this.successo = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  nuovaCausaleVuota(): void {
+    this.nuovaCausale = this.modelloCausale();
+    this.errore = '';
+  }
+
+  async salvaCausale(): Promise<void> {
+    if (this.salvataggio) return;
+    if (this.nuovaCausale.righe.length < 2 || this.nuovaCausale.righe.some(r => !r.contoId || !r.descrizione.trim())) {
+      this.errore = 'Completa almeno due righe indicando conto e descrizione.';
+      return;
+    }
+    // La verifica server-side resta autoritativa: il controllo UI evita configurazioni evidentemente incoerenti.
+    if (this.nuovaCausale.autocontabilizza && !this.nuovaCausale.anagraficaId) {
+      this.errore = "Per l'autocontabilizzazione devi associare una controparte specifica.";
+      return;
+    }
+    this.salvataggio = true;
+    this.errore = '';
+    const payload = {
+      codice: this.nuovaCausale.codice,
+      descrizione: this.nuovaCausale.descrizione,
+      tipoDocumento: this.nuovaCausale.tipoDocumento,
+      anagraficaId: this.nuovaCausale.anagraficaId,
+      attiva: this.nuovaCausale.attiva,
+      autocontabilizza: this.nuovaCausale.autocontabilizza,
+      righe: this.nuovaCausale.righe.map(riga => ({
+        numeroRiga: riga.numeroRiga,
+        contoId: riga.contoId,
+        fonteImporto: riga.fonteImporto,
+        verso: riga.verso,
+        descrizione: riga.descrizione,
+        associaAnagraficaDocumento: riga.associaAnagraficaDocumento
+      }))
+    };
+    try {
+      if (this.nuovaCausale.id) {
+        await firstValueFrom(this.http.put<CausaleContabile>(
+          `${this.apiUrl}/contabilita/causali/${this.nuovaCausale.id}`, payload
+        ));
+      } else {
+        await firstValueFrom(this.http.post<CausaleContabile>(`${this.apiUrl}/contabilita/causali`, payload));
+      }
+      this.nuovaCausale = this.modelloCausale();
+      await this.carica();
+      this.mostraSuccesso('Causale contabile salvata.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile salvare la causale.';
     } finally {
       this.salvataggio = false;
     }
