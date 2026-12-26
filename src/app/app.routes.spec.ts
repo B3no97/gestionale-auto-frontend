@@ -21,6 +21,8 @@ describe('VECTO canonical route map', () => {
   });
 
   it('routes fiscal workspaces to the existing IVA feature and preserves each function', () => {
+    expect(findRoute('fiscale')?.children?.[0]?.redirectTo).toBe('periodo');
+    expect(findRoute('fiscale/periodo')?.data?.['sezione']).toBe('periodo');
     expect(findRoute('fiscale/revisione-fatture')?.loadComponent).toBeTruthy();
     expect(findRoute('fiscale/registri')?.data?.['sezione']).toBe('registro');
     expect(findRoute('fiscale/registro-margine')?.data?.['sezione']).toBe('margine');
