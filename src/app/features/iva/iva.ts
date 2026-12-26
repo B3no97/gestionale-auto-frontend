@@ -84,6 +84,18 @@ interface RegistrazioneIva {
   righe: { aliquotaIva?: number | null; natura?: string | null; imponibile?: number | null; imposta?: number | null; trattamento?: TrattamentoRigaIva | null; percentualeDetraibilita?: number | null }[];
 }
 
+interface RigaIvaManuale {
+  numeroRiga: number;
+  aliquotaIva: number | null;
+  natura: string;
+  imponibile: number;
+  imposta: number;
+  esigibilitaIva: string;
+  riferimentoNormativo: string;
+  trattamento: TrattamentoRigaIva;
+  percentualeDetraibilita: number | null;
+}
+
 interface RigaRegistroIva {
   registrazioneId: number;
   documentoId: number;
@@ -273,6 +285,19 @@ export class IvaComponent implements OnInit {
     aliquotaIva: null as number | null,
     riferimentoRiga: '',
     note: ''
+  };
+
+  nuovaRegistrazioneManuale = {
+    documentoId: null as number | null,
+    dataRegistrazione: new Date().toISOString().slice(0, 10),
+    direzione: 'ACQUISTO' as 'ACQUISTO' | 'VENDITA',
+    tipoDocumentoXml: 'TD01',
+    motivo: '',
+    righe: [{
+      numeroRiga: 1, aliquotaIva: 22, natura: '', imponibile: 0, imposta: 0,
+      esigibilitaIva: 'I', riferimentoNormativo: '',
+      trattamento: 'DA_VERIFICARE' as TrattamentoRigaIva, percentualeDetraibilita: null as number | null
+    }] as RigaIvaManuale[]
   };
 
   ngOnInit(): void {
@@ -602,6 +627,43 @@ export class IvaComponent implements OnInit {
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile generare il registro IVA.';
     }
+  }
+
+  get documentiPerRegistrazioneManuale(): Documento[] {
+    return this.documenti.filter(d => d.stato !== 'BOZZA');
+  }
+
+  aggiungiRigaManuale(): void {
+    const next = this.nuovaRegistrazioneManuale.righe.length + 1;
+    this.nuovaRegistrazioneManuale.righe.push({
+      numeroRiga: next, aliquotaIva: 22, natura: '', imponibile: 0, imposta: 0,
+      esigibilitaIva: 'I', riferimentoNormativo: '',
+      trattamento: 'DA_VERIFICARE', percentualeDetraibilita: null
+    });
+  }
+
+  rimuoviRigaManuale(index: number): void {
+    if (this.nuovaRegistrazioneManuale.righe.length <= 1) return;
+    this.nuovaRegistrazioneManuale.righe.splice(index, 1);
+    this.nuovaRegistrazioneManuale.righe.forEach((r, i) => r.numeroRiga = i + 1);
+  }
+
+  async creaBozzaRegistrazioneManuale(): Promise<void> {
+    const form = this.nuovaRegistrazioneManuale;
+    if (!form.documentoId || !form.dataRegistrazione || !form.righe.length || this.salvataggio) return;
+    this.salvataggio = true; this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<RegistrazioneIva>(
+        `${this.apiUrl}/iva/documenti/${form.documentoId}/registrazione/bozza-manuale`,
+        { dataRegistrazione: form.dataRegistrazione, direzione: form.direzione,
+          tipoDocumentoXml: form.tipoDocumentoXml, motivo: form.motivo,
+          righe: form.righe.map(r => ({ ...r, natura: r.natura || null })) }
+      ));
+      this.registrazioni = await firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`));
+      this.mostraSuccesso('Bozza IVA manuale creata. Resta da verificare e non è contabilizzata.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile creare la bozza IVA manuale.';
+    } finally { this.salvataggio = false; }
   }
 
   async salvaConfigurazione(): Promise<void> {
