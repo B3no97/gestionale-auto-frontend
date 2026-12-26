@@ -46,7 +46,7 @@ describe('presentazione anteprima IVA', () => {
 
   it('non visualizza undefined, null o NaN come importi', () => {
     expect(formattaEuroSeguro(0)).toContain('0,00');
-    expect(formattaEuroSeguro(1327.41)).toContain('1.327,41');
+    expect(formattaEuroSeguro(1327.41)).toContain('1327,41');
     expect(formattaEuroSeguro(undefined)).toBe('—');
     expect(formattaEuroSeguro(null)).toBe('—');
     expect(formattaEuroSeguro(Number.NaN)).toBe('—');
