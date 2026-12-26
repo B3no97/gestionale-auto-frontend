@@ -87,7 +87,7 @@ Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.dat
 
 ## Sicurezza staging / GitHub Pages
 
-La precedente configurazione `environment.pages.ts` puntava direttamente a `https://gestionale-auto-backend.onrender.com/api`, cioè al backend di produzione. La PR1 rimuove questo fallback e richiede la variabile GitHub `STAGING_API_URL`. Il workflow rifiuta esplicitamente l'URL di produzione e salta il deploy se la variabile non è configurata. Non impostare la variabile verso produzione per far diventare verde il deploy. La pubblicazione è autorizzata solo quando esiste un backend staging isolato.
+La configurazione `environment.pages.ts` mantiene intenzionalmente `https://gestionale-auto-backend.onrender.com/api`, come richiesto per la verifica live autorizzata dello staging GitHub Pages. Il workflow `staging-pages.yml` conserva il trigger su push del branch `staging`, la build Angular, il fallback SPA e il deploy Pages. Non introdurre `STAGING_API_URL` né sostituire l'endpoint con URL fittizi: la pubblicazione Pages è parte della verifica staging autorizzata. Questa autorizzazione riguarda la pubblicazione del frontend e non autorizza conferme IVA, liquidazioni, contabilizzazioni o altre operazioni mutative sui dati reali.
 
 ## Checklist di verifica per le PR successive
 
@@ -105,4 +105,4 @@ La precedente configurazione `environment.pages.ts` puntava direttamente a `http
 - [ ] ARIA tabs/stepper/dialog, focus trap e ritorno focus, tastiera, label, contrasto e aria-live.
 - [ ] Tabelle responsive, filtri accessibili, paginazione e nessun overflow orizzontale globale.
 - [ ] Regressioni fiscali: quadratura XML, N5, non-N5, N1/N4, scenari e archivio.
-- [ ] Build/test unitari, CI PR, CI post-merge staging e Pages solo su backend isolato.
+- [ ] Build/test unitari, CI PR, CI PR, CI post-merge su `staging` e verifica live Pages con l'endpoint API staging attualmente configurato.
