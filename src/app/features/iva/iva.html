@@ -25,6 +25,7 @@
     <button type="button" [class.active]="sezione === 'margine'" (click)="sezione = 'margine'">Registro margine</button>
     <button type="button" [class.active]="sezione === 'registrazioni'" (click)="sezione = 'registrazioni'">Registrazioni IVA</button>
     <button type="button" [class.active]="sezione === 'registro'" (click)="sezione = 'registro'">Registro IVA</button>
+    <button type="button" [class.active]="sezione === 'anteprima'" (click)="sezione = 'anteprima'">Simulazione trimestrale</button>
     <button type="button" [class.active]="sezione === 'liquidazione'" (click)="sezione = 'liquidazione'">Liquidazione IVA</button>
     <button type="button" [class.active]="sezione === 'f24'" (click)="sezione = 'f24'">Registro F24</button>
   </nav>
@@ -410,6 +411,121 @@
     </section>
   </ng-container>
 
+
+  <ng-container *ngIf="sezione === 'anteprima'">
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Simulazione IVA aggregata per periodo</h2>
+          <p>Confronto non vincolante tra scenario margine e scenario ordinario sui documenti del periodo.</p>
+        </div>
+      </div>
+      <div class="notice warning">
+        Questa è una lettura di sola simulazione: non crea bozze, non conferma documenti, non registra scritture e non alimenta liquidazioni o F24. Il saldo ufficiale resta disponibile solo quando i documenti richiesti sono confermati e non ci sono anomalie bloccanti.
+      </div>
+      <form class="form-grid" (ngSubmit)="calcolaAnteprimaAggregata()">
+        <label>Dal
+          <input type="date" name="anteprimaDal" [(ngModel)]="anteprimaDal" required>
+        </label>
+        <label>Al
+          <input type="date" name="anteprimaAl" [(ngModel)]="anteprimaAl" required>
+        </label>
+        <label>Riporto negativo iniziale margine (€)
+          <input type="number" name="anteprimaRiporto" [(ngModel)]="anteprimaRiportoNegativoIniziale" step="0.01" min="0">
+        </label>
+        <label>Credito IVA precedente (€)
+          <input type="number" name="anteprimaCredito" [(ngModel)]="anteprimaCreditoIvaPrecedente" step="0.01" min="0">
+        </label>
+        <div class="form-actions wide">
+          <button type="submit" class="primary" [disabled]="anteprimaInCaricamento || !anteprimaDal || !anteprimaAl">
+            {{ anteprimaInCaricamento ? 'Calcolo anteprima…' : 'Calcola simulazione non vincolante' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <ng-container *ngIf="anteprimaAggregata as p">
+      <section class="panel">
+        <div class="section-heading"><div><h2>Quadratura e conteggi del periodo</h2><p>{{ p.dal | date:'dd/MM/yyyy' }} – {{ p.al | date:'dd/MM/yyyy' }}</p></div></div>
+        <div class="notice" [class.success]="p.quadraturaXmlAggregataCoerente" [class.warning]="!p.quadraturaXmlAggregataCoerente">
+          <strong>{{ p.quadraturaXmlAggregataCoerente ? 'Quadratura XML aggregata coerente' : 'QUADRATURA XML NON COERENTE — scenari sospesi' }}</strong>
+          <p>Documenti distinti: {{ p.documentiAnalizzati }} · Riepiloghi IVA: {{ p.riepiloghiAnalizzati }} · Righe dettaglio: {{ p.righeDettaglioAnalizzate }}</p>
+          <p>Documenti quadrati: {{ p.documentiConQuadraturaOk }} · Documenti non quadrati/da rianalizzare: {{ p.documentiConQuadraturaKo }}</p>
+        </div>
+        <div class="summary-grid">
+          <div><small>Imposta XML</small><strong>{{ formattaEuro(p.totaleImpostaXml) }}</strong></div>
+          <div><small>Imposta calcolata</small><strong>{{ formattaEuro(p.totaleImpostaCalcolata) }}</strong></div>
+          <div><small>Differenza XML/calcolata</small><strong>{{ formattaEuro(p.differenzaImpostaXmlCalcolata) }}</strong></div>
+          <div><small>IVA debito ordinaria confermata</small><strong>{{ formattaEuro(p.ivaDebitoOrdinariaEReverse) }}</strong></div>
+          <div><small>IVA credito detraibile ufficiale</small><strong>{{ formattaEuro(p.ivaCreditoDetraibile) }}</strong></div>
+          <div><small>Saldo ufficiale</small><strong>{{ p.saldoIvaProposto == null ? '— non disponibile' : formattaEuro(p.saldoIvaProposto) }}</strong></div>
+        </div>
+        <div class="table-wrap" *ngIf="p.gruppiIva?.length">
+          <table>
+            <thead><tr><th>Gruppo IVA</th><th>Documenti</th><th>Imponibile XML</th><th>Imposta XML</th><th>Imposta calcolata</th><th>Differenza</th></tr></thead>
+            <tbody><tr *ngFor="let g of p.gruppiIva">
+              <td>{{ g.chiave }}</td><td>{{ g.documenti }}</td>
+              <td>{{ formattaEuro(g.imponibileXml) }}</td><td>{{ formattaEuro(g.impostaXml) }}</td>
+              <td>{{ formattaEuro(g.impostaCalcolata) }}</td><td>{{ formattaEuro(g.differenzaImposta) }}</td>
+            </tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="p.scenariStimati?.abilitati !== false">
+        <div class="section-heading"><div><h2>Scenari alternativi non vincolanti</h2><p>Ogni riga è conteggiata una sola volta in ciascuno scenario alternativo; i due scenari non vengono sommati fra loro.</p></div></div>
+        <div class="scenario-grid" *ngIf="p.scenariStimati?.margine as margine">
+          <article class="scenario-card">
+            <h3>Scenario margine</h3>
+            <p class="muted">N5 e righe non-N5 ipoteticamente ammissibili al margine; N1/N4 e nature manuali escluse.</p>
+            <dl>
+              <dt>Imponibile acquisti nello scenario</dt><dd>{{ formattaEuro(margine.imponibileAcquistiScenario) }}</dd>
+              <dt>Imponibile vendite nello scenario</dt><dd>{{ formattaEuro(margine.imponibileVenditeScenario) }}</dd>
+              <dt>Acquisti lordi margine</dt><dd>{{ formattaEuro(margine.acquistiLordi) }}</dd>
+              <dt>Vendite lorde margine</dt><dd>{{ formattaEuro(margine.venditeLorde) }}</dd>
+              <dt>Margine prima del riporto</dt><dd>{{ formattaEuro(margine.marginePrimaDelRiporto) }}</dd>
+              <dt>Riporto negativo iniziale</dt><dd>{{ formattaEuro(margine.riportoNegativoIniziale) }}</dd>
+              <dt>Margine dopo riporto</dt><dd>{{ formattaEuro(margine.margineDopoRiporto) }}</dd>
+              <dt>Riporto negativo finale</dt><dd>{{ formattaEuro(margine.riportoNegativoFinale) }}</dd>
+              <dt>IVA stimata sul margine</dt><dd>{{ formattaEuro(margine.ivaStimataSulMargine) }}</dd>
+              <dt>IVA ordinaria debito/credito già confermata</dt><dd>{{ formattaEuro(margine.ivaDebitoOrdinariaConfermata) }} / {{ formattaEuro(margine.ivaCreditoOrdinariaConfermata) }}</dd>
+              <dt>Credito IVA precedente</dt><dd>{{ formattaEuro(margine.creditoIvaPrecedente) }}</dd>
+              <dt>Saldo stimato dopo credito</dt><dd>{{ formattaEuro(margine.saldoStimatoDopoCredito) }}</dd>
+            </dl>
+          </article>
+          <article class="scenario-card" *ngIf="p.scenariStimati?.ordinario as ordinario">
+            <h3>Scenario ordinario</h3>
+            <p class="muted">N5 resta nel metodo del margine; detraibilità acquisti mostrata agli estremi teorici 0% e 100%.</p>
+            <dl>
+              <dt>Imponibile acquisti nello scenario</dt><dd>{{ formattaEuro(ordinario.imponibileAcquistiScenario) }}</dd>
+              <dt>Imponibile vendite nello scenario</dt><dd>{{ formattaEuro(ordinario.imponibileVenditeScenario) }}</dd>
+              <dt>Acquisti lordi margine fisso</dt><dd>{{ formattaEuro(ordinario.acquistiLordiMargineFisso) }}</dd>
+              <dt>Vendite lorde margine fisso</dt><dd>{{ formattaEuro(ordinario.venditeLordeMargineFisso) }}</dd>
+              <dt>Margine prima del riporto</dt><dd>{{ formattaEuro(ordinario.marginePrimaDelRiporto) }}</dd>
+              <dt>Riporto negativo iniziale</dt><dd>{{ formattaEuro(ordinario.riportoNegativoIniziale) }}</dd>
+              <dt>Margine dopo riporto</dt><dd>{{ formattaEuro(ordinario.margineDopoRiporto) }}</dd>
+              <dt>Riporto negativo finale</dt><dd>{{ formattaEuro(ordinario.riportoNegativoFinale) }}</dd>
+              <dt>IVA debito stimata</dt><dd>{{ formattaEuro(ordinario.ivaDebitoStimata) }}</dd>
+              <dt>IVA credito stimata (0%)</dt><dd>{{ formattaEuro(ordinario.ivaCreditoStimata0) }}</dd>
+              <dt>IVA credito teorica massima (100%)</dt><dd>{{ formattaEuro(ordinario.ivaCreditoStimata100) }}</dd>
+              <dt>IVA sul margine N5/confermato</dt><dd>{{ formattaEuro(ordinario.ivaMargineN5EConfermati) }}</dd>
+              <dt>Credito IVA precedente</dt><dd>{{ formattaEuro(ordinario.creditoIvaPrecedente) }}</dd>
+              <dt>Saldo stimato (detraibilità 0%)</dt><dd>{{ formattaEuro(ordinario.saldoStimatoDopoCredito0) }}</dd>
+              <dt>Saldo stimato (detraibilità 100%)</dt><dd>{{ formattaEuro(ordinario.saldoStimatoDopoCredito100) }}</dd>
+            </dl>
+          </article>
+        </div>
+        <p class="notice warning">{{ p.scenariStimati?.avvertenza }}</p>
+      </section>
+      <section class="panel" *ngIf="p.scenariStimati?.abilitati === false">
+        <h2>Scenari sospesi</h2>
+        <p class="notice warning">{{ p.scenariStimati?.motivo }}</p>
+      </section>
+      <section class="panel" *ngIf="p.anomalie?.length">
+        <h2>Avvisi e anomalie da risolvere</h2>
+        <ul class="warning-list"><li *ngFor="let a of p.anomalie">{{ a }}</li></ul>
+      </section>
+    </ng-container>
+  </ng-container>
 
   <ng-container *ngIf="sezione === 'liquidazione'">
     <section class="panel">
