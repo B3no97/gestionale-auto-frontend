@@ -6,7 +6,11 @@ import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
+export type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
+
+export function trattamentoDaNaturaXml(natura: string | null): Treatment {
+  return (natura || '').trim().toUpperCase() === 'N5' ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
+}
 interface ReviewRow {
   numeroRiga: number;
   aliquotaIvaXml: number | null;
@@ -210,8 +214,7 @@ export class IvaRevisioneComponent implements OnInit {
   private trattamentoDaNatura(row: EditableRow): Treatment {
     // Solo N5 può preimpostare il registro margine. Ogni altro codice richiede
     // una scelta esplicita di Simone, anche quando il trattamento sembra deducibile dal codice.
-    return (row.naturaXml || '').trim().toUpperCase() === 'N5'
-      ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
+    return trattamentoDaNaturaXml(row.naturaXml);
   }
 
   private trattamentoSpesaMargine(row: EditableRow): Treatment {
