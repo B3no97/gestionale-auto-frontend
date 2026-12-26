@@ -309,147 +309,167 @@
           <a class="primary-link" routerLink="/admin/fiscale/revisione-fatture">Apri revisione IVA</a>
         </div>
       </div>
-      <div class="table-wrap" *ngIf="!caricamento && !errore && documentiPaginati.length > 0">
-        <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
+      <div class="table-wrap documents-table-wrap" *ngIf="!caricamento && !errore && documentiPaginati.length > 0">
+        <table class="documents-table">
+          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Stato</th><th>Dettaglio</th></tr></thead>
           <tbody>
-            <ng-container *ngFor="let d of documentiPaginati; trackBy: trackDocumento">
-            <tr>
-              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · <span class="status-chip" [attr.data-state]="statoDocumentoChiave(d)">{{ nomeStatoDocumento(d) }}</span></small></td>
-              <td>{{ d.anagrafica?.denominazione || '—' }}</td>
-              <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
-              <td>{{ formattaEuro(d.totale) }}</td>
-              <td class="iva-cell">
-                <ng-container *ngIf="automazioniContabili.get(d.id) as automazione">
-                  <strong class="iva-status">{{ nomeStatoAutomazione(automazione.stato) }}</strong>
-                  <small *ngIf="automazione.motivazione" class="iva-warning">{{ automazione.motivazione }}</small>
-                  <small *ngIf="automazione.primaNotaId">Prima nota #{{ automazione.primaNotaId }}</small>
-                  <small *ngIf="automazione.codiceCausale">Causale {{ automazione.codiceCausale }}</small>
-                  <button type="button" class="file-link" *ngIf="puoRiprovareAutomazione(automazione)"
-                    (click)="riprovaAutomazione(d)" [disabled]="documentoAutomazioneInCorso !== null">
-                    {{ documentoAutomazioneInCorso === d.id ? 'Riprovo…' : 'Riprova automazione' }}
-                  </button>
-                  <small *ngIf="automazione.stato === 'CONTABILIZZATA'">Già contabilizzato: nuovo tentativo non consentito.</small>
-                </ng-container>
-                <small *ngIf="automazioniNonDisponibili.has(d.id)">Stato non disponibile: API automazione non raggiungibile.</small>
+            <tr *ngFor="let d of documentiPaginati; trackBy: trackDocumento">
+              <td data-label="Documento">
+                <strong>{{ nomeTipo(d.tipo) }}</strong>
+                <small>{{ d.numeroDocumento || 'Numero non indicato' }}</small>
               </td>
-              <td class="iva-cell">
-                <ng-container *ngIf="registrazioniIva.get(d.id) as iva; else creaBozza">
-                  <strong class="iva-status">{{ nomeStatoRegistrazioneIva(iva.stato) }}</strong>
-                  <small>{{ iva.direzione === 'DA_VERIFICARE' ? 'Direzione da verificare' : iva.direzione === 'ACQUISTO' ? 'Acquisto' : 'Vendita' }}</small>
-                  <small *ngFor="let riga of iva.righe">
-                    {{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ riga.trattamento || 'DA_VERIFICARE' }} · imponibile {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}
-                    <ng-container *ngIf="iva.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container>
-                  </small>
-                  <small class="iva-warning" *ngIf="iva.avvisi">{{ iva.avvisi }}</small>
-                  <div class="iva-actions">
-                    <button type="button" class="file-link" *ngIf="iva.stato === 'DA_VERIFICARE'" (click)="modificaRegistrazioneIva(iva)">Correggi</button>
-                    <button type="button" class="file-link" *ngIf="iva.stato === 'DA_VERIFICARE'" (click)="validaRegistrazioneIva(iva)" [disabled]="documentoIvaInCorso !== null">Valida</button>
-                    <button type="button" class="file-link" *ngIf="iva.stato === 'VALIDATA'" (click)="riapriRegistrazioneIva(iva)" [disabled]="documentoIvaInCorso !== null">Riapri</button>
-                    <button type="button" class="file-link" (click)="toggleStoricoIva(iva.id)">Storico</button>
-                  </div>
-                  <div class="iva-history" *ngIf="storicoIvaAperto === iva.id">
-                    <p *ngFor="let evento of (eventiIva.get(iva.id) || [])">
-                      <strong>{{ nomeEventoIva(evento.tipo) }}</strong> · {{ evento.creatoIl | date:'dd/MM/yyyy HH:mm' }} · {{ evento.utente }}
-                      <small *ngIf="evento.motivo">{{ evento.motivo }}</small>
-                    </p>
-                  </div>
-                </ng-container>
-                <ng-template #creaBozza>
-                  <button type="button" class="file-link" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
-                    {{ documentoIvaInCorso === d.id ? 'Generazione…' : 'Crea bozza IVA' }}
-                  </button>
-                  <small>Disponibile per fatture XML con riepiloghi IVA.</small>
-                </ng-template>
-              </td>
-              <td>
-                <button type="button" class="file-link" (click)="toggleAllegati(d.id)">
-                  {{ documentoSelezionato === d.id ? 'Nascondi allegati' : 'Gestisci allegati' }}
-                  ({{ allegati.get(d.id)?.length ?? '…' }})
-                </button>
-                <div class="attachment-manager" *ngIf="documentoSelezionato === d.id">
-                  <div class="attachments" *ngFor="let a of (allegati.get(d.id) || [])">
-                    <button type="button" class="file-link" (click)="scaricaAllegato(a)">{{ a.nomeOriginale }}</button>
-                    <small>{{ a.dimensioneBytes / 1024 | number:'1.0-0' }} KB</small>
-                  </div>
-                  <label class="upload-link">+ Allega PDF/XML
-                    <input type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" (change)="caricaFile(d.id, $event)">
-                  </label>
-                </div>
-              </td>
-              <td class="iva-cell test-archive-cell">
-                <button *ngIf="puoArchiviareDocumentoTest(d)" type="button" class="file-link"
-                  (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">
-                  Archivia TEST
-                </button>
-                <small *ngIf="!puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
-              </td>
+              <td data-label="Controparte">{{ d.anagrafica?.denominazione || '—' }}</td>
+              <td data-label="Data">{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
+              <td data-label="Totale">{{ formattaEuro(d.totale) }}</td>
+              <td data-label="Stato"><span class="status-chip" [attr.data-state]="statoDocumentoChiave(d)">{{ nomeStatoDocumento(d) }}</span></td>
+              <td data-label="Azioni"><button type="button" class="primary" (click)="apriDettaglioDocumento(d, $event)">Apri scheda</button></td>
             </tr>
-            <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
-              <td colspan="8">
-                <div class="iva-editor">
-                  <div class="section-heading">
-                    <div><h3>Revisione registrazione IVA #{{ registrazioneInModifica.id }}</h3><p>Correggi i dati rispetto alla fattura originale. Ogni modifica viene registrata nello storico.</p></div>
-                  </div>
-                  <div class="iva-edit-grid">
-                    <label>Data registrazione
-                      <input type="date" name="ivaDataRegistrazione" [(ngModel)]="registrazioneInModifica.dataRegistrazione" required>
-                    </label>
-                    <label>Direzione
-                      <select name="ivaDirezione" [(ngModel)]="registrazioneInModifica.direzione" required>
-                        <option value="ACQUISTO">Acquisto</option>
-                        <option value="VENDITA">Vendita</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div class="iva-edit-row" *ngFor="let riga of registrazioneInModifica.righe; let i = index">
-                    <strong>Riepilogo {{ riga.numeroRiga }}</strong>
-                    <label>Aliquota %
-                      <input type="number" min="0" max="100" step="0.0001" [name]="'ivaAliquota' + i" [(ngModel)]="riga.aliquotaIva">
-                    </label>
-                    <label>Natura
-                      <input type="text" maxlength="4" [name]="'ivaNatura' + i" [(ngModel)]="riga.natura">
-                    </label>
-                    <label>Imponibile
-                      <input type="number" step="0.01" [name]="'ivaImponibile' + i" [(ngModel)]="riga.imponibile" required>
-                    </label>
-                    <label>Imposta
-                      <input type="number" step="0.01" [name]="'ivaImposta' + i" [(ngModel)]="riga.imposta" required>
-                    </label>
-                    <label>Esigibilità
-                      <select [name]="'ivaEsigibilita' + i" [(ngModel)]="riga.esigibilitaIva">
-                        <option value="">—</option><option value="I">Immediata</option><option value="D">Differita</option><option value="S">Scissione pagamenti</option>
-                      </select>
-                    </label>
-                    <label>Trattamento fiscale
-                      <select [name]="'ivaTrattamento' + i" [(ngModel)]="riga.trattamento" required>
-                        <option value="DA_VERIFICARE">Da verificare</option>
-                        <option value="ORDINARIO">Ordinario</option>
-                        <option value="ESENTE">Esente</option>
-                        <option value="NON_IMPONIBILE">Non imponibile</option>
-                        <option value="FUORI_CAMPO">Fuori campo</option>
-                        <option value="REGIME_MARGINE">Regime del margine</option>
-                        <option value="REVERSE_CHARGE">Reverse charge</option>
-                        <option value="ALTRO">Altro</option>
-                      </select>
-                    </label>
-                    <label *ngIf="registrazioneInModifica.direzione === 'ACQUISTO'">Detraibilità %
-                      <input type="number" min="0" max="100" step="0.01" [name]="'ivaDetraibilita' + i" [(ngModel)]="riga.percentualeDetraibilita">
-                    </label>
-                  </div>
-                  <label class="iva-reason">Motivo della modifica
-                    <input type="text" name="ivaMotivoModifica" maxlength="1000" [(ngModel)]="motivoModificaIva" placeholder="Es. correzione in base al documento originale">
-                  </label>
-                  <div class="form-actions">
-                    <button type="button" class="primary" (click)="salvaModificaRegistrazioneIva()" [disabled]="documentoIvaInCorso !== null">Salva correzioni</button>
-                    <button type="button" class="secondary" (click)="annullaModificaIva()">Annulla</button>
-                  </div>
-                </div>
-              </td>
-            </tr>
-            </ng-container>
           </tbody>
         </table>
+      </div>
+      <div class="empty document-empty" *ngIf="!caricamento && !errore && documentiFiltrati.length === 0">
+        <strong>{{ filtriDocumentiAttivi ? 'Nessun documento corrisponde ai filtri' : 'Nessun documento in questa vista' }}</strong>
+        <p>{{ filtriDocumentiAttivi ? 'Prova a rimuovere uno o più filtri.' : 'Acquisisci un documento o inseriscilo manualmente per iniziare il percorso amministrativo.' }}</p>
+        <div class="form-actions">
+          <button type="button" class="secondary" *ngIf="filtriDocumentiAttivi" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
+          <a class="primary-link" routerLink="/admin/fiscale/revisione-fatture">Apri revisione IVA</a>
+        </div>
+      </div>
+      <div class="drawer-backdrop" *ngIf="documentoDettaglio as d" (click)="chiudiDettaglioDocumento()">
+        <section #dettaglioDocumentoDialog class="document-drawer" role="dialog" aria-modal="true"
+          aria-labelledby="dettaglioDocumentoTitolo" tabindex="-1"
+          (click)="$event.stopPropagation()" (keydown)="gestisciTastieraDettaglioDocumento($event)">
+          <header class="drawer-heading">
+            <div>
+              <p class="eyebrow">SCHEDA DOCUMENTO · #{{ d.id }}</p>
+              <h2 id="dettaglioDocumentoTitolo">{{ nomeTipo(d.tipo) }}</h2>
+              <p>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</p>
+            </div>
+            <button type="button" class="secondary" (click)="chiudiDettaglioDocumento()" aria-label="Chiudi scheda documento">Chiudi</button>
+          </header>
+
+          <div class="drawer-status">
+            <span class="status-chip" [attr.data-state]="statoDocumentoChiave(d)">{{ nomeStatoDocumento(d) }}</span>
+            <span>{{ d.anagrafica?.denominazione || 'Controparte da associare' }}</span>
+            <strong>{{ formattaEuro(d.totale) }}</strong>
+          </div>
+
+          <section class="drawer-section">
+            <h3>Documento originale e dati amministrativi</h3>
+            <dl class="document-facts">
+              <div><dt>Tipologia</dt><dd>{{ nomeTipo(d.tipo) }}</dd></div>
+              <div><dt>Stato archivio</dt><dd>{{ d.stato === 'ARCHIVIATO' ? 'Archiviato' : d.stato === 'BOZZA' ? 'Bozza' : 'Attivo' }}</dd></div>
+              <div><dt>Controparte</dt><dd>{{ d.anagrafica?.denominazione || 'Non associata' }}</dd></div>
+              <div><dt>Imponibile</dt><dd>{{ formattaEuro(d.imponibile) }}</dd></div>
+              <div><dt>Imposta</dt><dd>{{ formattaEuro(d.imposta) }}</dd></div>
+              <div><dt>Totale</dt><dd>{{ formattaEuro(d.totale) }}</dd></div>
+              <div><dt>Scadenza</dt><dd>{{ d.dataScadenza ? (d.dataScadenza | date:'dd/MM/yyyy') : 'Non indicata' }}</dd></div>
+              <div><dt>Descrizione</dt><dd>{{ d.descrizione || 'Nessuna descrizione' }}</dd></div>
+            </dl>
+          </section>
+
+          <section class="drawer-section">
+            <div class="drawer-section-heading"><h3>Automazione contabile</h3>
+              <span *ngIf="automazioniContabili.get(d.id) as automazione" class="status-chip">{{ nomeStatoAutomazione(automazione.stato) }}</span>
+            </div>
+            <ng-container *ngIf="automazioniContabili.get(d.id) as automazione; else automazioneNonDisponibile">
+              <p *ngIf="automazione.motivazione" class="iva-warning">{{ automazione.motivazione }}</p>
+              <p *ngIf="automazione.primaNotaId">Scrittura collegata: prima nota #{{ automazione.primaNotaId }}</p>
+              <p *ngIf="automazione.codiceCausale">Causale {{ automazione.codiceCausale }}</p>
+              <button type="button" class="secondary" *ngIf="puoRiprovareAutomazione(automazione)"
+                (click)="riprovaAutomazione(d)" [disabled]="documentoAutomazioneInCorso !== null">
+                {{ documentoAutomazioneInCorso === d.id ? 'Riprovo…' : 'Riprova automazione contabile' }}
+              </button>
+              <p *ngIf="automazione.stato === 'CONTABILIZZATA'">Già contabilizzato: un nuovo tentativo non è consentito.</p>
+            </ng-container>
+            <ng-template #automazioneNonDisponibile>
+              <p>{{ automazioniNonDisponibili.has(d.id) ? 'Stato automazione non disponibile: servizio non raggiungibile.' : 'Nessuna automazione contabile disponibile.' }}</p>
+            </ng-template>
+          </section>
+
+          <section class="drawer-section">
+            <div class="drawer-section-heading"><h3>Revisione e registrazione IVA</h3>
+              <a routerLink="/admin/fiscale/revisione-fatture">Apri coda fiscale</a>
+            </div>
+            <ng-container *ngIf="registrazioniIva.get(d.id) as iva; else nessunaRegistrazioneIva">
+              <span class="status-chip" [attr.data-state]="iva.stato">{{ nomeStatoRegistrazioneIva(iva.stato) }}</span>
+              <p>{{ iva.direzione === 'DA_VERIFICARE' ? 'Direzione da verificare' : iva.direzione === 'ACQUISTO' ? 'Acquisto' : 'Vendita' }}</p>
+              <div class="iva-line-summary" *ngFor="let riga of iva.righe">
+                <strong>Riepilogo {{ riga.numeroRiga }} · {{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }}</strong>
+                <span>{{ riga.trattamento === 'DA_VERIFICARE' ? 'Trattamento da verificare' : riga.trattamento }}</span>
+                <span>Imponibile {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}</span>
+                <span *ngIf="iva.direzione === 'ACQUISTO'">Detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</span>
+              </div>
+              <p class="iva-warning" *ngIf="iva.avvisi">{{ iva.avvisi }}</p>
+              <div class="form-actions">
+                <button type="button" class="secondary" *ngIf="iva.stato === 'DA_VERIFICARE'" (click)="modificaRegistrazioneIva(iva)">Correggi registrazione</button>
+                <button type="button" class="primary" *ngIf="iva.stato === 'DA_VERIFICARE'" (click)="validaRegistrazioneIva(iva)" [disabled]="documentoIvaInCorso !== null">Valida IVA</button>
+                <button type="button" class="secondary" *ngIf="iva.stato === 'VALIDATA'" (click)="riapriRegistrazioneIva(iva)" [disabled]="documentoIvaInCorso !== null">Riapri revisione</button>
+                <button type="button" class="secondary" (click)="toggleStoricoIva(iva.id)">Storico verifiche</button>
+              </div>
+              <div class="iva-history" *ngIf="storicoIvaAperto === iva.id">
+                <p *ngFor="let evento of (eventiIva.get(iva.id) || [])">
+                  <strong>{{ nomeEventoIva(evento.tipo) }}</strong> · {{ evento.creatoIl | date:'dd/MM/yyyy HH:mm' }} · {{ evento.utente }}
+                  <small *ngIf="evento.motivo">{{ evento.motivo }}</small>
+                </p>
+              </div>
+            </ng-container>
+            <ng-template #nessunaRegistrazioneIva>
+              <p>Non è ancora presente una bozza IVA per questo documento.</p>
+              <button type="button" class="secondary" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
+                {{ documentoIvaInCorso === d.id ? 'Generazione…' : 'Crea bozza IVA' }}
+              </button>
+            </ng-template>
+            <div class="iva-editor" *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
+              <h4>Correzione registrazione IVA #{{ registrazioneInModifica.id }}</h4>
+              <div class="iva-edit-grid">
+                <label>Data registrazione<input type="date" name="ivaDataRegistrazione" [(ngModel)]="registrazioneInModifica.dataRegistrazione" required></label>
+                <label>Direzione<select name="ivaDirezione" [(ngModel)]="registrazioneInModifica.direzione" required><option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option></select></label>
+              </div>
+              <div class="iva-edit-row" *ngFor="let riga of registrazioneInModifica.righe; let i = index">
+                <strong>Riepilogo {{ riga.numeroRiga }}</strong>
+                <label>Aliquota %<input type="number" min="0" max="100" step="0.0001" [name]="'ivaAliquota' + i" [(ngModel)]="riga.aliquotaIva"></label>
+                <label>Natura<input type="text" maxlength="4" [name]="'ivaNatura' + i" [(ngModel)]="riga.natura"></label>
+                <label>Imponibile<input type="number" step="0.01" [name]="'ivaImponibile' + i" [(ngModel)]="riga.imponibile" required></label>
+                <label>Imposta<input type="number" step="0.01" [name]="'ivaImposta' + i" [(ngModel)]="riga.imposta" required></label>
+                <label>Esigibilità<select [name]="'ivaEsigibilita' + i" [(ngModel)]="riga.esigibilitaIva"><option value="">—</option><option value="I">Immediata</option><option value="D">Differita</option><option value="S">Scissione pagamenti</option></select></label>
+                <label>Trattamento fiscale<select [name]="'ivaTrattamento' + i" [(ngModel)]="riga.trattamento" required>
+                  <option value="DA_VERIFICARE">Da verificare</option><option value="ORDINARIO">Ordinario</option><option value="ESENTE">Esente</option><option value="NON_IMPONIBILE">Non imponibile</option><option value="FUORI_CAMPO">Fuori campo</option><option value="REGIME_MARGINE">Regime del margine</option><option value="REVERSE_CHARGE">Reverse charge</option><option value="ALTRO">Altro</option>
+                </select></label>
+                <label *ngIf="registrazioneInModifica.direzione === 'ACQUISTO'">Detraibilità %<input type="number" min="0" max="100" step="0.01" [name]="'ivaDetraibilita' + i" [(ngModel)]="riga.percentualeDetraibilita"></label>
+              </div>
+              <label class="iva-reason">Motivo della modifica<input type="text" name="ivaMotivoModifica" maxlength="1000" [(ngModel)]="motivoModificaIva" placeholder="Motivo basato sul documento originale"></label>
+              <div class="form-actions"><button type="button" class="primary" (click)="salvaModificaRegistrazioneIva()" [disabled]="documentoIvaInCorso !== null">Salva correzioni</button><button type="button" class="secondary" (click)="annullaModificaIva()">Annulla</button></div>
+            </div>
+          </section>
+
+          <section class="drawer-section">
+            <div class="drawer-section-heading"><h3>File originali e allegati</h3><span>{{ allegati.get(d.id)?.length ?? 'Caricamento…' }} file</span></div>
+            <div class="attachments" *ngFor="let a of (allegati.get(d.id) || [])">
+              <button type="button" class="file-link" (click)="scaricaAllegato(a)">{{ a.nomeOriginale }}</button>
+              <small>{{ a.dimensioneBytes / 1024 | number:'1.0-0' }} KB · {{ a.tipoContenuto }}</small>
+            </div>
+            <label class="upload-link">+ Allega PDF/XML
+              <input type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" (change)="caricaFile(d.id, $event)">
+            </label>
+          </section>
+
+          <section class="drawer-section">
+            <h3>Prossimo passaggio</h3>
+            <div class="form-actions">
+              <a class="primary-link" routerLink="/admin/fiscale/revisione-fatture">Revisione IVA</a>
+              <a class="secondary-link" routerLink="/admin/contabilita/prima-nota">Prima nota</a>
+            </div>
+          </section>
+
+          <section class="drawer-section" *ngIf="isDocumentoTest(d)">
+            <h3>Archivio di test</h3>
+            <p>Solo i documenti con prefisso TEST- possono essere archiviati tramite questa azione dedicata.</p>
+            <button *ngIf="puoArchiviareDocumentoTest(d)" type="button" class="secondary"
+              (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">Archivia documento TEST</button>
+            <p *ngIf="!puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</p>
+          </section>
+        </section>
       </div>
       <div class="form-actions pagination" *ngIf="documentiFiltrati.length > dimensionePaginaDocumenti">
         <button type="button" class="secondary" (click)="paginaDocumentiPrecedente()" [disabled]="paginaDocumenti === 0">Precedente</button>
