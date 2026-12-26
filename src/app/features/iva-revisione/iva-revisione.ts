@@ -255,6 +255,7 @@ export class IvaRevisioneComponent implements OnInit {
 
   scenarioOrdinario(row: EditableRow): string {
     const nature = row.naturaXml || '';
+    if (nature.toUpperCase() === 'N5') return 'N5: se il veicolo rientra nel metodo globale non è ammessa una libera opzione ordinaria per singola cessione; verificare solo eventuale codice errato o operazione fuori perimetro.';
     if (nature.startsWith('N3')) return 'Non imponibile: nessuna IVA a debito/credito; verificare titolo e prova dell’operazione.';
     if (nature.startsWith('N4')) return 'Esente: nessuna IVA esposta; verificare norma e possibili effetti sul pro-rata.';
     if (nature.startsWith('N1') || nature.startsWith('N2')) return 'Fuori campo/non soggetta: nessuna IVA, verificare territorialità e presupposto.';
