@@ -124,7 +124,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.confermaMassivaAperta).toBeFalse();
   });
 
-  it('suddivide la conferma in blocchi da dieci', async () => {
+  it('suddivide 50 documenti in dieci richieste sequenziali da cinque', async () => {
     const makeItem = (id: number) => ({
       id, nomeFile: 'fattura-' + id + '.xml', stato: 'PRONTO',
       preview: {
@@ -133,22 +133,25 @@ describe('Amministrazione - conferma massiva importazioni', () => {
         riepiloghiIva: [{ imponibile: '100,00', imposta: '22,00' }], avvisi: []
       }
     });
-    component.codaImportazioni = Array.from({ length: 11 }, (_, i) => makeItem(i + 20) as any);
+    component.codaImportazioni = Array.from({ length: 50 }, (_, i) => makeItem(i + 20) as any);
     component.selezionatiMassivi = new Set(component.codaImportazioni.map(item => item.id!));
-    component.riepilogoMassivo = { ...riepilogo, selezionati: 11, validi: 11, bloccati: 0,
-      duplicati: 0, acquisto: 11, vendita: 0, daVerificare: 0, anomalie: 0,
+    component.riepilogoMassivo = { ...riepilogo, selezionati: 50, validi: 50, bloccati: 0,
+      duplicati: 0, acquisto: 50, vendita: 0, daVerificare: 0, anomalie: 0,
       elementi: [] };
     spyOn(component, 'caricaTutto').and.resolveTo();
     spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
     const post = spyOn((component as any).http, 'post').and.returnValue(of({
-      richiesti: 11, registrati: 11, giaRegistrati: 0, bloccati: 0, errori: 0, elementi: []
+      richiesti: 5, registrati: 5, giaRegistrati: 0, bloccati: 0, errori: 0, elementi: []
     }));
 
     component.confermaSelezionatiMassivo();
     await component.eseguiConfermaMassiva();
 
-    expect(post).toHaveBeenCalledTimes(2);
-    expect((post.calls.argsFor(0)[1] as { elementi: unknown[] }).elementi.length).toBe(10);
-    expect((post.calls.argsFor(1)[1] as { elementi: unknown[] }).elementi.length).toBe(1);
+    expect(post).toHaveBeenCalledTimes(10);
+    for (let i = 0; i < 10; i++) {
+      expect((post.calls.argsFor(i)[1] as { elementi: unknown[] }).elementi.length).toBe(5);
+    }
+    expect(component.esitoMassivo?.registrati).toBe(50);
+    expect(component.progressoMassivo).toBe(50);
   });
 });
