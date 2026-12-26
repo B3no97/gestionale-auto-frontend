@@ -13,6 +13,13 @@ describe('sicurezza importazione', () => {
     expect(parseImportoEstratto('12,3,4')).toBeNull();
   });
 
+  it('gestisce snapshot legacy senza array riepiloghi e senza valori numerici', () => {
+    expect(sommaImportiEstratti(undefined, 'imponibile')).toBeNull();
+    expect(sommaImportiEstratti(null, 'imponibile')).toBeNull();
+    expect(sommaImportiEstratti([{}], 'imponibile')).toBeNull();
+    expect(sommaImportiEstratti([{ imponibile: null as any }], 'imponibile')).toBeNull();
+  });
+
   it('converte importi validi italiani senza perdere gli zeri reali', () => {
     expect(parseImportoEstratto('1.234,56')).toBe(1234.56);
     expect(parseImportoEstratto('0,00')).toBe(0);
