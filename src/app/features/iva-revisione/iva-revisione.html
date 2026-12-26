@@ -33,7 +33,7 @@
             <td>{{ formatEuro(d.totaleImpostaXml) }}</td><td>{{ formatEuro(d.totaleImpostaAttesa) }}</td>
             <td>{{ d.statoRevisione }}</td>
             <td><button class="link" type="button" (click)="apri(d)">Apri revisione</button>
-              <button class="link" type="button" *ngIf="d.statoRevisione === 'CONFERMATA_STAGING'" (click)="apriAzione(d, 'RIAPRI')">Riapri</button>
+              <button class="link" type="button" *ngIf="d.statoRevisione === 'CONFERMATA_STAGING' || d.statoRevisione === 'STORNATA_STAGING'" (click)="apriAzione(d, 'RIAPRI')">Riapri</button>
               <button class="link" type="button" *ngIf="d.statoRevisione === 'CONFERMATA_STAGING'" (click)="apriAzione(d, 'STORNA')">Storna</button></td>
           </tr>
         </tbody>
