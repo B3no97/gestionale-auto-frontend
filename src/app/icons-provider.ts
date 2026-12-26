@@ -1,8 +1,43 @@
 import {
-  MenuFoldOutline,
-  MenuUnfoldOutline,
+  AuditOutline,
+  BalanceOutline,
+  BarChartOutline,
+  BookOutline,
+  CalculatorOutline,
+  CarOutline,
+  ContactsOutline,
+  DashboardOutline,
+  FileTextOutline,
   FormOutline,
-  DashboardOutline
+  GlobalOutline,
+  LogoutOutline,
+  MenuFoldOutline,
+  MenuOutline,
+  MenuUnfoldOutline,
+  ReadOutline,
+  SettingOutline,
+  UnorderedListOutline,
+  WalletOutline
 } from '@ant-design/icons-angular/icons';
 
-export const icons = [MenuFoldOutline, MenuUnfoldOutline, DashboardOutline, FormOutline];
+export const icons = [
+  AuditOutline,
+  BalanceOutline,
+  BarChartOutline,
+  BookOutline,
+  CalculatorOutline,
+  CarOutline,
+  ContactsOutline,
+  DashboardOutline,
+  FileTextOutline,
+  FormOutline,
+  GlobalOutline,
+  LogoutOutline,
+  MenuFoldOutline,
+  MenuOutline,
+  MenuUnfoldOutline,
+  ReadOutline,
+  SettingOutline,
+  UnorderedListOutline,
+  WalletOutline
+];
