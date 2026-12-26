@@ -615,12 +615,28 @@ export class ContabilitaComponent implements OnInit {
     return Number((this.totaleDareBozza - this.totaleAvereBozza).toFixed(2));
   }
 
+  get righeBozzaValide(): boolean {
+    return this.nuovaScrittura.righe.length >= 2 && this.nuovaScrittura.righe.every(riga => {
+      const dare = Number(riga.dare);
+      const avere = Number(riga.avere);
+      const importiValidi = [dare, avere].every(importo =>
+        Number.isFinite(importo) && importo >= 0
+          && Math.abs(importo * 100 - Math.round(importo * 100)) < 0.0000001
+      );
+      return importiValidi && ((dare > 0 && avere === 0) || (avere > 0 && dare === 0));
+    });
+  }
+
   get contiMovimentabili(): ContoContabile[] {
     return this.conti.filter(conto => conto.attivo && conto.movimentabile);
   }
 
   async creaBozzaPrimaNota(): Promise<void> {
     if (this.salvataggio) return;
+    if (!this.righeBozzaValide) {
+      this.errore = 'Ogni riga deve avere un importo positivo solo in Dare oppure solo in Avere, con massimo due decimali.';
+      return;
+    }
     this.salvataggio = true;
     this.errore = '';
     const payload = {

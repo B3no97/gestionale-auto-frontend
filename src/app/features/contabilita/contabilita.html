@@ -243,7 +243,7 @@
           <span [class.unbalanced]="differenzaBozza !== 0">Differenza <strong>{{ formattaEuro(differenzaBozza) }}</strong></span>
         </div>
         <div class="form-actions wide">
-          <button class="primary" type="submit" [disabled]="!primaNotaForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva bozza' }}</button>
+          <button class="primary" type="submit" [disabled]="!primaNotaForm.valid || !righeBozzaValide || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva bozza' }}</button>
         </div>
       </form>
     </section>
