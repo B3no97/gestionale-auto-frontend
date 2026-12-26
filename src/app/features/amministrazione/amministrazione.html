@@ -195,13 +195,13 @@
                   <small *ngIf="automazione.motivazione" class="iva-warning">{{ automazione.motivazione }}</small>
                   <small *ngIf="automazione.primaNotaId">Prima nota #{{ automazione.primaNotaId }}</small>
                   <small *ngIf="automazione.codiceCausale">Causale {{ automazione.codiceCausale }}</small>
-                  <button type="button" class="file-link" *ngIf="puoRiprovareAutomazione(automazione.stato, automazione.retryConsentito)"
+                  <button type="button" class="file-link" *ngIf="puoRiprovareAutomazione(automazione)"
                     (click)="riprovaAutomazione(d)" [disabled]="documentoAutomazioneInCorso !== null">
                     {{ documentoAutomazioneInCorso === d.id ? 'Riprovo…' : 'Riprova automazione' }}
                   </button>
                   <small *ngIf="automazione.stato === 'CONTABILIZZATA'">Già contabilizzato: nuovo tentativo non consentito.</small>
                 </ng-container>
-                <small *ngIf="!automazioniContabili.has(d.id)">Stato non disponibile.</small>
+                <small *ngIf="automazioniNonDisponibili.has(d.id)">Stato non disponibile: API automazione non raggiungibile.</small>
               </td>
               <td class="iva-cell">
                 <ng-container *ngIf="registrazioniIva.get(d.id) as iva; else creaBozza">
