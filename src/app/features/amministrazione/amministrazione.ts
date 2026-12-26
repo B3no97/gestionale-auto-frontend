@@ -153,6 +153,10 @@ export class AmministrazioneComponent implements OnInit {
   automazioniContabili = new Map<number, AutomazioneContabileView>();
   automazioniNonDisponibili = new Set<number>();
   documentoAutomazioneInCorso: number | null = null;
+  documentoTestDaArchiviare: Documento | null = null;
+  motivoArchiviazioneTest = '';
+  archiviazioneTestInCorso = false;
+  erroreArchiviazioneTest = '';
   registrazioniIva = new Map<number, RegistrazioneIva>();
   documentoIvaInCorso: number | null = null;
   registrazioneInModifica: RegistrazioneIva | null = null;
@@ -222,6 +226,61 @@ export class AmministrazioneComponent implements OnInit {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
       this.caricamento = false;
+    }
+  }
+
+  isDocumentoTest(documento: Documento): boolean {
+    const numero = (documento.numeroDocumento || '').trim().toUpperCase();
+    const descrizione = (documento.descrizione || '').trim().toUpperCase();
+    return numero.startsWith('TEST-') || descrizione.startsWith('TEST-');
+  }
+
+  puoArchiviareDocumentoTest(documento: Documento): boolean {
+    return this.isDocumentoTest(documento) && documento.stato !== 'ARCHIVIATO';
+  }
+
+  motivoBloccoArchiviazioneTest(documento: Documento): string {
+    if (!this.isDocumentoTest(documento)) return 'Non archiviabile: numero e descrizione devono riportare il prefisso TEST-.';
+    if (documento.stato === 'ARCHIVIATO') return 'Documento già archiviato.';
+    return 'Archiviazione consentita solo a utenti autenticati con ruolo ROLE_USER e se non esistono registrazioni IVA, movimenti margine o scritture di prima nota attivi.';
+  }
+
+  apriArchiviazioneTest(documento: Documento): void {
+    if (!this.puoArchiviareDocumentoTest(documento)) return;
+    this.documentoTestDaArchiviare = documento;
+    this.motivoArchiviazioneTest = '';
+    this.erroreArchiviazioneTest = '';
+  }
+
+  chiudiArchiviazioneTest(): void {
+    if (this.archiviazioneTestInCorso) return;
+    this.documentoTestDaArchiviare = null;
+    this.motivoArchiviazioneTest = '';
+    this.erroreArchiviazioneTest = '';
+  }
+
+  async confermaArchiviazioneTest(): Promise<void> {
+    const documento = this.documentoTestDaArchiviare;
+    const motivo = this.motivoArchiviazioneTest.trim();
+    if (!documento || !this.puoArchiviareDocumentoTest(documento) || !motivo || this.archiviazioneTestInCorso) return;
+    this.archiviazioneTestInCorso = true;
+    this.erroreArchiviazioneTest = '';
+    try {
+      await firstValueFrom(this.http.post(
+        `${environment.apiUrl}/iva/documenti/${documento.id}/archivia-test`,
+        { motivo }
+      ));
+      this.documentoTestDaArchiviare = null;
+      this.motivoArchiviazioneTest = '';
+      await this.caricaTutto();
+      this.mostraSuccesso('Documento TEST archiviato logicamente. Audit conservato; nessun file o record è stato eliminato fisicamente.');
+    } catch (error) {
+      const httpError = error as HttpErrorResponse;
+      this.erroreArchiviazioneTest = httpError.error?.message
+        || httpError.error?.error
+        || 'Archiviazione non consentita. Verifica ruolo, etichetta TEST- e collegamenti contabili attivi.';
+    } finally {
+      this.archiviazioneTestInCorso = false;
     }
   }
 
