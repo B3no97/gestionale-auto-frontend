@@ -2,8 +2,8 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">AREA AMMINISTRATIVA</p>
-      <h1>Amministrazione</h1>
-      <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
+      <h1>{{ sezione === 'documenti' ? 'Documenti' : 'Anagrafiche' }}</h1>
+      <p class="subtitle">{{ sezione === 'documenti' ? 'Archivio unico dei documenti e delle lavorazioni amministrative collegate.' : 'Rubrica unica di clienti, fornitori e controparti.' }}</p>
     </div>
     <div class="heading-meta" aria-live="polite">
       <ng-container *ngIf="!caricamento && !errore; else contatoriNonDisponibili">
@@ -25,9 +25,9 @@
   </div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
 
-  <nav class="tabs" aria-label="Sezioni amministrazione">
-    <button type="button" [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
-    <button type="button" [class.active]="sezione === 'anagrafiche'" (click)="selezionaSezione('anagrafiche')">Anagrafiche</button>
+  <nav class="workspace-switch" aria-label="Area amministrativa">
+    <a routerLink="/admin/amministrazione/documenti" [class.active]="sezione === 'documenti'" [attr.aria-current]="sezione === 'documenti' ? 'page' : null">Documenti</a>
+    <a routerLink="/admin/amministrazione/anagrafiche" [class.active]="sezione === 'anagrafiche'" [attr.aria-current]="sezione === 'anagrafiche' ? 'page' : null">Anagrafiche</a>
   </nav>
 
   <ng-container *ngIf="sezione === 'documenti'">
