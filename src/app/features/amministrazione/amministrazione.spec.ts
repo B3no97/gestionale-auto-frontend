@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AmministrazioneComponent } from './amministrazione';
 
@@ -22,7 +23,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AmministrazioneComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     }).compileComponents();
 
     fixture = TestBed.createComponent(AmministrazioneComponent);
@@ -205,6 +206,38 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.documentiFiltrati.length).toBe(1);
     expect(component.documentiPaginati[0].id).toBe(23);
     expect(component.paginaDocumenti).toBe(0);
+  });
+
+
+  it('filtra documenti per tipo, direzione, stato e intervallo date', () => {
+    component.documenti = [
+      { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'ACQ-1', dataDocumento: '2026-10-10', valuta: 'EUR' },
+      { id: 2, tipo: 'FATTURA_VENDITA', stato: 'REGISTRATO', numeroDocumento: 'VEN-1', dataDocumento: '2026-11-10', valuta: 'EUR' },
+      { id: 3, tipo: 'FATTURA_ACQUISTO', stato: 'BOZZA', numeroDocumento: 'ACQ-2', dataDocumento: '2026-12-10', valuta: 'EUR' }
+    ] as any;
+    component.filtroDirezioneDocumento = 'ACQUISTO';
+    component.filtroDalDocumento = '2026-10-01';
+    component.filtroAlDocumento = '2026-11-30';
+    expect(component.documentiFiltrati.map(d => d.id)).toEqual([1]);
+    component.azzeraFiltriDocumenti();
+    component.filtroStatoDocumento = 'BOZZA';
+    expect(component.documentiFiltrati.map(d => d.id)).toEqual([3]);
+    component.filtroTipoDocumento = 'FATTURA_VENDITA';
+    expect(component.documentiFiltrati).toEqual([]);
+    expect(component.filtriDocumentiAttivi).toBe(2);
+  });
+
+  it('deriva un unico stato utente italiano senza esporre i codici tecnici', () => {
+    const doc = { id: 90, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR' } as any;
+    component.registrazioniIva.set(90, { id: 1, documentoId: 90, dataRegistrazione: '2026-12-01',
+      direzione: 'ACQUISTO', stato: 'DA_VERIFICARE', righe: [] });
+    expect(component.nomeStatoDocumento(doc)).toBe('Da revisionare IVA');
+    component.registrazioniIva.set(90, { ...component.registrazioniIva.get(90)!, stato: 'VALIDATA' });
+    expect(component.nomeStatoDocumento(doc)).toBe('IVA confermata');
+    component.automazioniContabili.set(90, { stato: 'CONTABILIZZATA' } as any);
+    expect(component.nomeStatoDocumento(doc)).toBe('Contabilizzato');
+    doc.stato = 'ARCHIVIATO';
+    expect(component.nomeStatoDocumento(doc)).toBe('Archiviato');
   });
 
   it('separa conteggi e consultazione dei documenti attivi e archiviati', () => {
