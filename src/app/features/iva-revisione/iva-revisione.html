@@ -32,7 +32,9 @@
             <td>{{ d.direzioneSuggerita || 'Da verificare' }}</td>
             <td>{{ formatEuro(d.totaleImpostaXml) }}</td><td>{{ formatEuro(d.totaleImpostaAttesa) }}</td>
             <td>{{ d.statoRevisione }}</td>
-            <td><button class="link" type="button" (click)="apri(d)">Apri revisione</button></td>
+            <td><button class="link" type="button" (click)="apri(d)">Apri revisione</button>
+              <button class="link" type="button" *ngIf="d.statoRevisione === 'CONFERMATA_STAGING'" (click)="apriAzione(d, 'RIAPRI')">Riapri</button>
+              <button class="link" type="button" *ngIf="d.statoRevisione === 'CONFERMATA_STAGING'" (click)="apriAzione(d, 'STORNA')">Storna</button></td>
           </tr>
         </tbody>
       </table>
@@ -105,5 +107,15 @@
     <div class="notice warning">Originale XML, imposta attesa e differenza restano conservati. La classificazione delle spese e la percentuale di detraibilità richiedono evidenza documentale; nessuna detraibilità viene presunta.</div>
     <footer><button class="secondary" type="button" (click)="chiudiModale()" [disabled]="salvataggio">Annulla</button>
       <button class="primary" type="button" (click)="confermaFattura()" [disabled]="salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Conferma revisione in staging' }}</button></footer>
+  </section>
+</div>
+
+<div class="modal-backdrop" *ngIf="azioneDoc && azioneTipo" (click)="chiudiAzione()">
+  <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="action-title" (click)="$event.stopPropagation()">
+    <h2 id="action-title">{{ azioneTipo === 'RIAPRI' ? 'Riapertura controllata' : 'Storno della revisione staging' }}</h2>
+    <p>Documento #{{ azioneDoc.documentoId }} · {{ azioneDoc.numeroDocumento || 'Numero non indicato' }}</p>
+    <label>Motivo obbligatorio <textarea rows="3" maxlength="1000" [(ngModel)]="motivoAzione"></textarea></label>
+    <footer><button class="secondary" type="button" (click)="chiudiAzione()" [disabled]="salvataggio">Annulla</button>
+      <button class="primary" type="button" (click)="eseguiAzione()" [disabled]="salvataggio || !motivoAzione.trim()">{{ salvataggio ? 'Elaborazione…' : (azioneTipo === 'RIAPRI' ? 'Riapri revisione' : 'Storna revisione') }}</button></footer>
   </section>
 </div>
