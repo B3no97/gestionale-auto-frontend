@@ -27,6 +27,18 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Configure isolated staging API
+        env:
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: |
+          if [ -z "$STAGING_API_URL" ]; then
+            echo "::notice::GitHub Pages deployment skipped: repository variable STAGING_API_URL is not configured."
+          elif [ "$STAGING_API_URL" = "https://gestionale-auto-backend.onrender.com/api" ]; then
+            echo "::error::STAGING_API_URL cannot point to the production API."
+            exit 1
+          else
+            sed -i "s|https://staging-api-not-configured.invalid/api|$STAGING_API_URL|" src/environments/environment.pages.ts
+          fi
       - name: Build Angular staging
         run: npm run build -- --configuration pages
       - name: Configure SPA fallback
@@ -37,6 +49,7 @@ jobs:
           path: dist/auto-portal/browser
 
   deploy:
+    if: ${{ vars.STAGING_API_URL != '' && vars.STAGING_API_URL != 'https://gestionale-auto-backend.onrender.com/api' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
