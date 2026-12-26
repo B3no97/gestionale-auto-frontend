@@ -208,24 +208,17 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   private trattamentoDaNatura(row: EditableRow): Treatment {
-    const natura = row.naturaXml || '';
-    if (natura.startsWith('N1') || natura.startsWith('N2')) return 'FUORI_CAMPO';
-    if (natura.startsWith('N3')) return 'NON_IMPONIBILE';
-    if (natura.startsWith('N4')) return 'ESENTE';
-    if (natura.startsWith('N5')) return 'REGIME_MARGINE';
-    if (natura.startsWith('N6')) return 'REVERSE_CHARGE';
-    return row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 ? 'ORDINARIO' : 'DA_VERIFICARE';
+    // Solo N5 può preimpostare il registro margine. Ogni altro codice richiede
+    // una scelta esplicita di Simone, anche quando il trattamento sembra deducibile dal codice.
+    return (row.naturaXml || '').trim().toUpperCase() === 'N5'
+      ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
   }
 
   private trattamentoSpesaMargine(row: EditableRow): Treatment {
-    const natura = row.naturaXml || '';
-    if (natura.startsWith('N1') || natura.startsWith('N2')) return 'FUORI_CAMPO';
-    if (natura.startsWith('N3')) return 'NON_IMPONIBILE';
-    if (natura.startsWith('N4')) return 'ESENTE';
-    if (natura.startsWith('N5')) return 'REGIME_MARGINE';
-    if (natura.startsWith('N6')) return 'REVERSE_CHARGE';
-    if (row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 && !natura) return 'ORDINARIO';
-    return 'DA_VERIFICARE';
+    // Le spese non diventano automaticamente margine/ordinario in base al solo XML.
+    // N5 resta l'unico codice con proposta automatica; gli altri richiedono scelta.
+    return (row.naturaXml || '').trim().toUpperCase() === 'N5'
+      ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
   }
 
   private treatmentFor(classification: string): Treatment {
