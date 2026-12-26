@@ -31,6 +31,7 @@ interface ReviewDocument {
   dataDocumento: string;
   direzioneSuggerita: string | null;
   statoRevisione: string;
+  ammessaAlMargineDocumentata: boolean;
   totaleDocumento: number | null;
   totaleImpostaXml: number;
   totaleImpostaAttesa: number;
@@ -295,7 +296,7 @@ export class IvaRevisioneComponent implements OnInit {
     return (doc.tipo === 'FATTURA_VENDITA' || doc.tipo === 'FATTURA_ACQUISTO') &&
       (doc.direzioneSuggerita === 'VENDITA' || doc.direzioneSuggerita === 'ACQUISTO') &&
       doc.statoRevisione === 'DA_CONFERMARE' && (!doc.audit || doc.audit.length === 0) && doc.righe.length > 0 &&
-      doc.righe.every(r => r.classificazioneSuggerita === 'N5_MARGINE_DA_VERIFICARE' &&
+      doc.ammessaAlMargineDocumentata && doc.righe.every(r => r.classificazioneSuggerita === 'N5_MARGINE_DA_VERIFICARE' &&
         r.naturaXml?.toUpperCase() === 'N5' && r.impostaXml === 0 &&
         (!r.esigibilitaIvaXml || r.esigibilitaIvaXml === 'I'));
   }
