@@ -6,6 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
+import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
+import type { StatoAutomazione } from './automazione-contabile';
 
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
@@ -26,8 +28,6 @@ interface Anagrafica {
   provincia?: string;
   note?: string;
 }
-
-type StatoAutomazione = 'IN_ATTESA' | 'BOZZA_GENERATA' | 'CONTABILIZZATA' | 'DA_VERIFICARE';
 
 interface AutomazioneContabile {
   stato: StatoAutomazione;
@@ -216,15 +216,6 @@ export class AmministrazioneComponent implements OnInit {
       }
     }));
     this.automazioniContabili = new Map(entries);
-  }
-
-  nomeStatoAutomazione(stato: StatoAutomazione): string {
-    switch (stato) {
-      case 'IN_ATTESA': return 'In attesa';
-      case 'BOZZA_GENERATA': return 'Bozza generata';
-      case 'CONTABILIZZATA': return 'Contabilizzato';
-      case 'DA_VERIFICARE': return 'Da verificare';
-    }
   }
 
   async riprovaAutomazione(documento: Documento): Promise<void> {
