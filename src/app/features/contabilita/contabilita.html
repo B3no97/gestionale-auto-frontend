@@ -262,7 +262,7 @@
                 <strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small>
                 <small *ngIf="entry.riferimentoOrigine">{{ entry.riferimentoOrigine }}</small>
               </td>
-              <td>{{ entry.origine }}<small *ngIf="entry.riferimentoOrigine">{{ entry.riferimentoOrigine }}</small></td>
+              <td>{{ entry.origine }}</td>
               <td>{{ formattaEuro(entry.totaleDare) }}</td>
               <td>{{ formattaEuro(entry.totaleAvere) }}</td>
               <td [class.unbalanced]="entry.differenza !== 0">{{ formattaEuro(entry.differenza) }}</td>
@@ -407,26 +407,28 @@
       <div class="report-filters">
         <label>Tipo partitario
           <select name="tipoPartitarioPartitario" [ngModel]="tipoPartitarioPartitario"
-            (ngModelChange)="aggiornaTipoPartitario($event)">
+            (ngModelChange)="aggiornaTipoPartitario($event)" [disabled]="caricamentoPartitario">
             <option value="CLIENTE">Clienti</option>
             <option value="FORNITORE">Fornitori</option>
           </select>
         </label>
         <label>Cliente / fornitore
-          <select name="anagraficaPartitarioId" [(ngModel)]="anagraficaPartitarioId">
+          <select name="anagraficaPartitarioId" [ngModel]="anagraficaPartitarioId"
+            (ngModelChange)="aggiornaAnagraficaPartitario($event)" [disabled]="caricamentoPartitario">
             <option [ngValue]="null">Seleziona un'anagrafica</option>
             <option *ngFor="let anagrafica of anagraficheCompatibiliPartitario()" [ngValue]="anagrafica.id">{{ anagrafica.denominazione }}</option>
           </select>
         </label>
-        <label>Dal<input type="date" name="partitarioDal" [(ngModel)]="reportDal"></label>
-        <label>Al<input type="date" name="partitarioAl" [(ngModel)]="reportAl"></label>
-        <button type="button" class="primary" (click)="caricaPartitario()" [disabled]="!anagraficaPartitarioId">Carica partitario</button>
+        <label>Dal<input type="date" name="partitarioDal" [(ngModel)]="reportDal" (ngModelChange)="aggiornaDatePartitario()" [disabled]="caricamentoPartitario"></label>
+        <label>Al<input type="date" name="partitarioAl" [(ngModel)]="reportAl" (ngModelChange)="aggiornaDatePartitario()" [disabled]="caricamentoPartitario"></label>
+        <button type="button" class="primary" (click)="caricaPartitario()" [disabled]="!anagraficaPartitarioId || caricamentoPartitario">{{ caricamentoPartitario ? 'Caricamento…' : 'Carica partitario' }}</button>
       </div>
       <div class="journal-totals" *ngIf="partitario.length">
         <span>Saldo finale <strong>{{ formattaEuro(saldoFinalePartitario) }}</strong></span>
         <span>Movimenti <strong>{{ partitario.length }}</strong></span>
       </div>
-      <div class="empty" *ngIf="partitario.length === 0">Seleziona un cliente o fornitore e genera il partitario. Vengono mostrate soltanto le righe associate a conti del partitario selezionato.</div>
+      <div class="empty" *ngIf="!partitarioCaricato">Seleziona un cliente o fornitore e genera il partitario. Vengono mostrate soltanto le righe associate a conti del partitario selezionato.</div>
+      <div class="empty" *ngIf="partitarioCaricato && partitario.length === 0">Nessun saldo iniziale o movimento per la controparte e l'intervallo selezionati.</div>
       <div class="table-wrap" *ngIf="partitario.length">
         <table>
           <thead><tr><th>Data</th><th>Scrittura</th><th>Conto</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>

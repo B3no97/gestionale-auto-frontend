@@ -158,6 +158,8 @@ export class ContabilitaComponent implements OnInit {
   anagraficaPartitarioId: number | null = null;
   tipoPartitarioPartitario: TipoPartitarioOperativo = 'CLIENTE';
   partitario: RigaPartitario[] = [];
+  partitarioCaricato = false;
+  caricamentoPartitario = false;
   primaNota: PrimaNota[] = [];
   periodi: PeriodoContabile[] = [];
   bilancio: RigaBilancio[] = [];
@@ -243,15 +245,13 @@ export class ContabilitaComponent implements OnInit {
         firstValueFrom(this.http.get<CausaleContabile[]>(`${this.apiUrl}/contabilita/causali`)),
         firstValueFrom(this.http.get<AnagraficaAmministrativa[]>(`${this.apiUrl}/amministrazione/anagrafiche`)),
         firstValueFrom(this.http.get<PrimaNota[]>(`${this.apiUrl}/contabilita/prima-nota`)),
-        firstValueFrom(this.http.get<PeriodoContabile[]>(`${this.apiUrl}/contabilita/periodi`)),
-        firstValueFrom(this.http.get<AnagraficaAmministrativa[]>(`${this.apiUrl}/amministrazione/anagrafiche`))
+        firstValueFrom(this.http.get<PeriodoContabile[]>(`${this.apiUrl}/contabilita/periodi`))
       ]);
       this.conti = conti;
       this.causali = causali;
       this.anagrafiche = anagrafiche;
       this.primaNota = primaNota;
       this.periodi = periodi;
-      this.anagrafiche = anagrafiche;
     } catch {
       this.errore = 'Non è stato possibile caricare il piano dei conti e la prima nota.';
     } finally {
@@ -364,21 +364,39 @@ export class ContabilitaComponent implements OnInit {
   }
 
   async caricaPartitario(): Promise<void> {
+    if (this.caricamentoPartitario) return;
     if (!this.anagraficaPartitarioId) {
       this.partitario = [];
+      this.partitarioCaricato = false;
       this.errore = 'Seleziona un cliente o fornitore per consultare il partitario.';
       return;
     }
     this.errore = '';
     this.partitario = [];
+    this.partitarioCaricato = false;
+    this.caricamentoPartitario = true;
     try {
       this.partitario = await firstValueFrom(this.http.get<RigaPartitario[]>(
         `${this.apiUrl}/contabilita/partitari/${this.tipoPartitarioPartitario}/${this.anagraficaPartitarioId}`,
         { params: { dal: this.reportDal, al: this.reportAl } }
       ));
+      this.partitarioCaricato = true;
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile caricare il partitario.';
+    } finally {
+      this.caricamentoPartitario = false;
     }
+  }
+
+  aggiornaAnagraficaPartitario(anagraficaId: number | null): void {
+    this.anagraficaPartitarioId = anagraficaId;
+    this.partitario = [];
+    this.partitarioCaricato = false;
+  }
+
+  aggiornaDatePartitario(): void {
+    this.partitario = [];
+    this.partitarioCaricato = false;
   }
 
   aggiornaTipoPartitario(tipo: TipoPartitarioOperativo): void {
@@ -387,6 +405,7 @@ export class ContabilitaComponent implements OnInit {
       this.anagraficaPartitarioId = null;
     }
     this.partitario = [];
+    this.partitarioCaricato = false;
   }
 
   anagraficheCompatibiliPartitario(): AnagraficaAmministrativa[] {
