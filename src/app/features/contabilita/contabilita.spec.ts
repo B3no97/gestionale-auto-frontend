@@ -79,6 +79,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(request.request.body.righe.length).toBe(2);
     expect(request.request.body.righe[0].anagraficaId).toBe(10);
     request.flush({ id: 99, stato: 'BOZZA' });
+    await Promise.resolve();
     caricaDatiIniziali();
     await saving;
 
@@ -90,7 +91,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     component.aggiornaTipoPartitario('CLIENTE');
     component.aggiornaAnagraficaPartitario(10);
     const loading = component.caricaPartitario();
-    const request = http.expectOne(`${apiUrl}/contabilita/partitari/CLIENTE/10`);
+    const request = http.expectOne(request => request.url === `${apiUrl}/contabilita/partitari/CLIENTE/10`);
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('dal')).toBe(component.reportDal);
     expect(request.request.params.get('al')).toBe(component.reportAl);
@@ -111,7 +112,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   it('distingue un partitario caricato senza movimenti da uno non ancora caricato', async () => {
     component.aggiornaAnagraficaPartitario(10);
     const loading = component.caricaPartitario();
-    http.expectOne(`${apiUrl}/contabilita/partitari/CLIENTE/10`).flush([]);
+    http.expectOne(request => request.url === `${apiUrl}/contabilita/partitari/CLIENTE/10`).flush([]);
     await loading;
 
     expect(component.partitarioCaricato).toBeTrue();
@@ -143,7 +144,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   it('impedisce richieste duplicate mentre il partitario è in caricamento', async () => {
     component.aggiornaAnagraficaPartitario(10);
     const first = component.caricaPartitario();
-    const request = http.expectOne(`${apiUrl}/contabilita/partitari/CLIENTE/10`);
+    const request = http.expectOne(request => request.url === `${apiUrl}/contabilita/partitari/CLIENTE/10`);
     await component.caricaPartitario();
     http.expectNone(`${apiUrl}/contabilita/partitari/CLIENTE/10`);
     request.flush([]);
@@ -154,7 +155,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   it('gestisce un errore API senza lasciare il partitario in caricamento', async () => {
     component.aggiornaAnagraficaPartitario(10);
     const loading = component.caricaPartitario();
-    http.expectOne(`${apiUrl}/contabilita/partitari/CLIENTE/10`)
+    http.expectOne(request => request.url === `${apiUrl}/contabilita/partitari/CLIENTE/10`)
       .flush({ message: 'Errore simulato' }, { status: 500, statusText: 'Server Error' });
     await loading;
 
@@ -171,6 +172,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     spyOn(window, 'confirm').and.returnValue(false);
     const quadrata = { id: 51, stato: 'BOZZA', differenza: 0 } as any;
     await component.contabilizza(quadrata);
+    expect(window.confirm).toHaveBeenCalledTimes(1);
     http.expectNone(`${apiUrl}/contabilita/prima-nota/51/contabilizza`);
   });
 });
