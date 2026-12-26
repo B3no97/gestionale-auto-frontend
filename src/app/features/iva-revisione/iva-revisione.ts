@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -51,7 +52,7 @@ interface EditableRow extends ReviewRow {
 @Component({
   selector: 'app-iva-revisione',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './iva-revisione.html',
   styleUrl: './iva-revisione.scss'
 })
@@ -105,7 +106,7 @@ export class IvaRevisioneComponent implements OnInit {
 
   apri(doc: ReviewDocument): void {
     this.attivo = doc;
-    this.direzione = doc.direzioneSuggerita === 'VENDITA' ? 'VENDITA' : 'ACQUISTO';
+    this.direzione = doc.direzioneSuggerita === 'VENDITA' ? 'VENDITA' : doc.direzioneSuggerita === 'ACQUISTO' ? 'ACQUISTO' : 'DA_VERIFICARE';
     this.motivo = '';
     this.righe = doc.righe.map(r => {
       const classification = this.defaultClassification(r, this.direzione);
@@ -125,11 +126,11 @@ export class IvaRevisioneComponent implements OnInit {
 
   private defaultClassification(row: ReviewRow, direction: string): string {
     switch (row.classificazioneSuggerita) {
-      case 'ORDINARIO_DA_CONFERMARE': return direction === 'VENDITA' ? 'VENDITA_ORDINARIA' : 'SPESA_DETRAIBILE';
+      case 'ORDINARIO_DA_CONFERMARE': return direction === 'VENDITA' ? 'VENDITA_ORDINARIA' : 'DA_VERIFICARE';
       case 'FUORI_CAMPO': return 'FUORI_CAMPO';
       case 'NON_IMPONIBILE': return 'NON_IMPONIBILE';
       case 'ESENTE': return 'ESENTE';
-      case 'REGIME_MARGINE': return direction === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'ACQUISTO_VEICOLO_MARGINE';
+      case 'REGIME_MARGINE': return direction === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'DA_VERIFICARE';
       case 'REVERSE_CHARGE': return 'REVERSE_CHARGE';
       default: return 'DA_VERIFICARE';
     }
