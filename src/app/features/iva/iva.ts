@@ -424,6 +424,32 @@ export class IvaComponent implements OnInit {
     return this.documenti.find(d => d.id === this.nuovaOperazione.documentoId);
   }
 
+  get documentoManualeSelezionato(): Documento | undefined {
+    return this.documenti.find(d => d.id === this.nuovaRegistrazioneManuale.documentoId);
+  }
+
+  get documentoManualeSelezionatoTest(): boolean {
+    const d = this.documentoManualeSelezionato;
+    return !!d && ((d.numeroDocumento || '').toUpperCase().startsWith('TEST-') ||
+      (d.descrizione || '').toUpperCase().startsWith('TEST-'));
+  }
+
+  async archiviaDocumentoTest(): Promise<void> {
+    const documento = this.documentoManualeSelezionato;
+    if (!documento || !this.documentoManualeSelezionatoTest || this.salvataggio) return;
+    this.apriAzioneModal('Archivia documento di test', 'Il documento sarà marcato ARCHIVIATO, non eliminato. È consentito solo per etichette TEST- e solo se non ha registrazioni IVA o operazioni margine attive.', 'Archivia TEST', true, async motivo => {
+      this.salvataggio = true; this.errore = '';
+      try {
+        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/documenti/${documento.id}/archivia-test`, { motivo }));
+        this.nuovaRegistrazioneManuale.documentoId = null;
+        await this.carica();
+        this.mostraSuccesso('Documento TEST archiviato con audit; nessun dato è stato eliminato.');
+      } catch (error: any) {
+        this.errore = error?.error?.message || 'Archiviazione TEST non riuscita.';
+      } finally { this.salvataggio = false; }
+    });
+  }
+
   get richiedeMotivoDocumentoGenerico(): boolean {
     return this.documentoOperazioneSelezionato?.tipo === 'ALTRO';
   }
