@@ -209,6 +209,23 @@ describe('Amministrazione - conferma massiva importazioni', () => {
   });
 
 
+
+  it('apre la scheda documento accessibile e chiude con Escape', () => {
+    const documento = { id: 91, tipo: 'FATTURA_ACQUISTO' as const, stato: 'REGISTRATO' as const,
+      numeroDocumento: 'ACQ-91', dataDocumento: '2026-12-01', valuta: 'EUR', totale: 122 } as any;
+    spyOn(component, 'caricaAllegati').and.resolveTo();
+    component.apriDettaglioDocumento(documento);
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('.document-drawer[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.textContent).toContain('ACQ-91');
+    expect(dialog.textContent).toContain('Automazione contabile');
+    expect(dialog.textContent).toContain('Revisione e registrazione IVA');
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(component.documentoDettaglio).toBeNull();
+  });
+
   it('filtra documenti per tipo, direzione, stato e intervallo date', () => {
     component.documenti = [
       { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'ACQ-1', dataDocumento: '2026-10-10', valuta: 'EUR' },
