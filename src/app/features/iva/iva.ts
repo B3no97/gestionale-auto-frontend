@@ -201,6 +201,11 @@ interface MovimentoF24 {
   motivoAnnullamento?: string | null;
 }
 
+export function isTestF24Label(protocollo?: string | null, note?: string | null): boolean {
+  return (protocollo || '').trim().toUpperCase().startsWith('TEST-')
+    || (note || '').trim().toUpperCase().startsWith('TEST-');
+}
+
 interface RegistroIva {
   dal: string;
   al: string;
@@ -688,8 +693,7 @@ export class IvaComponent implements OnInit {
       finally { this.salvataggio = false; }
     });
   }  isMovimentoF24Test(movimento: MovimentoF24): boolean {
-    return (movimento.protocollo || '').trim().toUpperCase().startsWith('TEST-')
-      || (movimento.note || '').trim().toUpperCase().startsWith('TEST-');
+    return isTestF24Label(movimento.protocollo, movimento.note);
   }
 
   async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
