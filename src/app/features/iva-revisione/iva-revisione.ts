@@ -134,11 +134,13 @@ export class IvaRevisioneComponent implements OnInit {
 
   private defaultClassification(row: ReviewRow, direction: string): string {
     switch (row.classificazioneSuggerita) {
-      case 'ORDINARIO_DA_CONFERMARE': return direction === 'VENDITA' ? 'VENDITA_ORDINARIA' : 'DA_VERIFICARE';
+      case 'N5_MARGINE_DA_VERIFICARE': return direction === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'ACQUISTO_VEICOLO_MARGINE';
+      case 'ORDINARIO_DA_CONFERMARE':
+      case 'SCELTA_SIMONE_OBBLIGATORIA': return 'DA_VERIFICARE';
       case 'FUORI_CAMPO': return 'FUORI_CAMPO';
       case 'NON_IMPONIBILE': return 'NON_IMPONIBILE';
       case 'ESENTE': return 'ESENTE';
-      case 'REGIME_MARGINE': return direction === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'DA_VERIFICARE';
+      case 'REGIME_MARGINE': return direction === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'ACQUISTO_VEICOLO_MARGINE';
       case 'REVERSE_CHARGE': return 'REVERSE_CHARGE';
       default: return 'DA_VERIFICARE';
     }
@@ -146,12 +148,23 @@ export class IvaRevisioneComponent implements OnInit {
 
   aggiornaClassificazione(row: EditableRow): void {
     row.trattamento = (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE')
-      ? this.trattamentoSpesaMargine(row) : this.treatmentFor(row.classificazione);
+      ? this.trattamentoSpesaMargine(row)
+      : row.classificazione.includes('MARGINE') ? this.trattamentoDaNatura(row) : this.treatmentFor(row.classificazione);
     row.ammessaAlMargine = row.classificazione === 'SPESA_RIPARAZIONE_MARGINE' || row.classificazione === 'SPESA_ACCESSORIA_MARGINE';
     if (row.classificazione === 'SPESA_RIPARAZIONE_MARGINE') row.tipoSpesa = 'RIPARAZIONE';
     if (row.classificazione === 'SPESA_ACCESSORIA_MARGINE') row.tipoSpesa = 'ACCESSORIA';
     if (row.classificazione === 'SPESA_DETRAIBILE') row.percentualeDetraibilita = 100;
     if (row.classificazione === 'SPESA_INDETRAIBILE') row.percentualeDetraibilita = 0;
+  }
+
+  private trattamentoDaNatura(row: EditableRow): Treatment {
+    const natura = row.naturaXml || '';
+    if (natura.startsWith('N1') || natura.startsWith('N2')) return 'FUORI_CAMPO';
+    if (natura.startsWith('N3')) return 'NON_IMPONIBILE';
+    if (natura.startsWith('N4')) return 'ESENTE';
+    if (natura.startsWith('N5')) return 'REGIME_MARGINE';
+    if (natura.startsWith('N6')) return 'REVERSE_CHARGE';
+    return row.aliquotaIvaXml != null && row.aliquotaIvaXml > 0 ? 'ORDINARIO' : 'DA_VERIFICARE';
   }
 
   private trattamentoSpesaMargine(row: EditableRow): Treatment {
@@ -242,9 +255,11 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   selezionabile(doc: ReviewDocument): boolean {
-    return doc.tipo === 'FATTURA_VENDITA' && doc.direzioneSuggerita === 'VENDITA' &&
+    return (doc.tipo === 'FATTURA_VENDITA' || doc.tipo === 'FATTURA_ACQUISTO') &&
+      (doc.direzioneSuggerita === 'VENDITA' || doc.direzioneSuggerita === 'ACQUISTO') &&
       doc.statoRevisione === 'DA_CONFERMARE' && (!doc.audit || doc.audit.length === 0) && doc.righe.length > 0 &&
-      doc.righe.every(r => r.calcoloCoerente && r.classificazioneSuggerita === 'ORDINARIO_DA_CONFERMARE' &&
+      doc.righe.every(r => r.classificazioneSuggerita === 'N5_MARGINE_DA_VERIFICARE' &&
+        r.naturaXml?.toUpperCase() === 'N5' && r.impostaXml === 0 &&
         (!r.esigibilitaIvaXml || r.esigibilitaIvaXml === 'I'));
   }
 
@@ -274,7 +289,7 @@ export class IvaRevisioneComponent implements OnInit {
         confirmed += result.confermatiStaging || 0; blocked += result.bloccati || 0;
         this.progresso = 'Elaborati ' + Math.min(i + batch.length, ids.length) + ' di ' + ids.length;
       }
-      this.successo = confirmed + ' confermate in staging; ' + blocked + ' bloccate e lasciate da revisionare.';
+      this.successo = confirmed + ' righe N5 elaborate in staging; ' + blocked + ' bloccate e lasciate da revisionare.';
       this.massivaConfermaAperta = false;
       await this.carica();
     } catch (e: any) {
