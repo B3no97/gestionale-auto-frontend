@@ -197,8 +197,8 @@
           <small>Pagina {{ paginaDocumentoMargine + 1 }} di {{ numeroPagineDocumentoMargine }} · {{ documentiOperazione.length }} documenti disponibili.</small>
         </label>
         <div class="form-actions wide">
-          <button type="button" class="secondary" (click)="paginaDocumentoMargine = Math.max(0, paginaDocumentoMargine - 1)" [disabled]="paginaDocumentoMargine <= 0">Precedenti</button>
-          <button type="button" class="secondary" (click)="paginaDocumentoMargine = Math.min(numeroPagineDocumentoMargine - 1, paginaDocumentoMargine + 1)" [disabled]="paginaDocumentoMargine >= numeroPagineDocumentoMargine - 1">Successivi</button>
+          <button type="button" class="secondary" (click)="paginaDocumentoPrecedente()" [disabled]="paginaDocumentoMargine <= 0">Precedenti</button>
+          <button type="button" class="secondary" (click)="paginaDocumentoSuccessiva()" [disabled]="paginaDocumentoMargine >= numeroPagineDocumentoMargine - 1">Successivi</button>
         </div>
         <p class="warning-text wide" *ngIf="documentiOperazioneSenzaTipoCoerente">Non risultano documenti con tipo già coerente: sono mostrati anche documenti generici/manuali. Il backend li accetterà solo con evidenza e motivazione; non verranno classificati automaticamente.</p>
         <label>Importo lordo (€)
