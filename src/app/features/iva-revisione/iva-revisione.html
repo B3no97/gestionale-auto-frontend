@@ -100,10 +100,10 @@
         <label>Imposta confermata <input type="number" step="0.01" [(ngModel)]="r.impostaConfermata"></label>
         <label *ngIf="direzione === 'ACQUISTO' && r.trattamento === 'ORDINARIO'">Detraibilità % <input type="number" min="0" max="100" step="0.01" [(ngModel)]="r.percentualeDetraibilita"></label>
         <label *ngIf="r.trattamento === 'REVERSE_CHARGE'">Aliquota di integrazione % <input type="number" min="0.01" max="100" step="0.01" [(ngModel)]="r.aliquotaConfermata" (ngModelChange)="aggiornaImpostaCalcolata(r)"></label>
+        <label *ngIf="direzione === 'ACQUISTO' && r.trattamento === 'REVERSE_CHARGE'">Detraibilità reverse charge % <input type="number" min="0" max="100" step="0.01" [(ngModel)]="r.percentualeDetraibilita"></label>
         <label *ngIf="r.classificazione.includes('MARGINE')">Veicolo ID <input [(ngModel)]="r.veicoloId"></label>
-        <label *ngIf="r.classificazione.includes('MARGINE') && r.classificazione.startsWith('VENDITA')">Aliquota margine % <input type="number" step="0.01" [(ngModel)]="r.aliquotaMargine"></label>
+        <label *ngIf="r.classificazione.includes('MARGINE') && r.classificazione.includes('VENDITA')">Aliquota margine % <input type="number" step="0.01" [(ngModel)]="r.aliquotaMargine"></label>
         <label *ngIf="r.classificazione.startsWith('NOTA_')">Documento origine ID <input [(ngModel)]="r.documentoOrigineId"></label>
-        <label *ngIf="r.classificazione === 'SPESA_PARZIALE'">Detraibilità % <input type="number" min="0" max="100" step="0.01" [(ngModel)]="r.percentualeDetraibilita"></label>
       </div>
     </div>
     <div class="notice warning">Originale XML, imposta attesa e differenza restano conservati. La classificazione delle spese e la percentuale di detraibilità richiedono evidenza documentale; nessuna detraibilità viene presunta.</div>
