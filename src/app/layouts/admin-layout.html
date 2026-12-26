@@ -1,7 +1,10 @@
 <a class="skip" href="#contenuto" (click)="$event.preventDefault(); contenuto.focus()">Vai al contenuto</a>
 
 <div class="shell" [class.collapsed]="collapsed()">
-  <aside id="sidebar" [class.open]="open()" [attr.inert]="mobile() && !open() ? '' : null">
+  <aside id="sidebar" #sidebar [class.open]="open()" [attr.inert]="mobile() && !open() ? '' : null"
+    [attr.role]="mobile() && open() ? 'dialog' : null"
+    [attr.aria-modal]="mobile() && open() ? 'true' : null"
+    [attr.aria-label]="mobile() && open() ? 'Menu di navigazione' : null">
     <div class="brand">
       <span class="monogram" aria-hidden="true">{{ brand.monogram }}</span>
       <span class="label name">{{ brand.name }}</span>
@@ -70,8 +73,9 @@
     @if (mobile()) {
       <header>
         <button
+          #menuButton
           type="button"
-          (click)="open.set(true)"
+          (click)="apriMenu()"
           aria-label="Apri il menu"
           aria-controls="sidebar"
           [attr.aria-expanded]="open()"
