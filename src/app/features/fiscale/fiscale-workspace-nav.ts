@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { PeriodoFiscaleService } from '../periodo-fiscale.service';
+import { PeriodoFiscaleService } from './periodo-fiscale.service';
 
 type PassoFiscale = 'periodo' | 'revisione' | 'registri' | 'liquidazione' | 'f24';
 
