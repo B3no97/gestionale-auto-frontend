@@ -57,6 +57,7 @@ interface ImportazionePreview {
 
 interface ElementoCodaImportazione {
   file: File | null;
+  percorsoEntry?: string;
   nomeFile: string;
   stato: 'ANALISI' | 'PRONTO' | 'ERRORE' | 'COMPLETATO' | 'IGNORATO';
   preview?: ImportazionePreview;
@@ -65,6 +66,7 @@ interface ElementoCodaImportazione {
 
 interface ImportazioneZipElemento {
   nomeFile: string;
+  percorsoEntry: string;
   preview: ImportazionePreview | null;
   errore: string | null;
 }
@@ -368,7 +370,8 @@ export class AmministrazioneComponent implements OnInit {
             ));
             for (const elemento of elementi) {
               this.codaImportazioni.push({
-                file: null,
+                file,
+                percorsoEntry: elemento.percorsoEntry,
                 nomeFile: `${file.name} / ${elemento.nomeFile}`,
                 stato: elemento.preview ? 'PRONTO' : 'ERRORE',
                 preview: elemento.preview || undefined,
@@ -551,7 +554,13 @@ export class AmministrazioneComponent implements OnInit {
       const form = new FormData();
       form.append('file', file);
       form.append('dati', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
-      await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, form));
+      const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
+      if (corrente?.percorsoEntry) {
+        form.append('percorsoEntry', corrente.percorsoEntry);
+        await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma-zip`, form));
+      } else {
+        await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/conferma`, form));
+      }
       const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
       if (corrente) corrente.stato = 'COMPLETATO';
       this.nuovoDocumento = this.formDocumentoVuoto();
