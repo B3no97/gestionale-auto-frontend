@@ -188,6 +188,13 @@ export class IvaRevisioneComponent implements OnInit {
     return 'Quadratura non disponibile';
   }
 
+  etichettaStato(doc: ReviewDocument): string {
+    if (doc.statoRevisione === 'DA_CONFERMARE') return 'Da revisionare';
+    if (doc.statoRevisione === 'CONFERMATA_STAGING') return 'Revisione confermata';
+    if (doc.statoRevisione === 'STORNATA_STAGING') return 'Stornata';
+    return 'Stato da verificare';
+  }
+
   async carica(): Promise<void> {
     this.caricamento = true; this.errore = ''; this.aggregata = null;
     try {
