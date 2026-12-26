@@ -60,7 +60,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
 
     for (const caso of casi) {
       component.nuovaScrittura.righe = [
-        { numeroRiga: 1, contoId: 1, anagraficaId: null, descrizione: '', dare: caso.dare, avere: caso.avere },
+        { numeroRiga: 1, contoId: 1, anagraficaId: 10, descrizione: '', dare: caso.dare, avere: caso.avere },
         { numeroRiga: 2, contoId: 2, anagraficaId: null, descrizione: '', dare: 0, avere: 10 }
       ];
       expect(component.righeBozzaValide).toBeFalse();
