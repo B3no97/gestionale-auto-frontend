@@ -12,6 +12,7 @@
       <label>Dal <input type="date" [(ngModel)]="dal"></label>
       <label>Al <input type="date" [(ngModel)]="al"></label>
       <button class="primary" type="button" (click)="carica()" [disabled]="caricamento || salvataggio">Rianalizza XML già registrati</button>
+      <label>Riporto negativo iniziale (€) <input type="number" min="0" step="0.01" [(ngModel)]="riportoNegativoIniziale" placeholder="Da verificare"></label>
       <button class="secondary" type="button" (click)="caricaAnteprimaAggregata()" [disabled]="salvataggio">Anteprima aggregata</button>
     </div>
     <p class="helper" *ngIf="caricamento">Lettura degli snapshot XML nel periodo…</p>
@@ -56,7 +57,7 @@
       <strong>Simulazione margine globale</strong>
       <p>Vendite {{ formatEuro(a.margineGlobale.venditeLorde) }} · Acquisti {{ formatEuro(a.margineGlobale.acquistiVeicoli) }} · Spese ammesse {{ formatEuro(a.margineGlobale.speseAmmesse) }}</p>
       <p>Margine dopo riporto {{ formatEuro(a.margineGlobale.margineCompensato) }} · IVA margine {{ formatEuro(a.margineGlobale.ivaSuMargine) }} · Riporto negativo {{ formatEuro(a.margineGlobale.riportoNegativoFinale) }}</p>
-      <p *ngIf="a.margineGlobale.bloccato">Simulazione bloccata: {{ a.margineGlobale.anomalie.length }} anomalie da risolvere.</p>
+      <p *ngIf="a.margineGlobale.bloccato">Simulazione bloccata: {{ a.margineGlobale.anomalie.length }} anomalie da risolvere. Saldo e F24 non sono proposti finché i blocchi non vengono risolti.</p>
     </div>
     <p class="helper">{{ a.nota }}</p>
     <p class="helper">Questo prospetto non viene salvato come liquidazione e non genera F24.</p>
