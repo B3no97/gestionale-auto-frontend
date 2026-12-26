@@ -25,13 +25,25 @@ export function sommaImportiEstratti(
   campo: string
 ): number | null {
   if (!righe.length) return null;
-  let totale = 0;
+  let totaleCentesimi = 0n;
   for (const riga of righe) {
-    const importo = parseImportoEstratto(riga[campo]);
-    if (importo === null) return null;
-    totale += importo;
+    const valore = riga[campo];
+    if (valore == null || !valore.trim()) return null;
+    const raw = valore.trim().replace(/\s/g, '').replace(/€/g, '');
+    const normalizzato = raw.includes(',')
+      ? raw.replace(/\./g, '').replace(',', '.')
+      : raw;
+    if (!/^[+-]?\d+(?:\.\d+)?$/.test(normalizzato)) return null;
+    const [interoConSegno, decimali = ''] = normalizzato.split('.');
+    if (decimali.length > 2) return null;
+    const negativo = interoConSegno.startsWith('-');
+    const intero = interoConSegno.replace(/^[+-]/, '');
+    const centesimi = BigInt(intero) * 100n + BigInt((decimali + '00').slice(0, 2));
+    totaleCentesimi += negativo ? -centesimi : centesimi;
   }
-  return totale;
+  if (totaleCentesimi > BigInt(Number.MAX_SAFE_INTEGER)
+    || totaleCentesimi < BigInt(Number.MIN_SAFE_INTEGER)) return null;
+  return Number(totaleCentesimi) / 100;
 }
 
 /** Nessuna controparte è deducibile finché la direzione non è stata confermata. */
