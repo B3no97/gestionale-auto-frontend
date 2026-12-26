@@ -32,7 +32,7 @@
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
       <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
-      <div class="import-queue" *ngIf="codaImportazioni.length">
+      <div class="import-queue" tabindex="-1" *ngIf="codaImportazioni.length">
         <strong>Coda importazioni ({{ codaImportazioni.length }} file)</strong>
         <div class="queue-item" *ngFor="let item of codaImportazioni; let i = index" [class.active]="i === indiceImportazioneAttiva">
           <input *ngIf="item.stato === 'PRONTO' && item.id" type="checkbox"
@@ -397,4 +397,45 @@
       </div>
     </section>
   </ng-container>
+
+  <div class="confirmation-backdrop" *ngIf="confermaMassivaAperta" (click)="annullaConfermaMassiva()">
+    <section #confermaMassivaDialog class="confirmation-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="confermaMassivaTitolo" aria-describedby="confermaMassivaDescrizione"
+      tabindex="-1" (click)="$event.stopPropagation()" (keydown)="gestisciTastieraConfermaMassiva($event)">
+      <h2 id="confermaMassivaTitolo">Conferma registrazione massiva</h2>
+      <p id="confermaMassivaDescrizione">
+        Stai per registrare i documenti validi selezionati. Gli elementi bloccati, duplicati o ambigui
+        resteranno nella coda e non verranno registrati.
+      </p>
+      <div class="confirmation-counts" *ngIf="riepilogoMassivo as riepilogo">
+        <div><strong>{{ selezionatiMassivi.size }}</strong><span>Selezionati</span></div>
+        <div><strong>{{ riepilogo.validi }}</strong><span>Validi</span></div>
+        <div><strong>{{ riepilogo.bloccati }}</strong><span>Bloccati</span></div>
+        <div><strong>{{ riepilogo.duplicati }}</strong><span>Duplicati</span></div>
+      </div>
+      <p class="confirmation-directions" *ngIf="riepilogoMassivo as riepilogo">
+        Direzioni: {{ riepilogo.acquisto }} acquisti · {{ riepilogo.vendita }} vendite ·
+        {{ riepilogo.daVerificare }} da verificare · {{ riepilogo.anomalie }} anomalie
+      </p>
+      <div class="confirmation-details" *ngIf="riepilogoMassivo as riepilogo">
+        <div class="massive-row" *ngFor="let voce of riepilogo.elementi">
+          <strong>#{{ voce.id }} · {{ voce.direzione }} · {{ voce.esito }}</strong>
+          <small *ngFor="let motivo of voce.motivi">{{ motivo }}</small>
+          <small *ngFor="let avviso of voce.avvisi">Avviso: {{ avviso }}</small>
+        </div>
+      </div>
+      <div class="massive-progress" *ngIf="confermaMassivaInCorso">
+        <progress [value]="progressoMassivo" [max]="totaleMassivo"></progress>
+        <small>Elaborati {{ progressoMassivo }} di {{ totaleMassivo }} elementi.</small>
+      </div>
+      <div class="confirmation-actions">
+        <button #confermaMassivaAnnulla type="button" class="secondary"
+          [disabled]="confermaMassivaInCorso" (click)="annullaConfermaMassiva()">Annulla</button>
+        <button type="button" class="primary" [disabled]="confermaMassivaInCorso || !riepilogoMassivo?.validi"
+          (click)="eseguiConfermaMassiva()">
+          {{ confermaMassivaInCorso ? 'Registrazione in corso…' : 'Conferma registrazione' }}
+        </button>
+      </div>
+    </section>
+  </div>
 </div>
