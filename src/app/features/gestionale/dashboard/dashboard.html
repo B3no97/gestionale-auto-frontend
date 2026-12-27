@@ -28,6 +28,35 @@
         </ol>
       </section>
 
+      <section class="fiscal-alert-panel" aria-labelledby="fiscal-alert-title">
+        <div class="fiscal-alert-heading">
+          <div><p class="eyebrow">FISCALE E IVA</p><h2 id="fiscal-alert-title">Controlli del {{ periodoFiscale.etichetta }}</h2></div>
+          <a routerLink="/admin/fiscale/periodo">Apri workspace fiscale →</a>
+        </div>
+        <div *ngIf="caricamentoFiscale" class="fiscal-alert-loading" role="status" aria-live="polite">
+          <span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span>
+          Caricamento controlli fiscali…
+        </div>
+        <nz-alert *ngIf="erroreFiscale" nzType="error" nzShowIcon
+          nzMessage="Controlli fiscali non disponibili"
+          nzDescription="Non è stato possibile leggere revisione IVA, liquidazioni e F24. I controlli non vengono considerati vuoti."
+          [nzAction]="riprovaFiscale">
+        </nz-alert>
+        <ng-template #riprovaFiscale><button nz-button nzSize="small" nzType="primary" (click)="caricaAvvisiFiscali()">Riprova</button></ng-template>
+        <div *ngIf="!caricamentoFiscale && !erroreFiscale" class="fiscal-alert-list" aria-live="polite">
+          <article *ngFor="let avviso of avvisiFiscali" class="fiscal-alert"
+            [class.critical]="avviso.livello === 'critico'"
+            [class.attention]="avviso.livello === 'attenzione'">
+            <span class="alert-count">{{ avviso.conteggio }}</span>
+            <div><strong>{{ avviso.titolo }}</strong><p>{{ avviso.descrizione }}</p></div>
+            <a [routerLink]="avviso.link">{{ avviso.azione }} →</a>
+          </article>
+          <div class="fiscal-alert-empty" *ngIf="avvisiFiscali.length === 0">
+            Nessun blocco o elemento in attesa rilevato per il trimestre nelle fonti consultate.
+          </div>
+        </div>
+      </section>
+
       <h3 class="section-title">Azioni prioritarie</h3>
       <nz-card *ngIf="d.azioni.length === 0" class="azioni-vuote">
         <nz-empty nzNotFoundContent="Nessuna azione urgente: tutto in ordine."></nz-empty>
