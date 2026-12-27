@@ -129,3 +129,31 @@ export function propostaF24Trimestrale(
     regime, tipoVersamento, nota
   };
 }
+
+export interface PropostaAccontoIva {
+  disponibile: boolean;
+  codiceTributo: '6035';
+  scadenza: string;
+  importoBase: number;
+  interesseTrimestrale: 0;
+  totaleProposto: number;
+  nota: string;
+}
+
+/** Acconto trimestrale: codice 6035, soglia minima 103,29 euro, senza 1%. */
+export function propostaAccontoIva(importo: number, anno: number): PropostaAccontoIva | null {
+  if (!Number.isInteger(anno) || anno < 2000 || anno > 2100 || !Number.isFinite(importo) || importo < 0) return null;
+  const amount = arrotondaEuro(importo);
+  const due = prossimoGiornoLavorativo(new Date(anno, 11, 27, 12));
+  return {
+    disponibile: amount >= 103.29,
+    codiceTributo: '6035',
+    scadenza: iso(due),
+    importoBase: amount,
+    interesseTrimestrale: 0,
+    totaleProposto: amount >= 103.29 ? amount : 0,
+    nota: amount >= 103.29
+      ? 'Acconto IVA trimestrale codice 6035, senza maggiorazione dell’1%. Sarà scomputato dal saldo annuale.'
+      : 'Acconto inferiore a 103,29 euro: il versamento non è dovuto.'
+  };
+}
