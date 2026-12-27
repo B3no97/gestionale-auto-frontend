@@ -299,6 +299,9 @@ export class ContabilitaComponent implements OnInit {
     return Math.max(1, Math.ceil(this.scadenzeFiltrate.length / this.dimensionePaginaScadenziario));
   }
 
+  paginaScadenziarioPrecedente(): void { this.paginaScadenziario = Math.max(0, this.paginaScadenziario - 1); }
+  paginaScadenziarioSuccessiva(): void { this.paginaScadenziario = Math.min(this.numeroPagineScadenziario - 1, this.paginaScadenziario + 1); }
+
   async caricaScadenziario(): Promise<void> {
     if (this.caricamentoScadenziario) return;
     this.caricamentoScadenziario = true;
