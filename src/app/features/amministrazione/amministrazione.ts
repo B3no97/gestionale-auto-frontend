@@ -207,6 +207,7 @@ interface EventoRegistrazioneIva {
 export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute, { optional: true });
+  readonly periodoFiscale = inject(PeriodoFiscaleService);
   private readonly baseUrl = `${environment.apiUrl}/amministrazione`;
 
   sezione: 'documenti' | 'anagrafiche' = 'documenti';
