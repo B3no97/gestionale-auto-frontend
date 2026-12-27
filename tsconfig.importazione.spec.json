@@ -4,6 +4,8 @@
     "outDir": "./out-tsc/importazione-spec"
   },
   "files": [
+    "src/app/shared/action-dialog/action-dialog.component.spec.ts",
+    "src/app/shared/action-dialog/action-dialog.service.spec.ts",
     "src/app/features/contabilita/contabilita.spec.ts",
     "src/app/features/amministrazione/importazione-sicurezza.spec.ts",
     "src/app/features/amministrazione/amministrazione.spec.ts",
