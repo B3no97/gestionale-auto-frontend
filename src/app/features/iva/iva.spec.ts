@@ -1,6 +1,7 @@
 import { Subject } from 'rxjs';
 import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata } from './iva';
 import { propostaF24Trimestrale, propostaAccontoIva } from './iva-f24-proposta';
+import { eseguiScenarioCollaudoIvaTest } from './iva-collaudo-test';
 
 
 describe('proposta F24 trimestrale per opzione e regime speciale', () => {
@@ -241,5 +242,32 @@ describe('isolamento richieste IVA al cambio periodo', () => {
 
     expect((component as any).registro?.righe[0].documentoId).toBe(4);
     expect(component.registroSuccesso).toContain('T4 2026');
+  });
+});
+
+
+describe('collaudo IVA TEST isolato in memoria', () => {
+  it('esegue il percorso sintetico completo senza API o scritture persistenti', () => {
+    const scenario = eseguiScenarioCollaudoIvaTest();
+    expect(scenario.ambiente).toBe('SOLO_MEMORIA');
+    expect(scenario.documenti.length).toBe(6);
+    expect(scenario.chiamateApi).toBe(0);
+    expect(scenario.scritturePersistite).toBe(0);
+    expect(scenario.conteggi).toEqual({ prima: 0, creatiInMemoria: 6, dopo: 0 });
+    expect(scenario.documenti.find(d => d.documento === 'TEST-CARBURANTE-001')?.detraibilita).toBe(40);
+    expect(scenario.riepilogo.margineLordo).toBe(1100);
+    expect(scenario.riepilogo.ivaMargine).toBe(198.36);
+    expect(scenario.riepilogo.ivaDetraibile).toBe(74.8);
+    expect(scenario.riepilogo.saldoBozza).toBe(73.56);
+  });
+
+  it('predispone solo la proposta F24 T3: codice 6033, 1% e totale arrotondato', () => {
+    const f24 = eseguiScenarioCollaudoIvaTest().f24;
+    expect(f24?.disponibile).toBeTrue();
+    expect(f24?.codiceTributo).toBe('6033');
+    expect(f24?.importoBase).toBe(73.56);
+    expect(f24?.interesseTrimestrale).toBe(0.74);
+    expect(f24?.totaleProposto).toBe(74.30);
+    expect(f24?.tipoVersamento).toBe('PERIODICO');
   });
 });
