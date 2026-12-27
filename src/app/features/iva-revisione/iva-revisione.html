@@ -16,7 +16,7 @@
       <span>{{ documentiConEccezioni }} con eccezioni</span>
       <span>{{ quadratureCoerenti }} coerenti</span><span>{{ quadratureNonCoerenti }} non coerenti</span>
       <span>{{ quadratureStale }} stale</span><span>{{ quadratureNonRianalizzabili }} non rianalizzabili</span>
-      <span>{{ documentiConDifferenzeQuadratura }} con quadratura da verificare</span>
+      <span>{{ documentiConDifferenzeQuadratura }} con differenze reali di quadratura</span>
       <span>{{ documentiConAvvisiAnalitici }} con avvisi analitici (non equivalgono a differenze reali)</span>
       <span>Regole non-N5 attive: {{ regoleAttiveCount }}</span>
     </div>
@@ -218,6 +218,8 @@
       <span>Rumore tecnico: {{ valorePreview(previewRianalisi.rumoreTecnico) }}</span>
       <span>Parser snapshot obsoleti: {{ valorePreview(previewRianalisi.snapshotParserObsoleti) }}</span>
       <span>Metadati rianalisi obsoleti: {{ valorePreview(previewRianalisi.snapshotRianalisiObsoleti) }}</span>
+      <span>Snapshot obsoleti totali: {{ valorePreview(previewRianalisi.snapshotObsoleti) }}</span>
+      <span>Aggiornamenti solo tecnici: {{ valorePreview(previewRianalisi.aggiornamentiTecnici) }}</span>
       <span>Hash mancanti/diversi: {{ valorePreview(previewRianalisi.hashMancantiODiversi) }}</span>
       <span>Da aggiornare: {{ valorePreview(previewRianalisi.documentiDaAggiornare) }}</span>
       <span>Quadrature coerenti: {{ valorePreview(previewRianalisi.quadratureCoerenti) }}</span>
