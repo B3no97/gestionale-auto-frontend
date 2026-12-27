@@ -298,6 +298,7 @@ export class IvaRevisioneComponent implements OnInit {
   previewRianalisi: any = null;
   previewRianalisiErrore: string | null = null;
   anteprimaDelegata: any = null;
+  conteggiRevisione: any = null;
   dal = '';
   al = '';
   ricerca = '';
@@ -360,8 +361,8 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return this.backendVersionInfo?.apiVersion === '2026-12-27.6'
-      && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-2'
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.8'
+      && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-4'
       && this.anteprimaDelegata?.soloAnteprima === true
       && this.anteprimaDelegata?.applicato === false;
   }
@@ -521,9 +522,15 @@ export class IvaRevisioneComponent implements OnInit {
       }
       this.documenti = result.documenti;
       this.anteprimaDelegata = result.anteprimaEconomicaDelegata || null;
+      this.conteggiRevisione = {
+        elaborati: result.documentiElaborati ?? result.documentiAnalizzati ?? result.documenti?.length ?? 0,
+        coerenti: result.documentiCoerenti ?? null,
+        anomalie: result.documentiConAnomalie ?? null,
+        quadraturaConteggiCoerenti: result.conteggiQuadraturaCoerenti ?? null
+      };
       if (!this.anteprimaDelegata) this.avvisiCaricamento.push('Il backend non ha esposto il motore economico delegato: nessuna classificazione fiscale viene simulata dal frontend legacy.');
       this.statoCaricamento = result.erroreTecnico === true ? 'ERRORE'
-        : (result.statoElaborazione === 'INCOMPLETA' || result.conteggiQuadraturaCoerenti === false
+        : (result.statoElaborazione === 'INCOMPLETA' || result.conteggiQuadraturaCoerenti === false || (result.documentiConAnomalie ?? 0) > 0
           ? 'COMPLETATA_CON_ANOMALIE' : 'COMPLETATA');
       if (this.statoCaricamento === 'COMPLETATA_CON_ANOMALIE')
         this.errore = 'Caricamento completato, ma i conteggi di quadratura richiedono verifica: il completamento tecnico non equivale a validazione fiscale.';

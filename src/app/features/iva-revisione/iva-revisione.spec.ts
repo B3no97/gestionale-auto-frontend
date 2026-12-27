@@ -26,9 +26,9 @@ describe('gating versione backend', () => {
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
     component.backendVersionInfo = { apiVersion: '2026-12-27.3' };
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
-    component.backendVersionInfo = { apiVersion: '2026-12-27.6' };
+    component.backendVersionInfo = { apiVersion: '2026-12-27.8' };
     component.anteprimaDelegata = {
-      versioneMotore: 'Q3-DELEGATO-2', soloAnteprima: true, applicato: false,
+      versioneMotore: 'Q3-DELEGATO-4', soloAnteprima: true, applicato: false,
       gruppi: [], eccezioni: [], campione5: []
     };
     expect(component.anteprimaEconomicaAbilitata).toBeTrue();
@@ -149,7 +149,7 @@ describe('compatibilità audit legacy', () => {
     expect(audit.anomalie.length).toBe(1);
   });
 
-  it('riconosce la versione audit aggiornata .4 come attesa', () => {
+  it('riconosce la versione audit aggiornata .6 come attesa', () => {
     const audit = valutaCompatibilitaAudit({
       statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.6',
       anomalie: [
