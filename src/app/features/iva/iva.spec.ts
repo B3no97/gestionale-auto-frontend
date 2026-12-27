@@ -11,11 +11,11 @@ describe('proposta F24 trimestrale non persistente', () => {
   });
 
   it('propone 6031 e l’interesse dell’1% per il trimestrale per opzione', () => {
-    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 100, 'OPZIONE_ART7_DPR542');
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 101, 'OPZIONE_ART7_DPR542');
     expect(result?.codiceTributo).toBe('6031');
     expect(result?.scadenza).toBe('2026-05-18');
-    expect(result?.interesseTrimestrale).toBe(1);
-    expect(result?.totaleProposto).toBe(101);
+    expect(result?.interesseTrimestrale).toBe(1.01);
+    expect(result?.totaleProposto).toBe(102.01);
   });
 
 
