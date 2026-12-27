@@ -248,3 +248,36 @@ Usare esclusivamente documenti sintetici o sola lettura. Non premere conferma IV
 ### Evidenze da registrare
 
 Per ogni route: URL aperto, esito refresh, screenshot desktop/mobile, esito console/network, risposta API e account/fixture sintetica usata. Segnare esplicitamente le prove non eseguite; un deployment Actions verde non equivale a un collaudo visuale.
+
+
+## Archiviazione logica batch e reimport controllato (PR #65)
+
+- Amministrazione → Documenti: filtri per origine ZIP tracciata/importazione storica/manuale, stato coda, tipo/direzione, periodo documento, data acquisizione, controparte, batch ID e SHA-256.
+- Selezione singola, pagina corrente e tutti i risultati filtrati; gli ID selezionati sono mostrati in preview e non vengono espansi lato server.
+- Preview API con token/versione; blocchi per documenti TEST, provenienza non verificabile senza coda, snapshot IVA confermato, registrazioni IVA/margine non stornate, prima nota BOZZA/CONTABILIZZATA e automazione attiva.
+- Motivo obbligatorio e conferma rafforzata batch; risultati per documento e transazioni indipendenti; retry idempotente per operazione.
+- Archiviazione logica di documento e righe coda collegate; nessuna cancellazione fisica di XML/PDF/allegati/storage o scritture fiscali/contabili.
+- Ripristino controllato con guard anti-duplicato SHA e audit.
+- Pulizia separata di elementi coda ERRORE/IGNORATA non collegati a documenti.
+- ZIP: anteprima non persistente di XML, metadati AdE ignorati, errori e hash batch prima dell'acquisizione.
+- Le vecchie righe coda non hanno batch ID: sono etichettate come importazione storica non classificata. Nessuna deduzione dal nome file o dalla data.
+
+## Periodo fiscale e freschezza snapshot
+
+- `PeriodoFiscaleService` è la fonte unica trimestre/anno per dashboard, workspace fiscale, revisione IVA e liquidazione.
+- Periodo persistito in localStorage e sincronizzato nel query param `periodo`; le date solari iniziale/finale sono calcolate in un unico punto.
+- Il segnale `versioneDati` invalida i dati derivati nelle viste fiscali dopo archiviazione, ripristino, acquisizione e registrazione.
+- Revisione IVA mostra versione parser, versione snapshot, stale flag, numero documenti distinti, DettaglioLinee e DatiRiepilogo.
+- Rianalisi aggiorna gli snapshot esistenti senza creare nuovi documenti o righe; il messaggio usa i contatori API effettivi.
+
+## Checklist specifica batch ZIP
+
+- [ ] Filtrare `IMPORTAZIONE_STORICA_NON_CLASSIFICATA` per il batch storico; verificare manualmente i 50 ID e gli hash.
+- [ ] Anteprima server: 50 selezionati, 50 archiviabili, 0 bloccati.
+- [ ] Verificare che i 3 documenti manuali non siano selezionati e che il TEST archiviato resti fuori.
+- [ ] Confermare con motivo e frase `ARCHIVIA 50 DOCUMENTI`; conservare esiti parziali.
+- [ ] Verificare 50 documenti e 50 queue rows ARCHIVIATA; nessun file fisico eliminato.
+- [ ] Archiviare separatamente errori coda, solo se non collegati a documenti.
+- [ ] Anteprima ZIP: 50 XML, 50 metadati ignorati, 0 errori; poi acquisire.
+- [ ] Verificare 50 nuovi documenti e quadratura parser aggiornata, senza duplicare documenti attivi.
+- [ ] Verificare dashboard, revisione IVA, registri e scadenziario dopo invalidazione cache.
