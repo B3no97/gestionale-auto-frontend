@@ -534,7 +534,8 @@ export class IvaRevisioneComponent implements OnInit {
         this.auditVersioneEndpoint = audit.versione;
         this.auditBuildInfo = this.backendVersionInfo ? {
           commit: this.backendVersionInfo.commit || audit.build?.commit || 'unknown',
-          versione: this.backendVersionInfo.serviceId || audit.build?.versione || 'unknown',
+          versione: this.backendVersionInfo.apiVersion || audit.build?.versione || 'unknown',
+          serviceId: this.backendVersionInfo.serviceId || 'unknown',
           deployId: this.backendVersionInfo.deployId || 'unknown'
         } : audit.build;
         this.auditHttpStatus = 200;
@@ -552,7 +553,7 @@ export class IvaRevisioneComponent implements OnInit {
         this.auditCompletato = false;
         this.auditVersioneEndpoint = null;
         this.auditBuildInfo = null;
-        this.auditHttpStatus = auditResult.reason?.status || null;
+        this.auditHttpStatus = auditResult.reason?.status ?? null;
         this.auditCompatibilita = 'NON_DISPONIBILE';
         const dettaglioHttp = diagnosiErroreHttp(auditResult.reason);
         this.avvisiCaricamento.push('Audit anomalie non disponibile: ' + dettaglioHttp + ' La revisione IVA è caricata, ma i raccordi tra moduli non sono stati verificati.');
