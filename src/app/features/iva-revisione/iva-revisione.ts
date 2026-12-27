@@ -542,9 +542,15 @@ export class IvaRevisioneComponent implements OnInit {
         this.campioneT3Errore = 'Selezionare esattamente 8 documenti candidati distinti.';
         return;
       }
-      this.campioneT3Aggregata = await firstValueFrom(this.http.post<any>(
+      const risultato = await firstValueFrom(this.http.post<any>(
         this.apiUrl + '/iva/campione-t3/anteprima-aggregata',
         { dal: this.dal, al: this.al, documentoIds: Array.from(this.campioneT3Selezionati) }));
+      if (risultato?.versioneEndpoint !== '2026-12-27.20') {
+        this.campioneT3Aggregata = null;
+        this.campioneT3Errore = 'Backend Campione T3 non compatibile: attesa versione 2026-12-27.20. Anteprima non mostrata.';
+        return;
+      }
+      this.campioneT3Aggregata = risultato;
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   async confermaCampioneT3(): Promise<void> {
