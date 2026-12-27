@@ -75,6 +75,12 @@ describe('diagnostica HTTP', () => {
     expect(message).toContain('non identifica la causa');
   });
 
+  it('distingue il timeout applicativo da HTTP 0 e non lo usa come prova di OOM', () => {
+    const message = diagnosiErroreHttp({ name: 'TimeoutError' });
+    expect(message).toContain('70 secondi');
+    expect(message).toContain('Non dimostra un OOM');
+  });
+
   it('indica Render/restart/OOM come ipotesi per gateway 503', () => {
     const message = diagnosiErroreHttp({ status: 503 });
     expect(message).toContain('Render');
