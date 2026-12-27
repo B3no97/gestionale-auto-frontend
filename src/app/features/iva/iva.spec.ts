@@ -59,6 +59,15 @@ describe('proposta F24 trimestrale per opzione e regime speciale', () => {
     expect(result?.interesseTrimestrale).toBe(0);
     expect(result?.tipoVersamento).toBe('NESSUN_DEBITO');
   });
+  it('riporta a credito la quota di acconto eccedente il saldo annuale', () => {
+    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 0, 'OPZIONE_ART7_DPR542',
+      0, 500, 700);
+    expect(result?.disponibile).toBeFalse();
+    expect(result?.accontoScomputato).toBe(500);
+    expect(result?.creditoAccontoEccedente).toBe(200);
+    expect(result?.interesseTrimestrale).toBe(0);
+  });
+
   it('l’acconto 6035 è senza maggiorazione e non si versa sotto 103,29 euro', () => {
     const dovuto = propostaAccontoIva(1000, 2026);
     const sottoSoglia = propostaAccontoIva(100, 2026);
