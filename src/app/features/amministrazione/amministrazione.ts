@@ -193,14 +193,14 @@ interface RegistrazioneIva {
   documentoId: number;
   dataRegistrazione: string;
   direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
-  stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
+  stato: 'DA_VERIFICARE' | 'ANNULLATA' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
   righe: RigaRegistrazioneIva[];
   avvisi?: string | null;
 }
 
 interface EventoRegistrazioneIva {
   id: number;
-  tipo: 'CREAZIONE_BOZZA' | 'MODIFICA_DATI' | 'VALIDAZIONE' | 'RIAPERTURA';
+  tipo: 'CREAZIONE_BOZZA' | 'MODIFICA_DATI' | 'VALIDAZIONE' | 'RIAPERTURA' | 'ANNULLAMENTO' | 'STORNO';
   utente: string;
   motivo?: string | null;
   datiPrecedenti?: string | null;
