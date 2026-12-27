@@ -36,8 +36,15 @@
   <section class="panel" aria-labelledby="audit-anomalie-title">
     <header class="section-heading">
       <div><p class="eyebrow">CONTROLLO TRASVERSALE</p><h2 id="audit-anomalie-title">Audit anomalie e raccordi</h2>
-        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }} · endpoint {{ auditVersioneEndpoint }} · HTTP {{ auditHttpStatus }}. Le anomalie non vengono corrette automaticamente.</p>
-        <p class="helper" *ngIf="!auditCompletato">Audit non completato{{ auditHttpStatus ? ' · HTTP ' + auditHttpStatus : '' }}: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
+        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }} · endpoint {{ auditVersioneEndpoint }} · HTTP {{ auditHttpStatus }} · {{ auditCompatibilita }}. Le anomalie non vengono corrette automaticamente.</p>
+        <p class="helper" *ngIf="!auditCompletato">Audit non verificato{{ auditHttpStatus ? ' · HTTP ' + auditHttpStatus : '' }} · {{ auditCompatibilita }}: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
+        <div class="summary">
+          <span>Frontend commit: {{ frontendBuildInfo?.commit || 'non esposto' }}</span>
+          <span>Pages run: {{ frontendBuildInfo?.runNumber || 'non disponibile' }}</span>
+          <span>Build frontend: {{ frontendBuildInfo?.builtAt || 'non disponibile' }}</span>
+          <span>Backend commit: {{ auditBuildInfo?.commit || 'non esposto dal runtime' }}</span>
+          <span>Backend build: {{ auditBuildInfo?.versione || 'non esposta' }}</span>
+        </div>
       </div>
     </header>
     <div class="summary" *ngIf="auditConteggi">
@@ -54,6 +61,52 @@
       </table>
     </div>
     <p class="helper" *ngIf="auditCompletato && !auditAnomalie.length">Nessuna anomalia rilevata nell'ambito del controllo.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="preview-rianalisi-title">
+    <header class="section-heading">
+      <div>
+        <p class="eyebrow">DIAGNOSTICA NON MUTANTE</p>
+        <h2 id="preview-rianalisi-title">Preview parser, differenze e quadratura</h2>
+        <p class="helper">La preview legge gli snapshot e l'XML già archiviato, non modifica documenti, registrazioni IVA o contabilità.</p>
+      </div>
+      <button class="secondary" type="button" (click)="aggiornaPreviewRianalisi()">Aggiorna preview</button>
+    </header>
+    <p class="helper" *ngIf="previewRianalisi?.motivoFallback">{{ previewRianalisi.motivoFallback }}</p>
+    <div class="summary" *ngIf="previewRianalisi">
+      <span>Documenti analizzati: {{ valorePreview(previewRianalisi.analizzati) }}</span>
+      <span>Differenze reali: {{ valorePreview(previewRianalisi.differenzeReali) }}</span>
+      <span>Rumore tecnico: {{ valorePreview(previewRianalisi.rumoreTecnico) }}</span>
+      <span>Parser snapshot obsoleti: {{ valorePreview(previewRianalisi.snapshotParserObsoleti) }}</span>
+      <span>Metadati rianalisi obsoleti: {{ valorePreview(previewRianalisi.snapshotRianalisiObsoleti) }}</span>
+      <span>Hash mancanti/diversi: {{ valorePreview(previewRianalisi.hashMancantiODiversi) }}</span>
+      <span>Da aggiornare: {{ valorePreview(previewRianalisi.documentiDaAggiornare) }}</span>
+      <span>Quadrature coerenti: {{ valorePreview(previewRianalisi.quadratureCoerenti) }}</span>
+      <span>Quadrature non coerenti: {{ valorePreview(previewRianalisi.quadratureNonCoerenti) }}</span>
+      <span *ngIf="previewRianalisi.staleLegacy !== null">Stale legacy (semantica precedente): {{ previewRianalisi.staleLegacy }}</span>
+    </div>
+    <p class="helper" *ngIf="previewRianalisi?.campiNonEsposti?.length">
+      Compatibilità backend parziale: {{ previewRianalisi.campiNonEsposti.join(', ') }} non sono esposti dalla versione raggiunta; non vengono sostituiti con zero.
+    </p>
+    <div *ngIf="previewRianalisi?.codiciAnomaliaAggregati">
+      <h3>Codici anomalia aggregati</h3>
+      <ul><li *ngFor="let item of previewRianalisi.codiciAnomaliaAggregati | keyvalue">{{ item.key }} · {{ item.value }}</li></ul>
+    </div>
+    <div *ngIf="previewRianalisi?.componentiNonCoerentiAggregati">
+      <h3>Componenti non coerenti</h3>
+      <ul><li *ngFor="let item of previewRianalisi.componentiNonCoerentiAggregati | keyvalue">{{ item.key }} · {{ item.value }}</li></ul>
+    </div>
+    <div *ngIf="previewRianalisi?.gruppiIvaNonCoerentiAggregati">
+      <h3>Gruppi IVA non coerenti</h3>
+      <ul><li *ngFor="let item of previewRianalisi.gruppiIvaNonCoerentiAggregati | keyvalue">{{ item.key }} · {{ item.value }}</li></ul>
+    </div>
+    <div *ngIf="diagnosticaQuadratureNonCoerenti.documenti > 0">
+      <h3>Documento/i con quadratura non coerente — dettaglio aggregato</h3>
+      <p>{{ diagnosticaQuadratureNonCoerenti.documenti }} documento/i. Nessun numero fattura, controparte, targa, telaio o identificativo documento viene mostrato.</p>
+      <p *ngIf="diagnosticaQuadratureNonCoerenti.codici.length">Codici: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.codici">{{ item.codice }} ({{ item.conteggio }}) </span></p>
+      <p *ngIf="diagnosticaQuadratureNonCoerenti.componenti.length">Componenti: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.componenti">{{ item.componente }} ({{ item.conteggio }}) </span></p>
+      <p *ngIf="diagnosticaQuadratureNonCoerenti.gruppiIva.length">Gruppi: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.gruppiIva">{{ item.chiave }} ({{ item.conteggio }}) </span></p>
+    </div>
   </section>
 
   <section class="panel rule-manager">
