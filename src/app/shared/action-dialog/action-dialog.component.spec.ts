@@ -57,6 +57,20 @@ describe('ActionDialogComponent', () => {
     expect(close).toHaveBeenCalledWith(false);
   });
 
+
+  it('ignora il doppio invio mentre la richiesta è in corso', async () => {
+    let finish!: () => void;
+    execute.and.returnValue(new Promise<void>(resolve => finish = resolve));
+    fixture.componentInstance.reason = 'Correzione dati';
+    const first = fixture.componentInstance.confirm();
+    expect(fixture.componentInstance.loading).toBeTrue();
+    await fixture.componentInstance.confirm();
+    expect(execute).toHaveBeenCalledTimes(1);
+    finish();
+    await first;
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it('mostra errore backend inline e mantiene aperta la modale', async () => {
     execute.and.rejectWith({ error: { message: 'Periodo chiuso' } });
     fixture.componentInstance.reason = 'Correzione dati';
