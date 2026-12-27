@@ -94,7 +94,7 @@ export const routes: Routes = [
             { path: 'registrazioni', sezione: 'registrazioni' },
             { path: 'liquidazione', sezione: 'liquidazione' },
             { path: 'f24', sezione: 'f24' },
-            { path: 'anteprima', sezione: 'anteprima' }
+            { path: 'anteprima', sezione: 'liquidazione' }
           ].map(({ path, sezione }) => ({
             path,
             data: { sezione },

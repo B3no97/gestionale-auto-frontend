@@ -1,4 +1,4 @@
-import { conteggioGruppo, formattaEuroSeguro, isTestF24Label, parametriAnteprimaAggregata } from './iva';
+import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata } from './iva';
 
 describe('pulizia F24 di test', () => {
   it('riconosce solo protocollo o nota con prefisso TEST-', () => {
@@ -51,5 +51,50 @@ describe('presentazione anteprima IVA', () => {
     expect(formattaEuroSeguro(null)).toBe('—');
     expect(formattaEuroSeguro(Number.NaN)).toBe('—');
     expect(formattaEuroSeguro(Number.POSITIVE_INFINITY)).toBe('—');
+  });
+});
+
+
+describe('registro F24 per periodo fiscale', () => {
+  it('separa movimenti collegati al trimestre, non collegati e tutti', () => {
+    const componente = Object.create(IvaComponent.prototype) as IvaComponent;
+    (componente as any).periodoFiscale = {
+      intervallo: () => ({ anno: 2026, trimestre: 3, dal: '2026-07-01', al: '2026-09-30' })
+    } as any;
+    componente.liquidazioniPeriodiche = [
+      { id: 7, stato: 'CONFERMATA', prospetto: { dal: '2026-07-01', al: '2026-09-30' } }
+    ] as any;
+    componente.movimentiF24 = [
+      { id: 1, dataPagamento: '2026-10-16', codiceTributo: '6033', annoRiferimento: 2026,
+        importoDebito: 100, importoCredito: 0, saldoNetto: 100, liquidazioneId: 7,
+        periodoDal: null, periodoAl: null, stato: 'VALIDATO' },
+      { id: 2, dataPagamento: '2026-10-16', codiceTributo: '6033', annoRiferimento: 2026,
+        importoDebito: 50, importoCredito: 0, saldoNetto: 50, liquidazioneId: null,
+        periodoDal: '2026-07-01', periodoAl: '2026-09-30', stato: 'DA_VERIFICARE' },
+      { id: 3, dataPagamento: '2026-11-16', codiceTributo: '6034', annoRiferimento: 2026,
+        importoDebito: 20, importoCredito: 0, saldoNetto: 20, liquidazioneId: null,
+        periodoDal: null, periodoAl: null, stato: 'DA_VERIFICARE' }
+    ] as any;
+    componente.ricercaF24 = '';
+    componente.filtroStatoF24 = 'TUTTI';
+    componente.filtroPeriodoF24 = 'PERIODO';
+    expect(componente.movimentiF24Filtrati.map(m => m.id)).toEqual([1, 2]);
+    componente.filtroPeriodoF24 = 'NON_COLLEGATI';
+    expect(componente.movimentiF24Filtrati.map(m => m.id)).toEqual([3]);
+    componente.filtroPeriodoF24 = 'TUTTI';
+    expect(componente.movimentiF24Filtrati.length).toBe(3);
+  });
+});
+
+
+describe('saldo liquidazione ufficiale', () => {
+  it('non espone saldi ufficiali per bozze o liquidazioni annullate', () => {
+    const componente = Object.create(IvaComponent.prototype) as IvaComponent;
+    const bozza = { stato: 'BOZZA', prospetto: { saldo: 1327.41 } } as any;
+    const annullata = { stato: 'ANNULLATA', prospetto: { saldo: 1327.41 } } as any;
+    const confermata = { stato: 'CONFERMATA', prospetto: { saldo: 1327.41 } } as any;
+    expect(componente.saldoUfficialeLiquidazione(bozza)).toBeNull();
+    expect(componente.saldoUfficialeLiquidazione(annullata)).toBeNull();
+    expect(componente.saldoUfficialeLiquidazione(confermata)).toBe(1327.41);
   });
 });

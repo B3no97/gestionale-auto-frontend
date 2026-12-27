@@ -260,6 +260,7 @@ export class IvaComponent implements OnInit {
       this.anteprimaAl = intervallo.al;
       this.registroDal = intervallo.dal;
       this.registroAl = intervallo.al;
+      this.paginaF24 = 0;
     });
   }
 
@@ -300,6 +301,12 @@ export class IvaComponent implements OnInit {
   anteprimaAggregata: any | null = null;
   anteprimaInCaricamento = false;
   movimentiF24: MovimentoF24[] = [];
+  caricamentoF24 = false;
+  ricercaF24 = '';
+  filtroStatoF24: 'TUTTI' | 'DA_VERIFICARE' | 'VALIDATO' | 'ANNULLATO' = 'TUTTI';
+  filtroPeriodoF24: 'PERIODO' | 'NON_COLLEGATI' | 'TUTTI' = 'PERIODO';
+  paginaF24 = 0;
+  readonly dimensionePaginaF24 = 10;
   nuovoF24 = {
     dataPagamento: new Date().toISOString().slice(0, 10),
     protocollo: '',
@@ -713,11 +720,62 @@ export class IvaComponent implements OnInit {
       } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza IVA.'; }
       finally { this.salvataggio = false; }
     });
-  }  async caricaMovimentiF24(): Promise<void> {
+  }  get movimentiF24Filtrati(): MovimentoF24[] {
+    const periodo = this.periodoFiscale.intervallo();
+    const query = this.ricercaF24.trim().toLocaleLowerCase('it-IT');
+    return this.movimentiF24.filter(m => {
+      const liquidazione = this.liquidazioniPeriodiche.find(l => l.id === m.liquidazioneId);
+      const dal = m.periodoDal || liquidazione?.prospetto.dal || null;
+      const al = m.periodoAl || liquidazione?.prospetto.al || null;
+      const collegatoAlPeriodo = dal === periodo.dal && al === periodo.al;
+      const nonCollegato = !m.periodoDal && !m.periodoAl && !m.liquidazioneId;
+      const periodoCompatibile = this.filtroPeriodoF24 === 'TUTTI'
+        || (this.filtroPeriodoF24 === 'PERIODO' && collegatoAlPeriodo)
+        || (this.filtroPeriodoF24 === 'NON_COLLEGATI' && nonCollegato);
+      return periodoCompatibile
+        && (this.filtroStatoF24 === 'TUTTI' || m.stato === this.filtroStatoF24)
+        && (!query || [m.protocollo || '', m.codiceTributo, String(m.annoRiferimento), m.note || '']
+          .some(v => v.toLocaleLowerCase('it-IT').includes(query)));
+    }).sort((a, b) => b.dataPagamento.localeCompare(a.dataPagamento));
+  }
+
+  get movimentiF24Paginati(): MovimentoF24[] {
+    const inizio = this.paginaF24 * this.dimensionePaginaF24;
+    return this.movimentiF24Filtrati.slice(inizio, inizio + this.dimensionePaginaF24);
+  }
+
+  get numeroPagineF24(): number {
+    return Math.max(1, Math.ceil(this.movimentiF24Filtrati.length / this.dimensionePaginaF24));
+  }
+
+  cambiaFiltriF24(): void { this.paginaF24 = 0; }
+  paginaF24Precedente(): void { this.paginaF24 = Math.max(0, this.paginaF24 - 1); }
+  paginaF24Successiva(): void { this.paginaF24 = Math.min(this.numeroPagineF24 - 1, this.paginaF24 + 1); }
+
+  etichettaStatoF24(stato: MovimentoF24['stato']): string {
+    if (stato === 'DA_VERIFICARE') return 'Da verificare';
+    if (stato === 'VALIDATO') return 'Validato';
+    return 'Annullato';
+  }
+
+  etichettaStatoLiquidazione(stato: LiquidazionePeriodicaIvaSalvata['stato']): string {
+    if (stato === 'BOZZA') return 'Bozza non ufficiale';
+    if (stato === 'CONFERMATA') return 'Confermata';
+    return 'Annullata';
+  }
+
+  saldoUfficialeLiquidazione(liquidazione: LiquidazionePeriodicaIvaSalvata): number | null {
+    return liquidazione.stato === 'CONFERMATA' ? liquidazione.prospetto.saldo : null;
+  }
+
+  async caricaMovimentiF24(): Promise<void> {
+    this.caricamentoF24 = true;
     try {
       this.movimentiF24 = await firstValueFrom(this.http.get<MovimentoF24[]>(`${this.apiUrl}/iva/f24`));
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile caricare il registro F24.';
+    } finally {
+      this.caricamentoF24 = false;
     }
   }
 
