@@ -103,6 +103,7 @@ interface RegistrazioneIva {
   documentoId: number;
   numeroDocumento?: string | null;
   dataDocumento?: string | null;
+  dataRegistrazione?: string | null;
   direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
   stato: 'DA_VERIFICARE' | 'ANNULLATA' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
   righe: { aliquotaIva?: number | null; natura?: string | null; imponibile?: number | null; imposta?: number | null; trattamento?: TrattamentoRigaIva | null; percentualeDetraibilita?: number | null }[];
