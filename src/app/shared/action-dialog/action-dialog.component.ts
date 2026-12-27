@@ -31,7 +31,7 @@ import { ActionDialogOptions } from './action-dialog.types';
       <p *ngIf="validationError" class="action-dialog-error" role="alert">{{ validationError }}</p>
       <p *ngIf="error" class="action-dialog-error" role="alert" aria-live="assertive">{{ error }}</p>
       <div class="action-dialog-actions">
-        <button type="button" class="secondary" (click)="cancel()" [disabled]="loading">Annulla</button>
+        <button type="button" class="secondary" (click)="cancel()" [disabled]="loading" autofocus>Annulla</button>
         <button type="button" class="primary" (click)="confirm()" [disabled]="loading">
           {{ loading ? 'Operazione in corso…' : data.confirmLabel }}
         </button>
