@@ -78,6 +78,10 @@ interface ReviewDocument {
   statoQuadratura?: 'COERENTE' | 'NON_COHERENTE' | 'STALE' | 'NON_RIANALIZZABILE';
   differenzaConteggioDettaglioRiepilogo?: number;
   differenzeAnalitiche?: any[];
+  differenzaTotale?: any;
+  totaleCalcolato?: any;
+  totaleDichiarato?: any;
+  tolleranzaQuadratura?: string;
   anomalieQuadratura?: string[];
   rianalizzatoIl?: string | null;
   conteggioRigheDettaglio?: number;
