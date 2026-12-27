@@ -429,7 +429,13 @@ export class IvaRevisioneComponent implements OnInit {
   get quadratureNonCoerenti(): number { return this.documenti.filter(d => d.statoQuadratura === 'NON_COHERENTE').length; }
   get quadratureStale(): number { return this.documenti.filter(d => d.statoQuadratura === 'STALE' || d.snapshotStale).length; }
   get quadratureNonRianalizzabili(): number { return this.documenti.filter(d => d.statoQuadratura === 'NON_RIANALIZZABILE').length; }
-  get documentiConDifferenzeQuadratura(): number { return this.documenti.filter(d => (d.differenzaConteggioDettaglioRiepilogo || 0) !== 0 || (d.anomalieQuadratura || []).length > 0).length; }
+  get documentiConDifferenzeQuadratura(): number {
+    return this.documenti.filter(d => d.statoQuadratura === 'NON_COHERENTE'
+      || d.statoQuadratura === 'STALE' || d.statoQuadratura === 'NON_RIANALIZZABILE').length;
+  }
+  get documentiConAvvisiAnalitici(): number {
+    return this.documenti.filter(d => (d.anomalieQuadratura || []).length > 0).length;
+  }
   get haBozzeRegole(): boolean { return this.regoleIva.some(r => r.stato === 'BOZZA'); }
   get regoleAttiveCount(): number { return this.regoleIva.filter(r => r.stato === 'ATTIVA').length; }
   get prossimaAzione(): string {
