@@ -1152,6 +1152,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       }
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
+      this.periodoFiscale.notificaModificaDati();
       this.selezionatiMassivi.clear();
       this.riepilogoMassivo = null;
       this.mostraSuccesso('Conferma massiva conclusa: ' + aggregato.registrati + ' registrati, ' +
@@ -1161,6 +1162,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         ' elementi su ' + this.totaleMassivo + '. Gli esiti parziali sono conservati: aggiorna la coda e riprova; gli elementi già registrati non verranno duplicati.';
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
+      this.periodoFiscale.notificaModificaDati();
       this.selezionatiMassivi.clear();
       this.riepilogoMassivo = null;
     } finally {
