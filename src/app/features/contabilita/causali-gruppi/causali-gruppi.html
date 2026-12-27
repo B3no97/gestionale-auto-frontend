@@ -54,6 +54,12 @@
         <span><small>Totale aggregato</small><b>{{ anteprima.totaleAggregato | number:'1.2-2' }} {{ anteprima.valuta }}</b></span></div>
       <h3>Causale e conti proposti</h3><p>{{ anteprima.codiceCausale }} · versione {{ anteprima.versioneCausale }}</p>
       <ul><li *ngFor="let c of anteprima.contiProposti">{{ c }}</li></ul>
+      <h3>Quadratura simulata per documento</h3>
+      <div class="metrics"><span><small>Quadrati</small><b>{{ anteprima.quadrati }}</b></span>
+        <span><small>Non quadrati / bloccati</small><b>{{ anteprima.nonQuadrati }}</b></span>
+        <span><small>Dare aggregato (solo diagnostico)</small><b>{{ anteprima.dareAggregato | number:'1.2-2' }} {{ anteprima.valuta }}</b></span>
+        <span><small>Avere aggregato (solo diagnostico)</small><b>{{ anteprima.avereAggregato | number:'1.2-2' }} {{ anteprima.valuta }}</b></span></div>
+      <ul><li *ngFor="let q of anteprima.quadrature">{{ q }}</li></ul>
       <h3>Effetti previsti</h3><ul><li *ngFor="let e of anteprima.effetti">{{ e }}</li></ul>
       <h3>Esempi aggregati, senza dati identificativi</h3><ul><li *ngFor="let e of anteprima.esempiAggregati">{{ e }}</li></ul>
       <div class="feedback error" *ngIf="anteprima.blocchi.length"><strong>Configurazione bloccata</strong><ul><li *ngFor="let b of anteprima.blocchi">{{ b }}</li></ul></div>
