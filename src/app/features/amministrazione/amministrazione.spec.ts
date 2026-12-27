@@ -217,7 +217,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
       utenteCreazione: 'tester', utenteContabilizzazione: 'tester', contabilizzataIl: '2026-12-04T11:00:00Z' });
 
     const timeline = component.timelineDocumento;
-    expect(timeline.length).toBe(6);
+    expect(timeline.length).toBe(7);
     expect(timeline[0].titolo).toBe('Scrittura contabilizzata');
     expect(timeline.some(evento => evento.fonte === 'Registro IVA')).toBeTrue();
     expect(timeline.some(evento => evento.fonte === 'Allegati')).toBeTrue();
