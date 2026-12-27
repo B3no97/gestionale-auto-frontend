@@ -598,6 +598,16 @@
           </button>
         </div>
         <p class="helper">La motivazione è obbligatoria. Ogni approvazione e revoca viene registrata nell'audit dei documenti inclusi.</p>
+        <div *ngIf="approvazioneAggregataAnteprima?.dettaglio?.[0]?.audit?.length">
+          <h3>Storico approvazioni e revoche</h3>
+          <ul class="audit-list">
+            <li *ngFor="let evento of approvazioneAggregataAnteprima.dettaglio[0].audit">
+              <strong>{{ evento.azione }}</strong> · {{ evento.data | date:'dd/MM/yyyy HH:mm:ss' }} ·
+              {{ evento.utente }} · {{ evento.motivo }}
+              <small>Hash: {{ evento.snapshotHash | slice:0:16 }}…</small>
+            </li>
+          </ul>
+        </div>
       </section>
       <section class="panel">
         <div class="section-heading"><div><h2>Quadratura e conteggi del periodo</h2><p>{{ p.dal | date:'dd/MM/yyyy' }} – {{ p.al | date:'dd/MM/yyyy' }}</p></div></div>
