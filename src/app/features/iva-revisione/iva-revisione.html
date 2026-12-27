@@ -22,6 +22,8 @@
         </tr></tbody>
       </table>
       <p class="helper">{{ campioneT3Selezionati.size }} documenti selezionati · selezione runtime; nessuna modifica ai documenti.</p>
+      <button type="button" class="secondary" (click)="anteprimaAggregataCampioneT3()" [disabled]="!campioneT3Selezionati.size">Anteprima aggregata selezione</button>
+      <pre *ngIf="campioneT3Aggregata">{{ campioneT3Aggregata | json }}</pre>
     </div>
     <article *ngIf="campioneT3Dettaglio" class="notice">
       <h3>Documento {{ campioneT3Dettaglio.numeroDocumento || campioneT3Dettaglio.documentoId }}</h3>
@@ -32,10 +34,34 @@
       <pre>{{ campioneT3Dettaglio.suggerimentoVeicolo | json }}</pre>
       <h4>Attestazione N5</h4>
       <pre>{{ campioneT3Dettaglio.attestazioneN5 | json }}</pre>
-      <button type="button" class="secondary" (click)="anteprimaCampioneT3()">Calcola anteprima non contabile</button>
+      <form class="form-grid" (ngSubmit)="confermaCampioneT3()">
+        <label>Veicolo confermato (ID suggerito)
+          <input type="number" name="campioneT3VeicoloId" [(ngModel)]="campioneT3VeicoloId">
+        </label>
+        <label>Ruolo pratica
+          <select name="campioneT3Ruolo" [(ngModel)]="campioneT3Ruolo">
+            <option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option>
+          </select>
+        </label>
+        <label>Classificazione campione
+          <input name="campioneT3Classificazione" [(ngModel)]="campioneT3Classificazione">
+        </label>
+        <label>Trattamento campione
+          <input name="campioneT3Trattamento" [(ngModel)]="campioneT3Trattamento">
+        </label>
+        <label><input type="checkbox" name="campioneT3Provenienza" [(ngModel)]="campioneT3Provenienza"> Provenienza N5 verificata</label>
+        <label><input type="checkbox" name="campioneT3NonDetrazione" [(ngModel)]="campioneT3NonDetrazione"> Mancata detrazione documentata</label>
+        <label>Motivazione / correzione
+          <textarea name="campioneT3Motivazione" [(ngModel)]="campioneT3Motivazione"></textarea>
+        </label>
+        <button type="submit" class="primary">Conferma solo campione T3</button>
+      </form>
+      <p class="helper">La conferma registra un esempio supervisionato con origine CAMPIONE_T3, revisore admin e applicato=false. Non conferma né contabilizza la fattura.</p>
+      <pre *ngIf="campioneT3Conferma">{{ campioneT3Conferma | json }}</pre>
+      <button type="button" class="secondary" (click)="anteprimaCampioneT3()">Calcola anteprima singolo documento</button>
       <pre *ngIf="campioneT3Anteprima">{{ campioneT3Anteprima | json }}</pre>
     </article>
-    <p class="helper">In questa prima tranche l'interfaccia consente selezione, ispezione e simulazione read-only. Conferma/correzione supervisionata e salvataggio apprendimento restano disabilitati finché non è completata la persistenza idempotente dedicata.</p>
+    <p class="helper">La conferma alimenta esclusivamente gli esempi supervisionati CAMPIONE_T3, con revisore admin e applicato=false; non attiva regole né modifica registrazioni fiscali.</p>
   </section>
   <section class="workflow-progress" aria-label="Avanzamento del processo fiscale">
     <ol class="workflow-stepper">
