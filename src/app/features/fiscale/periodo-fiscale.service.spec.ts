@@ -13,7 +13,7 @@ describe('PeriodoFiscaleService', () => {
     TestBed.configureTestingModule({
       providers: [PeriodoFiscaleService, {
         provide: Router,
-        useValue: { routerState: { root: { queryParamMap: query.asObservable() } }, navigate }
+        useValue: { routerState: { root: { queryParamMap: query.asObservable() }, snapshot: { root: { queryParamMap: query.value } } }, navigate }
       }]
     });
   });
