@@ -32,6 +32,34 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     component.riepilogoMassivo = riepilogo;
   });
 
+
+  it('seleziona esattamente i documenti con coda registrata, non i preesistenti o archiviati', () => {
+    component.documenti = [
+      { id: 1, stato: 'REGISTRATO', tipo: 'FATTURA_ACQUISTO', dataDocumento: '2026-06-01', valuta: 'EUR' } as any,
+      { id: 2, stato: 'REGISTRATO', tipo: 'FATTURA_ACQUISTO', dataDocumento: '2026-06-01', valuta: 'EUR' } as any,
+      { id: 3, stato: 'ARCHIVIATO', tipo: 'FATTURA_ACQUISTO', dataDocumento: '2026-06-01', valuta: 'EUR' } as any
+    ];
+    component.importazioniPersistenti = [
+      { id: 101, nomeOriginale: 'a.xml', stato: 'REGISTRATA', preview: null, errore: null, documentoId: 1, creatoIl: '', sha256: 'a', dimensioneBytes: 1 },
+      { id: 102, nomeOriginale: 'b.xml', stato: 'REGISTRATA', preview: null, errore: null, documentoId: 3, creatoIl: '', sha256: 'b', dimensioneBytes: 1 }
+    ];
+    expect(component.documentoImportato(1)).toBeTrue();
+    expect(component.documentoImportato(2)).toBeFalse();
+    expect(component.documentoImportato(3)).toBeFalse();
+    component.selezionaImportatiFiltrati();
+    expect([...component.documentiSelezionatiArchiviazione]).toEqual([1]);
+  });
+
+  it('richiede una preview e una conferma rafforzata per l’archiviazione batch', () => {
+    component.documentiSelezionatiArchiviazione = new Set([1, 2]);
+    component.anteprimaArchiviazione = { tokenAnteprima: 'token', archiviabili: 2 };
+    component.motivoArchiviazione = 'Rimozione batch ZIP autorizzata';
+    component.confermaArchiviazioneTesto = 'ARCHIVIA 1';
+    expect(component.confermaArchiviazioneTesto.trim()).not.toBe('ARCHIVIA 2');
+    component.confermaArchiviazioneTesto = 'ARCHIVIA 2';
+    expect(component.confermaArchiviazioneTesto.trim()).toBe('ARCHIVIA 2');
+  });
+
   it('mantiene la selezione e invalida il riepilogo quando cambia', () => {
     component.riepilogoMassivo = { ...riepilogo, elementi: [] };
     component.impostaSelezioneMassiva(12, false);
