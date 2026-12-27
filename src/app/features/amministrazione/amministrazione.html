@@ -544,8 +544,22 @@
         <p>Registrazione IVA: {{ registrazioniIva.get(dettaglio.id)?.stato === 'VALIDATA' ? 'IVA confermata' : registrazioniIva.get(dettaglio.id)?.stato === 'DA_VERIFICARE' ? 'Da revisionare IVA' : 'Non ancora avviata' }}</p>
         <p>Automazione contabile: {{ automazioniContabili.get(dettaglio.id) ? nomeStatoAutomazione(automazioniContabili.get(dettaglio.id)!.stato) : 'Stato non disponibile' }}</p>
       </section>
+      <section class="detail-section" *ngIf="registrazioniIva.get(dettaglio.id) as registrazione">
+        <h3>Cronologia delle modifiche IVA</h3>
+        <p *ngIf="!eventiIva.has(registrazione.id)">Caricamento dello storico IVA…</p>
+        <p *ngIf="eventiIva.has(registrazione.id) && !(eventiIva.get(registrazione.id)?.length)">Nessun evento IVA registrato.</p>
+        <ol class="audit-timeline" *ngIf="eventiIva.get(registrazione.id)?.length">
+          <li *ngFor="let evento of eventiIva.get(registrazione.id)">
+            <strong>{{ nomeEventoIva(evento.tipo) }}</strong>
+            <time [attr.datetime]="evento.creatoIl">{{ evento.creatoIl | date:'dd/MM/yyyy HH:mm' }}</time>
+            <span>{{ evento.utente }}</span>
+            <p *ngIf="evento.motivo">{{ evento.motivo }}</p>
+          </li>
+        </ol>
+        <p class="helper">Questo storico copre gli eventi della registrazione IVA. Non rappresenta ancora l'audit completo di acquisizione, archiviazione e contabilizzazione del documento.</p>
+      </section>
       <nav class="detail-next" aria-label="Passo successivo">
-        <a href="/admin/fiscale/revisione-fatture">Vai alla revisione IVA →</a>
+        <a routerLink="/admin/fiscale/revisione-fatture">Vai alla revisione IVA →</a>
         <a *ngIf="automazioniContabili.get(dettaglio.id)?.primaNotaId as scritturaId"
           [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: scritturaId }">Apri scrittura #{{ scritturaId }} →</a>
         <a *ngIf="!automazioniContabili.get(dettaglio.id)?.primaNotaId" routerLink="/admin/contabilita/prima-nota">Apri prima nota →</a>
