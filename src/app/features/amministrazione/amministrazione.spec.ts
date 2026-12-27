@@ -446,7 +446,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     await component.ripristinaDocumento(documento);
     expect(post.calls.mostRecent().args[0]).toContain('/documenti/44/ripristina');
     expect(post.calls.mostRecent().args[1]).toEqual({ motivo: 'Ripristino verificato' });
-    expect(post.calls.mostRecent().args[1].versioneAttesa).toBeUndefined();
+    expect((post.calls.mostRecent().args[1] as Record<string, unknown>)['versioneAttesa']).toBeUndefined();
   });
 
   it('usa preview ed execute dedicati per archiviare gli errori coda', async () => {
@@ -482,4 +482,4 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     await component.eseguiArchiviazioneBatch();
     expect(post).not.toHaveBeenCalled();
   });
-\n});\n
+});
