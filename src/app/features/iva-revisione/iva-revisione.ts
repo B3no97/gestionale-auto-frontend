@@ -179,6 +179,14 @@ export class IvaRevisioneComponent implements OnInit {
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
   get eleggibiliMassiva(): number { return this.documenti.filter(d => d.eleggibileMassiva === true).length; }
   get documentiConEccezioni(): number { return this.documenti.filter(d => (d.eccezioniEleggibilita || []).length > 0).length; }
+  get prossimaAzione(): string {
+    if (this.caricamento || this.salvataggio) return 'Elaborazione in corso';
+    if (this.documentiSnapshotObsoleti > 0) return 'Rianalizzare gli snapshot e verificare la quadratura';
+    if (this.documentiConEccezioni > 0) return 'Aprire le eccezioni e risolvere i blocchi documentali';
+    if (this.eleggibiliMassiva > 0) return 'Generare la preview atomica delle sole classificazioni eleggibili';
+    if (this.daConfermare > 0) return 'Completare la revisione manuale e le decisioni fiscali';
+    return 'Revisione completata: passare ai registri con controlli separati';
+  }
   get documentiSnapshotObsoleti(): number { return this.documenti.filter(d => d.snapshotStale === true).length; }
   get totaleRiepiloghiIva(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRiepiloghiIva ?? d.righe.length), 0); }
   get totaleRigheDettaglio(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRigheDettaglio ?? 0), 0); }
