@@ -94,7 +94,8 @@
         <label>Motivazione / correzione
           <textarea name="campioneT3Motivazione" [(ngModel)]="campioneT3Motivazione"></textarea>
         </label>
-        <button type="submit" class="primary">Conferma solo campione T3</button>
+        <button type="submit" class="primary" [disabled]="!campioneT3ConfermaAbilitata">Conferma solo campione T3 — disabilitata</button>
+        <p class="helper">La scrittura di esempi da documenti live resta bloccata: la .21 espone soltanto anteprime fino ad autorizzazione separata di Muse/Simone.</p>
       </form>
       <p class="helper">La conferma registra un esempio supervisionato con origine CAMPIONE_T3, revisore admin e applicato=false. Non conferma né contabilizza la fattura.</p>
       <pre *ngIf="campioneT3Conferma">{{ campioneT3Conferma | json }}</pre>
