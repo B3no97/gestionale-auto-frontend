@@ -103,6 +103,7 @@
     <div *ngIf="diagnosticaQuadratureNonCoerenti.documenti > 0">
       <h3>Documento/i con quadratura non coerente — dettaglio aggregato</h3>
       <p>{{ diagnosticaQuadratureNonCoerenti.documenti }} documento/i. Nessun numero fattura, controparte, targa, telaio o identificativo documento viene mostrato.</p>
+      <p>Differenze aggregate: {{ diagnosticaQuadratureNonCoerenti.differenze.documentiConDeltaConteggio }} con delta conteggio (totale {{ diagnosticaQuadratureNonCoerenti.differenze.deltaConteggioAggregato }}); {{ diagnosticaQuadratureNonCoerenti.differenze.documentiConDeltaTotale }} con delta totale (aggregato {{ diagnosticaQuadratureNonCoerenti.differenze.deltaTotaleAggregato | number:'1.2-2' }} €).</p>
       <p *ngIf="diagnosticaQuadratureNonCoerenti.codici.length">Codici: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.codici">{{ item.codice }} ({{ item.conteggio }}) </span></p>
       <p *ngIf="diagnosticaQuadratureNonCoerenti.componenti.length">Componenti: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.componenti">{{ item.componente }} ({{ item.conteggio }}) </span></p>
       <p *ngIf="diagnosticaQuadratureNonCoerenti.gruppiIva.length">Gruppi: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.gruppiIva">{{ item.chiave }} ({{ item.conteggio }}) </span></p>
