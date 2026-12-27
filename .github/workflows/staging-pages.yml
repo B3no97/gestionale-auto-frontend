@@ -27,6 +27,20 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Stamp frontend build provenance
+        shell: bash
+        run: |
+          mkdir -p public
+          cat > public/build-info.json <<EOF
+          {
+            "branch": "${GITHUB_REF_NAME}",
+            "commit": "${GITHUB_SHA}",
+            "runId": "${GITHUB_RUN_ID}",
+            "runNumber": "${GITHUB_RUN_NUMBER}",
+            "runAttempt": "${GITHUB_RUN_ATTEMPT}",
+            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
       - name: Build Angular staging
         run: npm run build -- --configuration pages
       - name: Configure SPA fallback
