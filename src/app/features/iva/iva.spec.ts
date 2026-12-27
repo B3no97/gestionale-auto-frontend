@@ -305,3 +305,53 @@ describe('collaudo IVA TEST isolato in memoria', () => {
     expect(f24?.tipoVersamento).toBe('PERIODICO');
   });
 });
+
+
+describe('periodo fiscale atomico e approvazione aggregata protetta', () => {
+  function component(periodo = { dal: '2026-07-01', al: '2026-09-30' }): any {
+    const c = Object.create(IvaComponent.prototype) as any;
+    c.periodoFiscale = { intervallo: () => periodo };
+    c.anteprimaAggregata = { dal: periodo.dal, al: periodo.al };
+    c.approvazioneAggregataAnteprima = { snapshotHash: 'hash', documentoIds: [1], abilitata: true, stato: 'DA_APPROVARE' };
+    c.approvazioneAggregata = null;
+    c.avvisoApprovazioneAggregata = '';
+    c.salvataggio = false;
+    c.configurazione = {
+      stato: 'CONFERMATA', periodicita: 'TRIMESTRALE', metodoMargine: 'GLOBALE', validaDal: '2026-07-01'
+    };
+    c.approvazioneAggregataVerificaMuseSimone = false;
+    c.anteprimaDal = '';
+    c.anteprimaAl = '';
+    c.liquidazioneMargineDal = '';
+    c.liquidazioneMargineAl = '';
+    c.liquidazioneMargine = { stale: true };
+    return c;
+  }
+
+  it('usa lo stesso T3 2026 per margine, anteprima e liquidazione senza calcolare il trimestre corrente', () => {
+    const c = component();
+    c.inizializzaPeriodoMargine();
+    expect(c.anteprimaDal).toBe('2026-07-01');
+    expect(c.anteprimaAl).toBe('2026-09-30');
+    expect(c.liquidazioneMargineDal).toBe('2026-07-01');
+    expect(c.liquidazioneMargineAl).toBe('2026-09-30');
+    expect(c.liquidazioneMargine).toBeNull();
+  });
+
+  it('mantiene chiusa l’approvazione anche con configurazione trimestrale esplicita finché Muse/Simone non verificano', () => {
+    const c = component();
+    expect(c.configurazionePeriodoSicura).toBeTrue();
+    expect(c.approvazioneAggregataConsentita).toBeFalse();
+    c.approvaAnteprimaAggregata();
+    expect(c.avvisoApprovazioneAggregata).toContain('Muse/Simone');
+  });
+
+  it('non considera sicura una configurazione senza decorrenza o stato confermato', () => {
+    const c = component();
+    c.configurazione.validaDal = null;
+    expect(c.configurazionePeriodoSicura).toBeFalse();
+    c.configurazione.validaDal = '2026-07-01';
+    c.configurazione.stato = 'DA_CONFERMARE';
+    expect(c.configurazionePeriodoSicura).toBeFalse();
+  });
+});
