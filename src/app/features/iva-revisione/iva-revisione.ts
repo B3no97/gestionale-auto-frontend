@@ -250,6 +250,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
 }
 
 export function diagnosiErroreHttp(error: any): string {
+  if (error?.name === 'TimeoutError') return 'Timeout GET dopo 70 secondi senza risposta: possibile cold start lento o endpoint/query pesante. Non dimostra un OOM; verificare Render Logs/Metrics.';
   const status = Number(error?.status ?? error?.statusCode ?? 0);
   if (status === 0) return 'HTTP 0: il browser non ha ricevuto una risposta HTTP. Possibili cause: CORS/preflight, timeout o rete, richiesta interrotta dal browser, cold start o riavvio Render. HTTP 0 da solo non identifica la causa.';
   if ([502, 503, 504].includes(status)) return 'Gateway/servizio temporaneamente indisponibile (HTTP ' + status + '): verificare cold start, deploy/riavvio, saturazione o OOM nei log Render.';
