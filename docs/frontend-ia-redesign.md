@@ -290,3 +290,8 @@ Per ogni route: URL aperto, esito refresh, screenshot desktop/mobile, esito cons
 - La preview ZIP del pacchetto atteso mostra 50 XML, 50 metadati ignorati, 0 errori. I metadati ignorati non diventano documenti né righe coda.
 - L'acquisizione ZIP crea 50 nuove righe `DA_REVISIONARE`, non 50 documenti registrati. Muse verifica gli XML e usa il normale flusso di conferma solo dopo il controllo. ChatGPT non esegue tale conferma.
 - Dopo la conferma manuale attesa: 3 documenti preesistenti invariati + 50 nuovi attivi; 50 vecchi ZIP archiviati + 1 TEST archiviato. Conteggio complessivo atteso: 104 documenti, 53 attivi e 51 archiviati.
+
+
+### Limite di provenienza per le 50 fatture storiche
+
+Le righe coda precedenti al batch metadata possono avere `IMPORTAZIONE_STORICA_NON_CLASSIFICATA`, senza batch ID e senza percorso ZIP. La preview mostra hash, queue ID e avviso esplicito; quando disponibile mostra anche il percorso entry. Se il batch ID manca, la UI non certifica che i 50 selezionati appartengano al vecchio ZIP: Muse deve confrontare ogni SHA-256 e nome/percorso entry con il manifest originale e verificare che i 3 documenti preesistenti siano nell'elenco esclusi. Non usare "Seleziona tutti i filtrati" come prova di appartenenza al batch.
