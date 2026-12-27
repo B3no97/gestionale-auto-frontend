@@ -19,6 +19,18 @@ describe('ambito audit nel percorso IVA', () => {
   });
 });
 
+describe('gating versione backend', () => {
+  it('non mostra l’anteprima economica su API legacy o non verificata', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.backendVersionInfo = null;
+    expect(component.anteprimaEconomicaAbilitata).toBeFalse();
+    component.backendVersionInfo = { apiVersion: '2026-12-27.3' };
+    expect(component.anteprimaEconomicaAbilitata).toBeFalse();
+    component.backendVersionInfo = { apiVersion: '2026-12-27.4' };
+    expect(component.anteprimaEconomicaAbilitata).toBeTrue();
+  });
+});
+
 describe('anteprima economica read-only', () => {
   it('raggruppa per natura economica, trattamento e detraibilità senza applicare classificazioni', () => {
     const groups = raggruppaAnteprimaEconomica([
