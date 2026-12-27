@@ -30,6 +30,19 @@ describe('PeriodoFiscaleService', () => {
     });
   });
 
+  it('gives the URL period precedence over a stale local preference', () => {
+    localStorage.setItem('vecto.periodo-fiscale', '2027-T4');
+    query.next(convertToParamMap({ periodo: '2026-T3' }));
+    TestBed.overrideProvider(Router, { useValue: {
+      routerState: { root: { queryParamMap: query.asObservable() }, snapshot: { root: { queryParamMap: query.value } } },
+      navigate
+    }});
+    const service = TestBed.inject(PeriodoFiscaleService);
+    expect(service.periodo()).toBe('2026-T3');
+    expect(service.intervallo()).toEqual({ anno: 2026, trimestre: 3, dal: '2026-07-01', al: '2026-09-30' });
+    localStorage.removeItem('vecto.periodo-fiscale');
+  });
+
   it('hydrates from URL changes and ignores invalid period values', () => {
     const service = TestBed.inject(PeriodoFiscaleService);
     query.next(convertToParamMap({ periodo: '2025-T4' }));

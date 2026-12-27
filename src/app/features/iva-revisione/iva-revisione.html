@@ -25,6 +25,37 @@
   <div class="notice warning">Questa è un’area di revisione isolata. Le conferme restano nello snapshot amministrativo e non alimentano registrazioni IVA, registro margine, liquidazioni persistenti o F24. La detraibilità non viene mai dedotta quando è incerta.</div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+  <div class="notice" role="status" aria-live="polite">
+    <strong>Caricamento revisione: </strong>
+    <span *ngIf="statoCaricamento === 'IN_CARICAMENTO'">in corso…</span>
+    <span *ngIf="statoCaricamento === 'COMPLETATA'">completato · {{ documenti.length }} documenti restituiti per {{ periodoFiscale.etichetta }}</span>
+    <span *ngIf="statoCaricamento === 'COMPLETATA_CON_ANOMALIE'">elenco caricato · quadratura/conteggi da verificare · {{ documenti.length }} documenti</span>
+    <span *ngIf="statoCaricamento === 'ERRORE'">non completato · i conteggi precedenti non vengono presentati come risultati correnti</span>
+  </div>
+  <p class="helper" *ngFor="let avviso of avvisiCaricamento">{{ avviso }}</p>
+  <section class="panel" aria-labelledby="audit-anomalie-title">
+    <header class="section-heading">
+      <div><p class="eyebrow">CONTROLLO TRASVERSALE</p><h2 id="audit-anomalie-title">Audit anomalie e raccordi</h2>
+        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }}. Le anomalie non vengono corrette automaticamente.</p>
+        <p class="helper" *ngIf="!auditCompletato">Audit non completato: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
+      </div>
+    </header>
+    <div class="summary" *ngIf="auditConteggi">
+      <span>{{ auditConteggi.documenti }} documenti</span><span>{{ auditConteggi.registrazioniIva }} registrazioni IVA</span>
+      <span>{{ auditConteggi.primeNoteContabilizzate }} scritture contabilizzate</span><span>{{ auditConteggi.operazioniMargine }} operazioni margine</span>
+      <span>{{ auditConteggi.anagraficheClienti }} anagrafiche cliente</span>
+    </div>
+    <div class="table-wrap" *ngIf="auditAnomalie.length">
+      <table><thead><tr><th>Priorità</th><th>Anomalia</th><th>Elementi</th><th>Descrizione</th></tr></thead>
+        <tbody><tr *ngFor="let anomalia of auditAnomalie">
+          <td><strong>{{ anomalia.severita }}</strong></td><td>{{ anomalia.codice }}</td>
+          <td>{{ anomalia.conteggio }}</td><td>{{ anomalia.messaggio }}</td>
+        </tr></tbody>
+      </table>
+    </div>
+    <p class="helper" *ngIf="auditCompletato && !auditAnomalie.length">Nessuna anomalia rilevata nell'ambito del controllo.</p>
+  </section>
+
   <section class="panel rule-manager">
     <header><div><p class="eyebrow">MOTORE DI CLASSIFICAZIONE</p><h2>Regole IVA non-N5 versionate</h2>
       <p class="helper">Nessuna regola è attiva per impostazione predefinita. L’approvazione richiede la frase esplicita di Simone e l’account autenticato configurato in VECTO_IVA_REGOLE_APPROVATORE_USERNAME; l’attivazione resta separata e richiede un’anteprima impatto aggiornata.</p></div>
