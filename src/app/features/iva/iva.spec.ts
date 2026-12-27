@@ -85,3 +85,16 @@ describe('registro F24 per periodo fiscale', () => {
     expect(componente.movimentiF24Filtrati.length).toBe(3);
   });
 });
+
+
+describe('saldo liquidazione ufficiale', () => {
+  it('non espone saldi ufficiali per bozze o liquidazioni annullate', () => {
+    const componente = Object.create(IvaComponent.prototype) as IvaComponent;
+    const bozza = { stato: 'BOZZA', prospetto: { saldo: 1327.41 } } as any;
+    const annullata = { stato: 'ANNULLATA', prospetto: { saldo: 1327.41 } } as any;
+    const confermata = { stato: 'CONFERMATA', prospetto: { saldo: 1327.41 } } as any;
+    expect(componente.saldoUfficialeLiquidazione(bozza)).toBeNull();
+    expect(componente.saldoUfficialeLiquidazione(annullata)).toBeNull();
+    expect(componente.saldoUfficialeLiquidazione(confermata)).toBe(1327.41);
+  });
+});
