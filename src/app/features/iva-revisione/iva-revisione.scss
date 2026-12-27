@@ -4,7 +4,7 @@
 .period-summary { display: grid; gap: 4px; min-width: 180px; padding: 8px 12px; background: var(--surface-subtle); border: 1px solid var(--line); border-radius: 8px; }
 .period-summary strong { color: var(--ink); font-size: 13px; }
 .period-summary small { color: var(--muted); font-size: 11px; }
-.review-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(2, minmax(150px, 1fr)) auto; gap: 10px; align-items: end; margin: 14px 0; }
+.review-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)) auto; gap: 10px; align-items: end; margin: 14px 0; }
 .review-filters label { display: grid; min-width: 0; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .review-filters input, .review-filters select { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
 .review-filters :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -16,3 +16,11 @@
 @media (max-width: 800px) { .review-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .review-filters label:first-child { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .review-filters { grid-template-columns: 1fr; } .review-filters label:first-child { grid-column: auto; } .pagination { justify-content: space-between; flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-line { animation: none; } }
+
+.workflow-progress { display: grid; gap: 10px; padding: 14px; margin: 14px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.workflow-stepper { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 0; list-style: none; }
+.workflow-stepper li { padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; }
+.workflow-stepper li.done { color: var(--ink); background: var(--surface-subtle); }
+.workflow-stepper li.active { color: var(--primary); border-color: var(--primary); font-weight: 800; }
+.workflow-progress p { margin: 0; font-size: 13px; }
+@media (max-width: 800px) { .review-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
