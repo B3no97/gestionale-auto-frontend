@@ -275,7 +275,15 @@ export class IvaComponent implements OnInit {
       this.ultimoPeriodo = periodo;
       this.ultimaVersioneDati = versioneDati;
       if (deveAggiornare) {
+        // Il cambio periodo invalida subito ogni risposta partita sul trimestre precedente.
+        this.registroGenerazione++;
+        this.anteprimaGenerazione++;
+        this.registro = null;
+        this.registroSuccesso = '';
         this.anteprimaAggregata = null;
+        this.anteprimaInCaricamento = false;
+        this.anteprimaDal = intervallo.dal;
+        this.anteprimaAl = intervallo.al;
         void this.carica();
       }
     });
@@ -321,6 +329,16 @@ export class IvaComponent implements OnInit {
   debitoIvaDifferitoPrecedente = 0;
   movimentiF24: MovimentoF24[] = [];
   caricamentoF24 = false;
+  registroInCaricamento = false;
+  registroSuccesso = '';
+  liquidazioniInCaricamento = false;
+  liquidazioniErrore = '';
+  private caricamentoGenerazione = 0;
+  private registroGenerazione = 0;
+  private anteprimaGenerazione = 0;
+  private liquidazioniGenerazione = 0;
+  private margineGenerazione = 0;
+  private f24Generazione = 0;
   ricercaF24 = '';
   filtroStatoF24: 'TUTTI' | 'DA_VERIFICARE' | 'VALIDATO' | 'ANNULLATO' = 'TUTTI';
   filtroPeriodoF24: 'PERIODO' | 'NON_COLLEGATI' | 'TUTTI' = 'PERIODO';
@@ -450,6 +468,8 @@ export class IvaComponent implements OnInit {
   }
 
   async carica(): Promise<void> {
+    const generazione = ++this.caricamentoGenerazione;
+    const periodo = this.periodoFiscale.periodo();
     this.caricamento = true;
     this.errore = '';
     try {
@@ -461,8 +481,7 @@ export class IvaComponent implements OnInit {
         firstValueFrom(this.http.get<OperazioneMargine[]>(`${this.apiUrl}/iva/margine/operazioni`)),
         firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`))
       ]);
-      // Non sostituire mai i valori persistiti con default UI: anche una configurazione
-      // ancora da confermare deve mantenere metodo, periodicità e note scelte dall'utente.
+      if (generazione !== this.caricamentoGenerazione || periodo !== this.periodoFiscale.periodo()) return;
       this.configurazione = { ...config };
       this.inizializzaPeriodoMargine();
       this.auto = auto;
@@ -470,13 +489,13 @@ export class IvaComponent implements OnInit {
       this.regimi = regimi;
       this.operazioni = operazioni;
       this.registrazioni = registrazioni;
-      void this.caricaLiquidazioniMargine();
-      void this.caricaLiquidazioniPeriodiche();
-
+      await Promise.all([this.caricaLiquidazioniMargine(), this.caricaLiquidazioniPeriodiche()]);
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile caricare i dati IVA.';
+      if (generazione === this.caricamentoGenerazione) {
+        this.errore = error?.error?.message || 'Non è stato possibile caricare i dati IVA.';
+      }
     } finally {
-      this.caricamento = false;
+      if (generazione === this.caricamentoGenerazione) this.caricamento = false;
     }
   }
 
@@ -611,13 +630,16 @@ export class IvaComponent implements OnInit {
 
 
   async caricaLiquidazioniMargine(): Promise<void> {
+    const generazione = ++this.margineGenerazione;
     try {
-      this.liquidazioniMargine = await firstValueFrom(this.http.get<LiquidazioneMargineSalvata[]>(
+      const risultato = await firstValueFrom(this.http.get<LiquidazioneMargineSalvata[]>(
         `${this.apiUrl}/iva/margine/liquidazioni`
       ));
-    } catch {
-      // Il backend può non avere ancora ricevuto il modulo di chiusura periodica.
-      this.liquidazioniMargine = [];
+      if (generazione === this.margineGenerazione) this.liquidazioniMargine = risultato;
+    } catch (error: any) {
+      if (generazione === this.margineGenerazione) {
+        this.errore = error?.error?.message || 'Storico chiusure margine non disponibile.';
+      }
     }
   }
 
@@ -672,25 +694,31 @@ export class IvaComponent implements OnInit {
       finally { this.salvataggio = false; }
     });
   }  async calcolaAnteprimaAggregata(): Promise<void> {
+    const generazione = ++this.anteprimaGenerazione;
+    const periodo = this.periodoFiscale.periodo();
+    const { dal, al } = this.periodoFiscale.intervallo();
+    this.anteprimaDal = dal;
+    this.anteprimaAl = al;
     this.errore = '';
+    this.successo = '';
     this.anteprimaAggregata = null;
-    if (!this.anteprimaDal || !this.anteprimaAl || this.anteprimaDal > this.anteprimaAl) {
-      this.errore = 'Seleziona un intervallo valido per la simulazione IVA.';
-      return;
-    }
     this.anteprimaInCaricamento = true;
     try {
-      this.anteprimaAggregata = await firstValueFrom(this.http.get<any>(
+      const risultato = await firstValueFrom(this.http.get<any>(
         `${this.apiUrl}/iva/revisione/anteprima-aggregata`,
         { params: parametriAnteprimaAggregata(
-          this.anteprimaDal, this.anteprimaAl,
-          this.anteprimaRiportoNegativoIniziale, this.anteprimaCreditoIvaPrecedente
+          dal, al, this.anteprimaRiportoNegativoIniziale, this.anteprimaCreditoIvaPrecedente
         ) }
       ));
+      if (generazione !== this.anteprimaGenerazione || periodo !== this.periodoFiscale.periodo()) return;
+      this.anteprimaAggregata = risultato;
+      this.mostraSuccesso(`Anteprima IVA calcolata per ${this.periodoFiscale.etichetta}. Nessun dato fiscale è stato registrato.`);
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile calcolare la simulazione aggregata IVA.';
+      if (generazione === this.anteprimaGenerazione && periodo === this.periodoFiscale.periodo()) {
+        this.errore = error?.error?.message || 'Non è stato possibile calcolare la simulazione aggregata IVA.';
+      }
     } finally {
-      this.anteprimaInCaricamento = false;
+      if (generazione === this.anteprimaGenerazione) this.anteprimaInCaricamento = false;
     }
   }
 
@@ -723,12 +751,20 @@ export class IvaComponent implements OnInit {
   }
 
   async caricaLiquidazioniPeriodiche(): Promise<void> {
+    const generazione = ++this.liquidazioniGenerazione;
+    this.liquidazioniInCaricamento = true;
+    this.liquidazioniErrore = '';
     try {
-      this.liquidazioniPeriodiche = await firstValueFrom(this.http.get<LiquidazionePeriodicaIvaSalvata[]>(
+      const risultato = await firstValueFrom(this.http.get<LiquidazionePeriodicaIvaSalvata[]>(
         `${this.apiUrl}/iva/liquidazioni-periodiche`
       ));
-    } catch {
-      this.liquidazioniPeriodiche = [];
+      if (generazione === this.liquidazioniGenerazione) this.liquidazioniPeriodiche = risultato;
+    } catch (error: any) {
+      if (generazione === this.liquidazioniGenerazione) {
+        this.liquidazioniErrore = error?.error?.message || 'Storico liquidazioni non disponibile: riprovare.';
+      }
+    } finally {
+      if (generazione === this.liquidazioniGenerazione) this.liquidazioniInCaricamento = false;
     }
   }
 
@@ -976,14 +1012,27 @@ export class IvaComponent implements OnInit {
       finally { this.salvataggio = false; }
     });
   }  async caricaRegistro(): Promise<void> {
+    const generazione = ++this.registroGenerazione;
+    const periodo = this.periodoFiscale.periodo();
+    const { dal, al } = this.periodoFiscale.intervallo();
+    this.registro = null;
+    this.registroSuccesso = '';
+    this.registroInCaricamento = true;
     this.errore = '';
     try {
-      this.registro = await firstValueFrom(this.http.get<RegistroIva>(
-        `${this.apiUrl}/iva/registro`,
-        { params: { dal: this.registroDal, al: this.registroAl } }
+      const risultato = await firstValueFrom(this.http.get<RegistroIva>(
+        `${this.apiUrl}/iva/registro`, { params: { dal, al } }
       ));
+      if (generazione !== this.registroGenerazione || periodo !== this.periodoFiscale.periodo()) return;
+      this.registro = risultato;
+      this.registroSuccesso = `Registro IVA generato per ${this.periodoFiscale.etichetta} (${risultato.righe?.length ?? 0} righe).`;
+      this.mostraSuccesso(this.registroSuccesso);
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile generare il registro IVA.';
+      if (generazione === this.registroGenerazione && periodo === this.periodoFiscale.periodo()) {
+        this.errore = error?.error?.message || 'Non è stato possibile generare il registro IVA.';
+      }
+    } finally {
+      if (generazione === this.registroGenerazione) this.registroInCaricamento = false;
     }
   }
 
