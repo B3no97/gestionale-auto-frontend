@@ -26,7 +26,7 @@
         </label>
         <button type="button" class="secondary" (click)="aggiungiDocumentoCampioneT3()" [disabled]="campioneT3DocumentoIdManuale == null">Aggiungi ID al campione</button>
       </div>
-      <p class="helper">{{ campioneT3DocumentiFiltrati.length }} documenti mostrati · {{ campioneT3Selezionati.size }} selezionati esplicitamente. Nessun documento viene preselezionato.</p>
+      <p class="helper">{{ campioneT3Documenti.length }} candidati disponibili (filtrati: {{ campioneT3DocumentiFiltrati.length }}) · {{ campioneT3Selezionati.size }}/8 documenti scelti manualmente. I candidati non sono il campione: nessun ID è preselezionato.</p>
       <div class="table-wrap">
       <table><thead><tr><th>Seleziona</th><th>Data</th><th>Documento</th><th>Tipo</th><th>Totale</th><th>Rappresentatività</th><th>Dettaglio</th></tr></thead>
         <tbody><tr *ngFor="let doc of campioneT3DocumentiFiltrati">
@@ -38,9 +38,29 @@
         </tr></tbody>
       </table>
       </div>
-      <p class="helper">{{ campioneT3Selezionati.size }} documenti selezionati · scelta manuale dei documenti rappresentativi; nessuna modifica ai documenti.</p>
-      <button type="button" class="secondary" (click)="anteprimaAggregataCampioneT3()" [disabled]="!campioneT3Selezionati.size">Anteprima aggregata selezione</button>
-      <pre *ngIf="campioneT3Aggregata">{{ campioneT3Aggregata | json }}</pre>
+      <p class="helper">{{ campioneT3Selezionati.size }}/8 scelti · l'anteprima è abilitata soltanto con 8 ID distinti appartenenti ai {{ campioneT3Documenti.length }} candidati del periodo.</p>
+      <button type="button" class="secondary" (click)="anteprimaAggregataCampioneT3()" [disabled]="!campioneT3SelezioneValida">Calcola anteprima del campione di 8</button>
+      <section class="notice" *ngIf="campioneT3Aggregata as stima">
+        <h3>Stima aggregata — {{ stima.versioneEndpoint || 'versione non esposta' }}</h3>
+        <p><strong>STIMA_PROPOSTA_NON_CONFERMATA</strong> · {{ stima.documentiSelezionati }} documenti scelti su {{ stima.candidatiDisponibili }} candidati · applicato: {{ stima.applicato }}</p>
+        <div class="summary">
+          <span>IVA proposta ordinaria: {{ stima.creditoOrdinarioStimato | number:'1.2-2' }} €</span>
+          <span>IVA proposta sospesa: {{ stima.creditoSospesoStimato | number:'1.2-2' }} €</span>
+          <span>Da verificare: {{ stima.ivaDaVerificareStimata | number:'1.2-2' }} €</span>
+          <span>Totale riconciliato: {{ stima.totaleIvaRiconciliato | number:'1.2-2' }} €</span>
+        </div>
+        <h4>Dettaglio per documento e riepilogo IVA</h4>
+        <div class="table-wrap">
+          <table><thead><tr><th>ID / documento</th><th>Riga riepilogo</th><th>Natura</th><th>Aliquota</th><th>Imponibile</th><th>Imposta</th><th>Proposta</th><th>Stato</th></tr></thead>
+            <tbody><tr *ngFor="let riga of stima.dettaglioIva">
+              <td>{{ riga.documentoId }} · {{ riga.numeroDocumento }}</td><td>{{ riga.riga }}</td><td>{{ riga.natura }}</td>
+              <td>{{ riga.aliquota }}</td><td>{{ riga.imponibile }}</td><td>{{ riga.imposta }}</td>
+              <td>{{ riga.proposta }}</td><td>{{ riga.etichetta }}</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <p class="helper">La ripartizione è una proposta informativa: non conferma la classificazione, non valida fatture e non genera registrazioni o liquidazioni.</p>
+      </section>
     </div>
     <article *ngIf="campioneT3Dettaglio" class="notice">
       <h3>Documento {{ campioneT3Dettaglio.numeroDocumento || campioneT3Dettaglio.documentoId }}</h3>
