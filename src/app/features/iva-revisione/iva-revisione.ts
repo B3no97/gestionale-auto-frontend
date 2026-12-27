@@ -482,7 +482,7 @@ export class IvaRevisioneComponent implements OnInit {
   async caricaCampioneT3(): Promise<void> {
     this.campioneT3Caricamento = true; this.campioneT3Errore = '';
     try {
-      const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/api/iva/campione-t3/documenti', {
+      const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti', {
         params: { dal: this.dal, al: this.al }
       }));
       this.campioneT3Documenti = result?.documenti || [];
@@ -492,7 +492,7 @@ export class IvaRevisioneComponent implements OnInit {
   }
   async dettaglioCampioneT3(id: number): Promise<void> {
     this.campioneT3Errore = ''; this.campioneT3Anteprima = null;
-    try { this.campioneT3Dettaglio = await firstValueFrom(this.http.get<any>(this.apiUrl + '/api/iva/campione-t3/documenti/' + id)); }
+    try { this.campioneT3Dettaglio = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti/' + id)); }
     catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   async anteprimaCampioneT3(): Promise<void> {
@@ -500,7 +500,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.campioneT3Errore = '';
     try {
       this.campioneT3Anteprima = await firstValueFrom(this.http.get<any>(
-        this.apiUrl + '/api/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/anteprima'));
+        this.apiUrl + '/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/anteprima'));
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
 
@@ -508,7 +508,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.campioneT3Errore = '';
     try {
       this.campioneT3Aggregata = await firstValueFrom(this.http.post<any>(
-        this.apiUrl + '/api/iva/campione-t3/anteprima-aggregata',
+        this.apiUrl + '/iva/campione-t3/anteprima-aggregata',
         { documentoIds: Array.from(this.campioneT3Selezionati) }));
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
@@ -517,7 +517,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.campioneT3Errore = '';
     try {
       this.campioneT3Conferma = await firstValueFrom(this.http.post<any>(
-        this.apiUrl + '/api/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/conferma-campione', {
+        this.apiUrl + '/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/conferma-campione', {
           veicoloId: this.campioneT3VeicoloId, confermaVeicoloManuale: this.campioneT3ConfermaVeicoloManuale, ruoloPratica: this.campioneT3Ruolo,
           provenienzaVerificata: this.campioneT3Provenienza, mancataDetrazioneDocumentata: this.campioneT3NonDetrazione,
           classificazione: this.campioneT3Classificazione, trattamento: this.campioneT3Trattamento,
