@@ -506,7 +506,14 @@ export class IvaRevisioneComponent implements OnInit {
   }
   async dettaglioCampioneT3(id: number): Promise<void> {
     this.campioneT3Errore = ''; this.campioneT3Anteprima = null;
-    try { this.campioneT3Dettaglio = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti/' + id)); }
+    try {
+      this.campioneT3Dettaglio = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti/' + id));
+      const candidati=this.campioneT3Dettaglio?.suggerimentoVeicolo?.candidati || [];
+      // Una proposta univoca precompila solo il contesto dell'anteprima; non collega
+      // il veicolo né conferma il campione. Con più candidati la scelta resta manuale.
+      this.campioneT3VeicoloId=candidati.length===1?Number(candidati[0].id):null;
+      this.campioneT3ConfermaVeicoloManuale=false;
+    }
     catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   async anteprimaCampioneT3(): Promise<void> {
