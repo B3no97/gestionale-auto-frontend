@@ -530,7 +530,7 @@ export class IvaRevisioneComponent implements OnInit {
       };
       if (!this.anteprimaDelegata) this.avvisiCaricamento.push('Il backend non ha esposto il motore economico delegato: nessuna classificazione fiscale viene simulata dal frontend legacy.');
       this.statoCaricamento = result.erroreTecnico === true ? 'ERRORE'
-        : (result.statoElaborazione === 'INCOMPLETA' || result.conteggiQuadraturaCoerenti === false
+        : (result.statoElaborazione === 'INCOMPLETA' || result.conteggiQuadraturaCoerenti === false || (result.documentiConAnomalie ?? 0) > 0
           ? 'COMPLETATA_CON_ANOMALIE' : 'COMPLETATA');
       if (this.statoCaricamento === 'COMPLETATA_CON_ANOMALIE')
         this.errore = 'Caricamento completato, ma i conteggi di quadratura richiedono verifica: il completamento tecnico non equivale a validazione fiscale.';
