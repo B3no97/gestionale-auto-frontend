@@ -111,8 +111,10 @@
       <ng-container *ngIf="cleanupTestAnteprima as c">
         <div class="summary-grid">
           <div><small>Documenti TEST totali</small><strong>{{ c.conteggi.documentiTestTotali }}</strong></div>
+          <div><small>TEST attivi</small><strong>{{ c.conteggi.attivi ?? c.conteggi.daArchiviare }}</strong></div>
+          <div><small>TEST archiviati</small><strong>{{ c.conteggi.archiviati ?? c.conteggi.giaArchiviati }}</strong></div>
+          <div><small>Esclusi / bloccati</small><strong>{{ c.conteggi.esclusi ?? c.conteggi.bloccati }}</strong></div>
           <div><small>Da archiviare</small><strong>{{ c.conteggi.daArchiviare }}</strong></div>
-          <div><small>Già archiviati</small><strong>{{ c.conteggi.giaArchiviati }}</strong></div>
           <div><small>Eleggibili</small><strong>{{ c.conteggi.eleggibili }}</strong></div>
           <div><small>Bloccati</small><strong>{{ c.conteggi.bloccati }}</strong></div>
           <div><small>Registrazioni / attive</small><strong>{{ c.conteggi.registrazioniCollegate }} / {{ c.conteggi.registrazioniAttive }}</strong></div>
@@ -126,7 +128,8 @@
             Archivia solo TEST eleggibili
           </button>
         </div>
-        <h3>Documenti TEST già archiviati</h3>
+        <h3>Documenti TEST già archiviati ({{ c.documentoIdsArchiviati?.length || 0 }})</h3>
+        <p class="helper" *ngIf="!c.documentoIdsArchiviati?.length">Nessun TEST archiviato nel perimetro corrente. Gli archiviati restano ricercabili qui e non rientrano nel batch di cleanup.</p>
         <ul>
           <li *ngFor="let id of c.documentoIdsArchiviati">
             Documento TEST #{{ id }}
@@ -570,6 +573,8 @@
         </div>
         <div class="notice warning">
           Approvare non valida le fatture: consente solo ai passaggi successivi di verificare uno snapshot approvato. Le registrazioni restano da classificare e validare singolarmente.
+          <p>Gate locale: {{ approvazioneAggregataConsentita ? 'aperto' : 'CHIUSO' }} · configurazione periodo: {{ configurazionePeriodoSicura ? 'esplicita' : 'non verificata' }} · verifica Muse/Simone: {{ approvazioneAggregataVerificaMuseSimone ? 'completata' : 'in attesa' }}.</p>
+          <p class="warning-text">L'approvazione effettiva resta disabilitata finché Muse e Simone non verificano insieme versione runtime, periodo e snapshot .21.</p>
           <p *ngIf="approvazioneAggregataAnteprima?.abilitata !== true">
             {{ approvazioneAggregataAnteprima?.bloccoAmbiente || 'Approvazione disabilitata: il backend deve essere isolato e abilitato esplicitamente.' }}
           </p>
@@ -590,8 +595,8 @@
             <input type="number" name="ttlApprovazione" min="5" max="1440" step="5" [(ngModel)]="ttlApprovazioneAggregataMinuti">
           </label>
           <button type="button" class="primary" (click)="approvaAnteprimaAggregata()"
-            [disabled]="salvataggio || !approvazioneAggregataAnteprima?.abilitata || !approvazioneAggregataAnteprima?.snapshotHash || approvazioneAggregataAnteprima?.stato === 'APPROVATA'">
-            Approva questo snapshot
+            [disabled]="salvataggio || !approvazioneAggregataConsentita || !approvazioneAggregataAnteprima?.abilitata || !approvazioneAggregataAnteprima?.snapshotHash || approvazioneAggregataAnteprima?.stato === 'APPROVATA'">
+            Approvazione bloccata fino a verifica Muse/Simone
           </button>
           <button type="button" class="secondary" (click)="revocaApprovazioneAggregata()"
             [disabled]="salvataggio || approvazioneAggregataAnteprima?.stato !== 'APPROVATA'">
