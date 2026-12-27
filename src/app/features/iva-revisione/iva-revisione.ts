@@ -82,6 +82,7 @@ interface ReviewDocument {
   statoEleggibilita?: string;
   eccezioniEleggibilita?: string[];
   proposteClassificazione?: { numeroRiga: number; trattamentoProposto: string; certezza: string; motivazione: string; eccezioni: string[] }[];
+  propostaVeicoloN5?: { stato: string; veicoloId?: number; targa?: string; numeroTelaio?: string; marca?: string; modello?: string; motivo: string; candidati?: number };
 }
 interface EditableRow extends ReviewRow {
   trattamento: Treatment;
@@ -130,6 +131,13 @@ export class IvaRevisioneComponent implements OnInit {
     });
   }
   documenti: ReviewDocument[] = [];
+  regoleIva: any[] = [];
+  regolaDraft: any = { nome: '', pivaFornitore: '', direzione: '', tipoDocumento: '', natura: '', aliquota: null,
+    descrizioneContiene: '', veicoloId: null, trattamento: 'ORDINARIO', classificazione: 'SPESA_DETRAIBILE',
+    percentualeDetraibilita: null, priorita: 100, validaDal: this.dal, validaAl: this.al };
+  regolaImpatto: any = null;
+  approvazioneRegola = '';
+  modificaRegolaId: number | null = null;
   veicoli: any[] = [];
   veicoloIdN5 = '';
   aliquotaMargineN5: number | null = 22;
@@ -238,14 +246,16 @@ export class IvaRevisioneComponent implements OnInit {
   async carica(): Promise<void> {
     this.caricamento = true; this.errore = ''; this.aggregata = null;
     try {
-      const [result, veicoli] = await Promise.all([
+      const [result, veicoli, regole] = await Promise.all([
         firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
           params: { dal: this.dal, al: this.al }
         })),
-        firstValueFrom(this.http.get<any[]>(this.apiUrl + '/auto'))
+        firstValueFrom(this.http.get<any[]>(this.apiUrl + '/auto')),
+        firstValueFrom(this.http.get<any[]>(this.apiUrl + '/iva/regole-classificazione'))
       ]);
       this.documenti = result.documenti || [];
       this.veicoli = veicoli || [];
+      this.regoleIva = regole || [];
       this.selezionati.clear();
     } catch (e: any) {
       this.errore = e?.error?.message || 'Impossibile rianalizzare i documenti del periodo.';
@@ -583,6 +593,49 @@ export class IvaRevisioneComponent implements OnInit {
 
   chiudiArchiviazione(): void {
     if (!this.salvataggio) { this.archiviazioneAperta = false; this.documentoDaArchiviare = null; this.motivoArchiviazione = ''; }
+  }
+
+  nuovaRegola(): void {
+    this.modificaRegolaId = null; this.regolaImpatto = null; this.approvazioneRegola = '';
+    this.regolaDraft = { nome: '', pivaFornitore: '', direzione: '', tipoDocumento: '', natura: '', aliquota: null,
+      descrizioneContiene: '', veicoloId: null, trattamento: 'ORDINARIO', classificazione: 'SPESA_DETRAIBILE',
+      percentualeDetraibilita: null, priorita: 100, validaDal: this.dal, validaAl: this.al };
+  }
+  modificaBozza(rule: any): void { if (rule.stato === 'BOZZA') { this.modificaRegolaId = rule.id; this.regolaDraft = { ...rule }; this.regolaImpatto = null; } }
+  async salvaRegola(): Promise<void> {
+    this.salvataggio = true; this.errore = '';
+    try {
+      if (this.modificaRegolaId) await firstValueFrom(this.http.put(this.apiUrl + '/iva/regole-classificazione/' + this.modificaRegolaId, this.regolaDraft));
+      else await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione', this.regolaDraft));
+      this.successo = 'Bozza salvata; nessuna regola è attiva prima di approvazione e attivazione separate.';
+      this.nuovaRegola(); await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Salvataggio bozza non riuscito.'; }
+    finally { this.salvataggio = false; }
+  }
+  async anteprimaImpattoRegola(id: number): Promise<void> {
+    try { this.regolaImpatto = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/regole-classificazione/' + id + '/anteprima-impatto')); }
+    catch (e: any) { this.errore = e?.error?.message || 'Anteprima impatto non disponibile.'; }
+  }
+  async approvaRegola(rule: any): Promise<void> {
+    if (this.approvazioneRegola !== 'APPROVO COME SIMONE') { this.errore = 'Digitare esattamente APPROVO COME SIMONE per approvare.'; return; }
+    this.salvataggio = true;
+    try {
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + '/approva', { conferma: this.approvazioneRegola }));
+      this.approvazioneRegola = ''; this.successo = 'Versione approvata con audit; attivazione separata.'; await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Approvazione non riuscita.'; }
+    finally { this.salvataggio = false; }
+  }
+  async cambiaStatoRegola(rule: any, activate: boolean): Promise<void> {
+    this.salvataggio = true;
+    try {
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + (activate ? '/attiva' : '/disattiva'), {}));
+      this.successo = activate ? 'Regola attivata.' : 'Regola disattivata.'; await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Cambio stato regola rifiutato.'; }
+    finally { this.salvataggio = false; }
+  }
+  usaPropostaVeicolo(doc: ReviewDocument): void {
+    if (doc.propostaVeicoloN5?.stato === 'PROPOSTA_UNIVOCA' && doc.propostaVeicoloN5.veicoloId)
+      this.veicoloIdN5 = String(doc.propostaVeicoloN5.veicoloId);
   }
 
   async caricaAnteprimaAggregata(): Promise<void> {
