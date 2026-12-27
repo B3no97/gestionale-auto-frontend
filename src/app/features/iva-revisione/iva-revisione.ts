@@ -468,6 +468,16 @@ export class IvaRevisioneComponent implements OnInit {
   campioneT3Anteprima: any = null;
   campioneT3Errore = '';
   campioneT3Caricamento = false;
+  campioneT3VeicoloId: number | null = null;
+  campioneT3Ruolo = 'ACQUISTO';
+  campioneT3Provenienza = false;
+  campioneT3NonDetrazione = false;
+  campioneT3Classificazione = 'CAMPIONE_T3_DA_VALUTARE';
+  campioneT3Trattamento = 'NON_APPLICATO';
+  campioneT3Motivazione = '';
+  campioneT3Aggregata: any = null;
+  campioneT3Conferma: any = null;
+
   async caricaCampioneT3(): Promise<void> {
     this.campioneT3Caricamento = true; this.campioneT3Errore = '';
     try {
@@ -490,6 +500,28 @@ export class IvaRevisioneComponent implements OnInit {
     try {
       this.campioneT3Anteprima = await firstValueFrom(this.http.get<any>(
         this.apiUrl + '/api/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/anteprima'));
+    } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
+  }
+
+  async anteprimaAggregataCampioneT3(): Promise<void> {
+    this.campioneT3Errore = '';
+    try {
+      this.campioneT3Aggregata = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/api/iva/campione-t3/anteprima-aggregata',
+        { documentoIds: Array.from(this.campioneT3Selezionati) }));
+    } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
+  }
+  async confermaCampioneT3(): Promise<void> {
+    if (!this.campioneT3Dettaglio?.documentoId) return;
+    this.campioneT3Errore = '';
+    try {
+      this.campioneT3Conferma = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/api/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/conferma-campione', {
+          veicoloId: this.campioneT3VeicoloId, ruoloPratica: this.campioneT3Ruolo,
+          provenienzaVerificata: this.campioneT3Provenienza, mancataDetrazioneDocumentata: this.campioneT3NonDetrazione,
+          classificazione: this.campioneT3Classificazione, trattamento: this.campioneT3Trattamento,
+          motivazione: this.campioneT3Motivazione
+        }));
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   toggleCampioneT3(id: number, checked: boolean): void {
