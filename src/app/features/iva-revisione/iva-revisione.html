@@ -73,14 +73,15 @@
           <tbody><tr *ngFor="let riga of stima.dettaglioRiepiloghiDocumento"><td>{{ riga.numeroDocumento }}</td><td>{{ riga.riga }}</td><td>{{ riga.natura }}</td><td>{{ riga.aliquota }}</td><td>{{ riga.imponibile }}</td><td>{{ riga.imposta }}</td><td>{{ riga.proposta }}</td></tr></tbody></table></div>
         <h4>Diagnostica classificazione per documento</h4>
         <p class="helper">Evidenze tecniche minimizzate: presenza targa/VIN, unicità veicolo, regime, anagrafica/ruolo, descrizioni e motivi dello stato. Nessun dato personale superfluo.</p>
-        <div class="table-wrap"><table><thead><tr><th>Documento</th><th>Categoria</th><th>Proposta</th><th>Veicolo</th><th>Regime</th><th>Anagrafica / ruolo</th><th>Descrizioni</th><th>Motivo</th></tr></thead>
+        <div class="table-wrap"><table><thead><tr><th>Documento</th><th>Categoria</th><th>Classificazione proposta</th><th>Stato</th><th>Veicolo</th><th>Regime</th><th>Intestatario / ruolo</th><th>Descrizioni</th><th>Motivi di blocco</th></tr></thead>
           <tbody><tr *ngFor="let doc of stima.dettaglioDocumenti">
-            <td>{{ doc.numeroDocumento }}</td><td>{{ doc.diagnostica?.categoriaEconomica }}</td><td>{{ doc.contestoEconomico }}</td>
+            <td>{{ doc.numeroDocumento }}</td><td>{{ doc.diagnostica?.categoriaEconomica }}</td><td>{{ doc.classificazioneProposta || doc.contestoEconomico }}</td>
+            <td>{{ doc.statoProposta }}<small *ngIf="doc.diagnostica?.condizioni?.length">Condizioni: {{ doc.diagnostica.condizioni.join(" · ") }}</small></td>
             <td>Targa: {{ doc.diagnostica?.veicolo?.targaPresente ? "sì" : "no" }} · VIN: {{ doc.diagnostica?.veicolo?.vinPresente ? "sì" : "no" }} · candidati: {{ doc.diagnostica?.veicolo?.candidati }} · univoco: {{ doc.diagnostica?.veicolo?.univoco }}</td>
             <td>{{ doc.diagnostica?.regimeVeicolo?.stato }}</td>
-            <td>Intestatario esplicito: {{ doc.diagnostica?.intestatario?.esplicitoPresente }} · anagrafica collegata: {{ doc.diagnostica?.intestatario?.anagraficaCollegata }} · ruolo: {{ doc.diagnostica?.intestatario?.ruolo }}</td>
+            <td>Esplicito: {{ doc.diagnostica?.intestatario?.esplicitoPresente }} · anagrafica: {{ doc.diagnostica?.intestatario?.anagraficaCollegata }} · ruolo: {{ doc.diagnostica?.intestatario?.ruolo }} · evidenza: {{ doc.diagnostica?.intestatario?.evidenza }} · conflitto: {{ doc.diagnostica?.intestatario?.conflitto }}</td>
             <td>Documento: {{ doc.diagnostica?.descrizioni?.documentoPresente }} · righe XML: {{ doc.diagnostica?.descrizioni?.righeXml }}</td>
-            <td>{{ (doc.diagnostica?.motivi || []).join(" · ") || doc.diagnostica?.motivoStato }}</td>
+            <td>{{ (doc.diagnostica?.motivi || []).join(" · ") || "Nessun blocco" }}</td>
           </tr></tbody></table></div>
 
         <h4>Componenti del margine lordo, separate dall'IVA</h4>
