@@ -10,6 +10,7 @@ export interface PropostaF24Iva {
   interesseTrimestrale: number;
   totaleProposto: number;
   accontoScomputato: number;
+  creditoAccontoEccedente: number;
   regime: RegimeVersamentoTrimestrale;
   tipoVersamento: 'PERIODICO' | 'SALDO_ANNUALE' | 'DIFFERITO' | 'NESSUN_DEBITO';
   nota: string;
@@ -62,16 +63,21 @@ export function propostaF24Trimestrale(
   const differito = money(debitoDifferitoPrecedente);
   const acconto = money(accontoVersato);
 
+  const saldoAnnuale = saldoAnnualeNettoPrimaAcconto == null || !Number.isFinite(saldoAnnualeNettoPrimaAcconto)
+    ? null : money(saldoAnnualeNettoPrimaAcconto);
   const base = regime === 'OPZIONE_ART7_DPR542' && quarter === 4
-    ? (saldoAnnualeNettoPrimaAcconto == null || !Number.isFinite(saldoAnnualeNettoPrimaAcconto)
-        ? null : arrotondaEuro(Math.max(0, money(saldoAnnualeNettoPrimaAcconto) - acconto)))
+    ? (saldoAnnuale == null ? null : arrotondaEuro(Math.max(0, saldoAnnuale - acconto)))
     : arrotondaEuro(corrente + differito);
+  const accontoScomputato = regime === 'OPZIONE_ART7_DPR542' && quarter === 4 && saldoAnnuale != null
+    ? Math.min(acconto, saldoAnnuale) : 0;
+  const creditoAccontoEccedente = regime === 'OPZIONE_ART7_DPR542' && quarter === 4 && saldoAnnuale != null
+    ? arrotondaEuro(Math.max(0, acconto - saldoAnnuale)) : 0;
 
   if (regime === 'OPZIONE_ART7_DPR542' && quarter === 4 && base == null) {
     return {
       disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
-      importoBase: 0, interesseTrimestrale: 0, totaleProposto: 0, accontoScomputato: acconto,
-      regime, tipoVersamento: 'SALDO_ANNUALE',
+      importoBase: 0, interesseTrimestrale: 0, totaleProposto: 0, accontoScomputato: 0,
+      creditoAccontoEccedente: 0, regime, tipoVersamento: 'SALDO_ANNUALE',
       nota: 'Per T4 occorre inserire il saldo IVA annuale netto prima dell’acconto, già riconciliato con i crediti annuali e periodici. Non è corretto usare la sola anteprima del quarto trimestre.'
     };
   }
@@ -81,7 +87,7 @@ export function propostaF24Trimestrale(
     return {
       disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
       importoBase, interesseTrimestrale: 0, totaleProposto: 0,
-      accontoScomputato: regime === 'OPZIONE_ART7_DPR542' && quarter === 4 ? acconto : 0,
+      accontoScomputato, creditoAccontoEccedente,
       regime, tipoVersamento: 'NESSUN_DEBITO',
       nota: 'Dopo crediti, riporti e acconto non residua IVA a debito: nessun versamento proposto.'
     };
@@ -91,7 +97,7 @@ export function propostaF24Trimestrale(
     return {
       disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
       importoBase, interesseTrimestrale: 0, totaleProposto: 0, accontoScomputato: 0,
-      regime, tipoVersamento: 'DIFFERITO',
+      creditoAccontoEccedente: 0, regime, tipoVersamento: 'DIFFERITO',
       nota: 'Debito non superiore a 100 euro: differito al trimestre successivo. Si cumula al debito del periodo successivo e l’1% si calcola una sola volta sull’importo complessivo effettivamente dovuto quando viene versato; in ogni caso il debito deve essere versato entro il 16 novembre.'
     };
   }
@@ -125,7 +131,7 @@ export function propostaF24Trimestrale(
   return {
     disponibile: true, trimestre: quarter, anno: year, codiceTributo, scadenza: iso(scadenza),
     importoBase, interesseTrimestrale: interesse, totaleProposto: arrotondaEuro(importoBase + interesse),
-    accontoScomputato: regime === 'OPZIONE_ART7_DPR542' && quarter === 4 ? acconto : 0,
+    accontoScomputato, creditoAccontoEccedente,
     regime, tipoVersamento, nota
   };
 }
