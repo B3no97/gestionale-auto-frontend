@@ -149,3 +149,35 @@ button:focus-visible, a:focus-visible, .ant-btn:focus-visible { outline: 2px sol
 .status-warning { color: var(--warning); }
 :where(button, a, input, select, textarea, .ant-btn):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+
+/* PR6 — comportamento coerente delle tabelle nelle aree amministrative */
+.table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.table-wrap:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.table-wrap table { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; }
+.table-wrap th { position: sticky; top: 0; z-index: 1; background: var(--surface-subtle); white-space: nowrap; }
+.table-wrap th, .table-wrap td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.table-wrap tr:last-child td { border-bottom: 0; }
+.table-wrap td { overflow-wrap: anywhere; }
+.table-wrap td small { display: block; color: var(--muted); }
+.form-disclosure > summary { cursor: pointer; min-height: 36px; }
+.form-disclosure > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+[role="dialog"] :where(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+[aria-live="polite"], [role="status"] { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .table-wrap table { min-width: 780px; }
+  .table-wrap th, .table-wrap td { padding: 9px 10px; }
+}
+@media (max-width: 420px) {
+  .table-wrap table { min-width: 820px; }
+}

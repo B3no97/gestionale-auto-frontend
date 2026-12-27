@@ -1,21 +1,49 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import { ContabilitaWorkspaceNavComponent } from './contabilita-workspace-nav';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
-type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA';
+type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
 type StatoPeriodo = 'APERTO' | 'CHIUSO';
+type RuoloAnagrafica = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
+type TipoPartitarioConto = 'NESSUNO' | 'CLIENTE' | 'FORNITORE';
+type TipoPartitarioOperativo = 'CLIENTE' | 'FORNITORE';
+type OrigineScrittura = 'MANUALE' | 'APERTURA' | 'RETTIFICA';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
 type FonteImporto = 'TOTALE_DOCUMENTO' | 'TOTALE_DOCUMENTO_MENO_RITENUTE' | 'IMPONIBILE_DOCUMENTO' | 'IMPOSTA_DOCUMENTO' | 'RITENUTA_DOCUMENTO' | 'IMPORTO_ATTO' | 'RIEPILOGO_IVA_IMPONIBILE' | 'RIEPILOGO_IVA_IMPOSTA';
 type VersoContabile = 'DARE' | 'AVERE';
 
+interface ScadenzaDocumentale {
+  documentoId: number;
+  numeroDocumento: string | null;
+  tipoDocumento: TipoDocumento;
+  statoDocumento: string;
+  dataDocumento: string;
+  dataScadenza: string | null;
+  controparte: string | null;
+  totaleDocumento: number | null;
+  valuta: string;
+  primaNotaId: number | null;
+  statoPrimaNota: StatoPrimaNota | null;
+  darePartitarioCollegato: number;
+  averePartitarioCollegato: number;
+  residuoCerto: boolean;
+  residuoIncerto: boolean;
+  statoPagamenti: string;
+  notaAffidabilita: string;
+}
+
 interface AnagraficaAmministrativa {
   id: number;
   denominazione: string;
-  ruolo: string;
+  ruolo: RuoloAnagrafica;
 }
 
 interface RigaCausale {
@@ -40,11 +68,26 @@ interface CausaleContabile {
   righe: RigaCausale[];
 }
 
+interface RigaPartitario {
+  data: string;
+  primaNotaId: number | null;
+  descrizionePrimaNota: string;
+  contoCodice: string | null;
+  contoDescrizione: string | null;
+  numeroRiga: number | null;
+  descrizioneRiga: string | null;
+  documentoId: number | null;
+  numeroDocumento: string | null;
+  dare: number;
+  avere: number;
+  saldoProgressivo: number;
+}
 interface ContoContabile {
   id: number;
   codice: string;
   descrizione: string;
   classe: ClasseConto;
+  tipoPartitario: TipoPartitarioConto;
   contoPadreId?: number | null;
   contoPadreCodice?: string | null;
   movimentabile: boolean;
@@ -60,13 +103,16 @@ interface RigaPrimaNota {
   descrizione?: string;
   dare: number | null;
   avere: number | null;
+  anagraficaId?: number | null;
+  anagraficaDenominazione?: string | null;
 }
 
 interface PrimaNota {
   id: number;
   dataRegistrazione: string;
   descrizione: string;
-  origine: string;
+  origine: OrigineScrittura | string;
+  riferimentoOrigine?: string | null;
   stato: StatoPrimaNota;
   totaleDare: number;
   totaleAvere: number;
@@ -74,6 +120,14 @@ interface PrimaNota {
   utenteCreazione: string;
   utenteContabilizzazione?: string | null;
   contabilizzataIl?: string | null;
+  stornoDiId?: number | null;
+  documentoId?: number | null;
+  numeroDocumento?: string | null;
+  stornoId?: number | null;
+  motivoStorno?: string | null;
+  motivoAnnullamento?: string | null;
+  utenteAnnullamento?: string | null;
+  annullataIl?: string | null;
   righe: RigaPrimaNota[];
 }
 
@@ -115,18 +169,41 @@ interface RigaMastro {
 @Component({
   selector: 'app-contabilita',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule, ContabilitaWorkspaceNavComponent],
   templateUrl: './contabilita.html',
   styleUrl: './contabilita.scss'
 })
 export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly actionDialog = inject(ActionDialogService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' = 'conti';
+  sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' | 'scadenze' = 'prima-nota';
+  primaNotaDettaglioId: number | null = null;
+  ricercaPrimaNota = '';
+  filtroStatoPrimaNota: 'TUTTI' | StatoPrimaNota = 'TUTTI';
+  primaNotaDal = this.dataIsoLocale(new Date(new Date().getFullYear(), 0, 1));
+  primaNotaAl = this.dataIsoLocale(new Date());
+  paginaPrimaNota = 0;
+  readonly dimensionePaginaPrimaNota = 10;
+  ricercaPartitario = '';
+  paginaPartitario = 0;
+  readonly dimensionePaginaPartitario = 20;
   conti: ContoContabile[] = [];
   causali: CausaleContabile[] = [];
   anagrafiche: AnagraficaAmministrativa[] = [];
+  anagraficaPartitarioId: number | null = null;
+  tipoPartitarioPartitario: TipoPartitarioOperativo = 'CLIENTE';
+  partitario: RigaPartitario[] = [];
+  partitarioCaricato = false;
+  caricamentoPartitario = false;
+  scadenzeDocumentali: ScadenzaDocumentale[] = [];
+  caricamentoScadenziario = false;
+  scadenziarioCaricato = false;
+  ricercaScadenziario = '';
+  paginaScadenziario = 0;
+  readonly dimensionePaginaScadenziario = 20;
   primaNota: PrimaNota[] = [];
   periodi: PeriodoContabile[] = [];
   bilancio: RigaBilancio[] = [];
@@ -148,6 +225,7 @@ export class ContabilitaComponent implements OnInit {
     codice: '',
     descrizione: '',
     classe: 'ATTIVITA' as ClasseConto,
+    tipoPartitario: 'NESSUNO' as TipoPartitarioConto,
     contoPadreId: null as number | null,
     movimentabile: true,
     attivo: true
@@ -189,15 +267,143 @@ export class ContabilitaComponent implements OnInit {
 
   nuovaScrittura = {
     dataRegistrazione: this.dataIsoLocale(new Date()),
+    origine: 'MANUALE' as OrigineScrittura,
+    riferimentoOrigine: '',
     descrizione: '',
     righe: [
-      { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
-      { numeroRiga: 2, contoId: null, descrizione: '', dare: null, avere: null }
-    ] as { numeroRiga: number; contoId: number | null; descrizione: string; dare: number | null; avere: number | null }[]
+      { numeroRiga: 1, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null },
+      { numeroRiga: 2, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null }
+    ] as { numeroRiga: number; contoId: number | null; anagraficaId: number | null; descrizione: string; dare: number | null; avere: number | null }[]
   };
 
-  ngOnInit(): void {
-    void this.carica();
+  async ngOnInit(): Promise<void> {
+    const sezione = this.route?.snapshot.data['sezione'];
+    const sezioni: string[] = ['conti', 'causali', 'prima-nota', 'periodi', 'bilancio', 'partitario', 'scadenze'];
+    if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;
+    const primaNotaId = Number(this.route?.snapshot.queryParamMap.get('primaNotaId'));
+    this.primaNotaDettaglioId = Number.isInteger(primaNotaId) && primaNotaId > 0 ? primaNotaId : null;
+    await this.carica();
+    if (this.sezione === 'scadenze') await this.caricaScadenziario();
+  }
+
+  get scadenzeFiltrate(): ScadenzaDocumentale[] {
+    const q = this.ricercaScadenziario.trim().toLocaleLowerCase('it-IT');
+    return this.scadenzeDocumentali.filter(r => !q || [r.numeroDocumento || '', r.controparte || '', this.nomeTipoDocumento(r.tipoDocumento), String(r.documentoId)]
+      .some(v => v.toLocaleLowerCase('it-IT').includes(q)));
+  }
+
+  get scadenzePaginata(): ScadenzaDocumentale[] {
+    const start = this.paginaScadenziario * this.dimensionePaginaScadenziario;
+    return this.scadenzeFiltrate.slice(start, start + this.dimensionePaginaScadenziario);
+  }
+
+  get numeroPagineScadenziario(): number {
+    return Math.max(1, Math.ceil(this.scadenzeFiltrate.length / this.dimensionePaginaScadenziario));
+  }
+
+  paginaScadenziarioPrecedente(): void { this.paginaScadenziario = Math.max(0, this.paginaScadenziario - 1); }
+  paginaScadenziarioSuccessiva(): void { this.paginaScadenziario = Math.min(this.numeroPagineScadenziario - 1, this.paginaScadenziario + 1); }
+
+  async caricaScadenziario(): Promise<void> {
+    if (this.caricamentoScadenziario) return;
+    this.caricamentoScadenziario = true;
+    this.scadenziarioCaricato = false;
+    this.scadenzeDocumentali = [];
+    this.errore = '';
+    try {
+      this.scadenzeDocumentali = await firstValueFrom(this.http.get<ScadenzaDocumentale[]>(`${this.apiUrl}/contabilita/scadenziario-documentale`));
+      this.scadenziarioCaricato = true;
+      this.paginaScadenziario = 0;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare lo scadenziario documentale.';
+    } finally {
+      this.caricamentoScadenziario = false;
+    }
+  }
+
+  get primaNotaFiltrata(): PrimaNota[] {
+    const query = this.ricercaPrimaNota.trim().toLocaleLowerCase('it-IT');
+    return this.primaNota.filter(entry =>
+      (this.filtroStatoPrimaNota === 'TUTTI' || entry.stato === this.filtroStatoPrimaNota) &&
+      (!this.primaNotaDal || entry.dataRegistrazione >= this.primaNotaDal) &&
+      (!this.primaNotaAl || entry.dataRegistrazione <= this.primaNotaAl) &&
+      (!query || [String(entry.id), entry.descrizione, entry.riferimentoOrigine || '',
+        entry.numeroDocumento || '', String(entry.documentoId || '')]
+        .some(v => v.toLocaleLowerCase('it-IT').includes(query)))
+    ).sort((a, b) => b.dataRegistrazione.localeCompare(a.dataRegistrazione));
+  }
+
+  get primaNotaPaginata(): PrimaNota[] {
+    const start = this.paginaPrimaNota * this.dimensionePaginaPrimaNota;
+    return this.primaNotaFiltrata.slice(start, start + this.dimensionePaginaPrimaNota);
+  }
+
+  get numeroPaginePrimaNota(): number {
+    return Math.max(1, Math.ceil(this.primaNotaFiltrata.length / this.dimensionePaginaPrimaNota));
+  }
+
+  azzeraFiltriPrimaNota(): void {
+    this.ricercaPrimaNota = '';
+    this.filtroStatoPrimaNota = 'TUTTI';
+    this.primaNotaDal = this.dataIsoLocale(new Date(new Date().getFullYear(), 0, 1));
+    this.primaNotaAl = this.dataIsoLocale(new Date());
+    this.paginaPrimaNota = 0;
+  }
+
+  cambiaFiltriPrimaNota(): void { this.paginaPrimaNota = 0; }
+  paginaPrimaNotaPrecedente(): void { this.paginaPrimaNota = Math.max(0, this.paginaPrimaNota - 1); }
+  paginaPrimaNotaSuccessiva(): void { this.paginaPrimaNota = Math.min(this.numeroPaginePrimaNota - 1, this.paginaPrimaNota + 1); }
+
+  get partitarioFiltrato(): RigaPartitario[] {
+    const query = this.ricercaPartitario.trim().toLocaleLowerCase('it-IT');
+    return this.partitario.filter(r =>
+      !query || [r.descrizionePrimaNota, r.contoCodice || '', r.contoDescrizione || '',
+        r.numeroDocumento || '', String(r.documentoId || ''), String(r.primaNotaId || '')]
+        .some(v => v.toLocaleLowerCase('it-IT').includes(query))
+    );
+  }
+
+  get partitarioPaginato(): RigaPartitario[] {
+    const start = this.paginaPartitario * this.dimensionePaginaPartitario;
+    return this.partitarioFiltrato.slice(start, start + this.dimensionePaginaPartitario);
+  }
+
+  get numeroPaginePartitario(): number {
+    return Math.max(1, Math.ceil(this.partitarioFiltrato.length / this.dimensionePaginaPartitario));
+  }
+
+  paginaPartitarioPrecedente(): void { this.paginaPartitario = Math.max(0, this.paginaPartitario - 1); }
+  paginaPartitarioSuccessiva(): void { this.paginaPartitario = Math.min(this.numeroPaginePartitario - 1, this.paginaPartitario + 1); }
+
+  nomeTipoDocumento(tipo: string): string {
+    const etichette: Record<string, string> = {
+      FATTURA_ACQUISTO: 'Fattura di acquisto', FATTURA_VENDITA: 'Fattura di vendita',
+      NOTA_CREDITO: 'Nota di credito', NOTA_DEBITO: 'Nota di debito',
+      ATTO_ACQUISTO: 'Atto di acquisto', ATTO_VENDITA: 'Atto di vendita',
+      RICEVUTA: 'Ricevuta', SPESE: 'Spese', ALTRO: 'Altro'
+    };
+    return etichette[tipo] || 'Tipo documento non specificato';
+  }
+
+  nomeRuoloAnagrafica(ruolo: string): string {
+    if (ruolo === 'CLIENTE') return 'Cliente';
+    if (ruolo === 'FORNITORE') return 'Fornitore';
+    if (ruolo === 'ENTRAMBI') return 'Cliente e fornitore';
+    return 'Altro';
+  }
+
+  etichettaStatoPrimaNota(stato: StatoPrimaNota): string {
+    if (stato === 'BOZZA') return 'Bozza';
+    if (stato === 'CONTABILIZZATA') return 'Contabilizzata';
+    if (stato === 'STORNATA') return 'Stornata';
+    return 'Annullata';
+  }
+
+  etichettaOrigine(origine: OrigineScrittura | string): string {
+    if (origine === 'MANUALE') return 'Manuale';
+    if (origine === 'APERTURA') return 'Apertura';
+    if (origine === 'RETTIFICA') return 'Rettifica';
+    return 'Altro';
   }
 
   async carica(): Promise<void> {
@@ -279,39 +485,45 @@ export class ContabilitaComponent implements OnInit {
   }
 
   async chiudiPeriodo(periodo: PeriodoContabile): Promise<void> {
-    const motivo = window.prompt(`Motivo della chiusura del periodo ${periodo.anno}:`, 'Chiusura periodo');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PeriodoContabile>(
-        `${this.apiUrl}/contabilita/periodi/${periodo.id}/chiudi`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Periodo contabile chiuso.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile chiudere il periodo.';
-    } finally {
-      this.salvataggio = false;
-    }
+    if (this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Chiudi periodo contabile',
+      description: 'La chiusura blocca la contabilizzazione delle scritture nel periodo. Verifica prima che non restino bozze o operazioni da completare.',
+      summary: [{ label: 'Periodo', value: String(periodo.anno) + ' · ' + periodo.dataInizio + ' – ' + periodo.dataFine },
+        { label: 'Stato attuale', value: periodo.stato }],
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio della chiusura', confirmLabel: 'Chiudi periodo',
+      execute: async ({ reason }) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PeriodoContabile>(
+            `${this.apiUrl}/contabilita/periodi/${periodo.id}/chiudi`, { motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Periodo contabile chiuso.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   async riapriPeriodo(periodo: PeriodoContabile): Promise<void> {
-    const motivo = window.prompt(`Motivo della riapertura del periodo ${periodo.anno}:`, 'Riapertura per rettifica');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PeriodoContabile>(
-        `${this.apiUrl}/contabilita/periodi/${periodo.id}/riapri`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Periodo contabile riaperto.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile riaprire il periodo.';
-    } finally {
-      this.salvataggio = false;
-    }
+    if (this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Riapri periodo contabile',
+      description: 'La riapertura consente nuove operazioni nel periodo. Verifica i collegamenti fiscali e le scritture già contabilizzate prima di procedere.',
+      summary: [{ label: 'Periodo', value: String(periodo.anno) + ' · ' + periodo.dataInizio + ' – ' + periodo.dataFine },
+        { label: 'Stato attuale', value: periodo.stato }],
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio della riapertura', confirmLabel: 'Riapri periodo',
+      execute: async ({ reason }) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PeriodoContabile>(
+            `${this.apiUrl}/contabilita/periodi/${periodo.id}/riapri`, { motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Periodo contabile riaperto.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   async caricaBilancio(): Promise<void> {
@@ -325,6 +537,61 @@ export class ContabilitaComponent implements OnInit {
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile generare il bilancio di verifica.';
     }
+  }
+
+  async caricaPartitario(): Promise<void> {
+    if (this.caricamentoPartitario) return;
+    if (!this.anagraficaPartitarioId) {
+      this.partitario = [];
+      this.partitarioCaricato = false;
+      this.errore = 'Seleziona un cliente o fornitore per consultare il partitario.';
+      return;
+    }
+    this.errore = '';
+    this.partitario = [];
+    this.partitarioCaricato = false;
+    this.caricamentoPartitario = true;
+    try {
+      this.partitario = await firstValueFrom(this.http.get<RigaPartitario[]>(
+        `${this.apiUrl}/contabilita/partitari/${this.tipoPartitarioPartitario}/${this.anagraficaPartitarioId}`,
+        { params: { dal: this.reportDal, al: this.reportAl } }
+      ));
+      this.partitarioCaricato = true;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare il partitario.';
+    } finally {
+      this.caricamentoPartitario = false;
+    }
+  }
+
+  aggiornaAnagraficaPartitario(anagraficaId: number | null): void {
+    this.anagraficaPartitarioId = anagraficaId;
+    this.partitario = [];
+    this.partitarioCaricato = false;
+  }
+
+  aggiornaDatePartitario(): void {
+    this.partitario = [];
+    this.partitarioCaricato = false;
+  }
+
+  aggiornaTipoPartitario(tipo: TipoPartitarioOperativo): void {
+    this.tipoPartitarioPartitario = tipo;
+    if (!this.anagraficheCompatibiliPartitario().some(a => a.id === this.anagraficaPartitarioId)) {
+      this.anagraficaPartitarioId = null;
+    }
+    this.partitario = [];
+    this.partitarioCaricato = false;
+  }
+
+  anagraficheCompatibiliPartitario(): AnagraficaAmministrativa[] {
+    return this.anagrafiche.filter(a => a.ruolo === this.tipoPartitarioPartitario || a.ruolo === 'ENTRAMBI');
+  }
+
+  get saldoFinalePartitario(): number {
+    return this.partitario.length
+      ? this.partitario[this.partitario.length - 1].saldoProgressivo
+      : 0;
   }
 
   async caricaMastro(): Promise<void> {
@@ -341,13 +608,46 @@ export class ContabilitaComponent implements OnInit {
     }
   }
 
+  aggiornaMovimentabilitaConto(movimentabile: boolean): void {
+    this.nuovoConto.movimentabile = movimentabile;
+    if (!movimentabile) this.nuovoConto.tipoPartitario = 'NESSUNO';
+  }
+
+  aggiornaContoRiga(riga: { contoId: number | null; anagraficaId: number | null }, contoId: number | null): void {
+    riga.contoId = contoId;
+    if (!this.anagraficheCompatibili(contoId).some(a => a.id === riga.anagraficaId)) {
+      riga.anagraficaId = null;
+    }
+  }
+
+  richiedeAnagrafica(contoId: number | null): boolean {
+    const conto = this.conti.find(c => c.id === contoId);
+    return conto !== undefined && conto.tipoPartitario !== 'NESSUNO';
+  }
+
+  anagraficheCompatibili(contoId: number | null): AnagraficaAmministrativa[] {
+    const conto = this.conti.find(c => c.id === contoId);
+    if (!conto) return [];
+    if (conto.tipoPartitario === 'CLIENTE') {
+      return this.anagrafiche.filter(a => a.ruolo === 'CLIENTE' || a.ruolo === 'ENTRAMBI');
+    }
+    if (conto.tipoPartitario === 'FORNITORE') {
+      return this.anagrafiche.filter(a => a.ruolo === 'FORNITORE' || a.ruolo === 'ENTRAMBI');
+    }
+    return [];
+  }
+
+  nomeTipoPartitario(tipo: TipoPartitarioConto): string {
+    return tipo === 'CLIENTE' ? 'Clienti' : tipo === 'FORNITORE' ? 'Fornitori' : 'Non previsto';
+  }
+
   async creaConto(): Promise<void> {
     if (this.salvataggio) return;
     this.salvataggio = true;
     this.errore = '';
     try {
       await firstValueFrom(this.http.post<ContoContabile>(`${this.apiUrl}/contabilita/conti`, this.nuovoConto));
-      this.nuovoConto = { codice: '', descrizione: '', classe: 'ATTIVITA', contoPadreId: null, movimentabile: true, attivo: true };
+      this.nuovoConto = { codice: '', descrizione: '', classe: 'ATTIVITA', tipoPartitario: 'NESSUNO', contoPadreId: null, movimentabile: true, attivo: true };
       await this.carica();
       this.mostraSuccesso('Conto aggiunto al piano dei conti.');
     } catch (error: any) {
@@ -471,6 +771,7 @@ export class ContabilitaComponent implements OnInit {
     this.nuovaScrittura.righe.push({
       numeroRiga: this.nuovaScrittura.righe.length + 1,
       contoId: null,
+      anagraficaId: null,
       descrizione: '',
       dare: null,
       avere: null
@@ -495,24 +796,49 @@ export class ContabilitaComponent implements OnInit {
     return Number((this.totaleDareBozza - this.totaleAvereBozza).toFixed(2));
   }
 
+  get righeBozzaValide(): boolean {
+    return this.nuovaScrittura.righe.length >= 2 && this.nuovaScrittura.righe.every(riga => {
+      const dare = Number(riga.dare);
+      const avere = Number(riga.avere);
+      const importiValidi = [dare, avere].every(importo =>
+        Number.isFinite(importo) && importo >= 0
+          && Math.abs(importo * 100 - Math.round(importo * 100)) < 0.0000001
+      );
+      const anagraficaValida = !this.richiedeAnagrafica(riga.contoId)
+        || this.anagraficheCompatibili(riga.contoId).some(a => a.id === riga.anagraficaId);
+      return importiValidi && anagraficaValida
+        && ((dare > 0 && avere === 0) || (avere > 0 && dare === 0));
+    });
+  }
+
   get contiMovimentabili(): ContoContabile[] {
     return this.conti.filter(conto => conto.attivo && conto.movimentabile);
   }
 
   async creaBozzaPrimaNota(): Promise<void> {
     if (this.salvataggio) return;
+    if (this.nuovaScrittura.righe.some(riga => this.richiedeAnagrafica(riga.contoId)
+        && !this.anagraficheCompatibili(riga.contoId).some(a => a.id === riga.anagraficaId))) {
+      this.errore = 'Per ogni conto clienti o fornitori è obbligatorio selezionare una controparte con ruolo compatibile.';
+      return;
+    }
+    if (!this.righeBozzaValide) {
+      this.errore = 'Ogni riga deve avere un importo positivo solo in Dare oppure solo in Avere, con massimo due decimali.';
+      return;
+    }
     this.salvataggio = true;
     this.errore = '';
     const payload = {
       dataRegistrazione: this.nuovaScrittura.dataRegistrazione,
       descrizione: this.nuovaScrittura.descrizione,
       documentoId: null,
-      origine: 'MANUALE',
-      riferimentoOrigine: null,
+      origine: this.nuovaScrittura.origine,
+      riferimentoOrigine: this.nuovaScrittura.riferimentoOrigine.trim() || null,
       chiaveIdempotenza: null,
       righe: this.nuovaScrittura.righe.map(riga => ({
         contoId: riga.contoId,
         numeroRiga: riga.numeroRiga,
+        anagraficaId: riga.anagraficaId,
         descrizione: riga.descrizione,
         dare: riga.dare,
         avere: riga.avere
@@ -522,10 +848,12 @@ export class ContabilitaComponent implements OnInit {
       await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/bozze`, payload));
       this.nuovaScrittura = {
         dataRegistrazione: this.dataIsoLocale(new Date()),
+        origine: 'MANUALE',
+        riferimentoOrigine: '',
         descrizione: '',
         righe: [
-          { numeroRiga: 1, contoId: null, descrizione: '', dare: null, avere: null },
-          { numeroRiga: 2, contoId: null, descrizione: '', dare: null, avere: null }
+          { numeroRiga: 1, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null },
+          { numeroRiga: 2, contoId: null, anagraficaId: null, descrizione: '', dare: null, avere: null }
         ]
       };
       await this.carica();
@@ -538,19 +866,71 @@ export class ContabilitaComponent implements OnInit {
   }
 
   async contabilizza(entry: PrimaNota): Promise<void> {
-    if (entry.stato !== 'BOZZA' || Math.abs(entry.differenza) > 0.001) return;
-    if (!window.confirm(`Confermi la contabilizzazione della scrittura #${entry.id}?`)) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/${entry.id}/contabilizza`, {}));
-      await this.carica();
-      this.mostraSuccesso('Scrittura contabilizzata.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile contabilizzare la scrittura.';
-    } finally {
-      this.salvataggio = false;
-    }
+    if (entry.stato !== 'BOZZA' || Math.abs(entry.differenza) > 0.001 || this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Contabilizza scrittura di prima nota',
+      description: 'La scrittura verrà registrata definitivamente in partita doppia. Verifica prima quadratura, conti, data e periodo aperto.',
+      summary: [{ label: 'Scrittura', value: '#' + entry.id + ' · ' + entry.descrizione },
+        { label: 'Data', value: entry.dataRegistrazione }, { label: 'Stato', value: entry.stato },
+        { label: 'Differenza', value: this.formattaEuro(entry.differenza) }],
+      confirmLabel: 'Contabilizza scrittura',
+      execute: async () => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/${entry.id}/contabilizza`, {}));
+          await this.carica();
+          this.mostraSuccesso('Scrittura contabilizzata.');
+        } finally { this.salvataggio = false; }
+      }
+    });
+  }
+
+  async annullaBozza(entry: PrimaNota): Promise<void> {
+    if (entry.stato !== 'BOZZA' || this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Annulla bozza di prima nota',
+      description: 'La bozza sarà annullata e conservata nello storico. Non verrà cancellata.',
+      summary: [{ label: 'Scrittura', value: '#' + entry.id + ' · ' + entry.descrizione },
+        { label: 'Data', value: entry.dataRegistrazione }, { label: 'Stato', value: entry.stato }],
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio', confirmLabel: 'Annulla bozza',
+      execute: async ({ reason }) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PrimaNota>(
+            `${this.apiUrl}/contabilita/prima-nota/${entry.id}/annulla`, { motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Bozza annullata e conservata nello storico.');
+        } finally { this.salvataggio = false; }
+      }
+    });
+  }
+
+  async storna(entry: PrimaNota): Promise<void> {
+    if (entry.stato !== 'CONTABILIZZATA' || entry.stornoId != null || this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Storna scrittura contabilizzata',
+      description: 'Verrà generata una scrittura inversa collegata all’originale. La registrazione contabilizzata non sarà modificata né eliminata.',
+      summary: [{ label: 'Scrittura originaria', value: '#' + entry.id + ' · ' + entry.descrizione },
+        { label: 'Data originaria', value: entry.dataRegistrazione }, { label: 'Stato', value: entry.stato }],
+      dateLabel: 'Data registrazione dello storno', initialDate: this.dataIsoLocale(new Date()),
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio dello storno',
+      confirmLabel: 'Genera scrittura inversa',
+      execute: async ({ reason, date }) => {
+        const parsed = new Date(`${date}T00:00:00`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || this.dataIsoLocale(parsed) !== date) {
+          throw new Error('Inserisci una data valida nel formato AAAA-MM-GG.');
+        }
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PrimaNota>(
+            `${this.apiUrl}/contabilita/prima-nota/${entry.id}/storna`, { dataRegistrazione: date, motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Scrittura inversa generata e collegata alla registrazione originaria.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   nomeClasse(classe: ClasseConto): string {

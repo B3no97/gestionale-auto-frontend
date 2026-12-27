@@ -1,0 +1,32 @@
+:host { display: block; }
+.causali-groups { padding: 1.5rem; }
+.page-heading, .section-heading, .group-title, .metrics, .actions { display: flex; gap: 1rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.subtitle, .helper, .examples, .metrics small { color: var(--text-muted, #687386); }
+.notice { padding: 1rem; margin: 1rem 0; border-left: 3px solid #64748b; background: var(--surface-muted, #f3f5f8); }
+.panel { padding: 1.25rem; border: 1px solid var(--border, #dce1e8); border-radius: 12px; background: var(--surface, #fff); }
+.group-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.group-card { display: grid; gap: .8rem; padding: 1rem; border: 1px solid var(--border, #dce1e8); border-radius: 10px; }
+.group-card h3 { margin: 0; }
+.group-title p { margin: .25rem 0 0; }
+.metrics { justify-content: flex-start; }
+.metrics span { display: grid; gap: .2rem; min-width: 115px; }
+.examples { display: grid; gap: .3rem; font-size: .9rem; }
+.blockers { color: #a33; }
+button, select { min-height: 40px; }
+button { cursor: pointer; border-radius: 8px; padding: .55rem .9rem; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.primary { background: #2457a6; color: white; border: 1px solid #2457a6; }
+.secondary { background: transparent; border: 1px solid var(--border, #aab3c0); }
+.text-button { border: 0; background: transparent; color: #2457a6; }
+label { display: grid; gap: .5rem; max-width: 520px; margin: 1rem 0; }
+select { padding: .5rem; border: 1px solid var(--border, #aab3c0); border-radius: 8px; }
+.stepper { display: flex; gap: 1.5rem; padding: 1rem 0; list-style: none; flex-wrap: wrap; }
+.stepper li { color: var(--text-muted, #687386); }
+.stepper li.active, .stepper li.done { color: var(--text, #182230); font-weight: 700; }
+.feedback { padding: .8rem; margin: 1rem 0; border-radius: 8px; background: #f3f5f8; }
+.feedback.error { background: #fff0f0; color: #922; }
+.feedback.success { background: #edf8ef; color: #185b2b; }
+.feedback.warning { background: #fff7e6; }
+.actions { justify-content: flex-end; margin-top: 1rem; }
+.empty { padding: 2rem; color: var(--text-muted, #687386); }
+@media (max-width: 640px) { .causali-groups { padding: .75rem; } .actions { align-items: stretch; } .actions button { width: 100%; } }

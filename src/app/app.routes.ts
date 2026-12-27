@@ -63,15 +63,66 @@ export const routes: Routes = [
       },
       {
         path: 'amministrazione',
-        loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+        children: [
+          { path: '', redirectTo: 'documenti', pathMatch: 'full' },
+          {
+            path: 'documenti',
+            data: { sezione: 'documenti' },
+            loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+          },
+          {
+            path: 'anagrafiche',
+            data: { sezione: 'anagrafiche' },
+            loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+          }
+        ]
       },
+      {
+        path: 'fiscale',
+        children: [
+          { path: '', redirectTo: 'periodo', pathMatch: 'full' },
+          {
+            path: 'revisione-fatture',
+            loadComponent: () => import('./features/iva-revisione/iva-revisione').then(m => m.IvaRevisioneComponent)
+          },
+          ...[
+            { path: 'periodo', sezione: 'periodo' },
+            { path: 'impostazioni', sezione: 'configurazione' },
+            { path: 'veicoli', sezione: 'veicoli' },
+            { path: 'registri', sezione: 'registro' },
+            { path: 'registro-margine', sezione: 'margine' },
+            { path: 'registrazioni', sezione: 'registrazioni' },
+            { path: 'liquidazione', sezione: 'liquidazione' },
+            { path: 'f24', sezione: 'f24' },
+            { path: 'anteprima', sezione: 'liquidazione' }
+          ].map(({ path, sezione }) => ({
+            path,
+            data: { sezione },
+            loadComponent: () => import('./features/iva/iva').then(m => m.IvaComponent)
+          }))
+        ]
+      },
+      { path: 'iva', redirectTo: 'fiscale/registri', pathMatch: 'full' },
+      { path: 'iva-revisione', redirectTo: 'fiscale/revisione-fatture', pathMatch: 'full' },
       {
         path: 'contabilita',
-        loadComponent: () => import('./features/contabilita/contabilita').then(m => m.ContabilitaComponent)
-      },
-      {
-        path: 'iva',
-        loadComponent: () => import('./features/iva/iva').then(m => m.IvaComponent)
+        children: [
+          { path: '', redirectTo: 'prima-nota', pathMatch: 'full' },
+          { path: 'causali-gruppi', loadComponent: () => import('./features/contabilita/causali-gruppi/causali-gruppi').then(m => m.CausaliGruppiComponent) },
+          ...[
+            { path: 'impostazioni', sezione: 'conti' },
+            { path: 'causali', sezione: 'causali' },
+            { path: 'prima-nota', sezione: 'prima-nota' },
+            { path: 'partitari', sezione: 'partitario' },
+            { path: 'bilancio', sezione: 'bilancio' },
+            { path: 'scadenze', sezione: 'scadenze' },
+            { path: 'periodi', sezione: 'periodi' }
+          ].map(({ path, sezione }) => ({
+            path,
+            data: { sezione },
+            loadComponent: () => import('./features/contabilita/contabilita').then(m => m.ContabilitaComponent)
+          }))
+        ]
       },
       {
         path: 'marketing',
@@ -80,6 +131,10 @@ export const routes: Routes = [
       {
         path: 'report',
         loadComponent: () => import('./features/gestionale/report').then(m => m.ReportComponent)
+      },
+      {
+        path: 'glossario',
+        loadComponent: () => import('./features/glossario/glossario').then(m => m.GlossarioComponent)
       }
     ]
   },

@@ -5,9 +5,12 @@
       <h1>Amministrazione</h1>
       <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
     </div>
-    <div class="heading-meta">
-      <span>{{ documenti.length }} documenti</span>
-      <span>{{ anagrafiche.length }} anagrafiche</span>
+    <div class="heading-meta" aria-live="polite">
+      <span *ngIf="caricamento" class="skeleton-count" aria-label="Caricamento conteggi"></span>
+      <ng-container *ngIf="!caricamento">
+        <span>{{ documenti.length }} documenti</span>
+        <span>{{ anagrafiche.length }} anagrafiche</span>
+      </ng-container>
     </div>
   </header>
 
@@ -18,12 +21,17 @@
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
 
-  <nav class="tabs" aria-label="Sezioni amministrazione">
-    <button type="button" [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
-    <button type="button" [class.active]="sezione === 'anagrafiche'" (click)="selezionaSezione('anagrafiche')">Anagrafiche</button>
+  <nav class="tabs" role="tablist" aria-label="Sezioni amministrazione">
+    <button id="tab-documenti" type="button" role="tab" [attr.aria-selected]="sezione === 'documenti'"
+      aria-controls="panel-documenti" [tabIndex]="sezione === 'documenti' ? 0 : -1"
+      [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
+    <button id="tab-anagrafiche" type="button" role="tab" [attr.aria-selected]="sezione === 'anagrafiche'"
+      aria-controls="panel-anagrafiche" [tabIndex]="sezione === 'anagrafiche' ? 0 : -1"
+      [class.active]="sezione === 'anagrafiche'" (click)="selezionaSezione('anagrafiche')">Anagrafiche</button>
   </nav>
 
   <ng-container *ngIf="sezione === 'documenti'">
+    <div id="panel-documenti" role="tabpanel" aria-labelledby="tab-documenti">
     <section class="panel import-panel">
       <div class="section-heading">
         <div><h2>Importazione automatica</h2><p>Importa XML singoli, PDF di atti privati o ZIP scaricati da Agenzia delle Entrate. Ogni fattura viene revisionata singolarmente.</p></div>
@@ -31,14 +39,63 @@
       <label class="import-picker">Seleziona XML, PDF o archivio ZIP
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
-      <p class="helper">Gli ZIP vengono aperti temporaneamente: VECTO analizza gli XML al loro interno senza salvarli. Puoi poi verificare e registrare le fatture una alla volta. Sono supportati anche XML e PDF singoli.</p>
-      <div class="import-queue" *ngIf="codaImportazioni.length">
-        <strong>Coda importazioni ({{ codaImportazioni.length }} file)</strong>
-        <div class="queue-item" *ngFor="let item of codaImportazioni; let i = index" [class.active]="i === indiceImportazioneAttiva">
+      <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
+      <div class="import-queue" tabindex="-1" *ngIf="codaImportazioni.length">
+        <strong>Coda importazioni ({{ codaImportazioniVisibili.length }} visualizzate / {{ codaImportazioni.length }} file)</strong>
+        <label class="queue-batch-filter">Filtra per batch ZIP
+          <input type="search" [(ngModel)]="filtroBatchCoda" placeholder="Batch ID; vuoto = tutti">
+        </label>
+        <div class="queue-item" *ngFor="let item of codaImportazioniVisibili; let i = index" [class.active]="i === indiceImportazioneAttiva">
+          <input *ngIf="item.stato === 'PRONTO' && item.id" type="checkbox"
+            [checked]="isSelezionatoMassivo(item.id)"
+            [disabled]="confermaMassivaInCorso"
+            (change)="impostaSelezioneMassiva(item.id, $any($event.target).checked)"
+            [attr.aria-label]="'Seleziona per conferma ' + item.nomeFile">
+          <input *ngIf="(item.stato === 'ERRORE' || item.stato === 'IGNORATO') && item.id" type="checkbox"
+            [checked]="importazioniSelezionateArchiviazione.has(item.id!)"
+            [disabled]="archiviazioneCodaInCorso"
+            (change)="impostaSelezioneErroreCoda(item.id, $any($event.target).checked)"
+            [attr.aria-label]="'Seleziona errore coda da archiviare ' + item.nomeFile">
           <span>{{ item.nomeFile }}</span>
-          <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : 'Ignorato' }}</small>
+          <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : item.stato === 'ARCHIVIATO' ? 'Archiviato' : 'Ignorato' }}</small>
+          <small *ngIf="item.origine || item.batchId">Origine {{ item.origine || 'n.d.' }} · Batch {{ item.batchId || 'storico non classificato' }}</small>
+          <small *ngIf="item.sha256">SHA-256 {{ item.sha256 }}</small>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
+        <div class="massive-actions">
+          <button type="button" class="secondary" (click)="selezionaErroriCoda()" [disabled]="archiviazioneCodaInCorso">Seleziona errori/ignorati</button>
+          <button type="button" class="secondary" (click)="apriAnteprimaArchiviazioneCoda()" [disabled]="archiviazioneCodaInCorso || importazioniSelezionateArchiviazione.size === 0">Anteprima pulizia coda ({{ importazioniSelezionateArchiviazione.size }})</button>
+          <button type="button" class="secondary" (click)="azzeraSelezioneCoda()" [disabled]="archiviazioneCodaInCorso">Azzera selezione coda</button>
+          <button type="button" class="secondary" (click)="riepilogaSelezioneMassiva(true)" [disabled]="confermaMassivaInCorso">Seleziona validi</button>
+          <button type="button" class="secondary" (click)="riepilogaSelezioneMassiva()" [disabled]="confermaMassivaInCorso || selezionatiMassivi.size === 0">Riepilogo selezionati ({{ selezionatiMassivi.size }})</button>
+        </div>
+        <section class="massive-summary" *ngIf="riepilogoMassivo as riepilogo">
+          <h3>Riepilogo prima della conferma</h3>
+          <p>{{ riepilogo.validi }} validi · {{ riepilogo.bloccati }} bloccati · {{ riepilogo.duplicati }} duplicati</p>
+          <p>Acquisti: {{ riepilogo.acquisto }} · Vendite: {{ riepilogo.vendita }} · Da verificare: {{ riepilogo.daVerificare }} · Anomalie: {{ riepilogo.anomalie }}</p>
+          <div class="massive-row" *ngFor="let voce of riepilogo.elementi">
+            <strong>#{{ voce.id }} · {{ voce.direzione }} · {{ voce.esito }}</strong>
+            <small *ngFor="let motivo of voce.motivi">{{ motivo }}</small>
+            <small *ngFor="let avviso of voce.avvisi">Avviso: {{ avviso }}</small>
+          </div>
+          <button type="button" class="primary" (click)="confermaSelezionatiMassivo()"
+            [disabled]="confermaMassivaInCorso || selezionatiMassivi.size === 0 || riepilogo.validi === 0">
+            {{ confermaMassivaInCorso ? 'Conferma in corso…' : 'Conferma ' + selezionatiMassivi.size + ' documenti selezionati' }}
+          </button>
+          <small><div class="massive-progress" *ngIf="confermaMassivaInCorso">
+            <progress [value]="progressoMassivo" [max]="totaleMassivo"></progress>
+            <small>Elaborati {{ progressoMassivo }} di {{ totaleMassivo }} elementi.</small>
+          </div>
+          Gli elementi non validi restano in coda e non ricevono una controparte.</small>
+        </section>
+        <section class="massive-summary" *ngIf="esitoMassivo as esito">
+          <h3>Esito elaborazione</h3>
+          <p>{{ esito.registrati }} registrati · {{ esito.giaRegistrati }} già registrati · {{ esito.bloccati }} bloccati · {{ esito.errori }} errori</p>
+          <div class="massive-row" *ngFor="let voce of esito.elementi">
+            <strong>#{{ voce.id }} · {{ voce.esito }}</strong>
+            <small>{{ voce.motivazione }}</small>
+          </div>
+        </section>
       </div>
       <p class="helper" *ngIf="analisiInCorso">Analisi del documento in corso…</p>
       <ng-container *ngIf="anteprimaImportazione as preview">
@@ -50,7 +107,46 @@
           Direzione suggerita: <strong>{{ preview.campiDocumento['direzioneSuggerita'] }}</strong>. La direzione va verificata prima della registrazione.
         </div>
         <div class="feedback warning" *ngFor="let avviso of preview.avvisi">{{ avviso }}</div>
-        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && fileImportazione">
+        <section class="wide extraction-details" *ngIf="preview.formato === 'XML_FATTURAPA' && preview.campiDocumento['quadraturaIva'] as quadratura"
+          aria-live="polite">
+          <h3>Quadratura IVA del documento</h3>
+          <div class="feedback" [class.warning]="!quadratura['coerente']" [class.success]="quadratura['coerente']">
+            <strong>{{ quadratura['coerente'] ? 'Quadratura XML coerente' : 'QUADRATURA XML BLOCCANTE' }}</strong>
+            <span> · Tolleranza {{ quadratura['tolleranza'] }} € · {{ quadratura['numeroRiepiloghi'] }} riepiloghi · {{ quadratura['numeroRigheDettaglio'] }} righe</span>
+          </div>
+          <div class="summary-grid">
+            <div><small>Imponibile riepiloghi</small><strong>{{ quadratura['imponibileRiepiloghi'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Imposta riepiloghi</small><strong>{{ quadratura['impostaRiepiloghi'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Totale calcolato</small><strong>{{ quadratura['totaleCalcolato'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Totale XML</small><strong>{{ quadratura['totaleDichiarato'] | number:'1.2-2' }} €</strong></div>
+            <div><small>Differenza</small><strong>{{ quadratura['differenzaTotale'] | number:'1.2-2' }} €</strong></div>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="preview.riepiloghiIva.length">
+            <table>
+              <thead><tr><th>#</th><th>Aliquota</th><th>Natura</th><th>Esigibilità</th><th>Imponibile</th><th>Imposta</th><th>Spese</th><th>Arrotond.</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let r of preview.riepiloghiIva; let i = index">
+                  <td>{{ i + 1 }}</td><td>{{ r['aliquotaIva'] || '—' }}%</td><td>{{ r['natura'] || '—' }}</td>
+                  <td>{{ r['esigibilitaIva'] || '—' }}</td><td>{{ r['imponibile'] || '—' }}</td>
+                  <td>{{ r['imposta'] || '—' }}</td><td>{{ r['speseAccessorie'] || '—' }}</td>
+                  <td>{{ r['arrotondamento'] || '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul *ngIf="quadratura['gruppi']?.length">
+            <li *ngFor="let gruppo of quadratura['gruppi']">
+              {{ gruppo['chiaveAliquotaNatura'] }} · righe {{ gruppo['imponibileDettaglioLinee'] | number:'1.2-2' }} €
+              · riepilogo {{ gruppo['imponibileRiepilogo'] | number:'1.2-2' }} €
+              · differenza {{ gruppo['differenza'] | number:'1.2-2' }} €
+              · {{ gruppo['coerente'] ? 'OK' : 'DA CORREGGERE' }}
+            </li>
+          </ul>
+          <p *ngIf="!quadratura['coerente']" class="feedback warning">
+            Il documento può essere salvato in archivio per la revisione, ma non è idoneo a conferma IVA massiva o simulazioni finché la quadratura non è corretta.
+          </p>
+        </section>
+        <div class="verification-pdf" *ngIf="preview.formato === 'XML_FATTURAPA' && importazioneIdAttiva">
           <p>Prima di registrare la fattura puoi scaricare una copia PDF leggibile dell'XML originale, da usare come riferimento durante il controllo dei dati estratti.</p>
           <button type="button" class="secondary" (click)="scaricaPdfVerificaXml()" [disabled]="pdfVerificaInCorso">
             {{ pdfVerificaInCorso ? 'Generazione PDF…' : 'Scarica PDF di verifica XML' }}
@@ -71,6 +167,7 @@
               <option value="ACQUISTO">Acquisto</option>
               <option value="VENDITA">Vendita</option>
               <option value="DA_VERIFICARE">Da verificare</option>
+              <option value="ANOMALIA">Anomalia da risolvere</option>
             </select>
           </label>
           <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" maxlength="80"></label>
@@ -87,10 +184,34 @@
           <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" step="0.01"></label>
           <label>Valuta<input name="valutaImport" [(ngModel)]="nuovoDocumento.valuta" maxlength="3"></label>
           <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="nuovoDocumento.descrizione" rows="2"></textarea></label>
+          <div class="wide extraction-details">
+            <h3>Struttura fiscale del documento</h3>
+            <p>1 documento distinto · {{ preview.righe.length }} righe <strong>DettaglioLinee</strong> · {{ preview.riepiloghiIva.length }} righe <strong>DatiRiepilogo</strong>. Le due strutture non sono intercambiabili e i conteggi non rappresentano il numero di fatture.</p>
+          </div>
           <div class="wide extraction-details" *ngIf="preview.righe.length">
-            <h3>Righe fattura riconosciute ({{ preview.righe.length }})</h3>
-            <div class="table-wrap"><table><thead><tr><th>Descrizione</th><th>Quantità</th><th>Prezzo</th><th>IVA</th></tr></thead>
-              <tbody><tr *ngFor="let riga of preview.righe"><td>{{ riga['descrizione'] || '—' }}</td><td>{{ riga['quantita'] || '—' }}</td><td>{{ riga['prezzoTotale'] || '—' }}</td><td>{{ riga['aliquotaIva'] || '—' }}%</td></tr></tbody></table></div>
+            <h3>DettaglioLinee XML ({{ preview.righe.length }} righe)</h3>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="DettaglioLinee XML; scorrere orizzontalmente per tutte le colonne">
+              <table><thead><tr><th>Numero linea</th><th>Descrizione</th><th>Quantità</th><th>Prezzo unitario</th><th>Prezzo totale</th><th>Aliquota IVA</th><th>Natura</th></tr></thead>
+                <tbody><tr *ngFor="let riga of preview.righe">
+                  <td>{{ riga['numero'] || '—' }}</td><td>{{ riga['descrizione'] || '—' }}</td>
+                  <td>{{ riga['quantita'] || '—' }}</td><td>{{ riga['prezzoUnitario'] || '—' }}</td>
+                  <td>{{ riga['prezzoTotale'] || '—' }}</td><td>{{ riga['aliquotaIva'] || '—' }}%</td><td>{{ riga['natura'] || '—' }}</td>
+                </tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="wide extraction-details" *ngIf="preview.riepiloghiIva.length">
+            <h3>DatiRiepilogo XML ({{ preview.riepiloghiIva.length }} riepiloghi IVA)</h3>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="DatiRiepilogo XML; scorrere orizzontalmente per tutte le colonne">
+              <table><thead><tr><th>Aliquota IVA</th><th>Natura</th><th>Imponibile</th><th>Imposta</th><th>Spese accessorie</th><th>Arrotondamento</th><th>Riferimento normativo</th></tr></thead>
+                <tbody><tr *ngFor="let riepilogo of preview.riepiloghiIva">
+                  <td>{{ riepilogo['aliquotaIva'] || '—' }}%</td><td>{{ riepilogo['natura'] || '—' }}</td>
+                  <td>{{ riepilogo['imponibile'] || '—' }}</td><td>{{ riepilogo['imposta'] || '—' }}</td>
+                  <td>{{ riepilogo['speseAccessorie'] || '—' }}</td><td>{{ riepilogo['arrotondamento'] || '—' }}</td>
+                  <td>{{ riepilogo['riferimentoNormativo'] || '—' }}</td>
+                </tr></tbody>
+              </table>
+            </div>
           </div>
           <div class="wide extraction-details" *ngIf="preview.pagamenti.length">
             <h3>Pagamenti riconosciuti</h3>
@@ -121,6 +242,8 @@
     </section>
 
     <section class="panel">
+      <details class="form-disclosure">
+        <summary>Nuovo documento</summary>
       <div class="section-heading">
         <div><h2>Nuovo documento</h2><p>Inserisci i dati principali. Il file originale può essere allegato dopo il salvataggio.</p></div>
       </div>
@@ -169,25 +292,133 @@
           <button class="primary" type="submit" [disabled]="!documentoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva documento' }}</button>
         </div>
       </form>
+      </details>
     </section>
 
     <section class="panel">
       <div class="section-heading">
-        <div><h2>Archivio documenti</h2><p>Documenti amministrativi registrati.</p></div>
-        <span class="count">{{ documenti.length }} elementi</span>
+        <div><h2>{{ vistaArchivio === 'ATTIVI' ? 'Documenti attivi' : 'Documenti archiviati' }}</h2>
+          <p>Attivi: {{ documentiAttivi.length }} · Archiviati: {{ documentiArchiviati.length }}. I documenti TEST archiviati restano consultabili e non entrano nei totali attivi.</p></div>
+        <span class="count">{{ documentiFiltrati.length }} / {{ documentiVisibili.length }} elementi</span>
       </div>
-      <div class="loading" *ngIf="caricamento">Caricamento…</div>
-      <div class="empty" *ngIf="!caricamento && documenti.length === 0">Nessun documento ancora inserito.</div>
-      <div class="table-wrap" *ngIf="documenti.length > 0">
+      <div class="form-actions">
+        <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ATTIVI'" (click)="cambiaVistaArchivio('ATTIVI')">Attivi ({{ documentiAttivi.length }})</button>
+        <button type="button" class="secondary" [class.primary]="vistaArchivio === 'ARCHIVIATI'" (click)="cambiaVistaArchivio('ARCHIVIATI')">Archiviati ({{ documentiArchiviati.length }})</button>
+      </div>
+      <div class="report-filters admin-filters">
+        <label>Ricerca
+          <input type="search" name="ricercaDocumenti" [(ngModel)]="ricercaDocumenti" (ngModelChange)="onFiltriDocumentiCambiati()"
+            placeholder="Numero, controparte, descrizione o data">
+        </label>
+        <label>Tipologia
+          <select name="filtroTipo" [(ngModel)]="filtroTipo" (ngModelChange)="onFiltriDocumentiCambiati()">
+            <option value="TUTTI">Tutte</option>
+            <option value="FATTURA_ACQUISTO">Fattura acquisto</option><option value="FATTURA_VENDITA">Fattura vendita</option>
+            <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
+            <option value="ATTO_ACQUISTO">Atto acquisto</option><option value="ATTO_VENDITA">Atto vendita</option>
+            <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Spese</option><option value="ALTRO">Altro</option>
+          </select>
+        </label>
+        <label>Direzione
+          <select name="filtroDirezione" [(ngModel)]="filtroDirezione" (ngModelChange)="onFiltriDocumentiCambiati()">
+            <option value="TUTTE">Tutte</option><option value="ACQUISTO">Acquisti</option><option value="VENDITA">Vendite</option>
+          </select>
+        </label>
+        <label>Periodo
+          <input type="month" name="filtroPeriodo" [(ngModel)]="filtroPeriodo" (ngModelChange)="onFiltriDocumentiCambiati()">
+        </label>
+        <label>Stato
+          <select name="filtroStato" [(ngModel)]="filtroStato" (ngModelChange)="onFiltriDocumentiCambiati()">
+            <option value="TUTTI">Tutti</option><option value="BOZZA">Bozza</option><option value="REGISTRATO">Registrato</option>
+            <option value="IVA_DA_VERIFICARE">Da revisionare IVA</option><option value="IVA_CONFERMATA">IVA confermata</option>
+            <option value="CONTABILIZZATO">Contabilizzato</option>
+          </select>
+        </label>
+        <label>Origine importazione
+          <select name="filtroOrigine" [(ngModel)]="filtroOrigine" (ngModelChange)="onFiltriDocumentiCambiati()">
+            <option value="TUTTE">Tutte</option><option value="ZIP">ZIP tracciato</option>
+            <option value="IMPORTAZIONE_STORICA">Importazione storica non classificata</option><option value="MANUALE">Manuale</option>
+          </select>
+        </label>
+        <label>Stato coda
+          <select name="filtroStatoCoda" [(ngModel)]="filtroStatoCoda" (ngModelChange)="onFiltriDocumentiCambiati()">
+            <option value="TUTTI">Tutti</option><option value="REGISTRATA">Registrata</option>
+            <option value="DA_REVISIONARE">Da revisionare</option><option value="ERRORE">Errore</option>
+            <option value="IGNORATA">Ignorata</option><option value="ARCHIVIATA">Archiviata</option>
+          </select>
+        </label>
+        <label>Acquisita dal
+          <input type="date" name="filtroAcquisizioneDal" [(ngModel)]="filtroAcquisizioneDal" (ngModelChange)="onFiltriDocumentiCambiati()">
+        </label>
+        <label>Acquisita al
+          <input type="date" name="filtroAcquisizioneAl" [(ngModel)]="filtroAcquisizioneAl" (ngModelChange)="onFiltriDocumentiCambiati()">
+        </label>
+        <label>Batch ID
+          <input type="search" name="filtroBatchId" [(ngModel)]="filtroBatchId" (ngModelChange)="onFiltriDocumentiCambiati()" placeholder="Hash ZIP / batch">
+        </label>
+        <label>Hash XML
+          <input type="search" name="filtroHash" [(ngModel)]="filtroHash" (ngModelChange)="onFiltriDocumentiCambiati()" placeholder="SHA-256">
+        </label>
+        <label>Ordina per
+          <select name="ordinamentoDocumenti" [(ngModel)]="ordinamentoDocumenti" (ngModelChange)="onFiltriDocumentiCambiati()">
+            <option value="DATA_DESC">Data più recente</option><option value="DATA_ASC">Data meno recente</option><option value="IMPORTO_DESC">Importo decrescente</option>
+          </select>
+        </label>
+        <button type="button" class="secondary" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
+      </div>
+      <div class="archive-selection-bar" *ngIf="vistaArchivio === 'ATTIVI'">
+        <strong>{{ documentiSelezionatiArchiviazione.size }} selezionati · {{ documentiFiltrati.length }} filtrati · {{ documentiAttivi.length }} attivi</strong>
+        <div class="massive-actions">
+          <button type="button" class="secondary" (click)="selezionaPaginaArchiviazione(true)" [disabled]="caricamento">Seleziona pagina</button>
+          <button type="button" class="secondary" (click)="selezionaTuttiFiltratiArchiviazione()" [disabled]="caricamento">Seleziona tutti i filtrati</button>
+          <button type="button" class="secondary" (click)="azzeraSelezioneArchiviazione()">Azzera selezione</button>
+          <button type="button" class="primary" (click)="apriAnteprimaArchiviazione()"
+            [disabled]="caricamentoAnteprimaArchiviazione || documentiSelezionatiArchiviazione.size === 0">
+            {{ caricamentoAnteprimaArchiviazione ? 'Calcolo anteprima…' : 'Anteprima rimozione logica' }}
+          </button>
+        </div>
+        <small>La selezione include gli ID filtrati selezionati. I TEST sono esclusi; documenti manuali/non importati possono essere selezionati ma vengono bloccati dalla preview server-side.</small>
+      </div>
+      <div class="loading" *ngIf="caricamento" role="status" aria-live="polite">
+        <span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span>
+        Caricamento documenti…
+      </div>
+      <div class="empty" *ngIf="!caricamento && documentiFiltrati.length === 0">
+        <p>{{ ricercaDocumenti || filtroTipo !== 'TUTTI' || filtroPeriodo || filtroStato !== 'TUTTI' ? 'Nessun documento corrisponde ai filtri.' : 'Nessun documento in questa vista.' }}</p>
+        <button type="button" class="secondary" *ngIf="ricercaDocumenti || filtroTipo !== 'TUTTI' || filtroPeriodo || filtroStato !== 'TUTTI'" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="documentiPaginati.length > 0">
         <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Registrazione IVA</th><th>Allegati</th></tr></thead>
+          <thead><tr><th>Seleziona</th><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
           <tbody>
-            <ng-container *ngFor="let d of documenti">
+            <ng-container *ngFor="let d of documentiPaginati">
             <tr>
-              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato }}</small></td>
+              <td>
+                <input *ngIf="vistaArchivio === 'ATTIVI' && !isDocumentoTest(d)"
+                  type="checkbox" [checked]="documentiSelezionatiArchiviazione.has(d.id)"
+                  [disabled]="archiviazioneBatchInCorso"
+                  (change)="impostaSelezioneDocumentoArchiviazione(d.id, $any($event.target).checked)"
+                  [attr.aria-label]="'Seleziona documento ' + d.id + ' per archiviazione'">
+                <small *ngIf="vistaArchivio === 'ATTIVI' && isDocumentoTest(d)">TEST escluso</small>
+              </td>
+              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
+              <td class="iva-cell">
+                <ng-container *ngIf="automazioniContabili.get(d.id) as automazione">
+                  <strong class="iva-status">{{ nomeStatoAutomazione(automazione.stato) }}</strong>
+                  <small *ngIf="automazione.motivazione" class="iva-warning">{{ automazione.motivazione }}</small>
+                  <small *ngIf="automazione.primaNotaId">Prima nota #{{ automazione.primaNotaId }}</small>
+                  <small *ngIf="automazione.codiceCausale">Causale {{ automazione.codiceCausale }}</small>
+                  <button type="button" class="file-link" *ngIf="d.stato !== 'ARCHIVIATO' && puoRiprovareAutomazione(automazione)"
+                    (click)="riprovaAutomazione(d)" [disabled]="documentoAutomazioneInCorso !== null">
+                    {{ documentoAutomazioneInCorso === d.id ? 'Riprovo…' : 'Riprova automazione' }}
+                  </button>
+                  <small *ngIf="automazione.stato === 'CONTABILIZZATA'">Già contabilizzato: nuovo tentativo non consentito.</small>
+                </ng-container>
+                <small *ngIf="automazioniNonDisponibili.has(d.id)">Stato non disponibile: API automazione non raggiungibile.</small>
+              </td>
               <td class="iva-cell">
                 <ng-container *ngIf="registrazioniIva.get(d.id) as iva; else creaBozza">
                   <strong class="iva-status">{{ nomeStatoRegistrazioneIva(iva.stato) }}</strong>
@@ -211,10 +442,11 @@
                   </div>
                 </ng-container>
                 <ng-template #creaBozza>
-                  <button type="button" class="file-link" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
+                  <button *ngIf="d.stato !== 'ARCHIVIATO'" type="button" class="file-link" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
                     {{ documentoIvaInCorso === d.id ? 'Generazione…' : 'Crea bozza IVA' }}
                   </button>
-                  <small>Disponibile per fatture XML con riepiloghi IVA.</small>
+                  <small *ngIf="d.stato === 'ARCHIVIATO'">Documento archiviato: ripristino controllato necessario prima di creare registrazioni.</small>
+                  <small *ngIf="d.stato !== 'ARCHIVIATO'">Disponibile per fatture XML con riepiloghi IVA.</small>
                 </ng-template>
               </td>
               <td>
@@ -227,14 +459,24 @@
                     <button type="button" class="file-link" (click)="scaricaAllegato(a)">{{ a.nomeOriginale }}</button>
                     <small>{{ a.dimensioneBytes / 1024 | number:'1.0-0' }} KB</small>
                   </div>
-                  <label class="upload-link">+ Allega PDF/XML
+                  <label class="upload-link" *ngIf="d.stato !== 'ARCHIVIATO'">+ Allega PDF/XML
                     <input type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" (change)="caricaFile(d.id, $event)">
                   </label>
+                  <small *ngIf="d.stato === 'ARCHIVIATO'">Allegati conservati in sola consultazione.</small>
                 </div>
+              </td>
+              <td class="iva-cell test-archive-cell">
+                <button *ngIf="puoArchiviareDocumentoTest(d)" type="button" class="file-link"
+                  (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">
+                  Archivia TEST
+                </button>
+                <button *ngIf="vistaArchivio === 'ARCHIVIATI' && !isDocumentoTest(d)" type="button" class="file-link"
+                  (click)="ripristinaDocumento(d)">Ripristina</button>
+                <small *ngIf="vistaArchivio === 'ATTIVI' && !puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
               </td>
             </tr>
             <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
-              <td colspan="6">
+              <td colspan="9">
                 <div class="iva-editor">
                   <div class="section-heading">
                     <div><h3>Revisione registrazione IVA #{{ registrazioneInModifica.id }}</h3><p>Correggi i dati rispetto alla fattura originale. Ogni modifica viene registrata nello storico.</p></div>
@@ -299,11 +541,104 @@
           </tbody>
         </table>
       </div>
+      <div class="form-actions pagination" *ngIf="documentiFiltrati.length > dimensionePaginaDocumenti">
+        <button type="button" class="secondary" (click)="paginaDocumentiPrecedente()" [disabled]="paginaDocumenti === 0">Precedente</button>
+        <span>Pagina {{ paginaDocumenti + 1 }} di {{ numeroPagineDocumenti }} · {{ documentiFiltrati.length }} risultati</span>
+        <button type="button" class="secondary" (click)="paginaDocumentiSuccessiva()" [disabled]="paginaDocumenti + 1 >= numeroPagineDocumenti">Successiva</button>
+      </div>
     </section>
+  </div>
   </ng-container>
 
+
+  <div class="confirmation-backdrop" *ngIf="anteprimaArchiviazione as preview">
+    <section class="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+      <h2 id="archive-title">Anteprima rimozione logica documenti</h2>
+      <p>Il server ha ricalcolato i collegamenti. Non verranno eliminati XML, PDF, allegati, scritture o registrazioni.</p>
+      <div class="confirmation-counts">
+        <div><strong>{{ preview.selezionati }}</strong><span>Selezionati</span></div>
+        <div><strong>{{ preview.archiviabili }}</strong><span>Archiviabili</span></div>
+        <div><strong>{{ preview.bloccati }}</strong><span>Bloccati</span></div>
+        <div><strong>{{ preview.totaleArchiviabile | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong><span>Totale aggregato</span></div>
+      </div>
+      <p>Documenti attivi esclusi dalla selezione ({{ documentiEsclusiDaSelezione.length }}):</p>
+      <ul class="archive-excluded-list"><li *ngFor="let escluso of documentiEsclusiDaSelezione">
+        #{{ escluso.id }} · {{ nomeTipo(escluso.tipo) }} · {{ escluso.numeroDocumento || 'Numero n.d.' }} · {{ origineDocumento(escluso) }}
+      </li></ul>
+      <p>TEST già archiviati, sempre esclusi ({{ documentiTestArchiviati.length }}):</p>
+      <ul class="archive-excluded-list"><li *ngFor="let test of documentiTestArchiviati">#{{ test.id }} · {{ test.numeroDocumento || test.descrizione || 'TEST' }}</li></ul>
+      <div class="confirmation-details">
+        <article class="massive-row" *ngFor="let item of preview.elementi">
+          <strong>#{{ item.documentoId }} · {{ item.tipo }} · {{ item.numeroDocumento || 'Numero n.d.' }} · {{ item.dataDocumento | date:'dd/MM/yyyy' }} · {{ item.totale | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong>
+          <small>Origine: {{ item.origine }} · Batch: {{ item.batchId || 'non disponibile (record storico)' }} · Coda: {{ item.importazioneIds.join(', ') }} · Allegati: {{ item.allegati }}</small>
+          <small>Hash: {{ item.hash.join(', ') || 'non disponibile' }}</small>
+          <small>Percorso entry ZIP: {{ item.percorsoEntry || 'non disponibile nei metadati storici' }}</small>
+          <div class="archive-links">
+            <small *ngFor="let link of item.collegamenti">{{ link.tipo }} · {{ link.stato }} · {{ link.conteggio }} · {{ link.dettaglio }}</small>
+          </div>
+          <small class="queue-error" *ngFor="let blocco of item.blocchi">BLOCCO: {{ blocco }}</small>
+          <small *ngFor="let avviso of item.avvisi">Avviso: {{ avviso }}</small>
+        </article>
+      </div>
+      <div *ngFor="let uso of preview.anagrafiche" class="massive-row">
+        <strong>Anagrafica #{{ uso.anagraficaId }}</strong>
+        <small>{{ uso.esito }} · {{ uso.documentiAttiviFuoriSelezione }} altri documenti attivi. Nessuna anagrafica viene cancellata.</small>
+      </div>
+      <label>Motivo obbligatorio
+        <input type="text" maxlength="1000" [(ngModel)]="motivoArchiviazioneBatch" placeholder="Motivo della rimozione logica e del reimport">
+      </label>
+      <label *ngIf="preview.selezionati >= 10">Conferma rafforzata: digita <strong>ARCHIVIA {{ preview.selezionati }} DOCUMENTI</strong>
+        <input type="text" [(ngModel)]="confermaArchiviazioneBatch" autocomplete="off">
+      </label>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" (click)="anteprimaArchiviazione = null" [disabled]="archiviazioneBatchInCorso">Annulla</button>
+        <button type="button" class="primary" (click)="eseguiArchiviazioneBatch()"
+          [disabled]="archiviazioneBatchInCorso || preview.archiviabili !== preview.selezionati || preview.bloccati > 0 ||
+            !motivoArchiviazioneBatch.trim() || (preview.selezionati >= 10 && confermaArchiviazioneBatch !== ('ARCHIVIA ' + preview.selezionati + ' DOCUMENTI'))">
+          {{ archiviazioneBatchInCorso ? 'Archiviazione…' : 'Archivia ' + preview.archiviabili + ' documenti' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div class="confirmation-backdrop" *ngIf="anteprimaArchiviazioneCoda as preview">
+    <section class="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="queue-archive-title">
+      <h2 id="queue-archive-title">Anteprima archiviazione separata della coda</h2>
+      <p>Questa operazione riguarda esclusivamente errori/ignorati non collegati a documenti. Non archivia fatture né rimuove file.</p>
+      <div class="confirmation-counts">
+        <div><strong>{{ preview.selezionati }}</strong><span>Selezionati</span></div>
+        <div><strong>{{ preview.archiviabili }}</strong><span>Archiviabili</span></div>
+        <div><strong>{{ preview.bloccati }}</strong><span>Bloccati</span></div>
+      </div>
+      <div class="confirmation-details">
+        <article class="massive-row" *ngFor="let item of preview.elementi">
+          <strong>Coda #{{ item.importazioneId }} · {{ item.nomeOriginale }} · {{ item.stato }}</strong>
+          <small>Origine: {{ item.origine }} · Batch: {{ item.batchId || 'non classificato' }} · SHA: {{ item.sha256 || 'n.d.' }}</small>
+          <small class="queue-error" *ngFor="let blocco of item.blocchi">{{ blocco }}</small>
+        </article>
+      </div>
+      <label>Motivo obbligatorio
+        <input type="text" maxlength="1000" [(ngModel)]="motivoArchiviazioneCoda">
+      </label>
+      <label *ngIf="preview.selezionati >= 10">Digita <strong>ARCHIVIA {{ preview.selezionati }} ELEMENTI CODA</strong>
+        <input type="text" [(ngModel)]="confermaArchiviazioneCoda" autocomplete="off">
+      </label>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" (click)="anteprimaArchiviazioneCoda = null" [disabled]="archiviazioneCodaInCorso">Annulla</button>
+        <button type="button" class="primary" (click)="eseguiArchiviazioneCoda()"
+          [disabled]="archiviazioneCodaInCorso || preview.archiviabili !== preview.selezionati || preview.bloccati > 0 ||
+            !motivoArchiviazioneCoda.trim() || (preview.selezionati >= 10 && confermaArchiviazioneCoda !== ('ARCHIVIA ' + preview.selezionati + ' ELEMENTI CODA'))">
+          {{ archiviazioneCodaInCorso ? 'Archiviazione…' : 'Archivia ' + preview.archiviabili + ' elementi coda' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
   <ng-container *ngIf="sezione === 'anagrafiche'">
+    <div id="panel-anagrafiche" role="tabpanel" aria-labelledby="tab-anagrafiche">
     <section class="panel">
+      <details class="form-disclosure" [open]="anagraficaInModifica !== null">
+      <summary>{{ anagraficaInModifica === null ? 'Nuova anagrafica' : 'Modifica anagrafica' }}</summary>
       <div class="section-heading">
         <div><h2>Nuova anagrafica</h2><p>Clienti, fornitori e altre controparti amministrative.</p></div>
       </div>
@@ -333,17 +668,139 @@
           <button *ngIf="anagraficaInModifica !== null" type="button" class="secondary" (click)="annullaModificaAnagrafica()">Annulla</button>
         </div>
       </form>
+      </details>
     </section>
 
     <section class="panel">
       <div class="section-heading"><div><h2>Rubrica amministrativa</h2><p>Controparti censite in VECTO.</p></div><span class="count">{{ anagrafiche.length }} elementi</span></div>
       <div class="empty" *ngIf="anagrafiche.length === 0">Nessuna anagrafica ancora inserita.</div>
-      <div class="table-wrap" *ngIf="anagrafiche.length > 0">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="anagrafiche.length > 0">
         <table><thead><tr><th>Denominazione</th><th>Ruolo</th><th>Partita IVA / CF</th><th>Contatti</th><th></th></tr></thead>
           <tbody><tr *ngFor="let a of anagrafiche"><td><strong>{{ a.denominazione }}</strong><small>{{ a.comune || '' }} {{ a.provincia ? '(' + a.provincia + ')' : '' }}</small></td>
             <td>{{ a.ruolo }}</td><td>{{ a.partitaIva || a.codiceFiscale || '—' }}</td><td>{{ a.email || a.pec || a.telefono || '—' }}</td><td><button type="button" class="file-link" (click)="modificaAnagrafica(a)">Modifica</button></td></tr></tbody>
         </table>
       </div>
     </section>
+    </div>
   </ng-container>
+
+  <div class="detail-backdrop" *ngIf="documentoDettaglio as dettaglio" (click)="chiudiDettaglioDocumento()">
+    <aside #dettaglioDrawer class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="dettaglioTitolo" tabindex="-1" (keydown)="gestisciTastieraDettaglio($event)"
+      (click)="$event.stopPropagation()">
+      <header class="detail-heading">
+        <div><p class="eyebrow">SCHEDA DOCUMENTO</p><h2 id="dettaglioTitolo">{{ nomeTipo(dettaglio.tipo) }}</h2>
+          <p>{{ dettaglio.numeroDocumento || 'Numero non indicato' }} · {{ dettaglio.dataDocumento | date:'dd/MM/yyyy' }}</p></div>
+        <button type="button" class="secondary" (click)="chiudiDettaglioDocumento()" aria-label="Chiudi dettaglio">Chiudi</button>
+      </header>
+      <dl class="detail-grid">
+        <div><dt>Stato documento</dt><dd>{{ dettaglio.stato === 'BOZZA' ? 'Bozza' : dettaglio.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</dd></div>
+        <div><dt>Controparte</dt><dd>{{ dettaglio.anagrafica?.denominazione || 'Da associare' }}</dd></div>
+        <div><dt>Imponibile</dt><dd>{{ formattaEuro(dettaglio.imponibile) }}</dd></div>
+        <div><dt>Imposta</dt><dd>{{ formattaEuro(dettaglio.imposta) }}</dd></div>
+        <div><dt>Totale</dt><dd>{{ formattaEuro(dettaglio.totale) }}</dd></div>
+        <div><dt>Descrizione</dt><dd>{{ dettaglio.descrizione || 'Non indicata' }}</dd></div>
+      </dl>
+      <section class="detail-section">
+        <h3>Allegati originali</h3>
+        <p *ngIf="!allegati.has(dettaglio.id)">Caricamento allegati…</p>
+        <p *ngIf="allegati.has(dettaglio.id) && !(allegati.get(dettaglio.id)?.length)">Nessun allegato presente.</p>
+        <ul *ngIf="allegati.get(dettaglio.id)?.length">
+          <li *ngFor="let allegato of allegati.get(dettaglio.id)">
+            {{ allegato.nomeOriginale }} · {{ allegato.tipoContenuto }} · {{ allegato.dimensioneBytes }} byte
+          </li>
+        </ul>
+      </section>
+      <section class="detail-section">
+        <h3>Avanzamento del documento</h3>
+        <p>Registrazione IVA: {{ registrazioniIva.get(dettaglio.id)?.stato === 'VALIDATA' ? 'IVA confermata' : registrazioniIva.get(dettaglio.id)?.stato === 'DA_VERIFICARE' ? 'Da revisionare IVA' : 'Non ancora avviata' }}</p>
+        <p>Automazione contabile: {{ automazioniContabili.get(dettaglio.id) ? nomeStatoAutomazione(automazioniContabili.get(dettaglio.id)!.stato) : 'Stato non disponibile' }}</p>
+      </section>
+      <section class="detail-section">
+        <h3>Cronologia documento · fonti disponibili</h3>
+        <p *ngIf="!timelineFontiCaricate" role="status" aria-live="polite">Caricamento delle fonti cronologiche…</p>
+        <p *ngIf="erroreTimeline" class="helper">{{ erroreTimeline }}</p>
+        <p *ngIf="timelineFontiCaricate && !timelineDocumento.length">Nessun evento cronologico disponibile dalle fonti collegate.</p>
+        <ol class="audit-timeline" *ngIf="timelineDocumento.length">
+          <li *ngFor="let evento of timelineDocumento">
+            <strong>{{ evento.titolo }}</strong>
+            <time [attr.datetime]="evento.data">{{ evento.data | date:'dd/MM/yyyy HH:mm' }}</time>
+            <span>{{ evento.fonte }}<ng-container *ngIf="evento.utente"> · {{ evento.utente }}</ng-container></span>
+            <p *ngIf="evento.descrizione">{{ evento.descrizione }}</p>
+          </li>
+        </ol>
+        <p class="helper">Timeline aggregata da timestamp documento, coda importazioni, allegati, eventi IVA e prima nota collegata. Non è un audit completo: le fonti storiche non registrano tutte le transizioni di stato del documento e la modifica documento espone solo l'ultimo timestamp.</p>
+      </section>
+      <nav class="detail-next" aria-label="Passo successivo">
+        <a routerLink="/admin/fiscale/revisione-fatture">Vai alla revisione IVA →</a>
+        <a *ngIf="automazioniContabili.get(dettaglio.id)?.primaNotaId as scritturaId"
+          [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: scritturaId }">Apri scrittura #{{ scritturaId }} →</a>
+        <a *ngIf="!automazioniContabili.get(dettaglio.id)?.primaNotaId" routerLink="/admin/contabilita/prima-nota">Apri prima nota →</a>
+      </nav>
+    </aside>
+  </div>
+
+  <div class="confirmation-backdrop" *ngIf="confermaMassivaAperta" (click)="annullaConfermaMassiva()">
+    <section #confermaMassivaDialog class="confirmation-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="confermaMassivaTitolo" aria-describedby="confermaMassivaDescrizione"
+      tabindex="-1" (click)="$event.stopPropagation()" (keydown)="gestisciTastieraConfermaMassiva($event)">
+      <h2 id="confermaMassivaTitolo">Conferma registrazione massiva</h2>
+      <p id="confermaMassivaDescrizione">
+        Stai per registrare i documenti validi selezionati. Gli elementi bloccati, duplicati o ambigui
+        resteranno nella coda e non verranno registrati.
+      </p>
+      <div class="confirmation-counts" *ngIf="riepilogoMassivo as riepilogo">
+        <div><strong>{{ selezionatiMassivi.size }}</strong><span>Selezionati</span></div>
+        <div><strong>{{ riepilogo.validi }}</strong><span>Validi</span></div>
+        <div><strong>{{ riepilogo.bloccati }}</strong><span>Bloccati</span></div>
+        <div><strong>{{ riepilogo.duplicati }}</strong><span>Duplicati</span></div>
+      </div>
+      <p class="confirmation-directions" *ngIf="riepilogoMassivo as riepilogo">
+        Direzioni: {{ riepilogo.acquisto }} acquisti · {{ riepilogo.vendita }} vendite ·
+        {{ riepilogo.daVerificare }} da verificare · {{ riepilogo.anomalie }} anomalie
+      </p>
+      <div class="confirmation-details" *ngIf="riepilogoMassivo as riepilogo">
+        <div class="massive-row" *ngFor="let voce of riepilogo.elementi">
+          <strong>#{{ voce.id }} · {{ voce.direzione }} · {{ voce.esito }}</strong>
+          <small *ngFor="let motivo of voce.motivi">{{ motivo }}</small>
+          <small *ngFor="let avviso of voce.avvisi">Avviso: {{ avviso }}</small>
+        </div>
+      </div>
+      <div class="massive-progress" *ngIf="confermaMassivaInCorso">
+        <progress [value]="progressoMassivo" [max]="totaleMassivo"></progress>
+        <small>Elaborati {{ progressoMassivo }} di {{ totaleMassivo }} elementi.</small>
+      </div>
+      <div class="confirmation-actions">
+        <button #confermaMassivaAnnulla type="button" class="secondary"
+          [disabled]="confermaMassivaInCorso" (click)="annullaConfermaMassiva()">Annulla</button>
+        <button type="button" class="primary" [disabled]="confermaMassivaInCorso || !riepilogoMassivo?.validi"
+          (click)="eseguiConfermaMassiva()">
+          {{ confermaMassivaInCorso ? 'Registrazione in corso…' : 'Conferma registrazione' }}
+        </button>
+      </div>
+    </section>
+  </div>
+  <div class="confirmation-backdrop" *ngIf="documentoTestDaArchiviare" (click)="chiudiArchiviazioneTest()">
+    <section class="confirmation-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="archiviaTestTitolo" (click)="$event.stopPropagation()">
+      <h2 id="archiviaTestTitolo">Archivia documento di test</h2>
+      <p *ngIf="documentoTestDaArchiviare as documento">
+        Il documento <strong>{{ documento.numeroDocumento || documento.descrizione }}</strong>
+        verrà marcato ARCHIVIATO. Non verranno eliminati fisicamente dati o allegati.
+      </p>
+      <label class="iva-reason">Motivo obbligatorio
+        <textarea name="motivoArchiviazioneTest" [(ngModel)]="motivoArchiviazioneTest"
+          rows="3" maxlength="1000" placeholder="Indica perché il documento TEST deve essere archiviato."></textarea>
+      </label>
+      <p class="iva-warning" *ngIf="erroreArchiviazioneTest" role="alert">{{ erroreArchiviazioneTest }}</p>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" [disabled]="archiviazioneTestInCorso"
+          (click)="chiudiArchiviazioneTest()">Annulla</button>
+        <button type="button" class="primary" [disabled]="archiviazioneTestInCorso || !motivoArchiviazioneTest.trim()"
+          (click)="confermaArchiviazioneTest()">
+          {{ archiviazioneTestInCorso ? 'Archiviazione…' : 'Conferma archiviazione TEST' }}
+        </button>
+      </div>
+    </section>
+  </div>
+
 </div>

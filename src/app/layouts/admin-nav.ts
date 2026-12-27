@@ -1,9 +1,9 @@
-// Voci di navigazione: per aggiungere un modulo basta una riga qui.
+// Navigazione VECTO: ogni voce porta al passo operativo canonico.
 export interface NavItem {
   label: string;
   icon: string;
   path: string;
-  /** Altri prefissi di URL che tengono attiva la voce (es. pagine di dettaglio). */
+  /** Prefissi aggiuntivi che mantengono attiva la voce per le pagine di dettaglio. */
   also?: string[];
 }
 
@@ -15,24 +15,39 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     title: 'Operatività',
     items: [
       {
-        label: 'Parco Auto',
+        label: 'Parco auto',
         icon: 'car',
         path: '/admin/inventario',
         also: ['/admin/auto/', '/admin/permute/'],
       },
-      { label: 'Pubblicazione Vetrina', icon: 'global', path: '/admin/marketing' },
+      { label: 'Vetrina', icon: 'global', path: '/admin/marketing' },
     ],
   },
   {
     title: 'Amministrazione',
-    items: [{ label: 'Documenti e anagrafiche', icon: 'file-text', path: '/admin/amministrazione' }],
+    items: [
+      { label: 'Documenti', icon: 'file-text', path: '/admin/amministrazione/documenti' },
+      { label: 'Anagrafiche', icon: 'contacts', path: '/admin/amministrazione/anagrafiche' },
+    ],
+  },
+  {
+    title: 'Fiscale e IVA',
+    items: [
+      { label: 'Revisione fatture', icon: 'audit', path: '/admin/fiscale/revisione-fatture' },
+      { label: 'Registri IVA', icon: 'read', path: '/admin/fiscale/registri', also: ['/admin/fiscale/registro-margine', '/admin/fiscale/registrazioni'] },
+      { label: 'Liquidazione IVA', icon: 'calculator', path: '/admin/fiscale/liquidazione', also: ['/admin/fiscale/anteprima'] },
+      { label: 'F24', icon: 'wallet', path: '/admin/fiscale/f24' },
+    ],
   },
   {
     title: 'Contabilità',
     items: [
-      { label: 'Piano dei conti e prima nota', icon: 'book', path: '/admin/contabilita' },
-      { label: 'IVA e regime del margine', icon: 'file-text', path: '/admin/iva' },
+      { label: 'Prima nota', icon: 'book', path: '/admin/contabilita/prima-nota' },
+      { label: 'Partitari', icon: 'unordered-list', path: '/admin/contabilita/partitari' },
+      { label: 'Bilancio', icon: 'wallet', path: '/admin/contabilita/bilancio' },
+      { label: 'Impostazioni contabili', icon: 'setting', path: '/admin/contabilita/impostazioni', also: ['/admin/contabilita/causali', '/admin/contabilita/periodi'] },
     ],
   },
   { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
+  { title: 'Riferimenti', items: [{ label: 'Glossario', icon: 'book', path: '/admin/glossario' }] },
 ];

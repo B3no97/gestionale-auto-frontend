@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/importazione-spec"
+  },
+  "files": [
+    "src/app/shared/action-dialog/action-dialog.component.spec.ts",
+    "src/app/shared/action-dialog/action-dialog.service.spec.ts",
+    "src/app/features/contabilita/contabilita.spec.ts",
+    "src/app/features/amministrazione/importazione-sicurezza.spec.ts",
+    "src/app/features/amministrazione/amministrazione.spec.ts",
+    "src/app/features/amministrazione/automazione-contabile.spec.ts",
+    "src/app/features/contabilita/causali-gruppi/causali-gruppi.spec.ts",
+    "src/app/features/iva-revisione/iva-revisione.spec.ts",
+    "src/app/features/iva/iva.spec.ts",
+    "src/app/features/fiscale/periodo-fiscale.service.spec.ts",
+    "src/app/app.routes.spec.ts",
+    "src/app/features/glossario/glossario.spec.ts",
+    "src/app/features/gestionale/dashboard/dashboard.spec.ts"
+  ],
+  "include": []
+}
