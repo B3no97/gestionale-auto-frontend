@@ -43,6 +43,19 @@ describe('ActionDialogComponent', () => {
     expect(fixture.componentInstance.validationError).toContain('motivo');
   });
 
+
+  it('annulla con Escape senza invocare il callback API', () => {
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(execute).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledWith(false);
+  });
+
+  it('imposta un focus iniziale sicuro sul controllo Annulla', () => {
+    const cancel = fixture.nativeElement.querySelector('button.secondary') as HTMLButtonElement;
+    expect(cancel.hasAttribute('autofocus')).toBeTrue();
+  });
+
   it('invia una sola volta il motivo valorizzato', async () => {
     fixture.componentInstance.reason = 'Correzione dati';
     await fixture.componentInstance.confirm();
