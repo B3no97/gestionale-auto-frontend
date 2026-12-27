@@ -5,6 +5,20 @@
       <a class="secondary" routerLink="/admin/iva">Torna a IVA</a>
   </header>
   <app-fiscale-workspace-nav activeStep="revisione"></app-fiscale-workspace-nav>
+  <section class="workflow-progress" aria-label="Avanzamento del processo fiscale">
+    <ol class="workflow-stepper">
+      <li class="done">Acquisito</li><li class="done">Documento registrato</li>
+      <li class="active">Revisione e classificazione IVA</li><li>Registrazione IVA validata</li>
+      <li>Registri ordinario / margine</li><li>Liquidazione trimestrale</li><li>F24</li><li>Prima nota</li>
+    </ol>
+    <div class="summary">
+      <span>{{ eleggibiliMassiva }} eleggibili massiva</span>
+      <span>{{ documentiConEccezioni }} con eccezioni</span>
+      <span>Regole non-N5 attive: nessuna</span>
+    </div>
+    <p><strong>Prossima azione:</strong> {{ prossimaAzione }}.</p>
+    <p class="helper">La conferma della classificazione non valida la registrazione IVA. Le regole per aliquote e Nature diverse da N5 restano inattive finché Simone non approva esplicitamente ciascuna versione.</p>
+  </section>
   <div class="notice warning">Questa è un’area di revisione isolata. Le conferme restano nello snapshot amministrativo e non alimentano registrazioni IVA, registro margine, liquidazioni persistenti o F24. La detraibilità non viene mai dedotta quando è incerta.</div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
@@ -26,6 +40,8 @@
       <span>{{ totaleRigheDettaglio }} righe DettaglioLinee</span>
       <span>{{ confermatiStaging }} revisioni confermate in staging</span>
       <span>{{ daConfermare }} da revisionare</span>
+      <span>{{ eleggibiliMassiva }} eleggibili massiva</span>
+      <span>{{ documentiConEccezioni }} con eccezioni</span>
       <span [class.error-text]="documentiSnapshotObsoleti > 0">{{ documentiSnapshotObsoleti }} snapshot parser obsoleti</span>
     </div>
     <div class="summary skeleton-summary" *ngIf="caricamento" role="status" aria-live="polite">
@@ -46,20 +62,27 @@
           <option value="CONFERMATA_STAGING">Revisione confermata</option><option value="STORNATA_STAGING">Stornata</option>
         </select>
       </label>
+      <label>Eccezione fiscale
+        <select [(ngModel)]="filtroEccezione" (ngModelChange)="pagina = 0">
+          <option value="TUTTE">Tutte</option>
+          <option *ngFor="let code of ['QUADRATURA','SNAPSHOT_STALE','DIREZIONE','TIPO_DOCUMENTO','VEICOLO','PROVENIENZA','DETRAIBILITA','REVERSE_CHARGE','NOTE_CREDITO_DEBITO','PERMUTA','ACCONTO','UE_EXTRAUE','PERIODO_CHIUSO','DUPLICATO','REGOLA_ASSENTE','REGOLA_CONFLITTO','NATURA_NON_COHERENTE','ESIGIBILITA']" [value]="code">{{ code }}</option>
+        </select>
+      </label>
       <button class="secondary" type="button" (click)="azzeraFiltri()">Azzera filtri</button>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th></th><th>Documento distinto</th><th>Direzione</th><th>Percorso fiscale</th><th>Quadratura</th><th>Parser / snapshot</th><th>IVA XML</th><th>IVA attesa</th><th>Stato</th><th></th></tr></thead>
+        <thead><tr><th></th><th>Documento distinto</th><th>Direzione</th><th>Percorso fiscale</th><th>Quadratura</th><th>Parser / snapshot</th><th>Idoneità massiva</th><th>IVA XML</th><th>IVA attesa</th><th>Stato</th><th></th></tr></thead>
         <tbody>
           <tr *ngFor="let d of documentiPaginati">
             <td><input *ngIf="selezionabile(d)" type="checkbox" [checked]="selezionati.has(d.documentoId)" (change)="toggle(d.documentoId, $any($event.target).checked)" aria-label="Seleziona per conferma massiva"></td>
             <td><strong>{{ d.tipo }}</strong><small>#{{ d.documentoId }} · {{ d.numeroDocumento || 'Numero assente' }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</small></td>
             <td>{{ d.direzioneSuggerita === 'ACQUISTO' ? 'Acquisto' : d.direzioneSuggerita === 'VENDITA' ? 'Vendita' : 'Da verificare' }}</td>
-            <td>{{ percorsoDocumento(d) }}</td><td>{{ quadraturaDocumento(d) }}</td>
+            <td>{{ percorsoDocumento(d) }}<small *ngIf="d.proposteClassificazione?.length">{{ d.proposteClassificazione?.[0]?.certezza }} · {{ d.proposteClassificazione?.[0]?.motivazione }}</small></td><td>{{ quadraturaDocumento(d) }}</td>
             <td><strong>Parser v{{ d.versioneParserSnapshot ?? 0 }}</strong><small>Snapshot v{{ d.versioneRianalisiSnapshot ?? 0 }} · target v2</small>
               <small *ngIf="d.snapshotStale" class="error-text">Da rianalizzare</small>
               <small *ngIf="!d.snapshotStale" class="success-text">Aggiornato</small></td>
+            <td><strong [class.success-text]="d.eleggibileMassiva" [class.error-text]="!d.eleggibileMassiva">{{ d.eleggibileMassiva ? 'Eleggibile' : 'Eccezione' }}</strong><small *ngIf="d.eccezioniEleggibilita?.length">{{ d.eccezioniEleggibilita?.join(', ') }}</small></td>
             <td>{{ formatEuro(d.totaleImpostaXml) }}</td><td>{{ formatEuro(d.totaleImpostaAttesa) }}</td>
             <td>{{ etichettaStato(d) }}</td>
             <td><button class="link" type="button" (click)="apri(d)">Apri revisione</button>
@@ -78,8 +101,8 @@
       <span>Pagina {{ pagina + 1 }} di {{ numeroPagine }} · {{ documentiFiltrati.length }} risultati</span>
       <button class="secondary" type="button" (click)="paginaSuccessiva()" [disabled]="pagina + 1 >= numeroPagine">Successiva</button>
     </div>
-    <div class="actions"><button class="primary" type="button" (click)="apriConfermaMassiva()" [disabled]="!selezionati.size || salvataggio">Conferma vendite ordinarie idonee ({{ selezionati.size }})</button></div>
-    <p class="helper">La conferma massiva è limitata a blocchi di 5 e solo a fatture composte esclusivamente da righe N5 coerenti, prevalidate da Simone con veicolo, aliquota e prova documentale. Ogni riga non-N5 richiede scelta manuale singola.</p>
+    <div class="actions"><button class="primary" type="button" (click)="apriConfermaMassiva()" [disabled]="!selezionati.size || salvataggio">Conferma classificazione N5 eleggibili ({{ selezionati.size }})</button></div>
+    <p class="helper">La conferma massiva riguarda soltanto la classificazione in staging (non la validazione della registrazione IVA), in blocchi di 5. Il backend ricontrolla snapshot, quadratura, veicolo, provenienza e mancata detrazione documentate. Ogni non-N5 resta manuale finché non esistono regole versionate approvate esplicitamente da Simone.</p>
   </section>
 
   <section class="panel" *ngIf="aggregata as a">
@@ -94,22 +117,7 @@
       <span>Riporto negativo margine {{ formatEuro(a.riportoNegativoIniziale) }}</span>
       <span>Saldo proposto {{ formatEuro(a.saldoIvaProposto) }}</span><span>F24 proposto {{ formatEuro(a.f24Proposto) }}</span>
     </div>
-    <section class="notice" *ngIf="soloN5(attivo)">
-      <h3>Prevalidazione N5 per eventuale conferma massiva</h3>
-      <p>N5 è una proposta di registro margine, non una prova sufficiente. Seleziona il veicolo e attesta la verifica della provenienza e dei presupposti. La prevalidazione viene auditata ma non conferma la fattura né alimenta registri/liquidazioni.</p>
-      <label>Veicolo
-        <select [(ngModel)]="veicoloIdN5" name="veicoloN5">
-          <option value="">Seleziona veicolo</option>
-          <option *ngFor="let v of veicoli" [value]="v.id">{{ v.targa || ('Veicolo #' + v.id) }} · {{ v.marca || '' }} {{ v.modello || '' }}</option>
-        </select>
-      </label>
-      <label>Aliquota IVA applicabile al margine (%) <input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="aliquotaMargineN5" name="aliquotaMargineN5"></label>
-      <label>Motivo / prova documentale <textarea rows="2" maxlength="1000" [(ngModel)]="motivoN5" name="motivoN5"></textarea></label>
-      <p *ngIf="attivo?.ammessaAlMargineDocumentata" class="success-text">Prevalidazione già presente: {{ attivo?.veicoloMarginePrevalidatoId }} · aliquota {{ attivo?.aliquotaMarginePrevalidata }}%.</p>
-      <button type="button" class="secondary" (click)="prevalidaN5()" [disabled]="salvataggio || !veicoloIdN5 || !motivoN5.trim() || aliquotaMargineN5 == null">
-        {{ salvataggio ? 'Salvataggio…' : 'Prevalida N5 con audit' }}
-      </button>
-    </section>
+
     <div class="table-wrap"><table><thead><tr><th>Gruppo IVA</th><th>Imponibile XML</th><th>Imposta XML</th><th>Imposta calcolata</th><th>Differenza XML − calcolata</th><th>Imponibile confermato</th><th>Imposta confermata</th></tr></thead><tbody>
       <tr *ngFor="let g of a.gruppiIva"><td>{{ g.chiave }}</td><td>{{ formatEuro(g.imponibileXml) }}</td><td>{{ formatEuro(g.impostaXml) }}</td><td>{{ formatEuro(g.impostaCalcolata) }}</td><td>{{ formatEuro(g.differenzaImpostaXmlCalcolata) }}</td><td>{{ formatEuro(g.imponibileConfermato) }}</td><td>{{ formatEuro(g.impostaConfermata) }}</td></tr>
     </tbody></table></div>
@@ -150,6 +158,32 @@
     <header><div><p class="eyebrow">REVISIONE SINGOLA</p><h2 id="review-title">{{ attivo.tipo }} · {{ attivo.tipoDocumentoXml || 'Tipo documento non rilevato' }} · {{ attivo.numeroDocumento || ('#' + attivo.documentoId) }}</h2><p>{{ attivo.dataDocumento | date:'dd/MM/yyyy' }} · Totale {{ formatEuro(attivo.totaleDocumento) }} · IVA XML {{ formatEuro(attivo.totaleImpostaXml) }} · IVA attesa {{ formatEuro(attivo.totaleImpostaAttesa) }}</p><p>Parser snapshot v{{ attivo.versioneParserSnapshot ?? 0 }} · rianalisi v{{ attivo.versioneRianalisiSnapshot ?? 0 }} · DettaglioLinee {{ attivo.conteggioRigheDettaglio ?? 0 }} · DatiRiepilogo {{ attivo.conteggioRiepiloghiIva ?? attivo.righe.length }}</p></div>
       <button class="secondary" type="button" (click)="chiudiModale()">Chiudi</button></header>
     <div class="notice warning" *ngIf="attivo.snapshotStale">Snapshot obsoleto: il parser IVA corrente è v{{ attivo.versioneParserCorrente ?? 2 }}, mentre il documento conserva v{{ attivo.versioneParserSnapshot ?? 0 }}. La conferma è bloccata finché non viene rianalizzato lo snapshot e verificata la quadratura XML.</div>
+    <section class="notice" *ngIf="soloN5(attivo)">
+      <h3>Prevalidazione N5 — prova documentale obbligatoria</h3>
+      <p>N5 non dimostra da solo l'ammissibilità al margine. Questa prevalidazione raccoglie attestazioni e riferimenti probatori; non conferma IVA, non valida registrazioni e non alimenta registri o liquidazioni.</p>
+      <div class="edit-grid">
+        <label>Veicolo già presente in VECTO
+          <select [(ngModel)]="veicoloIdN5" name="veicoloN5">
+            <option value="">Seleziona veicolo</option>
+            <option *ngFor="let v of veicoli" [value]="v.id">{{ v.targa || ('Veicolo #' + v.id) }} · {{ v.marca || '' }} {{ v.modello || '' }}</option>
+          </select>
+        </label>
+        <label>Aliquota applicabile al margine (%) <input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="aliquotaMargineN5" name="aliquotaMargineN5"></label>
+        <label>Tipologia cedente
+          <select [(ngModel)]="tipologiaCedenteN5" name="tipologiaCedenteN5">
+            <option value="PRIVATO">Privato</option><option value="RIVENDITORE_MARGINE">Rivenditore regime margine</option>
+            <option value="FRANCHIGIA_UE">Soggetto UE in franchigia</option><option value="ESENTE_NON_DETRAIBILITA">Esente con mancata detrazione a monte</option><option value="ALTRO">Altro — richiede verifica</option>
+          </select>
+        </label>
+        <label>Riferimento documentale verificabile <input [(ngModel)]="riferimentoProvaN5" name="riferimentoProvaN5" maxlength="500" placeholder="ID documento, protocollo o riferimento fascicolo"></label>
+      </div>
+      <label class="eligibility-check"><input type="checkbox" [(ngModel)]="provenienzaVerificataN5" name="provenienzaVerificataN5"> Ho verificato la provenienza del veicolo e la relativa documentazione.</label>
+      <label class="eligibility-check"><input type="checkbox" [(ngModel)]="mancataDetrazioneDocumentataN5" name="mancataDetrazioneDocumentataN5"> Ho verificato e documentato il presupposto di mancata detrazione IVA a monte.</label>
+      <label>Motivazione della verifica <textarea rows="2" maxlength="1000" [(ngModel)]="motivoN5" name="motivoN5"></textarea></label>
+      <button type="button" class="secondary" (click)="prevalidaN5()" [disabled]="salvataggio || !veicoloIdN5 || !motivoN5.trim() || !riferimentoProvaN5.trim() || !provenienzaVerificataN5 || !mancataDetrazioneDocumentataN5 || aliquotaMargineN5 == null">
+        {{ salvataggio ? 'Salvataggio…' : 'Registra prevalidazione documentale' }}
+      </button>
+    </section>
     <div class="filters">
       <label>Direzione <select [(ngModel)]="direzione"><option value="DA_VERIFICARE">Da verificare</option><option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option></select></label>
       <label class="wide">Motivo della scelta Simone (obbligatorio per ogni riga non-N5)<input [(ngModel)]="motivo" maxlength="1000"></label>
@@ -219,10 +253,29 @@
 
 <div class="modal-backdrop" *ngIf="massivaConfermaAperta" (click)="chiudiConfermaMassiva()">
   <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-title" (click)="$event.stopPropagation()">
-    <h2 id="bulk-title">Conferma massiva in area staging</h2>
-    <p>Hai selezionato {{ selezionati.size }} fatture di vendita ordinarie. Il backend ricontrollerà direzione, codici Natura, aliquote e coerenza dell'imposta per ogni documento, in blocchi da massimo 5.</p>
-    <p>Le fatture non idonee saranno bloccate e resteranno da revisionare singolarmente. Le conferme non creano registrazioni IVA e non alimentano liquidazioni o F24.</p>
+    <h2 id="bulk-title">Conferma classificazione N5 in staging</h2>
+    <p>Anteprima vincolata al periodo {{ anteprimaMassiva?.dal | date:'dd/MM/yyyy' }} – {{ anteprimaMassiva?.al | date:'dd/MM/yyyy' }}.</p>
+    <div class="summary" *ngIf="anteprimaMassiva as preview">
+      <span>{{ preview.documentiSelezionati }} documenti distinti</span>
+      <span>{{ preview.documentiEleggibili }} eleggibili</span>
+      <span>{{ preview.documentiEsclusi }} esclusi</span>
+      <span>{{ preview.righeEleggibili }} righe</span>
+    </div>
+    <p *ngIf="anteprimaMassiva?.effettiPrevisti">{{ anteprimaMassiva.effettiPrevisti }}</p>
+    <div class="table-wrap" *ngIf="anteprimaMassiva?.gruppi?.length">
+      <table><thead><tr><th>Gruppo aliquota/Natura/trattamento</th><th>Documenti</th><th>Righe</th><th>Imponibile</th><th>Imposta</th></tr></thead>
+        <tbody><tr *ngFor="let g of anteprimaMassiva.gruppi">
+          <td>{{ g.chiave }}</td><td>{{ g.documenti }}</td><td>{{ g.righe }}</td>
+          <td>{{ formatEuro(g.imponibile) }}</td><td>{{ formatEuro(g.imposta) }}</td>
+        </tr></tbody>
+      </table>
+    </div>
+    <div class="notice warning" *ngIf="anteprimaMassiva?.esclusi?.length">
+      <strong>Esclusioni — operazione non eseguibile</strong>
+      <p *ngFor="let item of anteprimaMassiva.esclusi">Documento #{{ item.documentoId }}: {{ item.motivi.join(', ') }}</p>
+    </div>
+    <p>La preview viene riverificata dal backend con lock e token; qualsiasi variazione di snapshot, parser, periodo o stato la invalida. L'operazione è atomica: se un documento è bloccato non viene classificato nessun documento del batch. Non crea registrazioni IVA, registri, liquidazioni, F24 o prima nota.</p>
     <footer><button class="secondary" type="button" (click)="chiudiConfermaMassiva()" [disabled]="salvataggio">Annulla</button>
-      <button class="primary" type="button" (click)="confermaMassiva()" [disabled]="salvataggio">{{ salvataggio ? 'Elaborazione…' : 'Conferma solo fatture idonee' }}</button></footer>
+      <button class="primary" type="button" (click)="confermaMassiva()" [disabled]="salvataggio || anteprimaMassiva?.documentiEleggibili !== selezionati.size || anteprimaMassiva?.documentiEsclusi !== 0">{{ salvataggio ? 'Elaborazione…' : 'Conferma classificazione N5' }}</button></footer>
   </section>
 </div>

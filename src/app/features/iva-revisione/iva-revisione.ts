@@ -78,6 +78,10 @@ interface ReviewDocument {
   rianalizzatoIl?: string | null;
   conteggioRigheDettaglio?: number;
   conteggioRiepiloghiIva?: number;
+  eleggibileMassiva?: boolean;
+  statoEleggibilita?: string;
+  eccezioniEleggibilita?: string[];
+  proposteClassificazione?: { numeroRiga: number; trattamentoProposto: string; certezza: string; motivazione: string; eccezioni: string[] }[];
 }
 interface EditableRow extends ReviewRow {
   trattamento: Treatment;
@@ -109,6 +113,7 @@ export class IvaRevisioneComponent implements OnInit {
   ricerca = '';
   filtroDirezione: 'TUTTE' | 'ACQUISTO' | 'VENDITA' = 'TUTTE';
   filtroStato: 'TUTTI' | 'DA_CONFERMARE' | 'CONFERMATA_STAGING' | 'STORNATA_STAGING' = 'TUTTI';
+  filtroEccezione = 'TUTTE';
   pagina = 0;
   readonly dimensionePagina = 10;
 
@@ -129,6 +134,10 @@ export class IvaRevisioneComponent implements OnInit {
   veicoloIdN5 = '';
   aliquotaMargineN5: number | null = 22;
   motivoN5 = '';
+  tipologiaCedenteN5 = 'PRIVATO';
+  provenienzaVerificataN5 = false;
+  mancataDetrazioneDocumentataN5 = false;
+  riferimentoProvaN5 = '';
   selezionati = new Set<number>();
   attivo: ReviewDocument | null = null;
   righe: EditableRow[] = [];
@@ -144,6 +153,8 @@ export class IvaRevisioneComponent implements OnInit {
   progresso = '';
   modaleAperta = false;
   massivaConfermaAperta = false;
+  anteprimaMassiva: any = null;
+  richiestaMassiva: any = null;
   azioneDoc: ReviewDocument | null = null;
   azioneTipo: 'RIAPRI' | 'STORNA' | null = null;
   motivoAzione = '';
@@ -156,7 +167,8 @@ export class IvaRevisioneComponent implements OnInit {
     return this.documenti.filter(d =>
       (!query || [d.tipo, d.numeroDocumento || '', d.dataDocumento, String(d.documentoId)].some(v => v.toLocaleLowerCase('it-IT').includes(query))) &&
       (this.filtroDirezione === 'TUTTE' || d.direzioneSuggerita === this.filtroDirezione) &&
-      (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato)
+      (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato) &&
+      (this.filtroEccezione === 'TUTTE' || (d.eccezioniEleggibilita || []).includes(this.filtroEccezione))
     ).sort((a, b) => b.dataDocumento.localeCompare(a.dataDocumento));
   }
   get documentiPaginati(): ReviewDocument[] {
@@ -165,6 +177,16 @@ export class IvaRevisioneComponent implements OnInit {
   }
   get numeroPagine(): number { return Math.max(1, Math.ceil(this.documentiFiltrati.length / this.dimensionePagina)); }
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
+  get eleggibiliMassiva(): number { return this.documenti.filter(d => d.eleggibileMassiva === true).length; }
+  get documentiConEccezioni(): number { return this.documenti.filter(d => (d.eccezioniEleggibilita || []).length > 0).length; }
+  get prossimaAzione(): string {
+    if (this.caricamento || this.salvataggio) return 'Elaborazione in corso';
+    if (this.documentiSnapshotObsoleti > 0) return 'Rianalizzare gli snapshot e verificare la quadratura';
+    if (this.documentiConEccezioni > 0) return 'Aprire le eccezioni e risolvere i blocchi documentali';
+    if (this.eleggibiliMassiva > 0) return 'Generare la preview atomica delle sole classificazioni eleggibili';
+    if (this.daConfermare > 0) return 'Completare la revisione manuale e le decisioni fiscali';
+    return 'Revisione completata: passare ai registri con controlli separati';
+  }
   get documentiSnapshotObsoleti(): number { return this.documenti.filter(d => d.snapshotStale === true).length; }
   get totaleRiepiloghiIva(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRiepiloghiIva ?? d.righe.length), 0); }
   get totaleRigheDettaglio(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRigheDettaglio ?? 0), 0); }
@@ -187,6 +209,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.ricerca = '';
     this.filtroDirezione = 'TUTTE';
     this.filtroStato = 'TUTTI';
+    this.filtroEccezione = 'TUTTE';
     this.pagina = 0;
   }
   paginaPrecedente(): void { this.pagina = Math.max(0, this.pagina - 1); }
@@ -236,6 +259,10 @@ export class IvaRevisioneComponent implements OnInit {
     this.veicoloIdN5 = doc.veicoloMarginePrevalidatoId || '';
     this.aliquotaMargineN5 = doc.aliquotaMarginePrevalidata || 22;
     this.motivoN5 = doc.motivoPrevalidazioneMargine || '';
+    this.tipologiaCedenteN5 = 'PRIVATO';
+    this.provenienzaVerificataN5 = false;
+    this.mancataDetrazioneDocumentataN5 = false;
+    this.riferimentoProvaN5 = '';
     this.righe = doc.righe.map(r => {
       const classification = this.defaultClassification(r, this.direzione);
       const treatment = this.treatmentFor(classification);
@@ -261,15 +288,21 @@ export class IvaRevisioneComponent implements OnInit {
 
   async prevalidaN5(): Promise<void> {
     if (!this.attivo || !this.soloN5(this.attivo) || !this.veicoloIdN5 ||
-        this.aliquotaMargineN5 == null || !this.motivoN5.trim() || this.salvataggio) {
-      this.errore = 'Per prevalidare N5 seleziona veicolo, aliquota margine e motivo documentale.';
+        this.aliquotaMargineN5 == null || !this.motivoN5.trim() ||
+        !this.provenienzaVerificataN5 || !this.mancataDetrazioneDocumentataN5 ||
+        !this.riferimentoProvaN5.trim() || !this.tipologiaCedenteN5 || this.salvataggio) {
+      this.errore = 'Per prevalidare N5 occorrono veicolo, aliquota, tipologia cedente, provenienza e mancata detrazione documentate, riferimento prova e motivazione.';
       return;
     }
     this.salvataggio = true; this.errore = '';
     try {
       await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/documenti/' +
         this.attivo.documentoId + '/prevalidazione-n5', {
-          veicoloId: this.veicoloIdN5, aliquotaMargine: this.aliquotaMargineN5, motivo: this.motivoN5
+          veicoloId: this.veicoloIdN5, aliquotaMargine: this.aliquotaMargineN5, motivo: this.motivoN5,
+          tipologiaCedente: this.tipologiaCedenteN5,
+          provenienzaVerificata: this.provenienzaVerificataN5,
+          mancataDetrazioneDocumentata: this.mancataDetrazioneDocumentataN5,
+          riferimentoProva: this.riferimentoProvaN5
         }));
       this.successo = 'N5 prevalidata con audit. Non è una conferma IVA e non alimenta la liquidazione.';
       this.modaleAperta = false; this.attivo = null;
@@ -438,42 +471,76 @@ export class IvaRevisioneComponent implements OnInit {
     return (doc.tipo === 'FATTURA_VENDITA' || doc.tipo === 'FATTURA_ACQUISTO') &&
       (doc.direzioneSuggerita === 'VENDITA' || doc.direzioneSuggerita === 'ACQUISTO') &&
       doc.statoRevisione === 'DA_CONFERMARE' && (!doc.audit || doc.audit.length === 0) && doc.righe.length > 0 &&
-      doc.ammessaAlMargineDocumentata && doc.righe.every(r => r.classificazioneSuggerita === 'N5_MARGINE_DA_VERIFICARE' &&
+      doc.eleggibileMassiva === true && doc.ammessaAlMargineDocumentata && doc.righe.every(r => r.classificazioneSuggerita === 'N5_MARGINE_DA_VERIFICARE' &&
         r.naturaXml?.toUpperCase() === 'N5' && r.impostaXml === 0 &&
         (!r.esigibilitaIvaXml || r.esigibilitaIvaXml === 'I'));
   }
 
   toggle(id: number, checked: boolean): void {
+    if (checked && this.selezionati.size >= 5) {
+      this.errore = 'Seleziona al massimo 5 documenti per mantenere atomica l’operazione.';
+      return;
+    }
     if (checked) this.selezionati.add(id); else this.selezionati.delete(id);
   }
 
-  apriConfermaMassiva(): void {
-    if (this.selezionati.size > 0 && !this.salvataggio) this.massivaConfermaAperta = true;
+  async apriConfermaMassiva(): Promise<void> {
+    const ids = [...this.selezionati];
+    if (!ids.length || this.salvataggio) return;
+    if (ids.length > 5) {
+      this.errore = 'La preview atomica consente al massimo 5 documenti per operazione.';
+      return;
+    }
+    this.salvataggio = true; this.errore = ''; this.anteprimaMassiva = null; this.richiestaMassiva = null;
+    try {
+      const preview: any = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/iva/revisione/conferma-massiva/anteprima',
+        { dal: this.dal, al: this.al, documentoIds: ids }
+      ));
+      this.anteprimaMassiva = preview;
+      this.richiestaMassiva = {
+        dal: this.dal, al: this.al, documentoIds: ids,
+        previewToken: preview.previewToken,
+        operazioneId: globalThis.crypto?.randomUUID?.() || ('iva-' + Date.now().toString(36) + '-' + ids.join('-'))
+      };
+      this.massivaConfermaAperta = true;
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Impossibile generare la preview atomica. Nessun documento è stato modificato.';
+    } finally { this.salvataggio = false; }
   }
 
   chiudiConfermaMassiva(): void {
-    if (!this.salvataggio) this.massivaConfermaAperta = false;
+    if (!this.salvataggio) {
+      this.massivaConfermaAperta = false;
+      this.anteprimaMassiva = null;
+      this.richiestaMassiva = null;
+    }
   }
 
   async confermaMassiva(): Promise<void> {
-    const ids = [...this.selezionati];
-    if (!ids.length || this.salvataggio) return;
-    this.salvataggio = true; this.errore = ''; this.progresso = '';
-    let confirmed = 0, blocked = 0;
+    if (!this.richiestaMassiva || this.salvataggio) return;
+    if (this.anteprimaMassiva?.documentiEleggibili !== this.richiestaMassiva.documentoIds.length ||
+        this.anteprimaMassiva?.documentiEsclusi !== 0) {
+      this.errore = 'La preview contiene esclusioni o documenti non eleggibili: correggere le eccezioni prima di procedere.';
+      return;
+    }
+    this.salvataggio = true; this.errore = ''; this.progresso = 'Riverifica server-side e classificazione atomica…';
     try {
-      for (let i = 0; i < ids.length; i += 5) {
-        const batch = ids.slice(i, i + 5);
-        const result: any = await firstValueFrom(this.http.post<any>(this.apiUrl + '/iva/revisione/conferma-massiva', {
-          dal: this.dal, al: this.al, documentoIds: batch
-        }));
-        confirmed += result.confermatiStaging || 0; blocked += result.bloccati || 0;
-        this.progresso = 'Elaborati ' + Math.min(i + batch.length, ids.length) + ' di ' + ids.length;
+      const result: any = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/iva/revisione/conferma-massiva', this.richiestaMassiva
+      ));
+      if (result.bloccati > 0) {
+        this.errore = 'Preflight fallito: nessun documento del batch è stato modificato. ' +
+          (result.elementi || []).map((x: any) => x.motivo).join(' · ');
+      } else {
+        this.successo = (result.confermatiStaging || 0) + ' classificazioni N5 confermate in staging. Nessuna registrazione IVA validata.';
+        this.massivaConfermaAperta = false;
+        this.anteprimaMassiva = null;
+        this.richiestaMassiva = null;
+        await this.carica();
       }
-      this.successo = confirmed + ' righe N5 elaborate in staging; ' + blocked + ' bloccate e lasciate da revisionare.';
-      this.massivaConfermaAperta = false;
-      await this.carica();
     } catch (e: any) {
-      this.errore = e?.error?.message || 'Conferma massiva interrotta. Ricarica l’elenco: i blocchi già completati sono idempotenti.';
+      this.errore = e?.error?.message || 'Preview scaduta o batch non eseguibile. Nessun documento deve essere ripetuto senza una nuova anteprima.';
       await this.carica();
     } finally { this.salvataggio = false; this.progresso = ''; }
   }

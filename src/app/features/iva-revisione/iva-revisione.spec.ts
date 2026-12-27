@@ -70,6 +70,7 @@ describe('workspace fiscale trimestrale', () => {
     componente.ricerca = '';
     componente.filtroDirezione = 'ACQUISTO';
     componente.filtroStato = 'DA_CONFERMARE';
+    componente.filtroEccezione = 'TUTTE';
     componente.pagina = 0;
     (componente as any).dimensionePagina = 10;
     expect(componente.documentiFiltrati.length).toBe(11);
@@ -77,5 +78,49 @@ describe('workspace fiscale trimestrale', () => {
     expect(componente.documentiPaginati[0].documentoId).toBe(11);
     expect(componente.numeroPagine).toBe(2);
     expect(componente.documenti.length).toBe(12);
+  });
+});
+
+
+describe('eleggibilità e coda eccezioni IVA', () => {
+  function component(): IvaRevisioneComponent {
+    return Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
+  }
+
+  it('non seleziona N5 senza attestazioni strutturate di provenienza e mancata detrazione', () => {
+    const c = component();
+    const doc: any = {
+      documentoId: 41, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+      statoRevisione: 'DA_CONFERMARE', ammessaAlMargineDocumentata: true,
+      eleggibileMassiva: false, audit: [], righe: [{
+        classificazioneSuggerita: 'N5_MARGINE_DA_VERIFICARE', naturaXml: 'N5',
+        impostaXml: 0, esigibilitaIvaXml: 'I'
+      }]
+    };
+    expect(c.selezionabile(doc)).toBeFalse();
+    doc.eleggibileMassiva = true;
+    expect(c.selezionabile(doc)).toBeTrue();
+  });
+
+  it('filtra la coda per codice eccezione senza cambiare i documenti originali', () => {
+    const c = component();
+    c.documenti = [
+      { documentoId: 1, tipo: 'FATTURA_ACQUISTO', numeroDocumento: 'A-1', dataDocumento: '2026-10-01',
+        direzioneSuggerita: 'ACQUISTO', statoRevisione: 'DA_CONFERMARE', ammessaAlMargineDocumentata: false,
+        totaleDocumento: 100, totaleImpostaXml: 0, totaleImpostaAttesa: 0, righe: [],
+        eleggibileMassiva: false, eccezioniEleggibilita: ['PROVENIENZA'] } as any,
+      { documentoId: 2, tipo: 'FATTURA_VENDITA', numeroDocumento: 'V-2', dataDocumento: '2026-10-02',
+        direzioneSuggerita: 'VENDITA', statoRevisione: 'DA_CONFERMARE', ammessaAlMargineDocumentata: false,
+        totaleDocumento: 100, totaleImpostaXml: 22, totaleImpostaAttesa: 22, righe: [],
+        eleggibileMassiva: false, eccezioniEleggibilita: ['DETRAIBILITA'] } as any
+    ];
+    c.ricerca = '';
+    c.filtroDirezione = 'TUTTE';
+    c.filtroStato = 'TUTTI';
+    c.filtroEccezione = 'PROVENIENZA';
+    c.pagina = 0;
+    expect(c.documentiFiltrati.map(d => d.documentoId)).toEqual([1]);
+    expect(c.documenti.length).toBe(2);
+    expect(c.documentiConEccezioni).toBe(2);
   });
 });
