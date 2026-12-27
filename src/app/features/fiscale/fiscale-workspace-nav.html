@@ -1,7 +1,7 @@
 <section class="fiscal-workspace" aria-label="Percorso fiscale trimestrale">
   <div class="period-control">
     <label for="periodo-fiscale">Periodo di lavoro</label>
-    <select id="periodo-fiscale" [value]="periodo.periodo()" (change)="cambiaPeriodo($any($event.target).value)">
+    <select id="periodo-fiscale" [ngModel]="periodo.periodo()" (ngModelChange)="cambiaPeriodo($event)">
       <option *ngFor="let opzione of opzioniPeriodo" [value]="opzione.value">{{ opzione.label }}</option>
     </select>
     <span aria-live="polite">{{ periodo.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodo.intervallo().al | date:'dd/MM/yyyy' }}</span>

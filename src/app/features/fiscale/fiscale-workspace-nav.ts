@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Component, Input, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { PeriodoFiscaleService } from './periodo-fiscale.service';
@@ -8,7 +9,7 @@ type PassoFiscale = 'periodo' | 'revisione' | 'registri' | 'liquidazione' | 'f24
 @Component({
   selector: 'app-fiscale-workspace-nav',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './fiscale-workspace-nav.html',
   styleUrl: './fiscale-workspace-nav.scss'
 })
