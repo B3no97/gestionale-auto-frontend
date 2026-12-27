@@ -59,10 +59,14 @@ export class PeriodoFiscaleService {
     return valori.sort((a, b) => b.value.localeCompare(a.value));
   }
 
-  imposta(valore: string): void {
+  async imposta(valore: string): Promise<void> {
     if (!/^\d{4}-T[1-4]$/.test(valore) || valore === this.periodo()) return;
-    // URL is the single source of truth: the signal changes only when queryParamMap emits.
-    void this.router.navigate([], { queryParams: { periodo: valore }, queryParamsHandling: 'merge', replaceUrl: true });
+    // URL is the single source of truth: update the signal only after successful navigation.
+    const navigata = await this.router.navigate([], {
+      queryParams: { periodo: valore }, queryParamsHandling: 'merge', replaceUrl: true
+    });
+    const periodoUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodo');
+    if (navigata && periodoUrl === valore && this.periodo() !== valore) this.impostaDaUrl(valore);
   }
 
   notificaModificaDati(): void {
