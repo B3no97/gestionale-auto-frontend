@@ -457,7 +457,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
   documentoImportato(documentoId: number): boolean {
-    return this.documentoImportazioni(documentoId).some(item => item.stato === 'REGISTRATA');
+    const documento = this.documenti.find(d => d.id === documentoId);
+    return documento?.stato !== 'ARCHIVIATO' && this.documentoImportazioni(documentoId).some(item => item.stato === 'REGISTRATA');
   }
 
   get documentiImportatiFiltrati(): Documento[] {
