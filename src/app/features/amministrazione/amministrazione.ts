@@ -936,8 +936,20 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           if (!audit?.utente || !audit.creatoIl || !audit.datiPrecedenti || !audit.datiSuccessivi) {
             throw new Error('Riapertura eseguita, ma lo storico non restituisce utente, data, motivo e snapshot prima/dopo. Non ripetere l’operazione; verificare lo storico.');
           }
+          let statoPrima = '';
+          let statoDopo = '';
+          try {
+            statoPrima = JSON.parse(audit.datiPrecedenti).stato || '';
+            statoDopo = JSON.parse(audit.datiSuccessivi).stato || '';
+          } catch {
+            throw new Error('Riapertura eseguita, ma gli snapshot di audit non sono leggibili. Non ripetere l’operazione; verificare lo storico.');
+          }
+          if (statoPrima !== 'VALIDATA' || statoDopo !== 'DA_VERIFICARE') {
+            throw new Error('Riapertura eseguita, ma lo storico non conferma la transizione VALIDATA → DA_VERIFICARE. Non ripetere l’operazione; verificare lo storico.');
+          }
           this.eventiIvaCaricati.add(registrazione.id);
-          this.mostraSuccesso('Registrazione riaperta. Audit verificato: ' + audit.utente + ' · ' + audit.creatoIl + ' · motivo registrato.');
+          this.mostraSuccesso('Audit verificato: ' + audit.utente + ' · ' + audit.creatoIl + ' · ' +
+            statoPrima + ' → ' + statoDopo + ' · motivo: ' + audit.motivo);
         } finally { this.documentoIvaInCorso = null; }
       }
     });
