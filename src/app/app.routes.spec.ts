@@ -36,6 +36,7 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('contabilita/prima-nota')?.data?.['sezione']).toBe('prima-nota');
     expect(findRoute('contabilita/partitari')?.data?.['sezione']).toBe('partitario');
     expect(findRoute('contabilita/bilancio')?.data?.['sezione']).toBe('bilancio');
+    expect(findRoute('contabilita/scadenze')?.data?.['sezione']).toBe('scadenze');
     expect(findRoute('contabilita/impostazioni')?.data?.['sezione']).toBe('conti');
   });
 
