@@ -5,6 +5,38 @@
       <a class="secondary" routerLink="/admin/iva">Torna a IVA</a>
   </header>
   <app-fiscale-workspace-nav activeStep="revisione"></app-fiscale-workspace-nav>
+  <section class="panel" aria-labelledby="campione-t3-title">
+    <header class="section-heading">
+      <div><p class="eyebrow">PERCORSO SEPARATO · SOLA LETTURA</p><h2 id="campione-t3-title">Campione T3 supervisionato</h2>
+        <p class="helper">Seleziona documenti del periodo a runtime. Dettaglio XML, suggerimenti veicolo e anteprima sono isolati dalla revisione IVA ordinaria: nessuna validazione o liquidazione.</p></div>
+      <button type="button" class="secondary" (click)="caricaCampioneT3()" [disabled]="campioneT3Caricamento">Carica documenti del periodo</button>
+    </header>
+    <p class="feedback error" *ngIf="campioneT3Errore" role="alert">{{ campioneT3Errore }}</p>
+    <div class="table-wrap" *ngIf="campioneT3Documenti.length">
+      <table><thead><tr><th>Seleziona</th><th>Data</th><th>Documento</th><th>Tipo</th><th>Totale</th><th>Dettaglio</th></tr></thead>
+        <tbody><tr *ngFor="let doc of campioneT3Documenti">
+          <td><input type="checkbox" [checked]="campioneT3Selezionati.has(doc.documentoId)" (change)="toggleCampioneT3(doc.documentoId, $any($event.target).checked)"></td>
+          <td>{{ doc.dataDocumento }}</td><td>{{ doc.numeroDocumento || ('#' + doc.documentoId) }}</td>
+          <td>{{ doc.tipo }}</td><td>{{ doc.totale | number:'1.2-2' }}</td>
+          <td><button type="button" class="secondary" (click)="dettaglioCampioneT3(doc.documentoId)">Apri XML</button></td>
+        </tr></tbody>
+      </table>
+      <p class="helper">{{ campioneT3Selezionati.size }} documenti selezionati · selezione runtime; nessuna modifica ai documenti.</p>
+    </div>
+    <article *ngIf="campioneT3Dettaglio" class="notice">
+      <h3>Documento {{ campioneT3Dettaglio.numeroDocumento || campioneT3Dettaglio.documentoId }}</h3>
+      <p>{{ campioneT3Dettaglio.intestatario }} · ruolo suggerito: {{ campioneT3Dettaglio.ruoloPraticaSuggerito }}</p>
+      <h4>Righe XML</h4>
+      <pre>{{ campioneT3Dettaglio.righeXml | json }}</pre>
+      <h4>Collegamento veicolo suggerito</h4>
+      <pre>{{ campioneT3Dettaglio.suggerimentoVeicolo | json }}</pre>
+      <h4>Attestazione N5</h4>
+      <pre>{{ campioneT3Dettaglio.attestazioneN5 | json }}</pre>
+      <button type="button" class="secondary" (click)="anteprimaCampioneT3()">Calcola anteprima non contabile</button>
+      <pre *ngIf="campioneT3Anteprima">{{ campioneT3Anteprima | json }}</pre>
+    </article>
+    <p class="helper">In questa prima tranche l'interfaccia consente selezione, ispezione e simulazione read-only. Conferma/correzione supervisionata e salvataggio apprendimento restano disabilitati finché non è completata la persistenza idempotente dedicata.</p>
+  </section>
   <section class="workflow-progress" aria-label="Avanzamento del processo fiscale">
     <ol class="workflow-stepper">
       <li class="done">Acquisito</li><li class="done">Documento registrato</li>
