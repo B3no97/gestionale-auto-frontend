@@ -45,6 +45,7 @@ Le route canoniche selezionano le sezioni tramite `route.data.sezione`. Non sono
 - Drawer documento: focus iniziale, ciclo Tab/Shift+Tab contenuto, chiusura Escape e ripristino del focus al controllo che lo ha aperto.
 - Stepper e link di navigazione mantengono semantica da navigazione; stati e trattamenti fiscali sono esposti con etichette italiane nelle liste.
 - Aggiunto Glossario VECTO ricercabile per Documenti, IVA/regimi, Contabilità, F24/periodi, con route e voce sidebar.
+- Dashboard: alert fiscali prioritizzati per quadrature, revisione, bozze liquidazione e F24, con CTA al passaggio esatto. Le fonti sono esclusivamente GET già esistenti; in caso di errore viene mostrato retry e non uno stato vuoto rassicurante.
 - `prefers-reduced-motion`, focus-visible, label e regioni tabelle uniformati.
 - Le route storiche `iva`, `iva-revisione`, `fiscale/anteprima`, `fiscale/registro-margine` e le sezioni amministrative/contabili sono mantenute o reindirizzate ai workspace canonici; nessuna API è stata rimossa.
 
