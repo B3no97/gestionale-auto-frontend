@@ -30,7 +30,7 @@ export function parametriAnteprimaAggregata(dal: string, al: string, riporto: nu
 export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, motivo: string): Record<string, any> {
   if (!preview?.snapshotHash || !preview?.dal || !preview?.al
       || !Array.isArray(preview.documentoIds) || preview.documentoIds.length === 0
-      || preview.stato === 'APPROVATA') {
+      || preview.stato === 'APPROVATA' || preview.abilitata !== true) {
     throw new Error('Anteprima aggregata assente, vuota o già approvata.');
   }
   if (!Number.isInteger(ttlMinuti) || ttlMinuti < 5 || ttlMinuti > 1440) {
