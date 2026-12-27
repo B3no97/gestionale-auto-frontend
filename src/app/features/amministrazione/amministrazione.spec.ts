@@ -202,6 +202,28 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.documentoDettaglio).toBe(documento);
   });
 
+  it('unifica cronologia da documento, importazione, allegati, IVA e prima nota', () => {
+    component.documentoDettaglio = {
+      id: 12, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR',
+      creatoIl: '2026-12-01T08:00:00Z', modificatoIl: '2026-12-02T09:00:00Z'
+    } as any;
+    component.importazioniPersistenti = [{ id: 4, nomeOriginale: 'fattura.xml', stato: 'REGISTRATA', preview: null,
+      errore: null, documentoId: 12, creatoIl: '2026-12-01T07:55:00Z', sha256: null, dimensioneBytes: 100 }];
+    component.allegati.set(12, [{ id: 3, nomeOriginale: 'originale.xml', tipoContenuto: 'application/xml',
+      dimensioneBytes: 100, sha256: 'abc', caricatoIl: '2026-12-01T07:56:00Z' }]);
+    component.registrazioniIva.set(12, { id: 77, documentoId: 12, dataRegistrazione: '2026-12-01', direzione: 'ACQUISTO', stato: 'VALIDATA', righe: [] });
+    component.eventiIva.set(77, [{ id: 8, tipo: 'VALIDAZIONE', utente: 'tester', motivo: 'Controllo sintetico', creatoIl: '2026-12-03T10:00:00Z' }]);
+    component.primaNoteAudit.set(12, { id: 91, dataRegistrazione: '2026-12-04', descrizione: 'Scrittura sintetica', stato: 'CONTABILIZZATA',
+      utenteCreazione: 'tester', utenteContabilizzazione: 'tester', contabilizzataIl: '2026-12-04T11:00:00Z' });
+
+    const timeline = component.timelineDocumento;
+    expect(timeline.length).toBe(7);
+    expect(timeline[0].titolo).toBe('Scrittura contabilizzata');
+    expect(timeline.some(evento => evento.fonte === 'Registro IVA')).toBeTrue();
+    expect(timeline.some(evento => evento.fonte === 'Allegati')).toBeTrue();
+    expect(timeline.some(evento => evento.fonte === 'Coda importazioni')).toBeTrue();
+  });
+
   it('filtra e pagina separatamente i documenti attivi e archiviati', () => {
     component.documenti = Array.from({ length: 23 }, (_, i) => ({
       id: i + 1, tipo: 'FATTURA_ACQUISTO', stato: i === 22 ? 'ARCHIVIATO' : 'REGISTRATO',
