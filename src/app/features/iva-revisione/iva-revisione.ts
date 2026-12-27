@@ -78,6 +78,10 @@ interface ReviewDocument {
   rianalizzatoIl?: string | null;
   conteggioRigheDettaglio?: number;
   conteggioRiepiloghiIva?: number;
+  eleggibileMassiva?: boolean;
+  statoEleggibilita?: string;
+  eccezioniEleggibilita?: string[];
+  proposteClassificazione?: { numeroRiga: number; trattamentoProposto: string; certezza: string; motivazione: string; eccezioni: string[] }[];
 }
 interface EditableRow extends ReviewRow {
   trattamento: Treatment;
@@ -109,6 +113,7 @@ export class IvaRevisioneComponent implements OnInit {
   ricerca = '';
   filtroDirezione: 'TUTTE' | 'ACQUISTO' | 'VENDITA' = 'TUTTE';
   filtroStato: 'TUTTI' | 'DA_CONFERMARE' | 'CONFERMATA_STAGING' | 'STORNATA_STAGING' = 'TUTTI';
+  filtroEccezione = 'TUTTE';
   pagina = 0;
   readonly dimensionePagina = 10;
 
@@ -160,7 +165,8 @@ export class IvaRevisioneComponent implements OnInit {
     return this.documenti.filter(d =>
       (!query || [d.tipo, d.numeroDocumento || '', d.dataDocumento, String(d.documentoId)].some(v => v.toLocaleLowerCase('it-IT').includes(query))) &&
       (this.filtroDirezione === 'TUTTE' || d.direzioneSuggerita === this.filtroDirezione) &&
-      (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato)
+      (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato) &&
+      (this.filtroEccezione === 'TUTTE' || (d.eccezioniEleggibilita || []).includes(this.filtroEccezione))
     ).sort((a, b) => b.dataDocumento.localeCompare(a.dataDocumento));
   }
   get documentiPaginati(): ReviewDocument[] {
@@ -191,6 +197,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.ricerca = '';
     this.filtroDirezione = 'TUTTE';
     this.filtroStato = 'TUTTI';
+    this.filtroEccezione = 'TUTTE';
     this.pagina = 0;
   }
   paginaPrecedente(): void { this.pagina = Math.max(0, this.pagina - 1); }
@@ -452,7 +459,7 @@ export class IvaRevisioneComponent implements OnInit {
     return (doc.tipo === 'FATTURA_VENDITA' || doc.tipo === 'FATTURA_ACQUISTO') &&
       (doc.direzioneSuggerita === 'VENDITA' || doc.direzioneSuggerita === 'ACQUISTO') &&
       doc.statoRevisione === 'DA_CONFERMARE' && (!doc.audit || doc.audit.length === 0) && doc.righe.length > 0 &&
-      doc.ammessaAlMargineDocumentata && doc.righe.every(r => r.classificazioneSuggerita === 'N5_MARGINE_DA_VERIFICARE' &&
+      doc.eleggibileMassiva === true && doc.ammessaAlMargineDocumentata && doc.righe.every(r => r.classificazioneSuggerita === 'N5_MARGINE_DA_VERIFICARE' &&
         r.naturaXml?.toUpperCase() === 'N5' && r.impostaXml === 0 &&
         (!r.esigibilitaIvaXml || r.esigibilitaIvaXml === 'I'));
   }
