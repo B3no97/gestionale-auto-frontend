@@ -361,8 +361,8 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return this.backendVersionInfo?.apiVersion === '2026-12-27.8'
-      && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-5'
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.9'
+      && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-6'
       && this.anteprimaDelegata?.soloAnteprima === true
       && this.anteprimaDelegata?.applicato === false;
   }

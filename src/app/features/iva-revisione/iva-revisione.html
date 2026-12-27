@@ -85,7 +85,7 @@
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.8 e il motore Q3-DELEGATO-4. Nessuna categoria economica viene dedotta da un contratto legacy.
+      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.9 e il motore Q3-DELEGATO-6. Nessuna categoria economica viene dedotta da un contratto legacy.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">
@@ -101,6 +101,11 @@
       <span>Totale lordo economico attribuito: {{ anteprimaDelegata.totali.totaleLordoEconomicoAttribuito | number:'1.2-2' }} €</span>
       <span>Totale documenti univoci: {{ anteprimaDelegata.totali.totaleDocumentiUnivoci | number:'1.2-2' }} €</span>
       <span>{{ anteprimaDelegata.totali.documentiConCategorieMultiple ?? '—' }} documenti in più categorie</span>
+      <span>Somma documenti per categoria: {{ anteprimaDelegata.totali.documentiPerCategoriaSomma ?? '—' }} / {{ anteprimaDelegata.totali.documentiDistinti ?? '—' }}</span>
+      <span>Partizione categorie: {{ anteprimaDelegata.totali.categorieDocumentoDisgiunte === true ? 'DISGIUNTA' : (anteprimaDelegata.totali.categorieDocumentoDisgiunte === false ? 'SOVRAPPOSIZIONI' : 'NON VERIFICATA') }}</span>
+      <span>Quadratura importi: {{ anteprimaDelegata.totali.quadraturaImportiCoerente === true ? 'OK' : (anteprimaDelegata.totali.quadraturaImportiCoerente === false ? 'DISALLINEATA' : 'INCOMPLETA') }}</span>
+      <span>Quadratura economica complessiva: {{ anteprimaDelegata.totali.quadraturaEconomicaCoerente === true ? 'OK' : 'DA VERIFICARE' }}</span>
+      <span>Differenza lordo documenti/riepiloghi: {{ anteprimaDelegata.totali.differenzaLordoDocumentiRiepiloghi == null ? 'non calcolabile' : (anteprimaDelegata.totali.differenzaLordoDocumentiRiepiloghi | number:'1.2-2') + ' €' }}</span>
       <span>{{ anteprimaDelegata.totali.gruppi }} gruppi economici</span>
       <span *ngFor="let item of (anteprimaDelegata.totali.documentiPerCategoria | keyvalue)">{{ item.key }}: {{ item.value }} documenti distinti</span>
       <span>IVA XML: {{ anteprimaDelegata.totali.ivaXml | number:'1.2-2' }} €</span>
