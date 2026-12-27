@@ -41,7 +41,10 @@
       </label>
       <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
       <div class="import-queue" tabindex="-1" *ngIf="codaImportazioni.length">
-        <strong>Coda importazioni ({{ codaImportazioni.length }} file)</strong>
+        <strong>Coda importazioni ({{ codaImportazioniVisibili.length }} visualizzate / {{ codaImportazioni.length }} file)</strong>
+        <label class="queue-batch-filter">Filtra per batch ZIP
+          <input type="search" [(ngModel)]="filtroBatchCoda" placeholder="Batch ID; vuoto = tutti">
+        </label>
         <div class="queue-item" *ngFor="let item of codaImportazioniVisibili; let i = index" [class.active]="i === indiceImportazioneAttiva">
           <input *ngIf="item.stato === 'PRONTO' && item.id" type="checkbox"
             [checked]="isSelezionatoMassivo(item.id)"
@@ -55,6 +58,8 @@
             [attr.aria-label]="'Seleziona errore coda da archiviare ' + item.nomeFile">
           <span>{{ item.nomeFile }}</span>
           <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : item.stato === 'ARCHIVIATO' ? 'Archiviato' : 'Ignorato' }}</small>
+          <small *ngIf="item.origine || item.batchId">Origine {{ item.origine || 'n.d.' }} · Batch {{ item.batchId || 'storico non classificato' }}</small>
+          <small *ngIf="item.sha256">SHA-256 {{ item.sha256 }}</small>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
         <div class="massive-actions">
