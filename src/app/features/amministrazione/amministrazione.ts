@@ -221,6 +221,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.drawerFocusDaImpostare = true;
     this.documentoDettaglio = documento;
     void this.caricaAllegati(documento.id);
+    const registrazione = this.registrazioniIva.get(documento.id);
+    if (registrazione) void this.caricaEventiIva(registrazione.id);
   }
 
   ngAfterViewChecked(): void {
