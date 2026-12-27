@@ -30,7 +30,7 @@ export class PeriodoFiscaleService {
   constructor() {
     this.router.routerState.root.queryParamMap.subscribe(params => {
       const daUrl = params.get('periodo');
-      if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl) && daUrl !== this.periodo()) {
+      if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl)) return daUrl;
         this.impostaDaUrl(daUrl);
       }
     });
@@ -61,7 +61,7 @@ export class PeriodoFiscaleService {
 
   imposta(valore: string): void {
     if (!/^\d{4}-T[1-4]$/.test(valore) || valore === this.periodo()) return;
-    this.impostaDaUrl(valore);
+    // URL is the single source of truth: the signal changes only when queryParamMap emits.
     void this.router.navigate([], { queryParams: { periodo: valore }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
