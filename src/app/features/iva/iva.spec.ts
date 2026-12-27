@@ -1,4 +1,4 @@
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata, payloadApprovazioneAggregata, payloadCleanupTest } from './iva';
 import { propostaF24Trimestrale, propostaAccontoIva } from './iva-f24-proposta';
 import { eseguiScenarioCollaudoIvaTest } from './iva-collaudo-test';
@@ -131,10 +131,10 @@ describe('parametri anteprima IVA aggregata', () => {
 
 describe('approvazione aggregata e cleanup TEST', () => {
   it("costruisce un'approvazione limitata a periodo, IDs, hash e scadenza", () => {
-    const preview = { dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
+    const preview = { versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
       snapshotHash: 'abc123', stato: 'DA_APPROVARE', abilitata: true };
     expect(payloadApprovazioneAggregata(preview, 60, '  verifica campione  ')).toEqual({
-      dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
+      versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
       snapshotHash: 'abc123', ttlMinuti: 60, motivo: 'verifica campione'
     });
   });
@@ -143,7 +143,7 @@ describe('approvazione aggregata e cleanup TEST', () => {
     expect(() => payloadApprovazioneAggregata(null, 60, 'ok')).toThrow();
     expect(() => payloadApprovazioneAggregata({ dal: '2026-07-01', al: '2026-09-30',
       documentoIds: [1], snapshotHash: 'h', stato: 'APPROVATA', abilitata: true }, 60, 'ok')).toThrow();
-    const p = { dal: '2026-07-01', al: '2026-09-30', documentoIds: [1],
+    const p = { versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documentoIds: [1],
       snapshotHash: 'h', stato: 'DA_APPROVARE', abilitata: true };
     expect(() => payloadApprovazioneAggregata({ ...p, abilitata: false }, 60, 'ok')).toThrow();
     expect(() => payloadApprovazioneAggregata(p, 4, 'ok')).toThrow();
@@ -303,5 +303,106 @@ describe('collaudo IVA TEST isolato in memoria', () => {
     expect(f24?.interesseTrimestrale).toBe(0.74);
     expect(f24?.totaleProposto).toBe(74.30);
     expect(f24?.tipoVersamento).toBe('PERIODICO');
+  });
+});
+
+
+describe('periodo fiscale atomico e approvazione aggregata protetta', () => {
+  function component(periodo = { dal: '2026-07-01', al: '2026-09-30' }): any {
+    const c = Object.create(IvaComponent.prototype) as any;
+    c.periodoFiscale = { intervallo: () => periodo };
+    c.anteprimaAggregata = { dal: periodo.dal, al: periodo.al };
+    c.approvazioneAggregataAnteprima = { snapshotHash: 'hash', documentoIds: [1], abilitata: true, stato: 'DA_APPROVARE' };
+    c.approvazioneAggregata = null;
+    c.avvisoApprovazioneAggregata = '';
+    c.salvataggio = false;
+    c.configurazione = {
+      stato: 'CONFERMATA', periodicita: 'TRIMESTRALE', metodoMargine: 'GLOBALE', validaDal: '2026-07-01'
+    };
+    c.approvazioneAggregataVerificaMuseSimone = false;
+    c.anteprimaDal = '';
+    c.anteprimaAl = '';
+    c.liquidazioneMargineDal = '';
+    c.liquidazioneMargineAl = '';
+    c.liquidazioneMargine = { stale: true };
+    return c;
+  }
+
+  it('usa lo stesso T3 2026 per margine, anteprima e liquidazione senza calcolare il trimestre corrente', () => {
+    const c = component();
+    c.inizializzaPeriodoMargine();
+    expect(c.anteprimaDal).toBe('2026-07-01');
+    expect(c.anteprimaAl).toBe('2026-09-30');
+    expect(c.liquidazioneMargineDal).toBe('2026-07-01');
+    expect(c.liquidazioneMargineAl).toBe('2026-09-30');
+    expect(c.liquidazioneMargine).toBeNull();
+  });
+
+  it('mantiene chiusa l’approvazione anche con configurazione trimestrale esplicita finché Muse/Simone non verificano', () => {
+    const c = component();
+    expect(c.configurazionePeriodoSicura).toBeTrue();
+    expect(c.approvazioneAggregataConsentita).toBeFalse();
+    c.approvaAnteprimaAggregata();
+    expect(c.avvisoApprovazioneAggregata).toContain('Muse/Simone');
+  });
+
+  it('non considera sicura una configurazione senza decorrenza o stato confermato', () => {
+    const c = component();
+    c.configurazione.validaDal = null;
+    expect(c.configurazionePeriodoSicura).toBeFalse();
+    c.configurazione.validaDal = '2026-07-01';
+    c.configurazione.stato = 'DA_CONFERMARE';
+    expect(c.configurazionePeriodoSicura).toBeFalse();
+  });
+});
+
+
+describe('contratto .21 delle anteprime aggregate IVA', () => {
+  it('accetta solo risposta API .21 sul periodo condiviso T3 2026', async () => {
+    const c = Object.create(IvaComponent.prototype) as any;
+    const dal = '2026-07-01', al = '2026-09-30';
+    const preview = { versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', dal, al, soloAnteprima: true };
+    const approval = { versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', dal, al,
+      documentoIds: [1], snapshotHash: 'hash', stato: 'DA_APPROVARE', abilitata: false };
+    const http = jasmine.createSpyObj('HttpClient', ['get']);
+    http.get.and.returnValues(of(preview), of(approval));
+    c.http = http;
+    c.apiUrl = 'https://backend.example/api';
+    c.periodoFiscale = { periodo: () => '2026-T3', intervallo: () => ({ dal, al }), etichetta: 'T3 2026' };
+    c.anteprimaGenerazione = 0;
+    c.anteprimaInCaricamento = false;
+    c.anteprimaRiportoNegativoIniziale = 0;
+    c.anteprimaCreditoIvaPrecedente = 0;
+    c.anteprimaAggregata = null;
+    c.approvazioneAggregataAnteprima = null;
+    c.approvazioneAggregata = null;
+    c.avvisoApprovazioneAggregata = '';
+    c.errore = '';
+    c.successo = '';
+    c.mostraSuccesso = () => {};
+    await c.calcolaAnteprimaAggregata();
+    expect(c.anteprimaAggregata).toEqual(preview);
+    expect(c.approvazioneAggregataAnteprima).toEqual(approval);
+    expect(http.get.calls.argsFor(0)[1].params).toEqual({
+      dal, al, riportoNegativoIniziale: '0', creditoIvaPrecedente: '0'
+    });
+  });
+
+  it('rifiuta una risposta .19 anche se l endpoint HTTP risponde 200', async () => {
+    const c = Object.create(IvaComponent.prototype) as any;
+    const dal = '2026-07-01', al = '2026-09-30';
+    const http = jasmine.createSpyObj('HttpClient', ['get']);
+    http.get.and.returnValue(of({ versioneEndpoint: '2026-12-27.19', versioneContratto: '2026-12-27.19', dal, al }));
+    c.http = http; c.apiUrl = '/api';
+    c.periodoFiscale = { periodo: () => '2026-T3', intervallo: () => ({ dal, al }), etichetta: 'T3 2026' };
+    c.anteprimaGenerazione = 0; c.anteprimaInCaricamento = false;
+    c.anteprimaRiportoNegativoIniziale = 0; c.anteprimaCreditoIvaPrecedente = 0;
+    c.anteprimaAggregata = null; c.approvazioneAggregataAnteprima = null;
+    c.avvisoApprovazioneAggregata = ''; c.errore = ''; c.successo = '';
+    c.mostraSuccesso = () => {};
+    await c.calcolaAnteprimaAggregata();
+    expect(c.anteprimaAggregata).toBeNull();
+    expect(c.errore).toContain('API .21');
+    expect(http.get).toHaveBeenCalledTimes(1);
   });
 });

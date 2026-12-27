@@ -94,7 +94,8 @@
         <label>Motivazione / correzione
           <textarea name="campioneT3Motivazione" [(ngModel)]="campioneT3Motivazione"></textarea>
         </label>
-        <button type="submit" class="primary">Conferma solo campione T3</button>
+        <button type="submit" class="primary" [disabled]="!campioneT3ConfermaAbilitata">Conferma solo campione T3 — disabilitata</button>
+        <p class="helper">La scrittura di esempi da documenti live resta bloccata: la .21 espone soltanto anteprime fino ad autorizzazione separata di Muse/Simone.</p>
       </form>
       <p class="helper">La conferma registra un esempio supervisionato con origine CAMPIONE_T3, revisore admin e applicato=false. Non conferma né contabilizza la fattura.</p>
       <pre *ngIf="campioneT3Conferma">{{ campioneT3Conferma | json }}</pre>
@@ -189,7 +190,7 @@
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.16 e il motore Q3-DELEGATO-7. Nessuna categoria economica viene dedotta da un contratto legacy.
+      Anteprima non attiva: il backend raggiunto non espone il contratto API .21 e il motore Q3-DELEGATO-8. Nessun fallback .19/.16 è accettato.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">

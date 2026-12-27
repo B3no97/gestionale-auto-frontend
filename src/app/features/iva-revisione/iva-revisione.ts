@@ -129,7 +129,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     completato: compatibile && statoCompatibile,
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-      : payload.versioneEndpoint === '2026-12-27.18' ? 'VERSIONE_ATTESA'
+      : payload.versioneEndpoint === '2026-12-27.21' ? 'VERSIONE_ATTESA'
       : 'VERSIONE_PRECEDENTE_COMPATIBILE',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
@@ -367,8 +367,10 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return this.backendVersionInfo?.apiVersion === '2026-12-27.18'
-      && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-7'
+    return environment.apiContractVersion === '2026-12-27.21'
+      && this.backendVersionInfo?.apiVersion === '2026-12-27.21'
+      && this.anteprimaDelegata?.versioneContratto === '2026-12-27.21'
+      && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-8'
       && this.anteprimaDelegata?.soloAnteprima === true
       && this.anteprimaDelegata?.applicato === false;
   }
@@ -481,6 +483,8 @@ export class IvaRevisioneComponent implements OnInit {
   campioneT3Motivazione = '';
   campioneT3Aggregata: any = null;
   campioneT3Conferma: any = null;
+  /** Nessuna scrittura di esempi da documenti live finché non autorizzata esplicitamente. */
+  readonly campioneT3ConfermaAbilitata = false;
 
   get campioneT3SelezioneValida(): boolean {
     const ids=Array.from(this.campioneT3Selezionati);
@@ -502,10 +506,29 @@ export class IvaRevisioneComponent implements OnInit {
   async caricaCampioneT3(): Promise<void> {
     this.campioneT3Caricamento = true; this.campioneT3Errore = '';
     try {
+      const intervallo = this.periodoFiscale.intervallo();
+      this.dal = intervallo.dal; this.al = intervallo.al;
+      const contratto = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/contratto'));
+      if (contratto?.versioneEndpoint !== '2026-12-27.21'
+          || contratto?.versioneContratto !== '2026-12-27.21'
+          || contratto?.solaLettura !== true) {
+        this.campioneT3Documenti = [];
+        this.campioneT3Selezionati.clear();
+        this.campioneT3Errore = 'Contratto Campione T3 non compatibile: richiesta API .21. Ricaricare dopo il deploy backend .21.';
+        return;
+      }
       const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti', {
-        params: { dal: this.dal, al: this.al }
+        params: { dal: intervallo.dal, al: intervallo.al }
       }));
-      this.campioneT3Documenti = result?.documenti || [];
+      if (result?.versioneEndpoint !== '2026-12-27.21'
+          || result?.versioneContratto !== '2026-12-27.21'
+          || result?.dal !== intervallo.dal || result?.al !== intervallo.al) {
+        this.campioneT3Documenti = [];
+        this.campioneT3Selezionati.clear();
+        this.campioneT3Errore = 'Route candidati Campione T3 non compatibile: attesa API .21 sul periodo condiviso.';
+        return;
+      }
+      this.campioneT3Documenti = result.documenti || [];
       this.campioneT3Selezionati.clear(); this.campioneT3Dettaglio = null; this.campioneT3Anteprima = null;
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
     finally { this.campioneT3Caricamento = false; }
@@ -542,18 +565,26 @@ export class IvaRevisioneComponent implements OnInit {
         this.campioneT3Errore = 'Selezionare esattamente 8 documenti candidati distinti.';
         return;
       }
+      const intervallo = this.periodoFiscale.intervallo();
+      this.dal = intervallo.dal; this.al = intervallo.al;
       const risultato = await firstValueFrom(this.http.post<any>(
         this.apiUrl + '/iva/campione-t3/anteprima-aggregata',
-        { dal: this.dal, al: this.al, documentoIds: Array.from(this.campioneT3Selezionati) }));
-      if (risultato?.versioneEndpoint !== '2026-12-27.20') {
+        { dal: intervallo.dal, al: intervallo.al, documentoIds: Array.from(this.campioneT3Selezionati) }));
+      if (risultato?.versioneEndpoint !== '2026-12-27.21'
+          || risultato?.versioneContratto !== '2026-12-27.21'
+          || risultato?.dal !== intervallo.dal || risultato?.al !== intervallo.al) {
         this.campioneT3Aggregata = null;
-        this.campioneT3Errore = 'Backend Campione T3 non compatibile: attesa versione 2026-12-27.20. Anteprima non mostrata.';
+        this.campioneT3Errore = 'Contratto Campione T3 non compatibile o periodo non atomico: attesa API .21 e intervallo condiviso. Anteprima non mostrata.';
         return;
       }
       this.campioneT3Aggregata = risultato;
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   async confermaCampioneT3(): Promise<void> {
+    if (!this.campioneT3ConfermaAbilitata) {
+      this.campioneT3Errore = 'Conferma campione disabilitata: .21 è solo anteprima read-only finché Muse/Simone non autorizzano separatamente la scrittura di esempi.';
+      return;
+    }
     if (!this.campioneT3Dettaglio?.documentoId) return;
     this.campioneT3Errore = '';
     try {
