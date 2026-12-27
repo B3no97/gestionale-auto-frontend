@@ -41,7 +41,7 @@ describe('PeriodoFiscaleService', () => {
   it('exposes the same option list to dashboard and fiscal stepper', () => {
     const service = TestBed.inject(PeriodoFiscaleService);
     expect(service.opzioni.some(option => option.value === service.periodo())).toBeTrue();
-    expect(service.opzioni.every(option => /^\\d{4}-T[1-4]$/.test(option.value))).toBeTrue();
+    expect(service.opzioni.every(option => /^\d{4}-T[1-4]$/.test(option.value))).toBeTrue();
   });
 
   it('publishes a data version for cross-view cache refresh after archive/reimport', () => {
