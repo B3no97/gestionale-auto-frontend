@@ -29,7 +29,7 @@ describe('gating versione backend', () => {
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
     component.backendVersionInfo = { apiVersion: '2026-12-27.9' };
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
-    component.backendVersionInfo = { apiVersion: '2026-12-27.16' };
+    component.backendVersionInfo = { apiVersion: '2026-12-27.18' };
     component.anteprimaDelegata = {
       versioneMotore: 'Q3-DELEGATO-7', soloAnteprima: true, applicato: false,
       gruppi: [], eccezioni: [], campione5: []
@@ -227,7 +227,7 @@ describe('compatibilità audit legacy', () => {
 
   it('riconosce la versione audit .10 come attesa', () => {
     const audit = valutaCompatibilitaAudit({
-      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.16',
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.18',
       anomalie: [
         { codice: 'PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI', ambito: 'IVA_REGISTRI', statoFunzione: 'IMPLEMENTATA' },
         { codice: 'PROTOCOLLI_IVA_STORICI_MANCANTI', ambito: 'IVA_REGISTRI', conteggio: 4 },
@@ -445,7 +445,10 @@ describe('contratto UI Campione T3', () => {
     await component.anteprimaAggregataCampioneT3();
 
     expect(http.get.calls.argsFor(0)[0]).toBe('https://backend.example/api/iva/campione-t3/documenti/42');
-    expect(http.get.calls.argsFor(1)[0]).toBe('https://backend.example/api/iva/campione-t3/documenti/42/anteprima');
+    expect(http.get.calls.argsFor(1)).toEqual([
+      'https://backend.example/api/iva/campione-t3/documenti/42/anteprima',
+      { params: { ruoloPratica: 'ACQUISTO' } }
+    ]);
     expect(http.post.calls.argsFor(0)).toEqual([
       'https://backend.example/api/iva/campione-t3/anteprima-aggregata',
       { documentoIds: [42, 43] }
@@ -465,5 +468,50 @@ describe('contratto UI Campione T3', () => {
       trattamento: 'NON_APPLICATO'
     }));
     expect(component.campioneT3Conferma).toEqual({ origine: 'CAMPIONE_T3', applicato: false });
+  });
+});
+
+
+describe('selezione esplicita documenti rappresentativi Campione T3', () => {
+  it('filtra i candidati rappresentativi senza preselezionarli automaticamente', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.campioneT3Documenti = [
+      { documentoId: 10, numeroDocumento: 'N5-10', rappresentativo: true, motiviRappresentativita: ['NATURA_N5'] },
+      { documentoId: 11, numeroDocumento: 'ORD-11', rappresentativo: false, motiviRappresentativita: [] }
+    ];
+    component.campioneT3Selezionati = new Set<number>();
+    component.campioneT3Ricerca = '';
+    component.campioneT3SoloRappresentativi = true;
+    expect(component.campioneT3DocumentiFiltrati.map((d: any) => d.documentoId)).toEqual([10]);
+    expect(component.campioneT3Selezionati.size).toBe(0);
+  });
+
+  it('consente di aggiungere un ID specifico presente nel periodo caricato', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.campioneT3Documenti = [{ documentoId: 50 }, { documentoId: 51 }];
+    component.campioneT3Selezionati = new Set<number>();
+    component.campioneT3DocumentoIdManuale = 51;
+    component.campioneT3Errore = '';
+    component.aggiungiDocumentoCampioneT3();
+    expect(Array.from(component.campioneT3Selezionati)).toEqual([51]);
+    component.campioneT3DocumentoIdManuale = 999;
+    component.aggiungiDocumentoCampioneT3();
+    expect(component.campioneT3Errore).toContain('ID presente');
+  });
+
+  it('passa il veicolo selezionato al backend per la riconciliazione dei movimenti', async () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    const http = jasmine.createSpyObj('HttpClient', ['get']);
+    http.get.and.returnValue(of({ riconciliazione: { scarto: '100.00', stato: 'SCARTO' } }));
+    component.http = http;
+    component.apiUrl = 'https://backend.example/api';
+    component.campioneT3Dettaglio = { documentoId: 21 };
+    component.campioneT3VeicoloId = 77;
+    component.campioneT3Ruolo = 'ACQUISTO';
+    component.campioneT3Errore = '';
+    await component.anteprimaCampioneT3();
+    expect(http.get.calls.argsFor(0)[1]).toEqual({
+      params: { ruoloPratica: 'ACQUISTO', veicoloId: '77' }
+    });
   });
 });
