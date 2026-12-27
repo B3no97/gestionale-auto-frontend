@@ -58,3 +58,9 @@
 @keyframes fiscal-dashboard-shimmer { to { background-position: -200% 0; } }
 @media (max-width: 700px) { .fiscal-alert-heading { flex-direction: column; } .fiscal-alert { grid-template-columns: 34px minmax(0, 1fr); } .fiscal-alert a { grid-column: 2; white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { .fiscal-alert-loading .skeleton-line { animation: none; } }
+
+
+.dashboard-period-control { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+.dashboard-period-control select { min-width: 120px; padding: 7px 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.dashboard-period-control select:disabled { opacity: .6; cursor: wait; }
+.fiscal-alert-panel[aria-busy="true"] { opacity: .92; }
