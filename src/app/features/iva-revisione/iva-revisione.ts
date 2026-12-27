@@ -469,6 +469,7 @@ export class IvaRevisioneComponent implements OnInit {
   campioneT3Errore = '';
   campioneT3Caricamento = false;
   campioneT3VeicoloId: number | null = null;
+  campioneT3ConfermaVeicoloManuale = false;
   campioneT3Ruolo = 'ACQUISTO';
   campioneT3Provenienza = false;
   campioneT3NonDetrazione = false;
@@ -517,7 +518,7 @@ export class IvaRevisioneComponent implements OnInit {
     try {
       this.campioneT3Conferma = await firstValueFrom(this.http.post<any>(
         this.apiUrl + '/api/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/conferma-campione', {
-          veicoloId: this.campioneT3VeicoloId, ruoloPratica: this.campioneT3Ruolo,
+          veicoloId: this.campioneT3VeicoloId, confermaVeicoloManuale: this.campioneT3ConfermaVeicoloManuale, ruoloPratica: this.campioneT3Ruolo,
           provenienzaVerificata: this.campioneT3Provenienza, mancataDetrazioneDocumentata: this.campioneT3NonDetrazione,
           classificazione: this.campioneT3Classificazione, trattamento: this.campioneT3Trattamento,
           motivazione: this.campioneT3Motivazione
