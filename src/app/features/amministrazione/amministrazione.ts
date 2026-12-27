@@ -116,6 +116,16 @@ interface ImportazioneCodaView {
 }
 
 
+interface AnteprimaArchiviazioneDocumentiRequest { documentoIds: number[]; batchId: string | null; }
+interface EseguiArchiviazioneDocumentiRequest {
+  documentoIds: number[]; batchId: string | null; previewToken: string; motivo: string; operazioneId: string; conferma: string;
+}
+interface RipristinoDocumentoRequest { motivo: string; }
+interface AnteprimaArchiviazioneCodaRequest { importazioneIds: number[]; batchId: string | null; }
+interface EseguiArchiviazioneCodaRequest {
+  importazioneIds: number[]; batchId: string | null; previewToken: string; motivo: string; operazioneId: string; conferma: string;
+}
+
 interface AnteprimaArchiviazioneDocumenti {
   previewToken: string; selezionati: number; archiviabili: number; bloccati: number; totaleArchiviabile: number;
   elementi: { documentoId: number; tipo: string; numeroDocumento?: string; dataDocumento?: string;
@@ -376,7 +386,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     try {
       const batchId = this.batchIdDocumenti(ids);
       this.anteprimaArchiviazione = await firstValueFrom(this.http.post<AnteprimaArchiviazioneDocumenti>(
-        this.baseUrl + '/documenti/archiviazione/anteprima', { documentoIds: ids, batchId }
+        this.baseUrl + '/documenti/archiviazione/anteprima', { documentoIds: ids, batchId } satisfies AnteprimaArchiviazioneDocumentiRequest
       ));
       this.motivoArchiviazioneBatch = '';
       this.confermaArchiviazioneBatch = '';
@@ -402,7 +412,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           motivo: this.motivoArchiviazioneBatch.trim(),
           operazioneId: crypto.randomUUID(),
           conferma: this.confermaArchiviazioneBatch
-        }
+        } satisfies EseguiArchiviazioneDocumentiRequest
       ));
       this.esitoArchiviazioneBatch = result;
       this.periodoFiscale.notificaModificaDati();
@@ -424,7 +434,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const motivo = window.prompt('Motivo del ripristino controllato:');
     if (!motivo?.trim()) return;
     try {
-      await firstValueFrom(this.http.post(this.baseUrl + '/documenti/' + documento.id + '/ripristina', { motivo }));
+      await firstValueFrom(this.http.post<void>(this.baseUrl + '/documenti/' + documento.id + '/ripristina', { motivo } satisfies RipristinoDocumentoRequest));
       this.periodoFiscale.notificaModificaDati();
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
@@ -452,7 +462,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     try {
       this.anteprimaArchiviazioneCoda = await firstValueFrom(this.http.post<AnteprimaArchiviazioneCoda>(
         this.baseUrl + '/importazioni/coda/archiviazione/anteprima',
-        { importazioneIds: ids, batchId: this.batchIdCoda(ids) }
+        { importazioneIds: ids, batchId: this.batchIdCoda(ids) } satisfies AnteprimaArchiviazioneCodaRequest
       ));
       this.motivoArchiviazioneCoda = '';
       this.confermaArchiviazioneCoda = '';
@@ -475,7 +485,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           importazioneIds: preview.elementi.map(e => e.importazioneId), batchId: this.batchIdCoda(preview.elementi.map(e => e.importazioneId)),
           previewToken: preview.previewToken, motivo: this.motivoArchiviazioneCoda.trim(),
           operazioneId: crypto.randomUUID(), conferma: this.confermaArchiviazioneCoda
-        }
+        } satisfies EseguiArchiviazioneCodaRequest
       ));
       this.periodoFiscale.notificaModificaDati();
       this.importazioniSelezionateArchiviazione.clear();
