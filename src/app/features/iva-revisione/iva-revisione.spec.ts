@@ -31,7 +31,7 @@ describe('gating versione backend', () => {
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
     component.backendVersionInfo = { apiVersion: '2026-12-27.21' };
     component.anteprimaDelegata = {
-      versioneMotore: 'Q3-DELEGATO-7', soloAnteprima: true, applicato: false,
+      versioneContratto: '2026-12-27.21', versioneMotore: 'Q3-DELEGATO-8', soloAnteprima: true, applicato: false,
       gruppi: [], eccezioni: [], campione5: []
     };
     expect(component.anteprimaEconomicaAbilitata).toBeTrue();
