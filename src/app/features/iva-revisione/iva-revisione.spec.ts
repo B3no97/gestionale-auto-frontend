@@ -28,7 +28,7 @@ describe('gating versione backend', () => {
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
     component.backendVersionInfo = { apiVersion: '2026-12-27.9' };
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
-    component.backendVersionInfo = { apiVersion: '2026-12-27.11' };
+    component.backendVersionInfo = { apiVersion: '2026-12-27.12' };
     component.anteprimaDelegata = {
       versioneMotore: 'Q3-DELEGATO-7', soloAnteprima: true, applicato: false,
       gruppi: [], eccezioni: [], campione5: []
@@ -116,6 +116,50 @@ describe('anteprima economica read-only', () => {
   });
 });
 
+describe('apprendimento supervisionato IVA', () => {
+  it('precompila soltanto proposte ALTE da regola attiva, senza confermare il documento', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.direzione = 'ACQUISTO';
+    const doc: any = {
+      documentoId: 90, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+      veicoloMarginePrevalidatoId: null, aliquotaMarginePrevalidata: null,
+      righe: [{
+        numeroRiga: 1, aliquotaIvaXml: 22, naturaXml: 'N4', imponibileXml: 100, impostaXml: 22,
+        classificazioneSuggerita: 'SCELTA_SIMONE_OBBLIGATORIA',
+        apprendimento: {
+          stato: 'PROPOSTA', confidenza: 'ALTA', applicato: false, regolaId: 5, versioneRegola: 2,
+          trattamentoProposto: 'ORDINARIO', classificazioneProposta: 'SPESA_DETRAIBILE',
+          detraibilitaProposta: 100, spiegazione: 'Regola attiva e pattern coerente'
+        }
+      }]
+    };
+    component.apri(doc);
+    expect(component.righe[0].classificazione).toBe('SPESA_DETRAIBILE');
+    expect(component.righe[0].trattamento).toBe('ORDINARIO');
+    expect(component.righe[0].percentualeDetraibilita).toBe(100);
+    expect(component.modaleAperta).toBeTrue();
+    expect(component.attivo.statoRevisione).toBeUndefined();
+  });
+
+  it('non precompila proposte medie, basse o non applicabili', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.direzione = 'ACQUISTO';
+    const doc: any = {
+      documentoId: 91, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+      righe: [{
+        numeroRiga: 1, aliquotaIvaXml: 22, naturaXml: 'N4', imponibileXml: 100, impostaXml: 22,
+        classificazioneSuggerita: 'SCELTA_SIMONE_OBBLIGATORIA',
+        apprendimento: { stato: 'ECCEZIONE', confidenza: 'MEDIA', applicato: false,
+          classificazioneProposta: 'SPESA_DETRAIBILE', trattamentoProposto: 'ORDINARIO' }
+      }]
+    };
+    component.apri(doc);
+    expect(component.righe[0].classificazione).toBe('DA_VERIFICARE');
+    expect(component.righe[0].trattamento).toBe('DA_VERIFICARE');
+  });
+});
+
+
 describe('diagnostica HTTP', () => {
   it('non attribuisce HTTP 0 automaticamente a CORS', () => {
     const message = diagnosiErroreHttp({ status: 0 });
@@ -182,7 +226,7 @@ describe('compatibilità audit legacy', () => {
 
   it('riconosce la versione audit .10 come attesa', () => {
     const audit = valutaCompatibilitaAudit({
-      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.11',
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.12',
       anomalie: [
         { codice: 'PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI', ambito: 'IVA_REGISTRI', statoFunzione: 'IMPLEMENTATA' },
         { codice: 'PROTOCOLLI_IVA_STORICI_MANCANTI', ambito: 'IVA_REGISTRI', conteggio: 4 },
