@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, effect, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { NzModalModule } from 'ng-zorro-antd/modal';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -244,8 +243,7 @@ interface RegistroIva {
 @Component({
   selector: 'app-iva',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, NzModalModule, FiscaleWorkspaceNavComponent],
-  providers: [ActionDialogService],
+  imports: [CommonModule, FormsModule, RouterModule, FiscaleWorkspaceNavComponent],
   templateUrl: './iva.html',
   styleUrl: './iva.scss'
 })
