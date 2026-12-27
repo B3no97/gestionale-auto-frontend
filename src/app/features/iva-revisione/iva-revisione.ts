@@ -520,7 +520,15 @@ export class IvaRevisioneComponent implements OnInit {
       const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti', {
         params: { dal: intervallo.dal, al: intervallo.al }
       }));
-      this.campioneT3Documenti = result?.documenti || [];
+      if (result?.versioneEndpoint !== '2026-12-27.21'
+          || result?.versioneContratto !== '2026-12-27.21'
+          || result?.dal !== intervallo.dal || result?.al !== intervallo.al) {
+        this.campioneT3Documenti = [];
+        this.campioneT3Selezionati.clear();
+        this.campioneT3Errore = 'Route candidati Campione T3 non compatibile: attesa API .21 sul periodo condiviso.';
+        return;
+      }
+      this.campioneT3Documenti = result.documenti || [];
       this.campioneT3Selezionati.clear(); this.campioneT3Dettaglio = null; this.campioneT3Anteprima = null;
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
     finally { this.campioneT3Caricamento = false; }
