@@ -197,6 +197,7 @@ export class IvaRevisioneComponent implements OnInit {
   get quadratureNonRianalizzabili(): number { return this.documenti.filter(d => d.statoQuadratura === 'NON_RIANALIZZABILE').length; }
   get documentiConDifferenzeQuadratura(): number { return this.documenti.filter(d => (d.differenzaConteggioDettaglioRiepilogo || 0) !== 0 || (d.anomalieQuadratura || []).length > 0).length; }
   get haBozzeRegole(): boolean { return this.regoleIva.some(r => r.stato === 'BOZZA'); }
+  get regoleAttiveCount(): number { return this.regoleIva.filter(r => r.stato === 'ATTIVA').length; }
   get prossimaAzione(): string {
     if (this.caricamento || this.salvataggio) return 'Elaborazione in corso';
     if (this.documentiSnapshotObsoleti > 0) return 'Rianalizzare gli snapshot e verificare la quadratura';
@@ -651,7 +652,9 @@ export class IvaRevisioneComponent implements OnInit {
   async cambiaStatoRegola(rule: any, activate: boolean): Promise<void> {
     this.salvataggio = true;
     try {
-      await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + (activate ? '/attiva' : '/disattiva'), {}));
+      if (activate && this.regolaImpatto?.regolaId !== rule.id) throw new Error('Aprire prima l’anteprima impatto della regola.');
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + (activate ? '/attiva' : '/disattiva'),
+        activate ? { fingerprint: this.regolaImpatto.fingerprint } : {}));
       this.successo = activate ? 'Regola attivata.' : 'Regola disattivata.'; await this.carica();
     } catch (e: any) { this.errore = e?.error?.message || 'Cambio stato regola rifiutato.'; }
     finally { this.salvataggio = false; }

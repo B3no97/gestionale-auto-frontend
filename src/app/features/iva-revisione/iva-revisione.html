@@ -17,7 +17,7 @@
       <span>{{ quadratureCoerenti }} coerenti</span><span>{{ quadratureNonCoerenti }} non coerenti</span>
       <span>{{ quadratureStale }} stale</span><span>{{ quadratureNonRianalizzabili }} non rianalizzabili</span>
       <span>{{ documentiConDifferenzeQuadratura }} con differenze analitiche</span>
-      <span>Regole non-N5 attive: nessuna</span>
+      <span>Regole non-N5 attive: {{ regoleAttiveCount }}</span>
     </div>
     <p><strong>Prossima azione:</strong> {{ prossimaAzione }}.</p>
     <p class="helper">La conferma della classificazione non valida la registrazione IVA. Le regole per aliquote e Nature diverse da N5 restano inattive finché Simone non approva esplicitamente ciascuna versione. Anche N5 richiede metodo globale confermato e valido alla data documento.</p>
@@ -54,7 +54,7 @@
           <button class="link" type="button" *ngIf="rule.stato === 'BOZZA'" (click)="modificaBozza(rule)">Modifica</button>
           <button class="link" type="button" *ngIf="rule.stato !== 'BOZZA'" (click)="creaNuovaVersioneRegola(rule)">Nuova versione</button>
           <button class="link" type="button" *ngIf="rule.stato === 'BOZZA'" (click)="approvaRegola(rule)">Approva</button>
-          <button class="link" type="button" *ngIf="rule.stato === 'APPROVATA'" (click)="cambiaStatoRegola(rule, true)">Attiva</button>
+          <button class="link" type="button" *ngIf="rule.stato === 'APPROVATA' && regolaImpatto?.regolaId === rule.id" (click)="cambiaStatoRegola(rule, true)">Attiva dopo preview</button>
           <button class="link" type="button" *ngIf="rule.stato === 'ATTIVA'" (click)="cambiaStatoRegola(rule, false)">Disattiva</button></td></tr>
     </tbody></table></div>
     <label *ngIf="haBozzeRegole">Conferma esplicita <input [(ngModel)]="approvazioneRegola" placeholder="APPROVO COME SIMONE"></label>
