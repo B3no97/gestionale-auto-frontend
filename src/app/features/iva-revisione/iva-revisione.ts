@@ -164,6 +164,7 @@ export interface GruppoAnteprimaEconomica {
   decisioniSimone: number;
   incertezze: number;
   effettoLiquidazione: string;
+  direzioni: string[];
 }
 
 export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): GruppoAnteprimaEconomica[] {
@@ -225,7 +226,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
       imponibile: Number(group.imponibile.toFixed(2)), imposta: Number(group.imposta.toFixed(2)),
       impostaDetraibileConfermata: group.detraibileConosciuta ? Number(group.detraibile.toFixed(2)) : null,
       righeDetraibilitaDaDecidere: group.righeDetraibilitaDaDecidere,
-      decisioniSimone: group.decisioniSimone, incertezze: group.incertezze, effettoLiquidazione
+      decisioniSimone: group.decisioniSimone, incertezze: group.incertezze, effettoLiquidazione, direzioni
     } as GruppoAnteprimaEconomica;
   }).sort((a, b) => a.categoria.localeCompare(b.categoria) || a.tipologiaSpeciale.localeCompare(b.tipologiaSpeciale));
 }
@@ -350,6 +351,24 @@ export class IvaRevisioneComponent implements OnInit {
       imposta: Number(groups.reduce((sum, group) => sum + group.imposta, 0).toFixed(2)),
       decisioni: groups.reduce((sum, group) => sum + group.decisioniSimone, 0),
       incertezze: groups.reduce((sum, group) => sum + group.incertezze, 0)
+    };
+  }
+
+  get anteprimaScenarioEffetti(): any {
+    const groups = this.anteprimaGruppiEconomici;
+    const somma = (predicate: (group: GruppoAnteprimaEconomica) => boolean, field: 'imponibile' | 'imposta') =>
+      Number(groups.filter(predicate).reduce((sum, group) => sum + group[field], 0).toFixed(2));
+    return {
+      documentiMargine: groups.filter(group => group.trattamento === 'REGIME_MARGINE')
+        .reduce((sum, group) => sum + group.documenti, 0),
+      imponibileVenditeOrdinarie: somma(group => group.trattamento === 'ORDINARIO' && group.direzioni.includes('VENDITA'), 'imponibile'),
+      ivaDebitoOrdinariaProposta: somma(group => group.trattamento === 'ORDINARIO' && group.direzioni.includes('VENDITA'), 'imposta'),
+      creditoDetraibileConfermato: Number(groups.reduce((sum, group) => sum + (group.impostaDetraibileConfermata || 0), 0).toFixed(2)),
+      reverseChargeDocumenti: groups.filter(group => group.trattamento === 'REVERSE_CHARGE')
+        .reduce((sum, group) => sum + group.documenti, 0),
+      noteEAcconti: groups.filter(group => ['NOTE_CREDITO_DEBITO', 'ACCONTI'].includes(group.tipologiaSpeciale))
+        .reduce((sum, group) => sum + group.documenti, 0),
+      decisioni: groups.reduce((sum, group) => sum + group.decisioniSimone, 0)
     };
   }
 
