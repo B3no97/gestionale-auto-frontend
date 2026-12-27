@@ -307,11 +307,11 @@
       </div>
       <div class="report-filters admin-filters">
         <label>Ricerca
-          <input type="search" name="ricercaDocumenti" [(ngModel)]="ricercaDocumenti" (ngModelChange)="paginaDocumenti = 0"
+          <input type="search" name="ricercaDocumenti" [(ngModel)]="ricercaDocumenti" (ngModelChange)="onFiltriDocumentiCambiati()"
             placeholder="Numero, controparte, descrizione o data">
         </label>
         <label>Tipologia
-          <select name="filtroTipo" [(ngModel)]="filtroTipo" (ngModelChange)="paginaDocumenti = 0">
+          <select name="filtroTipo" [(ngModel)]="filtroTipo" (ngModelChange)="onFiltriDocumentiCambiati()">
             <option value="TUTTI">Tutte</option>
             <option value="FATTURA_ACQUISTO">Fattura acquisto</option><option value="FATTURA_VENDITA">Fattura vendita</option>
             <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
@@ -320,47 +320,47 @@
           </select>
         </label>
         <label>Direzione
-          <select name="filtroDirezione" [(ngModel)]="filtroDirezione" (ngModelChange)="paginaDocumenti = 0">
+          <select name="filtroDirezione" [(ngModel)]="filtroDirezione" (ngModelChange)="onFiltriDocumentiCambiati()">
             <option value="TUTTE">Tutte</option><option value="ACQUISTO">Acquisti</option><option value="VENDITA">Vendite</option>
           </select>
         </label>
         <label>Periodo
-          <input type="month" name="filtroPeriodo" [(ngModel)]="filtroPeriodo" (ngModelChange)="paginaDocumenti = 0">
+          <input type="month" name="filtroPeriodo" [(ngModel)]="filtroPeriodo" (ngModelChange)="onFiltriDocumentiCambiati()">
         </label>
         <label>Stato
-          <select name="filtroStato" [(ngModel)]="filtroStato" (ngModelChange)="paginaDocumenti = 0">
+          <select name="filtroStato" [(ngModel)]="filtroStato" (ngModelChange)="onFiltriDocumentiCambiati()">
             <option value="TUTTI">Tutti</option><option value="BOZZA">Bozza</option><option value="REGISTRATO">Registrato</option>
             <option value="IVA_DA_VERIFICARE">Da revisionare IVA</option><option value="IVA_CONFERMATA">IVA confermata</option>
             <option value="CONTABILIZZATO">Contabilizzato</option>
           </select>
         </label>
         <label>Origine importazione
-          <select name="filtroOrigine" [(ngModel)]="filtroOrigine" (ngModelChange)="paginaDocumenti = 0">
+          <select name="filtroOrigine" [(ngModel)]="filtroOrigine" (ngModelChange)="onFiltriDocumentiCambiati()">
             <option value="TUTTE">Tutte</option><option value="ZIP">ZIP tracciato</option>
             <option value="IMPORTAZIONE_STORICA">Importazione storica non classificata</option><option value="MANUALE">Manuale</option>
           </select>
         </label>
         <label>Stato coda
-          <select name="filtroStatoCoda" [(ngModel)]="filtroStatoCoda" (ngModelChange)="paginaDocumenti = 0">
+          <select name="filtroStatoCoda" [(ngModel)]="filtroStatoCoda" (ngModelChange)="onFiltriDocumentiCambiati()">
             <option value="TUTTI">Tutti</option><option value="REGISTRATA">Registrata</option>
             <option value="DA_REVISIONARE">Da revisionare</option><option value="ERRORE">Errore</option>
             <option value="IGNORATA">Ignorata</option><option value="ARCHIVIATA">Archiviata</option>
           </select>
         </label>
         <label>Acquisita dal
-          <input type="date" name="filtroAcquisizioneDal" [(ngModel)]="filtroAcquisizioneDal" (ngModelChange)="paginaDocumenti = 0">
+          <input type="date" name="filtroAcquisizioneDal" [(ngModel)]="filtroAcquisizioneDal" (ngModelChange)="onFiltriDocumentiCambiati()">
         </label>
         <label>Acquisita al
-          <input type="date" name="filtroAcquisizioneAl" [(ngModel)]="filtroAcquisizioneAl" (ngModelChange)="paginaDocumenti = 0">
+          <input type="date" name="filtroAcquisizioneAl" [(ngModel)]="filtroAcquisizioneAl" (ngModelChange)="onFiltriDocumentiCambiati()">
         </label>
         <label>Batch ID
-          <input type="search" name="filtroBatchId" [(ngModel)]="filtroBatchId" (ngModelChange)="paginaDocumenti = 0" placeholder="Hash ZIP / batch">
+          <input type="search" name="filtroBatchId" [(ngModel)]="filtroBatchId" (ngModelChange)="onFiltriDocumentiCambiati()" placeholder="Hash ZIP / batch">
         </label>
         <label>Hash XML
-          <input type="search" name="filtroHash" [(ngModel)]="filtroHash" (ngModelChange)="paginaDocumenti = 0" placeholder="SHA-256">
+          <input type="search" name="filtroHash" [(ngModel)]="filtroHash" (ngModelChange)="onFiltriDocumentiCambiati()" placeholder="SHA-256">
         </label>
         <label>Ordina per
-          <select name="ordinamentoDocumenti" [(ngModel)]="ordinamentoDocumenti" (ngModelChange)="paginaDocumenti = 0">
+          <select name="ordinamentoDocumenti" [(ngModel)]="ordinamentoDocumenti" (ngModelChange)="onFiltriDocumentiCambiati()">
             <option value="DATA_DESC">Data più recente</option><option value="DATA_ASC">Data meno recente</option><option value="IMPORTO_DESC">Importo decrescente</option>
           </select>
         </label>
@@ -377,7 +377,7 @@
             {{ caricamentoAnteprimaArchiviazione ? 'Calcolo anteprima…' : 'Anteprima rimozione logica' }}
           </button>
         </div>
-        <small>La selezione include solo gli ID scelti. I documenti manuali e TEST non sono selezionabili; il server riverifica ogni collegamento.</small>
+        <small>La selezione include gli ID filtrati selezionati. I TEST sono esclusi; documenti manuali/non importati possono essere selezionati ma vengono bloccati dalla preview server-side.</small>
       </div>
       <div class="loading" *ngIf="caricamento" role="status" aria-live="polite">
         <span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span>
@@ -394,14 +394,12 @@
             <ng-container *ngFor="let d of documentiPaginati">
             <tr>
               <td>
-                <input *ngIf="vistaArchivio === 'ATTIVI' && !isDocumentoTest(d) && importazioniPerDocumento(d.id).length > 0"
+                <input *ngIf="vistaArchivio === 'ATTIVI' && !isDocumentoTest(d)"
                   type="checkbox" [checked]="documentiSelezionatiArchiviazione.has(d.id)"
                   [disabled]="archiviazioneBatchInCorso"
                   (change)="impostaSelezioneDocumentoArchiviazione(d.id, $any($event.target).checked)"
                   [attr.aria-label]="'Seleziona documento ' + d.id + ' per archiviazione'">
-                <small *ngIf="vistaArchivio === 'ATTIVI' && (isDocumentoTest(d) || importazioniPerDocumento(d.id).length === 0)">
-                  {{ isDocumentoTest(d) ? 'TEST escluso' : 'Manuale / non importato' }}
-                </small>
+                <small *ngIf="vistaArchivio === 'ATTIVI' && isDocumentoTest(d)">TEST escluso</small>
               </td>
               <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
