@@ -18,8 +18,23 @@ describe('proposta F24 trimestrale non persistente', () => {
     expect(result?.totaleProposto).toBe(101);
   });
 
-  it('propone il codice 6034 soltanto per il quarto trimestre speciale art. 74', () => {
-    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'SPECIALE_ART74_DPR633');
+
+  it('differisce al trimestre successivo il debito fino a 100 euro per opzione', () => {
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 80, 'OPZIONE_ART7_DPR542');
+    expect(result?.disponibile).toBeFalse();
+    expect(result?.codiceTributo).toBeNull();
+    expect(result?.nota).toContain('differito');
+  });
+
+  it('somma il debito differito al trimestre corrente prima di applicare l’1%', () => {
+    const result = propostaF24Trimestrale('2026-04-01', '2026-06-30', 70, 'OPZIONE_ART7_DPR542', 80);
+    expect(result?.codiceTributo).toBe('6032');
+    expect(result?.importoBase).toBe(150);
+    expect(result?.interesseTrimestrale).toBe(1.5);
+  });
+
+  it('propone il codice 6034 soltanto per il quarto trimestre speciale art. 74, comma 4', () => {
+    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'SPECIALE_ART74_COMMA4');
     expect(result?.codiceTributo).toBe('6034');
     expect(result?.scadenza).toBe('2027-02-16');
     expect(result?.interesseTrimestrale).toBe(0);
