@@ -296,6 +296,7 @@ export class IvaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
+  readonly versioneFrontend = environment.apiContractVersion;
   private inizializzato = false;
   private ultimoPeriodo = '';
   private ultimaVersioneDati = -1;
