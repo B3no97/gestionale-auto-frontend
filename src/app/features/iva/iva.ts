@@ -27,6 +27,30 @@ export function parametriAnteprimaAggregata(dal: string, al: string, riporto: nu
   };
 }
 
+export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, motivo: string): Record<string, any> {
+  if (!preview?.snapshotHash || !preview?.dal || !preview?.al
+      || !Array.isArray(preview.documentoIds) || preview.documentoIds.length === 0
+      || preview.stato === 'APPROVATA') {
+    throw new Error('Anteprima aggregata assente, vuota o già approvata.');
+  }
+  if (!Number.isInteger(ttlMinuti) || ttlMinuti < 5 || ttlMinuti > 1440) {
+    throw new Error('La validità deve essere compresa tra 5 e 1440 minuti.');
+  }
+  if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
+  return { dal: preview.dal, al: preview.al, documentoIds: [...preview.documentoIds],
+    snapshotHash: preview.snapshotHash, ttlMinuti, motivo: motivo.trim() };
+}
+
+export function payloadCleanupTest(preview: any, motivo: string): Record<string, any> {
+  if (!preview?.snapshotHash || !Array.isArray(preview.documentoIdsEleggibili)
+      || preview.documentoIdsEleggibili.length === 0) {
+    throw new Error('Nessun documento TEST eleggibile o anteprima scaduta.');
+  }
+  if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
+  return { documentoIds: [...preview.documentoIdsEleggibili],
+    snapshotHash: preview.snapshotHash, motivo: motivo.trim() };
+}
+
 export function formattaEuroSeguro(value?: number | null): string {
   if (value == null || !Number.isFinite(value)) return '—';
   return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
@@ -782,8 +806,7 @@ export class IvaComponent implements OnInit {
         try {
           this.approvazioneAggregata = await firstValueFrom(this.http.post<any>(
             `${this.apiUrl}/iva/revisione/anteprima-aggregata/approvazione`,
-            { dal: p.dal, al: p.al, documentoIds: p.documentoIds, snapshotHash: p.snapshotHash,
-              ttlMinuti: this.ttlApprovazioneAggregataMinuti, motivo }
+            payloadApprovazioneAggregata(p, this.ttlApprovazioneAggregataMinuti, motivo)
           ));
           await this.caricaApprovazioneAggregata();
           this.mostraSuccesso('Approvazione registrata per il solo snapshot indicato. Nessuna fattura è stata validata.');
@@ -837,7 +860,7 @@ export class IvaComponent implements OnInit {
         try {
           const result = await firstValueFrom(this.http.post<any>(
             `${this.apiUrl}/iva/documenti/test/cleanup`,
-            { documentoIds: p.documentoIdsEleggibili, snapshotHash: p.snapshotHash, motivo }
+            payloadCleanupTest(p, motivo)
           ));
           await this.anteprimaCleanupTest();
           this.mostraSuccesso(`Archiviazione TEST completata: ${result.archiviati} documenti. Conteggi successivi aggiornati.`);
