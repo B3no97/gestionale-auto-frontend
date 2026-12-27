@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
+import { RouterModule } from '@angular/router';
+import { ContabilitaWorkspaceNavComponent } from './contabilita-workspace-nav';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
@@ -98,6 +100,8 @@ interface PrimaNota {
   utenteContabilizzazione?: string | null;
   contabilizzataIl?: string | null;
   stornoDiId?: number | null;
+  documentoId?: number | null;
+  numeroDocumento?: string | null;
   stornoId?: number | null;
   motivoStorno?: string | null;
   motivoAnnullamento?: string | null;
@@ -144,7 +148,7 @@ interface RigaMastro {
 @Component({
   selector: 'app-contabilita',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule, ContabilitaWorkspaceNavComponent],
   templateUrl: './contabilita.html',
   styleUrl: './contabilita.scss'
 })
@@ -153,7 +157,17 @@ export class ContabilitaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
 
-  sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' = 'conti';
+  sezione: 'conti' | 'causali' | 'prima-nota' | 'periodi' | 'bilancio' | 'partitario' | 'scadenze' = 'prima-nota';
+  primaNotaDettaglioId: number | null = null;
+  ricercaPrimaNota = '';
+  filtroStatoPrimaNota: 'TUTTI' | StatoPrimaNota = 'TUTTI';
+  primaNotaDal = this.dataIsoLocale(new Date(new Date().getFullYear(), 0, 1));
+  primaNotaAl = this.dataIsoLocale(new Date());
+  paginaPrimaNota = 0;
+  readonly dimensionePaginaPrimaNota = 10;
+  ricercaPartitario = '';
+  paginaPartitario = 0;
+  readonly dimensionePaginaPartitario = 20;
   conti: ContoContabile[] = [];
   causali: CausaleContabile[] = [];
   anagrafiche: AnagraficaAmministrativa[] = [];
@@ -234,11 +248,76 @@ export class ContabilitaComponent implements OnInit {
     ] as { numeroRiga: number; contoId: number | null; anagraficaId: number | null; descrizione: string; dare: number | null; avere: number | null }[]
   };
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const sezione = this.route?.snapshot.data['sezione'];
-    const sezioni: string[] = ['conti', 'causali', 'prima-nota', 'periodi', 'bilancio', 'partitario'];
+    const sezioni: string[] = ['conti', 'causali', 'prima-nota', 'periodi', 'bilancio', 'partitario', 'scadenze'];
     if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;
-    void this.carica();
+    const primaNotaId = Number(this.route?.snapshot.queryParamMap.get('primaNotaId'));
+    this.primaNotaDettaglioId = Number.isInteger(primaNotaId) && primaNotaId > 0 ? primaNotaId : null;
+    await this.carica();
+  }
+
+  get primaNotaFiltrata(): PrimaNota[] {
+    const query = this.ricercaPrimaNota.trim().toLocaleLowerCase('it-IT');
+    return this.primaNota.filter(entry =>
+      (this.filtroStatoPrimaNota === 'TUTTI' || entry.stato === this.filtroStatoPrimaNota) &&
+      (!this.primaNotaDal || entry.dataRegistrazione >= this.primaNotaDal) &&
+      (!this.primaNotaAl || entry.dataRegistrazione <= this.primaNotaAl) &&
+      (!query || [String(entry.id), entry.descrizione, entry.riferimentoOrigine || '',
+        entry.numeroDocumento || '', String(entry.documentoId || '')]
+        .some(v => v.toLocaleLowerCase('it-IT').includes(query)))
+    ).sort((a, b) => b.dataRegistrazione.localeCompare(a.dataRegistrazione));
+  }
+
+  get primaNotaPaginata(): PrimaNota[] {
+    const start = this.paginaPrimaNota * this.dimensionePaginaPrimaNota;
+    return this.primaNotaFiltrata.slice(start, start + this.dimensionePaginaPrimaNota);
+  }
+
+  get numeroPaginePrimaNota(): number {
+    return Math.max(1, Math.ceil(this.primaNotaFiltrata.length / this.dimensionePaginaPrimaNota));
+  }
+
+  azzeraFiltriPrimaNota(): void {
+    this.ricercaPrimaNota = '';
+    this.filtroStatoPrimaNota = 'TUTTI';
+    this.primaNotaDal = this.dataIsoLocale(new Date(new Date().getFullYear(), 0, 1));
+    this.primaNotaAl = this.dataIsoLocale(new Date());
+    this.paginaPrimaNota = 0;
+  }
+
+  cambiaFiltriPrimaNota(): void { this.paginaPrimaNota = 0; }
+
+  get partitarioFiltrato(): RigaPartitario[] {
+    const query = this.ricercaPartitario.trim().toLocaleLowerCase('it-IT');
+    return this.partitario.filter(r =>
+      !query || [r.descrizionePrimaNota, r.contoCodice || '', r.contoDescrizione || '',
+        r.numeroDocumento || '', String(r.documentoId || ''), String(r.primaNotaId || '')]
+        .some(v => v.toLocaleLowerCase('it-IT').includes(query))
+    );
+  }
+
+  get partitarioPaginato(): RigaPartitario[] {
+    const start = this.paginaPartitario * this.dimensionePaginaPartitario;
+    return this.partitarioFiltrato.slice(start, start + this.dimensionePaginaPartitario);
+  }
+
+  get numeroPaginePartitario(): number {
+    return Math.max(1, Math.ceil(this.partitarioFiltrato.length / this.dimensionePaginaPartitario));
+  }
+
+  etichettaStatoPrimaNota(stato: StatoPrimaNota): string {
+    if (stato === 'BOZZA') return 'Bozza';
+    if (stato === 'CONTABILIZZATA') return 'Contabilizzata';
+    if (stato === 'STORNATA') return 'Stornata';
+    return 'Annullata';
+  }
+
+  etichettaOrigine(orig ine: OrigineScrittura | string): string {
+    if (orig ine === 'MANUALE') return 'Manuale';
+    if (orig ine === 'APERTURA') return 'Apertura';
+    if (orig ine === 'RETTIFICA') return 'Rettifica';
+    return 'Altro';
   }
 
   async carica(): Promise<void> {
