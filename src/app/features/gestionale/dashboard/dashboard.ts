@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, effect, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -55,6 +55,15 @@ export class DashboardComponent implements OnInit {
   errore = false;
   dati: DatiDashboard | null = null;
   oggi = new Date();
+  private ultimoPeriodoOsservato = '';
+
+  constructor() {
+    effect(() => {
+      const periodo = this.periodoFiscale.periodo();
+      if (this.ultimoPeriodoOsservato && periodo !== this.ultimoPeriodoOsservato) void this.caricaAvvisiFiscali();
+      this.ultimoPeriodoOsservato = periodo;
+    });
+  }
 
   ngOnInit(): void {
     void this.carica();
