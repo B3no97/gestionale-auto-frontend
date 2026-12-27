@@ -108,7 +108,7 @@
             <div><small>Totale XML</small><strong>{{ quadratura['totaleDichiarato'] | number:'1.2-2' }} €</strong></div>
             <div><small>Differenza</small><strong>{{ quadratura['differenzaTotale'] | number:'1.2-2' }} €</strong></div>
           </div>
-          <div class="table-wrap" *ngIf="preview.riepiloghiIva.length">
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="preview.riepiloghiIva.length">
             <table>
               <thead><tr><th>#</th><th>Aliquota</th><th>Natura</th><th>Esigibilità</th><th>Imponibile</th><th>Imposta</th><th>Spese</th><th>Arrotond.</th></tr></thead>
               <tbody>
@@ -173,7 +173,7 @@
           <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="nuovoDocumento.descrizione" rows="2"></textarea></label>
           <div class="wide extraction-details" *ngIf="preview.righe.length">
             <h3>Righe fattura riconosciute ({{ preview.righe.length }})</h3>
-            <div class="table-wrap"><table><thead><tr><th>Descrizione</th><th>Quantità</th><th>Prezzo</th><th>IVA</th></tr></thead>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne"><table><thead><tr><th>Descrizione</th><th>Quantità</th><th>Prezzo</th><th>IVA</th></tr></thead>
               <tbody><tr *ngFor="let riga of preview.righe"><td>{{ riga['descrizione'] || '—' }}</td><td>{{ riga['quantita'] || '—' }}</td><td>{{ riga['prezzoTotale'] || '—' }}</td><td>{{ riga['aliquotaIva'] || '—' }}%</td></tr></tbody></table></div>
           </div>
           <div class="wide extraction-details" *ngIf="preview.pagamenti.length">
@@ -312,7 +312,7 @@
         <p>{{ ricercaDocumenti || filtroTipo !== 'TUTTI' || filtroPeriodo || filtroStato !== 'TUTTI' ? 'Nessun documento corrisponde ai filtri.' : 'Nessun documento in questa vista.' }}</p>
         <button type="button" class="secondary" *ngIf="ricercaDocumenti || filtroTipo !== 'TUTTI' || filtroPeriodo || filtroStato !== 'TUTTI'" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
       </div>
-      <div class="table-wrap" *ngIf="documentiPaginati.length > 0">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="documentiPaginati.length > 0">
         <table>
           <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
           <tbody>
@@ -503,7 +503,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Rubrica amministrativa</h2><p>Controparti censite in VECTO.</p></div><span class="count">{{ anagrafiche.length }} elementi</span></div>
       <div class="empty" *ngIf="anagrafiche.length === 0">Nessuna anagrafica ancora inserita.</div>
-      <div class="table-wrap" *ngIf="anagrafiche.length > 0">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="anagrafiche.length > 0">
         <table><thead><tr><th>Denominazione</th><th>Ruolo</th><th>Partita IVA / CF</th><th>Contatti</th><th></th></tr></thead>
           <tbody><tr *ngFor="let a of anagrafiche"><td><strong>{{ a.denominazione }}</strong><small>{{ a.comune || '' }} {{ a.provincia ? '(' + a.provincia + ')' : '' }}</small></td>
             <td>{{ a.ruolo }}</td><td>{{ a.partitaIva || a.codiceFiscale || '—' }}</td><td>{{ a.email || a.pec || a.telefono || '—' }}</td><td><button type="button" class="file-link" (click)="modificaAnagrafica(a)">Modifica</button></td></tr></tbody>
