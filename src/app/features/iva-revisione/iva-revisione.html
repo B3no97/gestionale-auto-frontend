@@ -78,6 +78,10 @@
         <p class="helper">Raggruppamento dei riepiloghi XML per veicoli N5/non-N5, riparazioni, accessorie e servizi generali, con tag separati per note, acconti, permute, export e operazioni UE/reverse. Le proposte non modificano documenti, registrazioni, regole o liquidazioni.</p>
       </div>
     </header>
+    <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
+      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.4. Nessuna categoria economica viene dedotta da un contratto legacy.
+    </p>
+    <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="summary" *ngIf="documenti.length">
       <span>{{ anteprimaEconomicaTotali.documenti }} documenti</span>
       <span>{{ anteprimaEconomicaTotali.righe }} righe IVA</span>
@@ -121,6 +125,7 @@
       </table>
     </div>
     <p class="helper" *ngIf="!documenti.length">Nessun documento caricato: l'anteprima economica non è disponibile.</p>
+    </ng-container>
   </section>
 
   <section class="panel" aria-labelledby="preview-rianalisi-title">
