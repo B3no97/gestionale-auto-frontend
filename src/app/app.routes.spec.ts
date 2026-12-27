@@ -28,6 +28,7 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('fiscale/registro-margine')?.data?.['sezione']).toBe('margine');
     expect(findRoute('fiscale/liquidazione')?.data?.['sezione']).toBe('liquidazione');
     expect(findRoute('fiscale/f24')?.data?.['sezione']).toBe('f24');
+    expect(findRoute('fiscale/anteprima')?.data?.['sezione']).toBe('liquidazione');
     expect(findRoute('fiscale/impostazioni')?.data?.['sezione']).toBe('configurazione');
   });
 
