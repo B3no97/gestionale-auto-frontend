@@ -1,4 +1,4 @@
-export type RegimeVersamentoTrimestrale = 'DA_CONFERMARE' | 'OPZIONE_ART7_DPR542' | 'SPECIALE_ART74_COMMA4';
+export type RegimeVersamentoTrimestrale = 'OPZIONE_ART7_DPR542' | 'SPECIALE_ART74_COMMA4';
 
 export interface PropostaF24Iva {
   disponibile: boolean;
@@ -9,7 +9,9 @@ export interface PropostaF24Iva {
   importoBase: number;
   interesseTrimestrale: number;
   totaleProposto: number;
+  accontoScomputato: number;
   regime: RegimeVersamentoTrimestrale;
+  tipoVersamento: 'PERIODICO' | 'SALDO_ANNUALE' | 'DIFFERITO' | 'NESSUN_DEBITO';
   nota: string;
 }
 
@@ -28,12 +30,20 @@ function iso(date: Date): string {
 }
 
 /**
- * Predisposizione non vincolante F24. Non crea movimenti, non valida versamenti
- * e non sostituisce la verifica del regime trimestrale e del calendario annuale.
+ * Prospetto non vincolante. importoDaVersare è il debito IVA del periodo già
+ * al netto del credito IVA precedente e degli scomputi fiscali interni ammessi.
+ * Il debito differito viene sommato al periodo in cui viene effettivamente pagato.
+ * Per T4 serve il saldo annuale netto prima dell'acconto; l'acconto viene poi
+ * sottratto senza applicare interessi su di esso.
  */
 export function propostaF24Trimestrale(
-  dal: string, al: string, importoDaVersare: number | null | undefined,
-  regime: RegimeVersamentoTrimestrale, debitoDifferitoPrecedente = 0
+  dal: string,
+  al: string,
+  importoDaVersare: number | null | undefined,
+  regime: RegimeVersamentoTrimestrale,
+  debitoDifferitoPrecedente = 0,
+  saldoAnnualeNettoPrimaAcconto?: number | null,
+  accontoVersato = 0
 ): PropostaF24Iva | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dal) || !/^\d{4}-\d{2}-\d{2}$/.test(al)) return null;
   const start = new Date(dal + 'T12:00:00');
@@ -46,51 +56,76 @@ export function propostaF24Trimestrale(
   const expectedEnd = new Date(year, firstMonth + 3, 0, 12);
   if (start.getTime() !== expectedStart.getTime() || end.getTime() !== expectedEnd.getTime()) return null;
 
-  const currentAmount = importoDaVersare == null || !Number.isFinite(importoDaVersare)
-    ? 0 : arrotondaEuro(Math.max(0, importoDaVersare));
-  const carried = Number.isFinite(debitoDifferitoPrecedente) ? arrotondaEuro(Math.max(0, debitoDifferitoPrecedente)) : 0;
-  const amount = arrotondaEuro(currentAmount + carried);
-  if (regime === 'DA_CONFERMARE') return {
-    disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
-    importoBase: amount, interesseTrimestrale: 0, totaleProposto: amount, regime,
-    nota: 'Prima di proporre codice e scadenza, il commercialista deve confermare se la periodicità trimestrale deriva dall’opzione ex art. 7 DPR 542/1999 o da un regime speciale ex art. 74, comma 4, DPR 633/1972.'
-  };
-  if (regime === 'OPZIONE_ART7_DPR542' && quarter <= 2 && amount > 0 && amount <= 100) return {
-    disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
-    importoBase: amount, interesseTrimestrale: 0, totaleProposto: amount, regime,
-    nota: 'Debito non superiore a 100 euro: il versamento è differito al trimestre successivo e comunque entro il 16 novembre. Il prospetto non emette F24; riportare questo importo nel campo debito differito del trimestre successivo.'
-  };
-  if (amount <= 0) return {
-    disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
-    importoBase: 0, interesseTrimestrale: 0, totaleProposto: 0, regime,
-    nota: 'Nessun debito IVA positivo: non è proposto un versamento F24.'
-  };
+  const money = (value: number | null | undefined): number =>
+    value == null || !Number.isFinite(value) ? 0 : arrotondaEuro(Math.max(0, value));
+  const corrente = money(importoDaVersare);
+  const differito = money(debitoDifferitoPrecedente);
+  const acconto = money(accontoVersato);
 
-  let code: string;
-  let due: Date;
-  let interestRate = 0;
-  let note: string;
+  const base = regime === 'OPZIONE_ART7_DPR542' && quarter === 4
+    ? (saldoAnnualeNettoPrimaAcconto == null || !Number.isFinite(saldoAnnualeNettoPrimaAcconto)
+        ? null : arrotondaEuro(Math.max(0, money(saldoAnnualeNettoPrimaAcconto) - acconto)))
+    : arrotondaEuro(corrente + differito);
+
+  if (regime === 'OPZIONE_ART7_DPR542' && quarter === 4 && base == null) {
+    return {
+      disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
+      importoBase: 0, interesseTrimestrale: 0, totaleProposto: 0, accontoScomputato: acconto,
+      regime, tipoVersamento: 'SALDO_ANNUALE',
+      nota: 'Per T4 occorre inserire il saldo IVA annuale netto prima dell’acconto, già riconciliato con i crediti annuali e periodici. Non è corretto usare la sola anteprima del quarto trimestre.'
+    };
+  }
+
+  const importoBase = base ?? 0;
+  if (importoBase <= 0) {
+    return {
+      disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
+      importoBase, interesseTrimestrale: 0, totaleProposto: 0,
+      accontoScomputato: regime === 'OPZIONE_ART7_DPR542' && quarter === 4 ? acconto : 0,
+      regime, tipoVersamento: 'NESSUN_DEBITO',
+      nota: 'Dopo crediti, riporti e acconto non residua IVA a debito: nessun versamento proposto.'
+    };
+  }
+
+  if (regime === 'OPZIONE_ART7_DPR542' && quarter <= 2 && importoBase <= 100) {
+    return {
+      disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
+      importoBase, interesseTrimestrale: 0, totaleProposto: 0, accontoScomputato: 0,
+      regime, tipoVersamento: 'DIFFERITO',
+      nota: 'Debito non superiore a 100 euro: differito al trimestre successivo. Si cumula al debito del periodo successivo e l’1% si calcola una sola volta sull’importo complessivo effettivamente dovuto quando viene versato; in ogni caso il debito deve essere versato entro il 16 novembre.'
+    };
+  }
+
+  let codiceTributo: string;
+  let scadenza: Date;
+  let interesse = 0;
+  let tipoVersamento: PropostaF24Iva['tipoVersamento'] = 'PERIODICO';
+  let nota: string;
+
   if (regime === 'OPZIONE_ART7_DPR542' && quarter === 4) {
-    code = '6099';
-    due = prossimoGiornoLavorativo(new Date(year + 1, 2, 16, 12));
-    note = 'Il quarto trimestre confluisce nel saldo IVA annuale: il codice 6099 e il termine annuale vanno verificati con dichiarazione IVA e calendario dell’anno. Eventuali interessi di rateazione/ritardo non sono calcolati qui.';
+    codiceTributo = '6099';
+    scadenza = prossimoGiornoLavorativo(new Date(year + 1, 2, 16, 12));
+    interesse = arrotondaEuro(importoBase * 0.01);
+    tipoVersamento = 'SALDO_ANNUALE';
+    nota = 'Saldo IVA annuale: il debito annuale è già al netto dei crediti e dell’acconto versato. L’1% si applica al saldo IVA effettivamente ancora dovuto, non all’acconto; codice 6099. Non usare 6034 per il trimestrale per opzione.';
   } else {
-    code = quarter === 1 ? '6031' : quarter === 2 ? '6032' : quarter === 3 ? '6033' : '6034';
+    codiceTributo = quarter === 1 ? '6031' : quarter === 2 ? '6032' : quarter === 3 ? '6033' : '6034';
     const dueMonth = quarter === 1 ? 4 : quarter === 2 ? 7 : quarter === 3 ? 10 : 1;
     const dueYear = quarter === 4 ? year + 1 : year;
-    const dueDay = quarter === 2 ? 20 : quarter === 4 ? 16 : 16;
-    due = prossimoGiornoLavorativo(new Date(dueYear, dueMonth, dueDay, 12));
-    if (regime === 'OPZIONE_ART7_DPR542' && quarter <= 3) {
-      interestRate = 0.01;
-      note = 'Importo maggiorato dell’1% per la liquidazione trimestrale per opzione ex art. 7 DPR 542/1999. Verificare requisiti, opzione esercitata e calendario ufficiale.';
+    const dueDay = quarter === 2 ? 20 : 16;
+    scadenza = prossimoGiornoLavorativo(new Date(dueYear, dueMonth, dueDay, 12));
+    if (regime === 'OPZIONE_ART7_DPR542') {
+      interesse = arrotondaEuro(importoBase * 0.01);
+      nota = 'IVA periodica netta del trimestre, già al netto del credito precedente e degli scomputi interni ammessi, più eventuale debito differito: maggiorazione 1% calcolata sulla base netta. Interesse incorporato nella stessa riga F24 e nel codice del trimestre.';
     } else {
-      note = 'Codice/scadenza riferiti al regime speciale trimestrale ex art. 74, comma 4, DPR 633/1972. Non applicare automaticamente al commerciante di veicoli usati: verificare l’effettiva appartenenza alla fattispecie speciale.';
+      nota = 'Regime speciale ex art. 74, comma 4: nessuna maggiorazione dell’1%. Verificare che l’attività rientri effettivamente nella fattispecie speciale.';
     }
   }
-  const interest = arrotondaEuro(amount * interestRate);
+
   return {
-    disponibile: true, trimestre: quarter, anno: year, codiceTributo: code, scadenza: iso(due),
-    importoBase: amount, interesseTrimestrale: interest, totaleProposto: arrotondaEuro(amount + interest),
-    regime, nota: note
+    disponibile: true, trimestre: quarter, anno: year, codiceTributo, scadenza: iso(scadenza),
+    importoBase, interesseTrimestrale: interesse, totaleProposto: arrotondaEuro(importoBase + interesse),
+    accontoScomputato: regime === 'OPZIONE_ART7_DPR542' && quarter === 4 ? acconto : 0,
+    regime, tipoVersamento, nota
   };
 }
