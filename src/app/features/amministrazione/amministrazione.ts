@@ -1160,6 +1160,13 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.successo = '';
   }
 
+  nomeRuoloAnagrafica(ruolo: Ruolo): string {
+    if (ruolo === 'CLIENTE') return 'Cliente';
+    if (ruolo === 'FORNITORE') return 'Fornitore';
+    if (ruolo === 'ENTRAMBI') return 'Cliente e fornitore';
+    return 'Altro';
+  }
+
   nomeTipo(tipo: TipoDocumento): string {
     return ({
       FATTURA_ACQUISTO: 'Fattura acquisto', FATTURA_VENDITA: 'Fattura vendita',
