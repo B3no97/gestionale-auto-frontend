@@ -35,7 +35,7 @@ export function propostaF24Trimestrale(
   dal: string, al: string, importoDaVersare: number | null | undefined,
   regime: RegimeVersamentoTrimestrale, debitoDifferitoPrecedente = 0
 ): PropostaF24Iva | null {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dal) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(al)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dal) || !/^\d{4}-\d{2}-\d{2}$/.test(al)) return null;
   const start = new Date(dal + 'T12:00:00');
   const end = new Date(al + 'T12:00:00');
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
