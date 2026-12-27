@@ -483,6 +483,8 @@ export class IvaRevisioneComponent implements OnInit {
   campioneT3Motivazione = '';
   campioneT3Aggregata: any = null;
   campioneT3Conferma: any = null;
+  /** Nessuna scrittura di esempi da documenti live finché non autorizzata esplicitamente. */
+  readonly campioneT3ConfermaAbilitata = false;
 
   get campioneT3SelezioneValida(): boolean {
     const ids=Array.from(this.campioneT3Selezionati);
@@ -571,6 +573,10 @@ export class IvaRevisioneComponent implements OnInit {
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   async confermaCampioneT3(): Promise<void> {
+    if (!this.campioneT3ConfermaAbilitata) {
+      this.campioneT3Errore = 'Conferma campione disabilitata: .21 è solo anteprima read-only finché Muse/Simone non autorizzano separatamente la scrittura di esempi.';
+      return;
+    }
     if (!this.campioneT3Dettaglio?.documentoId) return;
     this.campioneT3Errore = '';
     try {
