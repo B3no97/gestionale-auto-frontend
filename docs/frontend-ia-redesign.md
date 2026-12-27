@@ -154,6 +154,12 @@ La run Pages #32 ha creato il deployment per il commit `e92c978d6399f0d1fc3f5589
 - Il drawer carica e mostra gli eventi disponibili dall'endpoint storico della registrazione IVA (tipo, data, utente e motivo). La UI specifica che questo non è ancora l'audit completo dell'intero ciclo documento.
 - Test unitario aggiunto per verificare il caricamento dello storico IVA dal drawer.
 
+### Timeline documento aggregata — fonti disponibili
+
+- Drawer Amministrazione aggrega timestamp creazione/ultima modifica documento, coda importazioni, allegati, eventi IVA e dettagli della prima nota collegata.
+- Gli eventi sono ordinati cronologicamente e mostrano fonte e utente quando disponibili.
+- L'interfaccia dichiara che non è audit completo: le fonti correnti non storicizzano tutte le transizioni documento né il dettaglio delle modifiche amministrative.
+
 ### Residui e blocchi reali
 
 1. **Scadenziario — bloccato dal backend.** Non esiste endpoint/modello/DTO per partite aperte, scadenze, residui e incassi/pagamenti. La route è presente ma mostra il blocco esplicito, senza dati simulati.
