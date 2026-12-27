@@ -19,7 +19,7 @@ describe('CausaliGruppiComponent', () => {
     component.configura({
       chiave: 'FATTURA_ACQUISTO|ACQUISTO|ORDINARIO',
       tipoDocumento: 'FATTURA_ACQUISTO', direzione: 'ACQUISTO', trattamento: 'ORDINARIO',
-      documenti: 4, bloccati: 0, totaleAggregato: 488, valuta: 'EUR',
+      documenti: 4, bloccati: 0, totaleAggregato: 488, valuta: 'EUR', fingerprint: 'test-fingerprint',
       causaleSuggeritaId: 8, causaleSuggeritaCodice: 'ACQ01',
       esempiAggregati: ['2026-12-01 · 122.00 EUR'], blocchi: []
     });
