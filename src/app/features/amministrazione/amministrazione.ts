@@ -334,9 +334,13 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     return batches.length === 1 && batches[0] ? batches[0] : null;
   }
   private idsArchiviabiliSelezionabili(): number[] {
-    return this.documentiFiltrati.filter(d => d.stato !== 'ARCHIVIATO' &&
-      this.importazioniPerDocumento(d.id).some(q => q.stato === 'REGISTRATA') && !this.isDocumentoTest(d))
-      .map(d => d.id);
+    // Tutti i documenti filtrati (tranne TEST) sono selezionabili; la preview server-side blocca manuali e non importati.
+    return this.documentiFiltrati.filter(d => d.stato !== 'ARCHIVIATO' && !this.isDocumentoTest(d)).map(d => d.id);
+  }
+  onFiltriDocumentiCambiati(): void {
+    this.paginaDocumenti = 0;
+    this.documentiSelezionatiArchiviazione.clear();
+    this.anteprimaArchiviazione = null;
   }
   impostaSelezioneDocumentoArchiviazione(id: number, checked: boolean): void {
     if (this.archiviazioneBatchInCorso) return;
