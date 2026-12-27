@@ -190,7 +190,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
       if (!groups.has(chiave)) groups.set(chiave, {
         chiave, categoria, tipologiaSpeciale: speciale, trattamento, detraibilita,
         documentiIds: new Set<number>(), direzioni: new Set<string>(), righe: 0, righeConfermate: 0,
-        imponibileXml: 0, impostaXml: 0, imponibileConfermato: 0, impostaConfermata: 0,
+        imponibileXml: 0, impostaXml: 0, imponibileConfermato: 0, impostaConfermata: 0, imponibileConfermatoConosciuto: false,
         detraibile: 0, confermati: 0, detraibileConosciuta: false, impostaConfermataConosciuta: false,
         righeDetraibilitaDaDecidere: 0, decisioniSimone: 0, incertezze: 0
       });
@@ -202,7 +202,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
       group.impostaXml += Number(row.impostaXml ?? 0) * sign;
       if (confermata) {
         group.righeConfermate++;
-        if (typeof row.imponibileConfermato === 'number') group.imponibileConfermato += row.imponibileConfermato * sign;
+        if (typeof row.imponibileConfermato === 'number') { group.imponibileConfermatoConosciuto = true; group.imponibileConfermato += row.imponibileConfermato * sign; }
         if (typeof row.impostaConfermata === 'number') {
           group.impostaConfermataConosciuta = true;
           group.impostaConfermata += row.impostaConfermata * sign;
@@ -240,7 +240,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
       trattamento: group.trattamento, detraibilita: group.detraibilita,
       documenti: group.documentiIds.size, righe: group.righe, righeConfermate: group.righeConfermate,
       imponibileXml: Number(group.imponibileXml.toFixed(2)),
-      imponibileConfermato: group.righeConfermate > 0 ? Number(group.imponibileConfermato.toFixed(2)) : null,
+      imponibileConfermato: group.imponibileConfermatoConosciuto ? Number(group.imponibileConfermato.toFixed(2)) : null,
       impostaXml: Number(group.impostaXml.toFixed(2)),
       impostaConfermata: group.impostaConfermataConosciuta ? Number(group.impostaConfermata.toFixed(2)) : null,
       impostaDetraibileConfermata: group.detraibileConosciuta ? Number(group.detraibile.toFixed(2)) : null,
@@ -363,31 +363,39 @@ export class IvaRevisioneComponent implements OnInit {
   }
   get anteprimaEconomicaTotali(): any {
     const groups = this.anteprimaGruppiEconomici;
+    const sum = (field: 'imponibileXml' | 'impostaXml' | 'imponibileConfermato' | 'impostaConfermata') =>
+      Number(groups.reduce((total, group) => total + (group[field] ?? 0), 0).toFixed(2));
     return {
       documenti: new Set(this.documenti.map(doc => doc.documentoId)).size,
-      righe: groups.reduce((sum, group) => sum + group.righe, 0),
-      imponibile: Number(groups.reduce((sum, group) => sum + group.imponibile, 0).toFixed(2)),
-      imposta: Number(groups.reduce((sum, group) => sum + group.imposta, 0).toFixed(2)),
-      decisioni: groups.reduce((sum, group) => sum + group.decisioniSimone, 0),
-      incertezze: groups.reduce((sum, group) => sum + group.incertezze, 0)
+      righe: groups.reduce((total, group) => total + group.righe, 0),
+      imponibileXml: sum('imponibileXml'),
+      impostaXml: sum('impostaXml'),
+      imponibileConfermato: groups.some(group => group.imponibileConfermato !== null) ? sum('imponibileConfermato') : null,
+      impostaConfermata: groups.some(group => group.impostaConfermata !== null) ? sum('impostaConfermata') : null,
+      decisioni: groups.reduce((total, group) => total + group.decisioniSimone, 0),
+      incertezze: groups.reduce((total, group) => total + group.incertezze, 0)
     };
   }
 
   get anteprimaScenarioEffetti(): any {
     const groups = this.anteprimaGruppiEconomici;
-    const somma = (predicate: (group: GruppoAnteprimaEconomica) => boolean, field: 'imponibile' | 'imposta') =>
-      Number(groups.filter(predicate).reduce((sum, group) => sum + group[field], 0).toFixed(2));
+    const venditeOrdinarie = groups.filter(group => group.trattamento === 'ORDINARIO'
+      && group.direzioni.includes('VENDITA') && group.righeConfermate > 0);
+    const creditoKnown = groups.some(group => group.impostaDetraibileConfermata !== null);
     return {
-      documentiMargine: groups.filter(group => group.trattamento === 'REGIME_MARGINE')
-        .reduce((sum, group) => sum + group.documenti, 0),
-      imponibileVenditeOrdinarie: somma(group => group.trattamento === 'ORDINARIO' && group.direzioni.includes('VENDITA'), 'imponibile'),
-      ivaDebitoOrdinariaProposta: somma(group => group.trattamento === 'ORDINARIO' && group.direzioni.includes('VENDITA'), 'imposta'),
-      creditoDetraibileConfermato: Number(groups.reduce((sum, group) => sum + (group.impostaDetraibileConfermata || 0), 0).toFixed(2)),
+      documentiMargineCandidati: groups.filter(group => group.trattamento === 'REGIME_MARGINE')
+        .reduce((total, group) => total + group.documenti, 0),
+      documentiMargineConfermati: groups.filter(group => group.trattamento === 'REGIME_MARGINE' && group.righeConfermate > 0)
+        .reduce((total, group) => total + group.documenti, 0),
+      imponibileVenditeOrdinarieConfermato: Number(venditeOrdinarie.reduce((total, group) => total + (group.imponibileConfermato ?? 0), 0).toFixed(2)),
+      ivaDebitoOrdinariaConfermata: Number(venditeOrdinarie.reduce((total, group) => total + (group.impostaConfermata ?? 0), 0).toFixed(2)),
+      creditoDetraibileConfermato: creditoKnown
+        ? Number(groups.reduce((total, group) => total + (group.impostaDetraibileConfermata ?? 0), 0).toFixed(2)) : null,
       reverseChargeDocumenti: groups.filter(group => group.trattamento === 'REVERSE_CHARGE')
-        .reduce((sum, group) => sum + group.documenti, 0),
+        .reduce((total, group) => total + group.documenti, 0),
       noteEAcconti: groups.filter(group => ['NOTE_CREDITO_DEBITO', 'ACCONTI'].includes(group.tipologiaSpeciale))
-        .reduce((sum, group) => sum + group.documenti, 0),
-      decisioni: groups.reduce((sum, group) => sum + group.decisioniSimone, 0)
+        .reduce((total, group) => total + group.documenti, 0),
+      decisioni: groups.reduce((total, group) => total + group.decisioniSimone, 0)
     };
   }
 
