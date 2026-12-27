@@ -48,6 +48,10 @@
           <span>IVA proposta sospesa: {{ stima.creditoSospesoStimato | number:'1.2-2' }} €</span>
           <span>Da verificare: {{ stima.ivaDaVerificareStimata | number:'1.2-2' }} €</span>
           <span>Totale IVA riconciliato: {{ stima.totaleIvaRiconciliato | number:'1.2-2' }} €</span>
+          <span>Imposta dichiarata IVA riconciliata: {{ stima.impostaDichiarataIvaRiconciliata | number:'1.2-2' }} €</span>
+          <span>Quadratura: {{ stima.quadraturaCampione ? 'COERENTE' : 'DA RICONCILIARE' }} · differenza {{ stima.differenzaQuadraturaCampione | number:'1.2-2' }} €</span>
+          <span>Riepiloghi canonici: {{ stima.riepiloghiIvaCanonici }} · righe dettaglio: {{ stima.righeDettaglioRiepiloghi }} · conteggi coerenti: {{ stima.conteggiDettaglioCoerenti }}</span>
+          <span>Documenti da verificare: {{ stima.documentiDaVerificare }}</span>
           <span>Margine lordo riparazioni: {{ stima.margineLordoRiparazioniStimato | number:'1.2-2' }} €</span>
           <span>Margine lordo pratiche acquisto: {{ stima.margineLordoPraticheAcquistoStimato | number:'1.2-2' }} €</span>
           <strong>Margine lordo componenti separato dall'IVA: {{ stima.margineLordoComponentiStimato | number:'1.2-2' }} €</strong>
