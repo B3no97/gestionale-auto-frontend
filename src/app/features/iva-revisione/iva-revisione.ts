@@ -78,7 +78,6 @@ export interface ReviewDocument {
   totaleImpostaAttesa: number;
   righe: ReviewRow[];
   audit?: any[];
-  proposteClassificazione?: { numeroRiga: number; trattamentoProposto: string; certezza: string; motivazione: string; eccezioni: string[] }[];
   versioneParserSnapshot?: number;
   versioneParserCorrente?: number;
   versioneRianalisiSnapshot?: number;
