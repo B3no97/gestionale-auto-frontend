@@ -487,11 +487,37 @@
 
   <ng-container *ngIf="sezione === 'scadenze'">
     <section class="panel">
-      <p class="eyebrow">SCADENZE CONTABILI</p>
-      <h2>Scadenziario non ancora disponibile</h2>
-      <p>Il backend attuale espone prima nota, partitari, bilancio, conti, causali e periodi contabili, ma non espone un modello o un endpoint per le scadenze clienti/fornitori. VECTO non mostra quindi scadenze simulate o dedotte da date documento.</p>
-      <div class="notice warning">Blocco tecnico: manca un contratto API di scadenziario (partite aperte, scadenza, importo residuo, incassi/pagamenti e riconciliazione). La schermata sarà attivata quando esisterà una fonte dati verificabile.</div>
-      <a routerLink="/admin/contabilita/partitari">Consulta i partitari disponibili</a>
+      <div class="section-heading">
+        <div><p class="eyebrow">SCADENZE DOCUMENTALI</p><h2>Documenti con scadenza dichiarata</h2>
+          <p>Consulta date e importi registrati nei documenti e le scritture direttamente collegate. Non è ancora un partitario aperto né una situazione di cassa.</p></div>
+        <button type="button" class="secondary" (click)="caricaScadenziario()" [disabled]="caricamentoScadenziario">{{ caricamentoScadenziario ? 'Aggiornamento…' : 'Aggiorna' }}</button>
+      </div>
+      <div class="notice warning">Il residuo per singola fattura non è determinabile: non esistono ancora partite e allocazioni incassi/pagamenti. Gli importi Dare/Avere sono soltanto quelli della scrittura collegata. Un pagamento non presente in VECTO potrebbe essere avvenuto fuori sistema.</div>
+      <label class="partitario-search">Cerca documento o controparte
+        <input type="search" [(ngModel)]="ricercaScadenziario" (ngModelChange)="paginaScadenziario = 0" placeholder="Numero, controparte o tipo documento">
+      </label>
+      <p *ngIf="caricamentoScadenziario" role="status" aria-live="polite">Caricamento delle scadenze documentali…</p>
+      <div class="empty" *ngIf="scadenziarioCaricato && scadenzeFiltrate.length === 0">Nessun documento corrisponde alla ricerca. Le scadenze non vengono ricostruite quando la data manca.</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Scadenze documentali; scorrere orizzontalmente per altre colonne" *ngIf="scadenziarioCaricato && scadenzePaginata.length">
+        <table>
+          <thead><tr><th>Scadenza documento</th><th>Documento / controparte</th><th>Totale documento</th><th>Scrittura collegata</th><th>Dare partitario</th><th>Avere partitario</th><th>Residuo</th><th>Pagamenti</th></tr></thead>
+          <tbody><tr *ngFor="let riga of scadenzePaginata">
+            <td>{{ riga.dataScadenza ? (riga.dataScadenza | date:'dd/MM/yyyy') : 'Non indicata' }}</td>
+            <td><a [routerLink]="['/admin/amministrazione/documenti']" [queryParams]="{ documentoId: riga.documentoId }">{{ riga.numeroDocumento || ('Documento #' + riga.documentoId) }}</a><small>{{ nomeTipoDocumento(riga.tipoDocumento) }} · {{ riga.controparte || 'Controparte non indicata' }}</small></td>
+            <td>{{ formattaEuro(riga.totaleDocumento) }}</td>
+            <td><a *ngIf="riga.primaNotaId" [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: riga.primaNotaId }">#{{ riga.primaNotaId }} · {{ etichettaStatoPrimaNota(riga.statoPrimaNota || 'BOZZA') }}</a><span *ngIf="!riga.primaNotaId">Nessuna scrittura collegata</span></td>
+            <td>{{ formattaEuro(riga.darePartitarioCollegato) }}</td><td>{{ formattaEuro(riga.averePartitarioCollegato) }}</td>
+            <td><strong>Non determinabile</strong><small>Residuo incerto</small></td>
+            <td><span>Non verificabili</span><small>Possibili pagamenti non registrati</small></td>
+          </tr></tbody>
+        </table>
+      </div>
+      <div class="pagination" *ngIf="scadenzeFiltrate.length > dimensionePaginaScadenziario">
+        <button type="button" class="secondary" (click)="paginaScadenziario = Math.max(0, paginaScadenziario - 1)" [disabled]="paginaScadenziario === 0">Precedente</button>
+        <span>Pagina {{ paginaScadenziario + 1 }} di {{ numeroPagineScadenziario }} · {{ scadenzeFiltrate.length }} documenti</span>
+        <button type="button" class="secondary" (click)="paginaScadenziario = Math.min(numeroPagineScadenziario - 1, paginaScadenziario + 1)" [disabled]="paginaScadenziario + 1 >= numeroPagineScadenziario">Successiva</button>
+      </div>
+      <a routerLink="/admin/contabilita/partitari">Consulta i partitari clienti e fornitori →</a>
     </section>
   </ng-container>
 </div>
