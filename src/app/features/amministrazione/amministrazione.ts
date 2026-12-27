@@ -43,6 +43,31 @@ interface Documento {
   totale?: number;
   valuta: string;
   descrizione?: string;
+  creatoIl?: string;
+  modificatoIl?: string;
+}
+
+interface PrimaNotaAudit {
+  id: number;
+  dataRegistrazione: string;
+  descrizione: string;
+  stato: 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
+  utenteCreazione?: string | null;
+  utenteContabilizzazione?: string | null;
+  contabilizzataIl?: string | null;
+  annullataIl?: string | null;
+  motivoAnnullamento?: string | null;
+  stornoDiId?: number | null;
+  stornoId?: number | null;
+  motivoStorno?: string | null;
+}
+
+interface EventoTimelineDocumento {
+  data: string;
+  titolo: string;
+  fonte: string;
+  utente?: string | null;
+  descrizione?: string | null;
 }
 
 interface ImportazionePreview {
@@ -223,6 +248,47 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     void this.caricaAllegati(documento.id);
     const registrazione = this.registrazioniIva.get(documento.id);
     if (registrazione) void this.caricaEventiIva(registrazione.id);
+    const primaNotaId = this.automazioniContabili.get(documento.id)?.primaNotaId;
+    if (primaNotaId) void this.caricaPrimaNotaAudit(documento.id, primaNotaId);
+  }
+
+  async caricaPrimaNotaAudit(documentoId: number, primaNotaId: number): Promise<void> {
+    this.caricamentoPrimaNotaAudit = true;
+    this.erroreTimeline = '';
+    try {
+      const dettaglio = await firstValueFrom(this.http.get<PrimaNotaAudit>(`${environment.apiUrl}/contabilita/prima-nota/${primaNotaId}`));
+      this.primaNoteAudit.set(documentoId, dettaglio);
+    } catch {
+      this.erroreTimeline = 'Dettaglio della scrittura collegata non disponibile.';
+    } finally {
+      this.caricamentoPrimaNotaAudit = false;
+    }
+  }
+
+  get timelineDocumento(): EventoTimelineDocumento[] {
+    const documento = this.documentoDettaglio;
+    if (!documento) return [];
+    const eventi: EventoTimelineDocumento[] = [];
+    if (documento.creatoIl) eventi.push({ data: documento.creatoIl, titolo: 'Documento acquisito in VECTO', fonte: 'Documento', descrizione: documento.numeroDocumento || `Documento #${documento.id}` });
+    if (documento.modificatoIl && documento.modificatoIl !== documento.creatoIl) eventi.push({ data: documento.modificatoIl, titolo: 'Documento modificato', fonte: 'Documento', descrizione: 'Ultima modifica disponibile; non è disponibile il dettaglio dei campi modificati.' });
+    for (const importazione of this.codaImportazioni.filter(item => item.documentoId === documento.id)) {
+      eventi.push({ data: importazione.creatoIl, titolo: 'Importazione acquisita', fonte: 'Coda importazioni', descrizione: importazione.nomeOriginale });
+    }
+    for (const allegato of this.allegati.get(documento.id) || []) {
+      eventi.push({ data: allegato.caricatoIl, titolo: 'Allegato caricato', fonte: 'Allegati', descrizione: allegato.nomeOriginale });
+    }
+    const registrazione = this.registrazioniIva.get(documento.id);
+    if (registrazione) for (const evento of this.eventiIva.get(registrazione.id) || []) {
+      eventi.push({ data: evento.creatoIl, titolo: this.nomeEventoIva(evento.tipo), fonte: 'Registro IVA', utente: evento.utente, descrizione: evento.motivo || undefined });
+    }
+    const primaNota = this.primaNoteAudit.get(documento.id);
+    if (primaNota) {
+      eventi.push({ data: primaNota.dataRegistrazione, titolo: 'Data registrazione contabile', fonte: 'Prima nota', utente: primaNota.utenteCreazione, descrizione: `Scrittura #${primaNota.id} · ${primaNota.descrizione} · ${primaNota.stato}` });
+      if (primaNota.contabilizzataIl) eventi.push({ data: primaNota.contabilizzataIl, titolo: 'Scrittura contabilizzata', fonte: 'Prima nota', utente: primaNota.utenteContabilizzazione, descrizione: `Scrittura #${primaNota.id}` });
+      if (primaNota.annullataIl) eventi.push({ data: primaNota.annullataIl, titolo: 'Bozza annullata', fonte: 'Prima nota', utente: primaNota.utenteAnnullamento, descrizione: primaNota.motivoAnnullamento || undefined });
+      if (primaNota.stornoId) eventi.push({ data: primaNota.contabilizzataIl || primaNota.dataRegistrazione, titolo: 'Scrittura stornata', fonte: 'Prima nota', descrizione: `Storno collegato #${primaNota.stornoId}` });
+    }
+    return eventi.filter(evento => !!evento.data).sort((a, b) => b.data.localeCompare(a.data));
   }
 
   ngAfterViewChecked(): void {
@@ -288,6 +354,9 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   motivoModificaIva = '';
   motivoAzioneIva = '';
   eventiIva = new Map<number, EventoRegistrazioneIva[]>();
+  primaNoteAudit = new Map<number, PrimaNotaAudit>();
+  caricamentoPrimaNotaAudit = false;
+  erroreTimeline = '';
   storicoIvaAperto: number | null = null;
   allegati = new Map<number, Allegato[]>();
   caricamento = false;
