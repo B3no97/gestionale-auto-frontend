@@ -515,7 +515,7 @@ export class IvaRevisioneComponent implements OnInit {
           || contratto?.solaLettura !== true) {
         this.campioneT3Documenti = [];
         this.campioneT3Selezionati.clear();
-        this.campioneT3Errore = 'Contratto Campione T3 non compatibile: richiesta API .21. Ricaricare dopo il deploy backend .21.';
+        this.campioneT3Errore = 'Contratto Campione T3 non compatibile: richiesta API .25. Ricaricare dopo il deploy backend .25.';
         return;
       }
       const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti', {
@@ -527,7 +527,7 @@ export class IvaRevisioneComponent implements OnInit {
           || result?.dal !== intervallo.dal || result?.al !== intervallo.al) {
         this.campioneT3Documenti = [];
         this.campioneT3Selezionati.clear();
-        this.campioneT3Errore = 'Route candidati Campione T3 non compatibile: attesa API .21 sul periodo condiviso.';
+        this.campioneT3Errore = 'Route candidati Campione T3 non compatibile: attesa API .25 sul periodo condiviso.';
         return;
       }
       this.campioneT3Documenti = result.documenti || [];
@@ -580,7 +580,7 @@ export class IvaRevisioneComponent implements OnInit {
           || risultato?.statoStima !== 'STIMA_PROPOSTA_NON_CONFERMATA'
           || risultato?.dal !== intervallo.dal || risultato?.al !== intervallo.al) {
         this.campioneT3Aggregata = null;
-        this.campioneT3Errore = 'Contratto Campione T3 non compatibile o periodo non atomico: attesa API .21 e intervallo condiviso. Anteprima non mostrata.';
+        this.campioneT3Errore = 'Contratto Campione T3 non compatibile o periodo non atomico: attesa API .25 e intervallo condiviso. Anteprima non mostrata.';
         return;
       }
       this.campioneT3Aggregata = risultato;
@@ -588,7 +588,7 @@ export class IvaRevisioneComponent implements OnInit {
   }
   async confermaCampioneT3(): Promise<void> {
     if (!this.campioneT3ConfermaAbilitata) {
-      this.campioneT3Errore = 'Conferma campione disabilitata: .21 è solo anteprima read-only finché Muse/Simone non autorizzano separatamente la scrittura di esempi.';
+      this.campioneT3Errore = 'Conferma campione disabilitata: .25 è solo anteprima read-only finché Muse/Simone non autorizzano separatamente la scrittura di esempi.';
       return;
     }
     if (!this.campioneT3Dettaglio?.documentoId) return;
