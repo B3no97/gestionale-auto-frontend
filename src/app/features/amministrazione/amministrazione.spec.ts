@@ -4,10 +4,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { AmministrazioneComponent } from './amministrazione';
+import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
 describe('Amministrazione - conferma massiva importazioni', () => {
   let component: AmministrazioneComponent;
   let fixture: ComponentFixture<AmministrazioneComponent>;
+  let actionDialog: jasmine.SpyObj<ActionDialogService>;
 
   const riepilogo = {
     selezionati: 2, validi: 1, bloccati: 1, duplicati: 0,
@@ -21,15 +23,48 @@ describe('Amministrazione - conferma massiva importazioni', () => {
   };
 
   beforeEach(async () => {
+    actionDialog = jasmine.createSpyObj<ActionDialogService>('ActionDialogService', ['open']);
     await TestBed.configureTestingModule({
       imports: [AmministrazioneComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActionDialogService, useValue: actionDialog }]
     }).compileComponents();
 
     fixture = TestBed.createComponent(AmministrazioneComponent);
     component = fixture.componentInstance;
     component.selezionatiMassivi = new Set([12, 13]);
     component.riepilogoMassivo = riepilogo;
+  });
+
+
+  it('apre la modale IVA con motivo obbligatorio e riepilogo completo', async () => {
+    const registrazione = { id: 77, documentoId: 31, dataRegistrazione: '2026-11-30',
+      direzione: 'ACQUISTO', stato: 'VALIDATA', righe: [] } as any;
+    component.documenti = [{ id: 31, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO',
+      numeroDocumento: 'FT-31', dataDocumento: '2026-11-29', valuta: 'EUR',
+      anagrafica: { id: 4, denominazione: 'Fornitore Demo', ruolo: 'FORNITORE' } } as any];
+    component.riapriRegistrazioneIva(registrazione);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.title).toBe('Riapri registrazione IVA');
+    expect(options.reasonRequired).toBeTrue();
+    expect(options.summary?.map(x => x.value).join(' ')).toContain('FT-31');
+    expect(options.summary?.map(x => x.value).join(' ')).toContain('2026-11-30');
+    expect(options.description).toContain('non genera scritture contabili');
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({
+      id: 77, documentoId: 31, dataRegistrazione: '2026-11-30',
+      direzione: 'ACQUISTO', stato: 'DA_VERIFICARE', righe: []
+    }));
+    const get = spyOn((component as any).http, 'get').and.returnValue(of([{
+      id: 5, tipo: 'RIAPERTURA', utente: 'operatore-test', motivo: 'Correzione aliquota',
+      creatoIl: '2026-12-27T08:00:00Z', datiPrecedenti: '{"stato":"VALIDATA"}',
+      datiSuccessivi: '{"stato":"DA_VERIFICARE"}'
+    }]));
+    await options.execute({ reason: 'Correzione aliquota', date: '' });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.calls.mostRecent().args[1]).toEqual({ motivo: 'Correzione aliquota' });
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(component.eventiIva.get(77)?.[0].utente).toBe('operatore-test');
   });
 
   it('mantiene la selezione e invalida il riepilogo quando cambia', () => {
@@ -301,8 +336,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.anteprimaArchiviazioneCoda?.archiviabili).toBe(2);
   });
 
-  it('mostra conteggi ZIP prima di acquisire e non persiste se l’utente annulla', async () => {
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+  it('mostra i conteggi ZIP nella modale interna e non acquisisce prima della conferma', async () => {
     const post = spyOn((component as any).http, 'post').and.returnValue(of({
       sha256Archivio: 'sha-zip', entries: 100, fileXml: 50, metadataIgnorati: 50,
       documentiAnalizzati: 50, errori: 0, elementi: []
@@ -311,9 +345,11 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     const input = document.createElement('input');
     Object.defineProperty(input, 'files', { value: [file] });
     await component.analizzaFileImportazione({ target: input } as any);
-    expect(confirm).toHaveBeenCalled();
-    expect(confirm.calls.mostRecent().args[0]).toContain('50 XML');
-    expect(confirm.calls.mostRecent().args[0]).toContain('50 metadati ignorati');
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.title).toContain('ZIP');
+    expect(options.summary?.find(x => x.label === 'File XML')?.value).toBe('50');
+    expect(options.summary?.find(x => x.label === 'Metadati ignorati')?.value).toBe('50');
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.calls.first().args[0]).toContain('/importazioni/anteprima-zip-riepilogo');
   });
@@ -437,13 +473,17 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(body['tokenAnteprima']).toBeUndefined();
   });
 
-  it('ripristina senza versioneAttesa secondo il DTO backend', async () => {
-    const documento = { id: 44, stato: 'ARCHIVIATO' } as any;
-    spyOn(window, 'prompt').and.returnValue('Ripristino verificato');
+  it('ripristina senza versioneAttesa usando motivo dalla modale', async () => {
+    const documento = { id: 44, stato: 'ARCHIVIATO', numeroDocumento: 'FT-44',
+      dataDocumento: '2026-10-10', valuta: 'EUR' } as any;
     spyOn(component, 'caricaTutto').and.resolveTo();
     spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
     const post = spyOn((component as any).http, 'post').and.returnValue(of(void 0));
-    await component.ripristinaDocumento(documento);
+    component.ripristinaDocumento(documento);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.reasonRequired).toBeTrue();
+    await options.execute({ reason: 'Ripristino verificato', date: '' });
     expect(post.calls.mostRecent().args[0]).toContain('/documenti/44/ripristina');
     expect(post.calls.mostRecent().args[1]).toEqual({ motivo: 'Ripristino verificato' });
     expect((post.calls.mostRecent().args[1] as Record<string, unknown>)['versioneAttesa']).toBeUndefined();

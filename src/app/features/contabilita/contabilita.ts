@@ -7,6 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
 type ClasseConto = 'ATTIVITA' | 'PASSIVITA' | 'PATRIMONIO_NETTO' | 'COSTO' | 'RICAVO';
 type StatoPrimaNota = 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
@@ -174,6 +175,7 @@ interface RigaMastro {
 })
 export class ContabilitaComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly actionDialog = inject(ActionDialogService);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
 
@@ -483,39 +485,45 @@ export class ContabilitaComponent implements OnInit {
   }
 
   async chiudiPeriodo(periodo: PeriodoContabile): Promise<void> {
-    const motivo = window.prompt(`Motivo della chiusura del periodo ${periodo.anno}:`, 'Chiusura periodo');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PeriodoContabile>(
-        `${this.apiUrl}/contabilita/periodi/${periodo.id}/chiudi`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Periodo contabile chiuso.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile chiudere il periodo.';
-    } finally {
-      this.salvataggio = false;
-    }
+    if (this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Chiudi periodo contabile',
+      description: 'La chiusura blocca la contabilizzazione delle scritture nel periodo. Verifica prima che non restino bozze o operazioni da completare.',
+      summary: [{ label: 'Periodo', value: String(periodo.anno) + ' · ' + periodo.dataInizio + ' – ' + periodo.dataFine },
+        { label: 'Stato attuale', value: periodo.stato }],
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio della chiusura', confirmLabel: 'Chiudi periodo',
+      execute: async ({ reason }) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PeriodoContabile>(
+            `${this.apiUrl}/contabilita/periodi/${periodo.id}/chiudi`, { motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Periodo contabile chiuso.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   async riapriPeriodo(periodo: PeriodoContabile): Promise<void> {
-    const motivo = window.prompt(`Motivo della riapertura del periodo ${periodo.anno}:`, 'Riapertura per rettifica');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PeriodoContabile>(
-        `${this.apiUrl}/contabilita/periodi/${periodo.id}/riapri`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Periodo contabile riaperto.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile riaprire il periodo.';
-    } finally {
-      this.salvataggio = false;
-    }
+    if (this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Riapri periodo contabile',
+      description: 'La riapertura consente nuove operazioni nel periodo. Verifica i collegamenti fiscali e le scritture già contabilizzate prima di procedere.',
+      summary: [{ label: 'Periodo', value: String(periodo.anno) + ' · ' + periodo.dataInizio + ' – ' + periodo.dataFine },
+        { label: 'Stato attuale', value: periodo.stato }],
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio della riapertura', confirmLabel: 'Riapri periodo',
+      execute: async ({ reason }) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PeriodoContabile>(
+            `${this.apiUrl}/contabilita/periodi/${periodo.id}/riapri`, { motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Periodo contabile riaperto.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   async caricaBilancio(): Promise<void> {
@@ -858,69 +866,71 @@ export class ContabilitaComponent implements OnInit {
   }
 
   async contabilizza(entry: PrimaNota): Promise<void> {
-    if (entry.stato !== 'BOZZA' || Math.abs(entry.differenza) > 0.001) return;
-    if (!window.confirm(`Confermi la contabilizzazione della scrittura #${entry.id}?`)) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/${entry.id}/contabilizza`, {}));
-      await this.carica();
-      this.mostraSuccesso('Scrittura contabilizzata.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile contabilizzare la scrittura.';
-    } finally {
-      this.salvataggio = false;
-    }
+    if (entry.stato !== 'BOZZA' || Math.abs(entry.differenza) > 0.001 || this.salvataggio) return;
+    this.actionDialog.open({
+      title: 'Contabilizza scrittura di prima nota',
+      description: 'La scrittura verrà registrata definitivamente in partita doppia. Verifica prima quadratura, conti, data e periodo aperto.',
+      summary: [{ label: 'Scrittura', value: '#' + entry.id + ' · ' + entry.descrizione },
+        { label: 'Data', value: entry.dataRegistrazione }, { label: 'Stato', value: entry.stato },
+        { label: 'Differenza', value: this.formattaEuro(entry.differenza) }],
+      confirmLabel: 'Contabilizza scrittura',
+      execute: async () => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PrimaNota>(`${this.apiUrl}/contabilita/prima-nota/${entry.id}/contabilizza`, {}));
+          await this.carica();
+          this.mostraSuccesso('Scrittura contabilizzata.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   async annullaBozza(entry: PrimaNota): Promise<void> {
     if (entry.stato !== 'BOZZA' || this.salvataggio) return;
-    const motivo = window.prompt(`Motivo dell'annullamento della bozza #${entry.id}:`, 'Bozza inserita per errore');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PrimaNota>(
-        `${this.apiUrl}/contabilita/prima-nota/${entry.id}/annulla`, { motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Bozza annullata e conservata nello storico.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile annullare la bozza.';
-    } finally {
-      this.salvataggio = false;
-    }
+    this.actionDialog.open({
+      title: 'Annulla bozza di prima nota',
+      description: 'La bozza sarà annullata e conservata nello storico. Non verrà cancellata.',
+      summary: [{ label: 'Scrittura', value: '#' + entry.id + ' · ' + entry.descrizione },
+        { label: 'Data', value: entry.dataRegistrazione }, { label: 'Stato', value: entry.stato }],
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio', confirmLabel: 'Annulla bozza',
+      execute: async ({ reason }) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PrimaNota>(
+            `${this.apiUrl}/contabilita/prima-nota/${entry.id}/annulla`, { motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Bozza annullata e conservata nello storico.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   async storna(entry: PrimaNota): Promise<void> {
     if (entry.stato !== 'CONTABILIZZATA' || entry.stornoId != null || this.salvataggio) return;
-    const dataRegistrazione = window.prompt(
-      `Data di registrazione dello storno per la scrittura #${entry.id} (AAAA-MM-GG):`,
-      this.dataIsoLocale(new Date())
-    );
-    if (dataRegistrazione === null) return;
-    const data = new Date(`${dataRegistrazione}T00:00:00`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataRegistrazione)
-        || Number.isNaN(data.getTime()) || this.dataIsoLocale(data) !== dataRegistrazione) {
-      this.errore = 'Inserisci una data valida nel formato AAAA-MM-GG.';
-      return;
-    }
-    const motivo = window.prompt(`Motivo dello storno della scrittura #${entry.id}:`, 'Correzione della registrazione');
-    if (motivo === null || !motivo.trim()) return;
-    this.salvataggio = true;
-    this.errore = '';
-    try {
-      await firstValueFrom(this.http.post<PrimaNota>(
-        `${this.apiUrl}/contabilita/prima-nota/${entry.id}/storna`,
-        { dataRegistrazione, motivo }
-      ));
-      await this.carica();
-      this.mostraSuccesso('Scrittura inversa generata e collegata alla registrazione originaria.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile generare lo storno.';
-    } finally {
-      this.salvataggio = false;
-    }
+    this.actionDialog.open({
+      title: 'Storna scrittura contabilizzata',
+      description: 'Verrà generata una scrittura inversa collegata all’originale. La registrazione contabilizzata non sarà modificata né eliminata.',
+      summary: [{ label: 'Scrittura originaria', value: '#' + entry.id + ' · ' + entry.descrizione },
+        { label: 'Data originaria', value: entry.dataRegistrazione }, { label: 'Stato', value: entry.stato }],
+      dateLabel: 'Data registrazione dello storno', initialDate: this.dataIsoLocale(new Date()),
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio dello storno',
+      confirmLabel: 'Genera scrittura inversa',
+      execute: async ({ reason, date }) => {
+        const parsed = new Date(`${date}T00:00:00`);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || this.dataIsoLocale(parsed) !== date) {
+          throw new Error('Inserisci una data valida nel formato AAAA-MM-GG.');
+        }
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<PrimaNota>(
+            `${this.apiUrl}/contabilita/prima-nota/${entry.id}/storna`, { dataRegistrazione: date, motivo: reason }
+          ));
+          await this.carica();
+          this.mostraSuccesso('Scrittura inversa generata e collegata alla registrazione originaria.');
+        } finally { this.salvataggio = false; }
+      }
+    });
   }
 
   nomeClasse(classe: ClasseConto): string {

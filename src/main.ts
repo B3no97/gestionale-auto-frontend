@@ -1,4 +1,6 @@
 import { bootstrapApplication } from '@angular/platform-browser';
+import { importProvidersFrom } from '@angular/core';
+import { NzModalModule } from 'ng-zorro-antd/modal';
 import { provideRouter } from '@angular/router';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { registerLocaleData } from '@angular/common';
@@ -18,6 +20,7 @@ registerLocaleData(it);
 
 bootstrapApplication(AppComponent, {
   providers: [
+    importProvidersFrom(NzModalModule),
     // ✅ Router
     provideRouter(routes),
 

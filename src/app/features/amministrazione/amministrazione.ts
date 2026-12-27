@@ -9,6 +9,7 @@ import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
 import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
+import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 import type { AutomazioneContabileView } from './automazione-contabile';
 
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
@@ -216,6 +217,7 @@ interface EventoRegistrazioneIva {
 })
 export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   private readonly http = inject(HttpClient);
+  private readonly actionDialog = inject(ActionDialogService);
   private readonly route = inject(ActivatedRoute, { optional: true });
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   private readonly baseUrl = `${environment.apiUrl}/amministrazione`;
@@ -431,17 +433,22 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
   async ripristinaDocumento(documento: Documento): Promise<void> {
     if (documento.stato !== 'ARCHIVIATO') return;
-    const motivo = window.prompt('Motivo del ripristino controllato:');
-    if (!motivo?.trim()) return;
-    try {
-      await firstValueFrom(this.http.post<void>(this.baseUrl + '/documenti/' + documento.id + '/ripristina', { motivo } satisfies RipristinoDocumentoRequest));
-      this.periodoFiscale.notificaModificaDati();
-      await this.caricaTutto();
-      await this.caricaCodaImportazioni();
-      this.mostraSuccesso('Documento ripristinato. La coda importazione è stata riattivata se non esistono duplicati.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Ripristino bloccato: verificare duplicati e collegamenti.';
-    }
+    this.actionDialog.open({
+      title: 'Ripristina documento archiviato',
+      description: 'Il documento tornerà attivo e la relativa coda potrà essere riattivata solo se non esistono duplicati.',
+      summary: [{ label: 'Documento', value: (documento.numeroDocumento || 'Senza numero') + ' · #' + documento.id },
+        { label: 'Controparte', value: documento.anagrafica?.denominazione || 'Non indicata' },
+        { label: 'Data', value: documento.dataDocumento }, { label: 'Stato attuale', value: documento.stato }],
+      reasonRequired: true, reasonLabel: 'Motivo del ripristino', confirmLabel: 'Ripristina documento',
+      execute: async ({ reason }) => {
+        await firstValueFrom(this.http.post<void>(this.baseUrl + '/documenti/' + documento.id + '/ripristina',
+          { motivo: reason } satisfies RipristinoDocumentoRequest));
+        this.periodoFiscale.notificaModificaDati();
+        await this.caricaTutto();
+        await this.caricaCodaImportazioni();
+        this.mostraSuccesso('Documento ripristinato. La coda importazione è stata riattivata se non esistono duplicati.');
+      }
+    });
   }
   selezionaErroriCoda(): void {
     this.codaImportazioni.filter(item => item.id && (item.stato === 'ERRORE' || item.stato === 'IGNORATO')
@@ -872,43 +879,78 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
   async validaRegistrazioneIva(registrazione: RegistrazioneIva): Promise<void> {
-    if (!window.confirm('Confermi di aver verificato la registrazione rispetto al documento originale?')) return;
-    this.documentoIvaInCorso = registrazione.documentoId;
-    this.errore = '';
-    try {
-      const aggiornata = await firstValueFrom(this.http.post<RegistrazioneIva>(
-        `${environment.apiUrl}/iva/registrazioni/${registrazione.id}/valida`,
-        { motivo: this.motivoAzioneIva || 'Validazione operatore' }
-      ));
-      this.registrazioniIva.set(aggiornata.documentoId, aggiornata);
-      this.motivoAzioneIva = '';
-      await this.caricaEventiIva(aggiornata.id);
-      this.mostraSuccesso('Registrazione IVA validata. Non è ancora contabilizzata né inclusa nella liquidazione.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile validare la registrazione IVA.';
-    } finally {
-      this.documentoIvaInCorso = null;
-    }
+    if (registrazione.stato !== 'DA_VERIFICARE') return;
+    const documento = this.documenti.find(d => d.id === registrazione.documentoId);
+    this.actionDialog.open({
+      title: 'Valida registrazione IVA',
+      description: 'La validazione chiude la revisione dei dati IVA, ma non contabilizza la registrazione e non la include automaticamente in una liquidazione.',
+      summary: [{ label: 'Registrazione', value: '#' + registrazione.id },
+        { label: 'Documento', value: (documento?.numeroDocumento || 'Documento') + ' · #' + registrazione.documentoId },
+        { label: 'Periodo', value: registrazione.dataRegistrazione },
+        { label: 'Stato attuale', value: this.nomeStatoRegistrazioneIva(registrazione.stato) }],
+      reasonRequired: true, reasonLabel: 'Motivo della validazione', confirmLabel: 'Valida registrazione',
+      execute: async ({ reason }) => {
+        this.documentoIvaInCorso = registrazione.documentoId;
+        try {
+          const aggiornata = await firstValueFrom(this.http.post<RegistrazioneIva>(
+            `${environment.apiUrl}/iva/registrazioni/${registrazione.id}/valida`, { motivo: reason }
+          ));
+          this.registrazioniIva.set(aggiornata.documentoId, aggiornata);
+          await this.caricaEventiIva(aggiornata.id);
+          this.mostraSuccesso('Registrazione IVA validata. Non è ancora contabilizzata né inclusa nella liquidazione.');
+        } finally { this.documentoIvaInCorso = null; }
+      }
+    });
   }
 
   async riapriRegistrazioneIva(registrazione: RegistrazioneIva): Promise<void> {
-    const motivo = window.prompt('Motivo della riapertura (facoltativo):', 'Correzione dati');
-    if (motivo === null) return;
-    this.documentoIvaInCorso = registrazione.documentoId;
-    this.errore = '';
-    try {
-      const aggiornata = await firstValueFrom(this.http.post<RegistrazioneIva>(
-        `${environment.apiUrl}/iva/registrazioni/${registrazione.id}/riapri`,
-        { motivo }
-      ));
-      this.registrazioniIva.set(aggiornata.documentoId, aggiornata);
-      await this.caricaEventiIva(aggiornata.id);
-      this.mostraSuccesso('Registrazione riaperta per la revisione.');
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile riaprire la registrazione.';
-    } finally {
-      this.documentoIvaInCorso = null;
-    }
+    if (registrazione.stato !== 'VALIDATA' || this.documentoIvaInCorso !== null) return;
+    const documento = this.documenti.find(d => d.id === registrazione.documentoId);
+    this.actionDialog.open({
+      title: 'Riapri registrazione IVA',
+      description: 'La registrazione tornerà in revisione. I valori IVA potranno essere corretti; registri e prospetti dovranno essere ricontrollati. L’operazione non annulla né conferma una liquidazione e non genera scritture contabili.',
+      summary: [{ label: 'Registrazione', value: '#' + registrazione.id },
+        { label: 'Documento', value: (documento?.numeroDocumento || 'Documento') + ' · #' + registrazione.documentoId },
+        { label: 'Controparte', value: documento?.anagrafica?.denominazione || 'Non indicata' },
+        { label: 'Periodo', value: registrazione.dataRegistrazione },
+        { label: 'Stato attuale', value: this.nomeStatoRegistrazioneIva(registrazione.stato) },
+        { label: 'Stato previsto', value: 'Da verificare' }],
+      reasonRequired: true, reasonLabel: 'Motivo obbligatorio della riapertura',
+      reasonPlaceholder: 'Indica la correzione necessaria e il motivo della riapertura',
+      confirmLabel: 'Riapri registrazione',
+      execute: async ({ reason }) => {
+        this.documentoIvaInCorso = registrazione.documentoId;
+        try {
+          const aggiornata = await firstValueFrom(this.http.post<RegistrazioneIva>(
+            `${environment.apiUrl}/iva/registrazioni/${registrazione.id}/riapri`, { motivo: reason }
+          ));
+          if (aggiornata.stato !== 'DA_VERIFICARE') throw new Error('Il backend non ha restituito lo stato atteso DA_VERIFICARE.');
+          this.registrazioniIva.set(aggiornata.documentoId, aggiornata);
+          const eventi = await firstValueFrom(this.http.get<EventoRegistrazioneIva[]>(
+            `${environment.apiUrl}/iva/registrazioni/${registrazione.id}/eventi`
+          ));
+          this.eventiIva.set(registrazione.id, eventi);
+          const audit = eventi.find(e => e.tipo === 'RIAPERTURA' && e.motivo?.trim() === reason);
+          if (!audit?.utente || !audit.creatoIl || !audit.datiPrecedenti || !audit.datiSuccessivi) {
+            throw new Error('Riapertura eseguita, ma lo storico non restituisce utente, data, motivo e snapshot prima/dopo. Non ripetere l’operazione; verificare lo storico.');
+          }
+          let statoPrima = '';
+          let statoDopo = '';
+          try {
+            statoPrima = JSON.parse(audit.datiPrecedenti).stato || '';
+            statoDopo = JSON.parse(audit.datiSuccessivi).stato || '';
+          } catch {
+            throw new Error('Riapertura eseguita, ma gli snapshot di audit non sono leggibili. Non ripetere l’operazione; verificare lo storico.');
+          }
+          if (statoPrima !== 'VALIDATA' || statoDopo !== 'DA_VERIFICARE') {
+            throw new Error('Riapertura eseguita, ma lo storico non conferma la transizione VALIDATA → DA_VERIFICARE. Non ripetere l’operazione; verificare lo storico.');
+          }
+          this.eventiIvaCaricati.add(registrazione.id);
+          this.mostraSuccesso('Audit verificato: ' + audit.utente + ' · ' + audit.creatoIl + ' · ' +
+            statoPrima + ' → ' + statoDopo + ' · motivo: ' + audit.motivo);
+        } finally { this.documentoIvaInCorso = null; }
+      }
+    });
   }
 
   async caricaEventiIva(registrazioneId: number): Promise<void> {
@@ -991,18 +1033,24 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
             const riepilogo = await firstValueFrom(this.http.post<AnteprimaZipRiepilogo>(
               `${this.baseUrl}/importazioni/anteprima-zip-riepilogo`, form
             ));
-            const conferma = window.confirm(
-              'Anteprima ZIP: ' + riepilogo.fileXml + ' XML, ' + riepilogo.metadataIgnorati +
-              ' metadati ignorati, ' + riepilogo.errori + ' errori di parsing. Documenti analizzati: ' +
-              riepilogo.documentiAnalizzati + '. Hash archivio: ' + riepilogo.sha256Archivio +
-              '. Procedere con l’acquisizione in coda?'
-            );
-            if (!conferma) continue;
-            const elementi = await firstValueFrom(this.http.post<ImportazioneCodaView[]>(
-              `${this.baseUrl}/importazioni/acquisisci-zip`, form
-            ));
-            this.codaImportazioni.push(...elementi.map(elemento => this.mappaElementoCoda(elemento)));
-            acquisizionePersistita = true;
+            this.actionDialog.open({
+              title: 'Conferma acquisizione archivio ZIP',
+              description: 'L’archivio verrà acquisito nella coda per la revisione individuale. Nessuna fattura viene confermata o contabilizzata.',
+              summary: [{ label: 'File XML', value: String(riepilogo.fileXml) },
+                { label: 'Metadati ignorati', value: String(riepilogo.metadataIgnorati) },
+                { label: 'Errori parsing', value: String(riepilogo.errori) },
+                { label: 'Documenti analizzati', value: String(riepilogo.documentiAnalizzati) },
+                { label: 'SHA-256 archivio', value: riepilogo.sha256Archivio }],
+              confirmLabel: 'Acquisisci in coda',
+              execute: async () => {
+                const elementi = await firstValueFrom(this.http.post<ImportazioneCodaView[]>(
+                  `${this.baseUrl}/importazioni/acquisisci-zip`, form
+                ));
+                this.codaImportazioni.push(...elementi.map(elemento => this.mappaElementoCoda(elemento)));
+                acquisizionePersistita = true;
+                await this.caricaCodaImportazioni();
+              }
+            });
           } else if (nome.endsWith('.xml') || nome.endsWith('.pdf')) {
             if (file.size > 15 * 1024 * 1024) {
               this.codaImportazioni.push({ nomeFile: file.name, stato: 'ERRORE', errore: 'Il file supera il limite di 15 MB.' });

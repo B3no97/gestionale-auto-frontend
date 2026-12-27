@@ -4,10 +4,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContabilitaComponent } from './contabilita';
 import { environment } from '../../../environments/environment';
+import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
 describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   let http: HttpTestingController;
   let component: ContabilitaComponent;
+  let actionDialog: jasmine.SpyObj<ActionDialogService>;
   const apiUrl = environment.apiUrl;
 
   const caricaDatiIniziali = (): void => {
@@ -29,9 +31,11 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   };
 
   beforeEach(async () => {
+    actionDialog = jasmine.createSpyObj<ActionDialogService>('ActionDialogService', ['open']);
     await TestBed.configureTestingModule({
       imports: [ContabilitaComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActionDialogService, useValue: actionDialog }]
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -43,6 +47,19 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   });
 
   afterEach(() => http.verify());
+
+
+  it('apre modale interna per storno con data e motivo obbligatori, senza API anticipata', () => {
+    component.storna({ id: 45, stato: 'CONTABILIZZATA', stornoId: null,
+      descrizione: 'Fattura fornitore', dataRegistrazione: '2026-10-12' } as any);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.title).toBe('Storna scrittura contabilizzata');
+    expect(options.dateLabel).toContain('Data registrazione');
+    expect(options.reasonRequired).toBeTrue();
+    expect(options.summary?.map(x => x.value).join(' ')).toContain('#45');
+    http.expectNone(apiUrl + '/contabilita/prima-nota/45/storna');
+  });
 
   it('carica conti, causali, anagrafiche, prima nota e periodi tramite API simulate', () => {
     expect(component.anagrafiche.length).toBe(3);
@@ -232,9 +249,12 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(component.errore).toBe('Servizio non disponibile');
   });
 
-  it('contabilizza una bozza quadrata solo dopo conferma e con risposta simulata', async () => {
-    spyOn(window, 'confirm').and.returnValue(true);
-    const posting = component.contabilizza({ id: 61, stato: 'BOZZA', differenza: 0 } as any);
+  it('contabilizza una bozza quadrata solo tramite la conferma nella modale', async () => {
+    component.contabilizza({ id: 61, stato: 'BOZZA', differenza: 0, descrizione: 'Scrittura demo' } as any);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.confirmLabel).toBe('Contabilizza scrittura');
+    const posting = options.execute({ reason: '', date: '' });
     const request = http.expectOne(`${apiUrl}/contabilita/prima-nota/61/contabilizza`);
     expect(request.request.method).toBe('POST');
     request.flush({ id: 61, stato: 'CONTABILIZZATA' });
@@ -245,9 +265,12 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(component.successo).toContain('Scrittura contabilizzata');
   });
 
-  it('annulla una bozza soltanto con un motivo e conserva la risposta API simulata', async () => {
-    spyOn(window, 'prompt').and.returnValue('Annullamento fittizio');
-    const cancelling = component.annullaBozza({ id: 62, stato: 'BOZZA' } as any);
+  it('annulla una bozza soltanto con il motivo inserito nella modale', async () => {
+    component.annullaBozza({ id: 62, stato: 'BOZZA', descrizione: 'Bozza demo' } as any);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.reasonRequired).toBeTrue();
+    const cancelling = options.execute({ reason: 'Annullamento fittizio', date: '' });
     const request = http.expectOne(`${apiUrl}/contabilita/prima-nota/62/annulla`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body.motivo).toBe('Annullamento fittizio');
@@ -258,16 +281,20 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(component.successo).toContain('Bozza annullata');
   });
 
-  it('rifiuta date impossibili per lo storno senza inviare richieste', async () => {
-    spyOn(window, 'prompt').and.returnValue('2026-02-30');
-    await component.storna({ id: 63, stato: 'CONTABILIZZATA', stornoId: null } as any);
+  it('rifiuta date impossibili nel dialogo di storno senza inviare richieste', async () => {
+    component.storna({ id: 63, stato: 'CONTABILIZZATA', stornoId: null } as any);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    await expectAsync(options.execute({ reason: 'Rettifica', date: '2026-02-30' }))
+      .toBeRejectedWithError('Inserisci una data valida nel formato AAAA-MM-GG.');
     http.expectNone(`${apiUrl}/contabilita/prima-nota/63/storna`);
-    expect(component.errore).toContain('data valida');
   });
 
-  it('genera uno storno soltanto per una scrittura contabilizzata e invia motivo e data', async () => {
-    spyOn(window, 'prompt').and.returnValues('2026-06-30', 'Storno fittizio');
-    const reversing = component.storna({ id: 64, stato: 'CONTABILIZZATA', stornoId: null } as any);
+  it('genera lo storno dalla modale con motivo e data', async () => {
+    component.storna({ id: 64, stato: 'CONTABILIZZATA', stornoId: null } as any);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.reasonRequired).toBeTrue();
+    expect(options.dateLabel).toBeTruthy();
+    const reversing = options.execute({ date: '2026-06-30', reason: 'Storno fittizio' });
     const request = http.expectOne(`${apiUrl}/contabilita/prima-nota/64/storna`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ dataRegistrazione: '2026-06-30', motivo: 'Storno fittizio' });
@@ -278,15 +305,16 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(component.successo).toContain('Scrittura inversa generata');
   });
 
-  it('non contabilizza una bozza non quadrata o se la conferma viene annullata', async () => {
+  it('non contabilizza bozze non quadrate e chiede conferma interna per quelle quadrate', async () => {
     const nonQuadrata = { id: 50, stato: 'BOZZA', differenza: 10 } as any;
     await component.contabilizza(nonQuadrata);
     http.expectNone(`${apiUrl}/contabilita/prima-nota/50/contabilizza`);
+    expect(actionDialog.open).not.toHaveBeenCalled();
 
-    spyOn(window, 'confirm').and.returnValue(false);
-    const quadrata = { id: 51, stato: 'BOZZA', differenza: 0 } as any;
+    const quadrata = { id: 51, stato: 'BOZZA', differenza: 0, descrizione: 'Scrittura demo' } as any;
     await component.contabilizza(quadrata);
-    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    expect(actionDialog.open.calls.mostRecent().args[0].confirmLabel).toBe('Contabilizza scrittura');
     http.expectNone(`${apiUrl}/contabilita/prima-nota/51/contabilizza`);
   });
   
