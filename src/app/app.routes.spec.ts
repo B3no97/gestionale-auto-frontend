@@ -40,6 +40,10 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('contabilita/impostazioni')?.data?.['sezione']).toBe('conti');
   });
 
+  it('exposes the VECTO glossary as a canonical route', () => {
+    expect(findRoute('glossario')?.loadComponent).toBeTruthy();
+  });
+
   it('keeps old entry points as redirects instead of deleting routes', () => {
     expect(findRoute('iva')?.redirectTo).toBe('fiscale/registri');
     expect(findRoute('iva-revisione')?.redirectTo).toBe('fiscale/revisione-fatture');
