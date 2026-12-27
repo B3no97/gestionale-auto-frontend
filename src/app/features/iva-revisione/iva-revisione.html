@@ -17,7 +17,7 @@
       <span>Regole non-N5 attive: nessuna</span>
     </div>
     <p><strong>Prossima azione:</strong> {{ prossimaAzione }}.</p>
-    <p class="helper">La conferma della classificazione non valida la registrazione IVA. Le regole per aliquote e Nature diverse da N5 restano inattive finché Simone non approva esplicitamente ciascuna versione.</p>
+    <p class="helper">La conferma della classificazione non valida la registrazione IVA. Le regole per aliquote e Nature diverse da N5 restano inattive finché Simone non approva esplicitamente ciascuna versione. Anche N5 richiede metodo globale confermato e valido alla data documento.</p>
   </section>
   <div class="notice warning">Questa è un’area di revisione isolata. Le conferme restano nello snapshot amministrativo e non alimentano registrazioni IVA, registro margine, liquidazioni persistenti o F24. La detraibilità non viene mai dedotta quando è incerta.</div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
@@ -65,7 +65,7 @@
       <label>Eccezione fiscale
         <select [(ngModel)]="filtroEccezione" (ngModelChange)="pagina = 0">
           <option value="TUTTE">Tutte</option>
-          <option *ngFor="let code of ['QUADRATURA','SNAPSHOT_STALE','DIREZIONE','TIPO_DOCUMENTO','VEICOLO','PROVENIENZA','DETRAIBILITA','REVERSE_CHARGE','NOTE_CREDITO_DEBITO','PERMUTA','ACCONTO','UE_EXTRAUE','PERIODO_CHIUSO','DUPLICATO','REGOLA_ASSENTE','REGOLA_CONFLITTO','NATURA_NON_COHERENTE','ESIGIBILITA']" [value]="code">{{ code }}</option>
+          <option *ngFor="let code of ['QUADRATURA','SNAPSHOT_STALE','DIREZIONE','TIPO_DOCUMENTO','VEICOLO','PROVENIENZA','DETRAIBILITA','REVERSE_CHARGE','NOTE_CREDITO_DEBITO','PERMUTA','ACCONTO','UE_EXTRAUE','PERIODO_CHIUSO','DUPLICATO','METODO_MARGINE_NON_CONFERMATO','REGOLA_ASSENTE','REGOLA_CONFLITTO','NATURA_NON_COHERENTE','ESIGIBILITA']" [value]="code">{{ code }}</option>
         </select>
       </label>
       <button class="secondary" type="button" (click)="azzeraFiltri()">Azzera filtri</button>
