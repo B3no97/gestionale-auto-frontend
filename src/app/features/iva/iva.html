@@ -267,8 +267,7 @@
       </div>
       <div class="notice warning">Prospetto gestionale: stima imponibile e IVA inclusa nel margine, ripartendo il margine positivo per aliquota. Non è una liquidazione IVA ufficiale e non gestisce ancora esportazioni o altre operazioni non imponibili. La configurazione aziendale deve essere confermata e tutte le operazioni devono essere validate.</div>
       <div class="report-filters">
-        <label>Dal<input type="date" name="liquidazioneMargineDal" [(ngModel)]="liquidazioneMargineDal"></label>
-        <label>Al<input type="date" name="liquidazioneMargineAl" [(ngModel)]="liquidazioneMargineAl"></label>
+        <div class="period-readonly"><small>Periodo fiscale unico</small><strong>{{ periodoFiscale.etichetta }}</strong><span>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</span></div>
         <label>Saldo negativo iniziale (€)<input type="number" name="riportoNegativoIniziale" min="0" step="0.01" [(ngModel)]="riportoNegativoIniziale" placeholder="Solo prima chiusura"></label>
         <button type="button" class="primary" (click)="calcolaMargineGlobale()">Calcola prospetto</button>
         <button type="button" class="secondary" (click)="creaBozzaLiquidazioneMargine()" [disabled]="salvataggio">Salva bozza periodo</button>
@@ -614,8 +613,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Registro IVA operativo</h2><p>Include solo registrazioni validate. Le operazioni del margine restano distinte dal calcolo IVA ordinario.</p></div></div>
       <div class="report-filters">
-        <label>Dal<input type="date" name="registroDal" [(ngModel)]="registroDal"></label>
-        <label>Al<input type="date" name="registroAl" [(ngModel)]="registroAl"></label>
+        <div class="period-readonly"><small>Periodo fiscale unico</small><strong>{{ periodoFiscale.etichetta }}</strong><span>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</span></div>
         <button type="button" class="primary" (click)="caricaRegistro()" [disabled]="registroInCaricamento">{{ registroInCaricamento ? 'Generazione…' : 'Genera registro' }}</button>
       </div>
       <p class="notice success" *ngIf="registroSuccesso" role="status">{{ registroSuccesso }}</p>
