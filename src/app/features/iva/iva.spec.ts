@@ -1,3 +1,4 @@
+import { Subject } from 'rxjs';
 import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata } from './iva';
 import { propostaF24Trimestrale } from './iva-f24-proposta';
 
@@ -159,5 +160,44 @@ describe('etichette fiscali in italiano', () => {
     expect(componente.etichettaStatoRegistrazione('CONTABILIZZATA')).toBe('Contabilizzata');
     expect(componente.etichettaTrattamentoIva('REGIME_MARGINE')).toBe('Regime del margine');
     expect(componente.etichettaTrattamentoIva('REVERSE_CHARGE')).toBe('Inversione contabile');
+  });
+});
+
+
+describe('isolamento richieste IVA al cambio periodo', () => {
+  it('scarta la risposta del registro partita sul trimestre precedente', async () => {
+    const component = Object.create(IvaComponent.prototype) as IvaComponent;
+    const pending: Subject<any>[] = [];
+    let periodo = '2026-T3';
+    (component as any).http = {
+      get: () => { const request = new Subject<any>(); pending.push(request); return request; }
+    };
+    (component as any).apiUrl = '/api';
+    (component as any).periodoFiscale = {
+      periodo: () => periodo,
+      intervallo: () => periodo === '2026-T3'
+        ? { dal: '2026-07-01', al: '2026-09-30' }
+        : { dal: '2026-10-01', al: '2026-12-31' },
+      get etichetta() { return periodo === '2026-T3' ? 'T3 2026' : 'T4 2026'; }
+    };
+    (component as any).registroGenerazione = 0;
+    (component as any).mostraSuccesso = () => undefined;
+    component.registro = null;
+    component.registroSuccesso = '';
+    component.registroInCaricamento = false;
+    component.errore = '';
+
+    const richiestaT3 = component.caricaRegistro();
+    periodo = '2026-T4';
+    const richiestaT4 = component.caricaRegistro();
+    pending[0].next({ righe: [{ documentoId: 3 }] });
+    pending[0].complete();
+    await richiestaT3;
+    pending[1].next({ righe: [{ documentoId: 4 }] });
+    pending[1].complete();
+    await richiestaT4;
+
+    expect((component as any).registro?.righe[0].documentoId).toBe(4);
+    expect(component.registroSuccesso).toContain('T4 2026');
   });
 });

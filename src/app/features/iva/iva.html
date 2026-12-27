@@ -242,8 +242,9 @@
       <div class="empty" *ngIf="operazioni.length === 0">Nessuna operazione inserita.</div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="operazioni.length">
         <table>
-          <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo lordo</th><th>Aliquota</th><th>Stato</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Protocollo margine</th><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo lordo</th><th>Aliquota</th><th>Stato</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let op of operazioni">
+            <td>{{ op.numeroProtocollo ? (op.numeroProtocollo + '/' + op.annoProtocollo) : 'Non protocollata' }}</td>
             <td>{{ op.dataOperazione | date:'dd/MM/yyyy' }}</td>
             <td><strong>{{ op.targa }}</strong><small>{{ op.veicolo }}</small></td>
             <td>{{ op.numeroDocumento || ('#' + op.documentoId) }}<small>{{ op.dataDocumento | date:'dd/MM/yyyy' }}</small></td>
@@ -267,8 +268,7 @@
       </div>
       <div class="notice warning">Prospetto gestionale: stima imponibile e IVA inclusa nel margine, ripartendo il margine positivo per aliquota. Non è una liquidazione IVA ufficiale e non gestisce ancora esportazioni o altre operazioni non imponibili. La configurazione aziendale deve essere confermata e tutte le operazioni devono essere validate.</div>
       <div class="report-filters">
-        <label>Dal<input type="date" name="liquidazioneMargineDal" [(ngModel)]="liquidazioneMargineDal"></label>
-        <label>Al<input type="date" name="liquidazioneMargineAl" [(ngModel)]="liquidazioneMargineAl"></label>
+        <div class="period-readonly"><small>Periodo fiscale unico</small><strong>{{ periodoFiscale.etichetta }}</strong><span>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</span></div>
         <label>Saldo negativo iniziale (€)<input type="number" name="riportoNegativoIniziale" min="0" step="0.01" [(ngModel)]="riportoNegativoIniziale" placeholder="Solo prima chiusura"></label>
         <button type="button" class="primary" (click)="calcolaMargineGlobale()">Calcola prospetto</button>
         <button type="button" class="secondary" (click)="creaBozzaLiquidazioneMargine()" [disabled]="salvataggio">Salva bozza periodo</button>
@@ -414,8 +414,9 @@
       <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Puoi creare una bozza manuale qui sopra o generarla da un documento XML.</div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="registrazioni.length">
         <table>
-          <thead><tr><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th><th>Azioni</th></tr></thead>
+          <thead><tr><th>Protocollo</th><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let r of registrazioni">
+            <td>{{ r.numeroProtocollo ? (r.numeroProtocollo + '/' + r.annoProtocollo) : 'Non protocollata' }}<small>{{ r.registroProtocollo || '—' }}</small></td>
             <td><strong>#{{ r.documentoId }}</strong><small>{{ r.numeroDocumento || 'Numero non indicato' }}</small></td>
             <td>{{ r.dataDocumento | date:'dd/MM/yyyy' }}</td>
             <td>{{ r.direzione }}</td>
@@ -577,11 +578,13 @@
         <label *ngIf="!haLiquidazioneIvaPrecedente">Credito IVA iniziale (€)<input type="number" name="creditoIvaPrecedente" min="0" step="0.01" [(ngModel)]="creditoIvaPrecedente" placeholder="Inserire anche 0, se assente" required></label>
         <p *ngIf="haLiquidazioneIvaPrecedente" class="muted">Il credito sarà riportato automaticamente dalla liquidazione precedente confermata.</p>
         <p *ngIf="haBozzaIvaPrecedente" class="warning-text">Bozza precedente non chiusa: prima gestire il periodo precedente.</p>
-        <button type="button" class="primary" (click)="creaBozzaLiquidazionePeriodica()" [disabled]="salvataggio || haBozzaIvaPrecedente || (!haLiquidazioneIvaPrecedente && creditoIvaPrecedente == null)">Calcola e salva bozza</button>
+        <button type="button" class="primary" (click)="creaBozzaLiquidazionePeriodica()" [disabled]="salvataggio || caricamento || haBozzaIvaPrecedente || (!haLiquidazioneIvaPrecedente && creditoIvaPrecedente == null)">{{ salvataggio ? 'Salvataggio…' : 'Calcola e salva bozza' }}</button>
       </div>
     </section>
     <section class="panel">
       <div class="section-heading"><div><h2>Storico liquidazioni IVA</h2><p>Ogni periodo deve essere confermato in sequenza, senza salti.</p></div></div>
+      <p class="helper" *ngIf="liquidazioniInCaricamento" role="status">Aggiornamento storico liquidazioni…</p>
+      <p class="notice warning" *ngIf="liquidazioniErrore" role="alert">{{ liquidazioniErrore }}</p>
       <div class="empty" *ngIf="liquidazioniPeriodiche.length === 0">Nessuna liquidazione IVA salvata.</div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="liquidazioniPeriodiche.length">
         <table>
@@ -612,10 +615,10 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Registro IVA operativo</h2><p>Include solo registrazioni validate. Le operazioni del margine restano distinte dal calcolo IVA ordinario.</p></div></div>
       <div class="report-filters">
-        <label>Dal<input type="date" name="registroDal" [(ngModel)]="registroDal"></label>
-        <label>Al<input type="date" name="registroAl" [(ngModel)]="registroAl"></label>
-        <button type="button" class="primary" (click)="caricaRegistro()">Genera registro</button>
+        <div class="period-readonly"><small>Periodo fiscale unico</small><strong>{{ periodoFiscale.etichetta }}</strong><span>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</span></div>
+        <button type="button" class="primary" (click)="caricaRegistro()" [disabled]="registroInCaricamento">{{ registroInCaricamento ? 'Generazione…' : 'Genera registro' }}</button>
       </div>
+      <p class="notice success" *ngIf="registroSuccesso" role="status">{{ registroSuccesso }}</p>
       <div class="notice warning" *ngIf="registro">
         Il totale dei riepiloghi di vendita nel regime del margine è un importo documentale: non rappresenta il margine imponibile e non viene usato per calcolare l'IVA.
       </div>
@@ -630,8 +633,9 @@
       <div class="empty" *ngIf="registro && registro.righe.length === 0">Nessuna registrazione validata nel periodo.</div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="registro?.righe?.length">
         <table>
-          <thead><tr><th>Data reg.</th><th>Documento</th><th>Direzione</th><th>Riga</th><th>Aliquota/Natura</th><th>Trattamento</th><th>Imponibile</th><th>IVA</th><th>Detraibile</th></tr></thead>
+          <thead><tr><th>Protocollo</th><th>Data reg.</th><th>Documento</th><th>Direzione</th><th>Riga</th><th>Aliquota/Natura</th><th>Trattamento</th><th>Imponibile</th><th>IVA</th><th>Detraibile</th></tr></thead>
           <tbody><tr *ngFor="let r of registro?.righe">
+            <td>{{ r.numeroProtocollo ? (r.numeroProtocollo + '/' + r.annoProtocollo) : '—' }}<small>{{ r.registroProtocollo || '—' }}</small></td>
             <td>{{ r.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
             <td>#{{ r.documentoId }}<small>{{ r.numeroDocumento || 'Numero non indicato' }}</small></td>
             <td>{{ r.direzione }}</td>
@@ -674,7 +678,7 @@
           <small>Solo per la soglia di 100 euro del trimestrale per opzione; indicare l'importo effettivamente rinviato.</small>
         </label>
         <div class="form-actions wide">
-          <button type="button" class="primary" (click)="calcolaAnteprimaAggregata()" [disabled]="anteprimaInCaricamento">
+          <button type="button" class="primary" (click)="calcolaAnteprimaAggregata()" [disabled]="anteprimaInCaricamento || caricamento">
             {{ anteprimaInCaricamento ? 'Calcolo…' : 'Calcola anteprima IVA e F24' }}
           </button>
         </div>
@@ -693,8 +697,8 @@
       <p class="notice warning">{{ f24.nota }}</p>
       <p class="helper">Se il saldo deriva da uno scenario non ufficiale, il valore è soltanto indicativo. Le scadenze sono date nominali con slittamento del sabato/domenica; festività, proroghe e calendario 2027 devono essere verificati prima dell’uso.</p>
       <div class="form-actions">
-        <button type="button" class="secondary" (click)="esportaPropostaF24Csv()">Esporta prospetto CSV</button>
-        <button type="button" class="secondary" (click)="stampaPropostaF24()">Stampa prospetto</button>
+        <button type="button" class="secondary" (click)="esportaPropostaF24Csv()" [disabled]="!propostaF24Iva">Esporta prospetto CSV</button>
+        <button type="button" class="secondary" (click)="stampaPropostaF24()" [disabled]="!propostaF24Iva">Stampa prospetto</button>
       </div>
     </section>
     <section class="panel">

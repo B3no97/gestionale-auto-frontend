@@ -63,9 +63,15 @@ export class PeriodoFiscaleService {
 
   imposta(valore: string): void {
     if (!/^\d{4}-T[1-4]$/.test(valore) || valore === this.periodo()) return;
-    // Do not update the selected value optimistically: NavigationEnd will hydrate it from URL.
+    // Update the single in-memory source immediately; NavigationEnd then reconciles it with the URL.
+    const precedente = this.periodo();
+    this.periodo.set(valore);
     void this.router.navigate([], {
       queryParams: { periodo: valore }, queryParamsHandling: 'merge', replaceUrl: true
+    }).then(navigato => {
+      if (!navigato && this.periodo() === valore) this.periodo.set(precedente);
+    }).catch(() => {
+      if (this.periodo() === valore) this.periodo.set(precedente);
     });
   }
 
