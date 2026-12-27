@@ -30,9 +30,9 @@ describe('anteprima economica read-only', () => {
           tipologiaSpecialeDocumento: 'ORDINARIO_O_DA_VERIFICARE' }]
       },
       {
-        documentoId: 2, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO',
+        documentoId: 2, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO', statoRevisione: 'CONFERMATA_STAGING',
         righe: [{ numeroRiga: 1, naturaXml: null, imponibileXml: 100, impostaXml: 22,
-          trattamentoConfermato: 'ORDINARIO', percentualeDetraibilitaConfermata: 50,
+          trattamentoConfermato: 'ORDINARIO', percentualeDetraibilitaConfermata: 50, imponibileConfermato: 100, impostaConfermata: 22,
           categoriaEconomicaSuggerita: 'RIPARAZIONI', certezzaCategoriaEconomica: 'MEDIA',
           tipologiaSpecialeDocumento: 'ORDINARIO_O_DA_VERIFICARE' }]
       },
@@ -47,14 +47,15 @@ describe('anteprima economica read-only', () => {
     const repair = groups.find(group => group.categoria === 'RIPARAZIONI');
     expect(repair?.impostaDetraibileConfermata).toBe(11);
     const note = groups.find(group => group.tipologiaSpeciale === 'NOTE_CREDITO_DEBITO');
-    expect(note?.imponibile).toBe(-50);
-    expect(note?.imposta).toBe(-11);
+    expect(note?.imponibileXml).toBe(-50);
+    expect(note?.impostaXml).toBe(-11);
     expect(groups.every(group => group.documenti >= 1)).toBeTrue();
   });
 
   it('non inventa detraibilità e segnala le decisioni mancanti', () => {
     const groups = raggruppaAnteprimaEconomica([{
-      documentoId: 9, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+      documentoId: 9, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO', statoRevisione: 'DA_CONFERMARE',
+      proposteClassificazione: [{ numeroRiga: 1, trattamentoProposto: 'ORDINARIO', certezza: 'MEDIA', motivazione: 'Proposta da verificare', eccezioni: [] }],
       righe: [{ numeroRiga: 1, imponibileXml: 200, impostaXml: 44,
         trattamentoConfermato: 'ORDINARIO', categoriaEconomicaSuggerita: 'SERVIZI_GENERALI_DA_VERIFICARE',
         certezzaCategoriaEconomica: 'BASSA' }]
@@ -62,7 +63,7 @@ describe('anteprima economica read-only', () => {
     expect(groups[0].impostaDetraibileConfermata).toBeNull();
     expect(groups[0].righeDetraibilitaDaDecidere).toBe(1);
     expect(groups[0].decisioniSimone).toBeGreaterThan(0);
-    expect(groups[0].effettoLiquidazione).toContain('detraibilità da decidere');
+    expect(groups[0].effettoLiquidazione).toContain('Solo proposta');
   });
 });
 
