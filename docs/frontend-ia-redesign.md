@@ -154,6 +154,14 @@ La run Pages #32 ha creato il deployment per il commit `e92c978d6399f0d1fc3f5589
 - Il drawer carica e mostra gli eventi disponibili dall'endpoint storico della registrazione IVA (tipo, data, utente e motivo). La UI specifica che questo non è ancora l'audit completo dell'intero ciclo documento.
 - Test unitario aggiunto per verificare il caricamento dello storico IVA dal drawer.
 
+### Scadenziario documentale — fase 1
+
+- La route Contabilità → Scadenze usa il read model `GET /api/contabilita/scadenziario-documentale`.
+- Visualizza soltanto data scadenza e totale persistiti nel documento, più Dare/Avere della prima nota direttamente collegata.
+- Non presenta il totale documento come residuo; residuo certo resta falso, residuo incerto esplicito, pagamenti non verificabili e possibili pagamenti fuori sistema dichiarati.
+- Ricerca, paginazione, skeleton, empty state e retry API.
+- La gestione delle partite aperte resta subordinata a un modello persistente e ad autorizzazione schema.
+
 ### Residui e blocchi reali
 
 1. **Scadenziario — bloccato dal backend.** Non esiste endpoint/modello/DTO per partite aperte, scadenze, residui e incassi/pagamenti. La route è presente ma mostra il blocco esplicito, senza dati simulati.
