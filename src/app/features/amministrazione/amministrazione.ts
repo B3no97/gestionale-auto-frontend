@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -144,7 +144,7 @@ interface EventoRegistrazioneIva {
   templateUrl: './amministrazione.html',
   styleUrl: './amministrazione.scss'
 })
-export class AmministrazioneComponent implements OnInit {
+export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly baseUrl = `${environment.apiUrl}/amministrazione`;
@@ -160,6 +160,9 @@ export class AmministrazioneComponent implements OnInit {
   filtroStato: 'TUTTI' | 'BOZZA' | 'REGISTRATO' | 'IVA_DA_VERIFICARE' | 'IVA_CONFERMATA' | 'CONTABILIZZATO' = 'TUTTI';
   ordinamentoDocumenti: 'DATA_DESC' | 'DATA_ASC' | 'IMPORTO_DESC' = 'DATA_DESC';
   documentoDettaglio: Documento | null = null;
+  @ViewChild('dettaglioDrawer') dettaglioDrawer?: ElementRef<HTMLElement>;
+  private drawerFocusDaImpostare = false;
+  private elementoFocusDrawer: HTMLElement | null = null;
   paginaDocumenti = 0;
   readonly dimensionePaginaDocumenti = 10;
   get documentiAttivi(): Documento[] { return this.documenti.filter(d => d.stato !== 'ARCHIVIATO'); }
@@ -214,12 +217,50 @@ export class AmministrazioneComponent implements OnInit {
   }
 
   apriDettaglioDocumento(documento: Documento): void {
+    if (typeof document !== 'undefined') this.elementoFocusDrawer = document.activeElement as HTMLElement;
+    this.drawerFocusDaImpostare = true;
     this.documentoDettaglio = documento;
     void this.caricaAllegati(documento.id);
   }
 
+  ngAfterViewChecked(): void {
+    if (this.drawerFocusDaImpostare && this.dettaglioDrawer) {
+      this.drawerFocusDaImpostare = false;
+      this.dettaglioDrawer.nativeElement.focus();
+    }
+  }
+
+  gestisciTastieraDettaglio(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.chiudiDettaglioDocumento();
+      return;
+    }
+    if (event.key !== 'Tab' || !this.dettaglioDrawer) return;
+    const elementi = Array.from(this.dettaglioDrawer.nativeElement.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(el => el.offsetParent !== null);
+    if (!elementi.length) {
+      event.preventDefault();
+      this.dettaglioDrawer.nativeElement.focus();
+      return;
+    }
+    const primo = elementi[0];
+    const ultimo = elementi[elementi.length - 1];
+    if (event.shiftKey && (document.activeElement === primo || document.activeElement === this.dettaglioDrawer.nativeElement)) {
+      event.preventDefault();
+      ultimo.focus();
+    } else if (!event.shiftKey && (document.activeElement === ultimo || document.activeElement === this.dettaglioDrawer.nativeElement)) {
+      event.preventDefault();
+      primo.focus();
+    }
+  }
+
   chiudiDettaglioDocumento(): void {
     this.documentoDettaglio = null;
+    const precedente = this.elementoFocusDrawer;
+    this.elementoFocusDrawer = null;
+    if (precedente) setTimeout(() => precedente.focus());
   }
 
   cambiaVistaArchivio(vista: 'ATTIVI' | 'ARCHIVIATI'): void {
@@ -1117,6 +1158,13 @@ export class AmministrazioneComponent implements OnInit {
     this.sezione = sezione;
     this.errore = '';
     this.successo = '';
+  }
+
+  nomeRuoloAnagrafica(ruolo: Ruolo): string {
+    if (ruolo === 'CLIENTE') return 'Cliente';
+    if (ruolo === 'FORNITORE') return 'Fornitore';
+    if (ruolo === 'ENTRAMBI') return 'Cliente e fornitore';
+    return 'Altro';
   }
 
   nomeTipo(tipo: TipoDocumento): string {

@@ -20,10 +20,11 @@
 | `/admin/iva-revisione` | `/admin/fiscale/revisione-fatture` | Alias conservato |
 | IVA · Configurazione | `/admin/fiscale/impostazioni` | Route canonica, configurazione secondaria |
 | Workspace IVA · Periodo | `/admin/fiscale/periodo` | Step iniziale con trimestre condiviso e persistente |
+| Glossario | `/admin/glossario` | Nuova pagina di riferimento per stati, regimi e passaggi operativi |
 | IVA · Veicoli | `/admin/fiscale/veicoli` | Route canonica |
 | IVA · Registrazioni IVA | `/admin/fiscale/registrazioni` | Route canonica; lavorazione collegata alla revisione |
 | IVA · Registro IVA | `/admin/fiscale/registri` | Route canonica |
-| IVA · Registro margine | `/admin/fiscale/registro-margine` | Alias funzionale temporaneo; confluirà nella vista Registri |
+| IVA · Registro margine | `/admin/fiscale/registro-margine` | Sottovista del passo Registri; accessibile anche tramite alias storico |
 | IVA · Simulazione trimestrale / Anteprima | `/admin/fiscale/liquidazione` | Integrata nella stessa pagina della liquidazione; `/admin/fiscale/anteprima` resta alias storico |
 | IVA · Liquidazione IVA | `/admin/fiscale/liquidazione` | Route canonica |
 | IVA · Registro F24 | `/admin/fiscale/f24` | Route canonica |
@@ -36,7 +37,17 @@
 | Contabilità · Periodi | `/admin/contabilita/periodi` | Route canonica, configurazione secondaria |
 | Dashboard | `/admin/dashboard` | Aggiunto percorso operativo con CTA dirette |
 
-Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect.
+Le route canoniche selezionano le sezioni tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect verso i workspace canonici.
+
+## Avanzamento PR6 — Responsive, accessibilità e legacy
+
+- Tabelle rese regioni scorrevoli da tastiera, con etichetta accessibile, overflow orizzontale controllato e larghezza minima su mobile.
+- Drawer documento: focus iniziale, ciclo Tab/Shift+Tab contenuto, chiusura Escape e ripristino del focus al controllo che lo ha aperto.
+- Stepper e link di navigazione mantengono semantica da navigazione; stati e trattamenti fiscali sono esposti con etichette italiane nelle liste.
+- Aggiunto Glossario VECTO ricercabile per Documenti, IVA/regimi, Contabilità, F24/periodi, con route e voce sidebar.
+- Dashboard: alert fiscali prioritizzati per quadrature, revisione, bozze liquidazione e F24, con CTA al passaggio esatto. Le fonti sono esclusivamente GET già esistenti; in caso di errore viene mostrato retry e non uno stato vuoto rassicurante.
+- `prefers-reduced-motion`, focus-visible, label e regioni tabelle uniformati.
+- Le route storiche `iva`, `iva-revisione`, `fiscale/anteprima`, `fiscale/registro-margine` e le sezioni amministrative/contabili sono mantenute o reindirizzate ai workspace canonici; nessuna API è stata rimossa.
 
 ## Avanzamento PR5 — Contabilità
 

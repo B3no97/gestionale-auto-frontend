@@ -98,3 +98,15 @@ describe('saldo liquidazione ufficiale', () => {
     expect(componente.saldoUfficialeLiquidazione(confermata)).toBe(1327.41);
   });
 });
+
+
+describe('etichette fiscali in italiano', () => {
+  it('traduce stati e trattamenti senza modificare gli enum API', () => {
+    const componente = Object.create(IvaComponent.prototype) as IvaComponent;
+    expect(componente.etichettaStatoVerifica('DA_VERIFICARE')).toBe('Da verificare');
+    expect(componente.etichettaStatoOperazione('VALIDATA')).toBe('Validata');
+    expect(componente.etichettaStatoRegistrazione('CONTABILIZZATA')).toBe('Contabilizzata');
+    expect(componente.etichettaTrattamentoIva('REGIME_MARGINE')).toBe('Regime del margine');
+    expect(componente.etichettaTrattamentoIva('REVERSE_CHARGE')).toBe('Inversione contabile');
+  });
+});

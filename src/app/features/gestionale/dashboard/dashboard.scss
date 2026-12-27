@@ -38,3 +38,23 @@
   .workflow-steps { grid-template-columns: 1fr; }
   .workflow-steps a { min-height: 64px; }
 }
+
+
+.fiscal-alert-panel { display: grid; gap: 12px; margin: 20px 0 28px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.fiscal-alert-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fiscal-alert-heading h2 { margin: 0; font-size: 19px; color: var(--ink); }
+.fiscal-alert-heading a { color: var(--primary); font-size: 12px; font-weight: 800; text-decoration: none; }
+.fiscal-alert-list { display: grid; gap: 8px; }
+.fiscal-alert { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: var(--radius-sm); }
+.fiscal-alert.critical { border-left-color: var(--danger); }
+.fiscal-alert.attention { border-left-color: var(--warning); }
+.alert-count { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-subtle); color: var(--ink); font-size: 13px; font-weight: 900; }
+.fiscal-alert strong { color: var(--ink); font-size: 13px; }
+.fiscal-alert p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+.fiscal-alert a { color: var(--primary); font-size: 12px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.fiscal-alert-empty { padding: 14px; color: var(--muted); background: var(--surface-subtle); border-radius: var(--radius-sm); font-size: 13px; }
+.fiscal-alert-loading { display: grid; gap: 8px; color: var(--muted); font-size: 12px; }
+.fiscal-alert-loading .skeleton-line { display: block; width: 60%; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #edf0f1 25%, #f7f8f8 50%, #edf0f1 75%); background-size: 200% 100%; animation: fiscal-dashboard-shimmer 1.4s ease infinite; }
+@keyframes fiscal-dashboard-shimmer { to { background-position: -200% 0; } }
+@media (max-width: 700px) { .fiscal-alert-heading { flex-direction: column; } .fiscal-alert { grid-template-columns: 34px minmax(0, 1fr); } .fiscal-alert a { grid-column: 2; white-space: normal; } }
+@media (prefers-reduced-motion: reduce) { .fiscal-alert-loading .skeleton-line { animation: none; } }

@@ -311,6 +311,23 @@ export class ContabilitaComponent implements OnInit {
   paginaPartitarioPrecedente(): void { this.paginaPartitario = Math.max(0, this.paginaPartitario - 1); }
   paginaPartitarioSuccessiva(): void { this.paginaPartitario = Math.min(this.numeroPaginePartitario - 1, this.paginaPartitario + 1); }
 
+  nomeTipoDocumento(tipo: string): string {
+    const etichette: Record<string, string> = {
+      FATTURA_ACQUISTO: 'Fattura di acquisto', FATTURA_VENDITA: 'Fattura di vendita',
+      NOTA_CREDITO: 'Nota di credito', NOTA_DEBITO: 'Nota di debito',
+      ATTO_ACQUISTO: 'Atto di acquisto', ATTO_VENDITA: 'Atto di vendita',
+      RICEVUTA: 'Ricevuta', SPESE: 'Spese', ALTRO: 'Altro'
+    };
+    return etichette[tipo] || 'Tipo documento non specificato';
+  }
+
+  nomeRuoloAnagrafica(ruolo: string): string {
+    if (ruolo === 'CLIENTE') return 'Cliente';
+    if (ruolo === 'FORNITORE') return 'Fornitore';
+    if (ruolo === 'ENTRAMBI') return 'Cliente e fornitore';
+    return 'Altro';
+  }
+
   etichettaStatoPrimaNota(stato: StatoPrimaNota): string {
     if (stato === 'BOZZA') return 'Bozza';
     if (stato === 'CONTABILIZZATA') return 'Contabilizzata';

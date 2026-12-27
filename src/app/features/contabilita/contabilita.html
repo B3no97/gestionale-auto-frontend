@@ -67,7 +67,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Piano dei conti</h2><p>Conti di gruppo e conti movimentabili.</p></div></div>
       <div class="empty" *ngIf="!caricamento && conti.length === 0">Il piano dei conti è vuoto. Inserisci prima i conti utilizzati dalla tua contabilità.</div>
-      <div class="table-wrap" *ngIf="conti.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="conti.length">
         <table>
           <thead><tr><th>Codice</th><th>Descrizione</th><th>Classe</th><th>Padre</th><th>Tipo</th><th>Partitario</th><th>Stato</th></tr></thead>
           <tbody>
@@ -112,7 +112,7 @@
           <select name="anagraficaCausale" [(ngModel)]="nuovaCausale.anagraficaId" (ngModelChange)="cambiaAnagraficaCausale($event)">
             <option [ngValue]="null">Regola generica · tutte le controparti</option>
             <option *ngFor="let anagrafica of anagrafiche" [ngValue]="anagrafica.id">
-              {{ anagrafica.denominazione }} · {{ anagrafica.ruolo }}
+              {{ anagrafica.denominazione }} · {{ nomeRuoloAnagrafica(anagrafica.ruolo) }}
             </option>
           </select>
         </label>
@@ -163,13 +163,13 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Causali configurate</h2><p>Le regole specifiche hanno priorità su quelle generiche. Solo quelle specifiche possono essere abilitate alla contabilizzazione automatica.</p></div></div>
       <div class="empty" *ngIf="!caricamento && causali.length === 0">Nessuna causale configurata. Crea una regola per iniziare ad automatizzare le registrazioni.</div>
-      <div class="table-wrap" *ngIf="causali.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="causali.length">
         <table>
           <thead><tr><th>Codice</th><th>Tipo documento</th><th>Controparte</th><th>Righe</th><th>Autocontabilizzazione</th><th>Stato</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let causale of causali">
               <td><strong>{{ causale.codice }}</strong><small>{{ causale.descrizione }} · v{{ causale.versione }}</small></td>
-              <td>{{ causale.tipoDocumento }}</td>
+              <td>{{ nomeTipoDocumento(causale.tipoDocumento) }}</td>
               <td>{{ causale.anagraficaDenominazione || 'Generica' }}</td>
               <td>{{ causale.righe.length }}</td>
               <td>{{ causale.autocontabilizza ? 'Attiva' : 'Solo bozza' }}</td>
@@ -270,7 +270,7 @@
       <div class="empty" *ngIf="!caricamento && primaNotaFiltrata.length === 0">
         {{ primaNota.length ? 'Nessuna scrittura corrisponde ai filtri.' : 'Nessuna scrittura presente.' }}
       </div>
-      <div class="table-wrap" *ngIf="!caricamento && primaNotaPaginata.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!caricamento && primaNotaPaginata.length">
         <table>
           <thead><tr><th>Data</th><th>Descrizione</th><th>Origine</th><th>Dare</th><th>Avere</th><th>Differenza</th><th>Stato</th><th></th></tr></thead>
           <tbody>
@@ -340,7 +340,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Periodi registrati</h2><p>Le contabilizzazioni sono ammesse solo nelle date comprese in un periodo aperto.</p></div></div>
       <div class="empty" *ngIf="periodi.length === 0">Nessun periodo contabile configurato.</div>
-      <div class="table-wrap" *ngIf="periodi.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="periodi.length">
         <table>
           <thead><tr><th>Esercizio</th><th>Dal</th><th>Al</th><th>Stato</th><th>Chiuso da</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let periodo of periodi">
@@ -379,7 +379,7 @@
         <span [class.unbalanced]="differenzaSaldoFinaleBilancio !== 0">Quadratura finale <strong>{{ formattaEuro(differenzaSaldoFinaleBilancio) }}</strong></span>
       </div>
       <div class="empty" *ngIf="bilancio.length === 0">Nessun saldo o movimento contabilizzato fino alla data finale. Seleziona le date e genera il report.</div>
-      <div class="table-wrap" *ngIf="bilancio.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="bilancio.length">
         <table>
           <thead><tr><th>Conto</th><th>Classe</th><th>Apertura Dare</th><th>Apertura Avere</th><th>Movimenti Dare</th><th>Movimenti Avere</th><th>Saldo finale Dare</th><th>Saldo finale Avere</th></tr></thead>
           <tbody><tr *ngFor="let riga of bilancio">
@@ -407,7 +407,7 @@
         <button type="button" class="secondary" (click)="caricaMastro()" [disabled]="!contoMastroId">Carica mastro</button>
       </div>
       <div class="empty" *ngIf="mastro.length === 0">Seleziona un conto per visualizzarne il mastro.</div>
-      <div class="table-wrap" *ngIf="mastro.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="mastro.length">
         <table>
           <thead><tr><th>Data</th><th>Scrittura</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>
           <tbody><tr *ngFor="let riga of mastro">
@@ -459,7 +459,7 @@
         <input type="search" [(ngModel)]="ricercaPartitario" (ngModelChange)="paginaPartitario = 0" placeholder="Documento, conto o descrizione">
       </label>
       <div class="empty" *ngIf="partitarioCaricato && partitarioFiltrato.length === 0">Nessun saldo iniziale o movimento corrisponde ai filtri.</div>
-      <div class="table-wrap" *ngIf="partitarioCaricato && partitarioPaginato.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="partitarioCaricato && partitarioPaginato.length">
         <table>
           <thead><tr><th>Data</th><th>Scrittura</th><th>Conto</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>
           <tbody><tr *ngFor="let riga of partitarioPaginato">

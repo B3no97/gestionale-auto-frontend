@@ -130,6 +130,10 @@ export const routes: Routes = [
       {
         path: 'report',
         loadComponent: () => import('./features/gestionale/report').then(m => m.ReportComponent)
+      },
+      {
+        path: 'glossario',
+        loadComponent: () => import('./features/glossario/glossario').then(m => m.GlossarioComponent)
       }
     ]
   },
