@@ -197,7 +197,7 @@ describe('isolamento richieste IVA al cambio periodo', () => {
     pending[1].complete();
     await richiestaT4;
 
-    expect(component.registro?.righe[0].documentoId).toBe(4);
+    expect((component as any).registro?.righe[0].documentoId).toBe(4);
     expect(component.registroSuccesso).toContain('T4 2026');
   });
 });
