@@ -486,7 +486,8 @@ describe('contratto UI Campione T3', () => {
     expect(http.post).not.toHaveBeenCalled();
     expect(component.campioneT3Conferma).toBeNull();
     expect(component.campioneT3Errore).toContain('disabilitata');
-  });});
+  });
+});
 
 
 describe('selezione esplicita documenti rappresentativi Campione T3', () => {
