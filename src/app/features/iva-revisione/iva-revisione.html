@@ -27,7 +27,7 @@
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
   <section class="panel rule-manager">
     <header><div><p class="eyebrow">MOTORE DI CLASSIFICAZIONE</p><h2>Regole IVA non-N5 versionate</h2>
-      <p class="helper">Nessuna regola è attiva per impostazione predefinita. Ogni versione richiede approvazione esplicita di Simone e attivazione separata.</p></div>
+      <p class="helper">Nessuna regola è attiva per impostazione predefinita. L’approvazione richiede la frase esplicita di Simone e l’account autenticato configurato in VECTO_IVA_REGOLE_APPROVATORE_USERNAME; l’attivazione resta separata e richiede un’anteprima impatto aggiornata.</p></div>
       <button class="secondary" type="button" (click)="nuovaRegola()">Nuova bozza</button></header>
     <div class="edit-grid">
       <label>Nome regola <input [(ngModel)]="regolaDraft.nome" maxlength="120"></label>
