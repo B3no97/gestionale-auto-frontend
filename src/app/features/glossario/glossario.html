@@ -1,0 +1,33 @@
+<main class="page glossary-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">RIFERIMENTO OPERATIVO</p>
+      <h1>Glossario VECTO</h1>
+      <p class="subtitle">Significato degli stati, dei passaggi fiscali e dei termini contabili.</p>
+    </div>
+    <div class="heading-meta">{{ vociFiltrate.length }} voci</div>
+  </header>
+  <div class="notice" role="note">Le etichette descrivono lo stato operativo. I codici tecnici sono conservati nei dettagli e nell’audit, non usati come linguaggio principale delle liste.</div>
+  <div class="glossary-filters">
+    <label>Ricerca
+      <input type="search" [(ngModel)]="ricerca" placeholder="Cerca un termine o una descrizione" aria-label="Cerca nel glossario">
+    </label>
+    <label>Categoria
+      <select [(ngModel)]="categoria" aria-label="Filtra per categoria">
+        <option value="TUTTE">Tutte le categorie</option>
+        <option value="Documenti">Documenti</option>
+        <option value="IVA e regimi">IVA e regimi</option>
+        <option value="Contabilità">Contabilità</option>
+        <option value="F24 e periodi">F24 e periodi</option>
+      </select>
+    </label>
+  </div>
+  <section class="glossary-list" aria-live="polite">
+    <article class="glossary-item" *ngFor="let voce of vociFiltrate">
+      <div class="glossary-term"><h2>{{ voce.termine }}</h2><span>{{ voce.categoria }}</span></div>
+      <p>{{ voce.descrizione }}</p>
+      <p class="glossary-detail" *ngIf="voce.dettaglio">{{ voce.dettaglio }}</p>
+    </article>
+    <div class="empty" *ngIf="!vociFiltrate.length">Nessun termine corrisponde alla ricerca. Prova a modificare il testo o la categoria.</div>
+  </section>
+</main>
