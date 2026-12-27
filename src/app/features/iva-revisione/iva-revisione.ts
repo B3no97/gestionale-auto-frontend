@@ -130,7 +130,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
       : payload.versioneEndpoint === environment.apiContractVersion ? 'VERSIONE_ATTESA'
-      : 'VERSIONE_PRECEDENTE_COMPATIBILE',
+      : 'VERSIONE_NON_ALLINEATA',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
     conteggi: compatibile ? payload.conteggi : null,
