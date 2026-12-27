@@ -157,8 +157,11 @@ export interface GruppoAnteprimaEconomica {
   detraibilita: string;
   documenti: number;
   righe: number;
-  imponibile: number;
-  imposta: number;
+  righeConfermate: number;
+  imponibileXml: number;
+  imponibileConfermato: number | null;
+  impostaXml: number;
+  impostaConfermata: number | null;
   impostaDetraibileConfermata: number | null;
   righeDetraibilitaDaDecidere: number;
   decisioniSimone: number;
@@ -175,34 +178,45 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
       const categoria = row.categoriaEconomicaSuggerita
         || (row.naturaXml?.toUpperCase() === 'N5' ? 'VEICOLO_N5' : 'SERVIZI_GENERALI_DA_VERIFICARE');
       const proposta = (doc.proposteClassificazione || []).find(item => item.numeroRiga === row.numeroRiga);
-      const trattamento = row.trattamentoConfermato && row.trattamentoConfermato !== 'DA_VERIFICARE'
-        ? row.trattamentoConfermato : proposta?.trattamentoProposto || 'DA_VERIFICARE';
-      const pct = typeof row.percentualeDetraibilitaConfermata === 'number'
+      const confermata = doc.statoRevisione === 'CONFERMATA_STAGING'
+        && !!row.trattamentoConfermato && row.trattamentoConfermato !== 'DA_VERIFICARE';
+      const trattamento = confermata ? row.trattamentoConfermato! : proposta?.trattamentoProposto || 'DA_VERIFICARE';
+      const pct = confermata && typeof row.percentualeDetraibilitaConfermata === 'number'
         ? row.percentualeDetraibilitaConfermata : null;
       const detraibilita = pct === null ? 'DA_DECIDERE' : String(pct) + '%';
       const speciale = row.tipologiaSpecialeDocumento || 'ORDINARIO_O_DA_VERIFICARE';
-      const chiave = [categoria, speciale, trattamento, detraibilita].join('|');
+      const direzione = doc.direzioneSuggerita || 'DA_VERIFICARE';
+      const chiave = [categoria, speciale, trattamento, detraibilita, direzione].join('|');
       if (!groups.has(chiave)) groups.set(chiave, {
         chiave, categoria, tipologiaSpeciale: speciale, trattamento, detraibilita,
-        documentiIds: new Set<number>(), righe: 0, imponibile: 0, imposta: 0,
-        detraibile: 0, detraibileConosciuta: false, righeDetraibilitaDaDecidere: 0,
-        decisioniSimone: 0, incertezze: 0, direzioni: new Set<string>()
+        documentiIds: new Set<number>(), direzioni: new Set<string>(), righe: 0, righeConfermate: 0,
+        imponibileXml: 0, impostaXml: 0, imponibileConfermato: 0, impostaConfermata: 0,
+        detraibile: 0, confermati: 0, detraibileConosciuta: false, impostaConfermataConosciuta: false,
+        righeDetraibilitaDaDecidere: 0, decisioniSimone: 0, incertezze: 0
       });
       const group = groups.get(chiave);
       group.documentiIds.add(doc.documentoId);
-      group.direzioni.add(doc.direzioneSuggerita || 'DA_VERIFICARE');
+      group.direzioni.add(direzione);
       group.righe++;
-      group.imponibile += Number(row.imponibileConfermato ?? row.imponibileXml ?? 0) * sign;
-      group.imposta += Number(row.impostaConfermata ?? row.impostaXml ?? 0) * sign;
-      const isPurchase = doc.direzioneSuggerita === 'ACQUISTO';
-      if (isPurchase && ['ORDINARIO', 'REVERSE_CHARGE'].includes(trattamento)) {
-        if (pct === null) group.righeDetraibilitaDaDecidere++;
-        else {
-          group.detraibileConosciuta = true;
-          group.detraibile += Number(row.impostaConfermata ?? row.impostaXml ?? 0) * pct / 100 * sign;
+      group.imponibileXml += Number(row.imponibileXml ?? 0) * sign;
+      group.impostaXml += Number(row.impostaXml ?? 0) * sign;
+      if (confermata) {
+        group.righeConfermate++;
+        if (typeof row.imponibileConfermato === 'number') group.imponibileConfermato += row.imponibileConfermato * sign;
+        if (typeof row.impostaConfermata === 'number') {
+          group.impostaConfermataConosciuta = true;
+          group.impostaConfermata += row.impostaConfermata * sign;
         }
       }
-      if (!row.trattamentoConfermato || row.trattamentoConfermato === 'DA_VERIFICARE') group.decisioniSimone++;
+      const isPurchase = direzione === 'ACQUISTO';
+      if (isPurchase && ['ORDINARIO', 'REVERSE_CHARGE'].includes(trattamento)) {
+        if (pct === null) group.righeDetraibilitaDaDecidere++;
+        else if (typeof row.impostaConfermata === 'number') {
+          group.detraibileConosciuta = true;
+          group.detraibile += row.impostaConfermata * pct / 100 * sign;
+        }
+      }
+      if (!confermata) group.decisioniSimone++;
       if (isPurchase && ['ORDINARIO', 'REVERSE_CHARGE'].includes(trattamento) && pct === null) group.decisioniSimone++;
       if (['BASSA', 'PROPOSTA_N5_DA_PROVARE'].includes(row.certezzaCategoriaEconomica || '')) group.incertezze++;
       if (['MISTO_DA_VERIFICARE', 'SERVIZI_GENERALI_DA_VERIFICARE'].includes(categoria)) group.incertezze++;
@@ -210,20 +224,25 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
   }
   return [...groups.values()].map(group => {
     const directions = [...group.direzioni];
-    let effettoLiquidazione = 'Escluso dal calcolo automatico: trattamento da decidere';
-    if (group.trattamento === 'REGIME_MARGINE') effettoLiquidazione = 'Concorre al prospetto del margine; non equivale a IVA ordinaria';
-    else if (group.trattamento === 'ORDINARIO' && directions.includes('VENDITA')) effettoLiquidazione = 'IVA a debito ordinaria, subordinata alla revisione';
-    else if (group.trattamento === 'ORDINARIO' && directions.includes('ACQUISTO'))
+    let effettoLiquidazione = 'Solo proposta: non alimenta la liquidazione';
+    if (group.righeConfermate > 0 && group.trattamento === 'REGIME_MARGINE')
+      effettoLiquidazione = 'Trattamento confermato in staging: concorre al prospetto margine, non equivale a liquidazione';
+    else if (group.righeConfermate > 0 && group.trattamento === 'ORDINARIO' && directions.includes('VENDITA'))
+      effettoLiquidazione = 'Base confermata: IVA a debito ordinaria in anteprima';
+    else if (group.righeConfermate > 0 && group.trattamento === 'ORDINARIO' && directions.includes('ACQUISTO'))
       effettoLiquidazione = group.detraibilita === 'DA_DECIDERE'
-        ? 'IVA a credito sospesa: detraibilità da decidere'
-        : 'IVA a credito limitata alla percentuale confermata';
-    else if (group.trattamento === 'REVERSE_CHARGE')
-      effettoLiquidazione = 'IVA a debito reverse; credito acquisto solo con detraibilità confermata';
+        ? 'Credito sospeso: detraibilità non confermata'
+        : 'Credito limitato alla percentuale esplicitamente confermata';
+    else if (group.righeConfermate > 0 && group.trattamento === 'REVERSE_CHARGE')
+      effettoLiquidazione = 'Reverse charge: richiede aliquota e detrazione verificate separatamente';
     return {
       chiave: group.chiave, categoria: group.categoria, tipologiaSpeciale: group.tipologiaSpeciale,
       trattamento: group.trattamento, detraibilita: group.detraibilita,
-      documenti: group.documentiIds.size, righe: group.righe,
-      imponibile: Number(group.imponibile.toFixed(2)), imposta: Number(group.imposta.toFixed(2)),
+      documenti: group.documentiIds.size, righe: group.righe, righeConfermate: group.righeConfermate,
+      imponibileXml: Number(group.imponibileXml.toFixed(2)),
+      imponibileConfermato: group.righeConfermate > 0 ? Number(group.imponibileConfermato.toFixed(2)) : null,
+      impostaXml: Number(group.impostaXml.toFixed(2)),
+      impostaConfermata: group.impostaConfermataConosciuta ? Number(group.impostaConfermata.toFixed(2)) : null,
       impostaDetraibileConfermata: group.detraibileConosciuta ? Number(group.detraibile.toFixed(2)) : null,
       righeDetraibilitaDaDecidere: group.righeDetraibilitaDaDecidere,
       decisioniSimone: group.decisioniSimone, incertezze: group.incertezze, effettoLiquidazione, direzioni: directions
