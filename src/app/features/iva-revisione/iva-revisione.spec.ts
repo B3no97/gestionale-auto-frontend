@@ -2,6 +2,7 @@ import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompl
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 
 
 describe('ambito audit nel percorso IVA', () => {
@@ -392,5 +393,77 @@ describe('eleggibilità e coda eccezioni IVA', () => {
     expect(c.documentiFiltrati.map(d => d.documentoId)).toEqual([1]);
     expect(c.documenti.length).toBe(2);
     expect(c.documentiConEccezioni).toBe(2);
+  });
+});
+
+
+describe('contratto UI Campione T3', () => {
+  function creaComponenteConHttp(): { component: any; http: jasmine.SpyObj<any> } {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    const http = jasmine.createSpyObj('HttpClient', ['get', 'post']);
+    http.get.and.returnValue(of({ documenti: [{ documentoId: 42 }] }));
+    http.post.and.returnValue(of({ origine: 'CAMPIONE_T3', applicato: false }));
+    component.http = http;
+    // environment.apiUrl termina già con /api: i path delle feature non devono ripeterlo.
+    component.apiUrl = 'https://backend.example/api';
+    component.dal = '2026-07-01';
+    component.al = '2026-09-30';
+    component.campioneT3Documenti = [];
+    component.campioneT3Selezionati = new Set<number>([42, 43]);
+    component.campioneT3Dettaglio = { documentoId: 42 };
+    component.campioneT3Caricamento = false;
+    component.campioneT3Errore = '';
+    component.campioneT3Anteprima = null;
+    component.campioneT3Aggregata = null;
+    component.campioneT3Conferma = null;
+    component.campioneT3VeicoloId = null;
+    component.campioneT3ConfermaVeicoloManuale = false;
+    component.campioneT3Ruolo = 'ACQUISTO';
+    component.campioneT3Provenienza = false;
+    component.campioneT3NonDetrazione = false;
+    component.campioneT3Classificazione = 'CAMPIONE_T3_DA_VALUTARE';
+    component.campioneT3Trattamento = 'NON_APPLICATO';
+    component.campioneT3Motivazione = '';
+    return { component, http };
+  }
+
+  it('carica il periodo sulla route backend canonica senza doppio prefisso /api', async () => {
+    const { component, http } = creaComponenteConHttp();
+    await component.caricaCampioneT3();
+
+    expect(http.get).toHaveBeenCalledWith(
+      'https://backend.example/api/iva/campione-t3/documenti',
+      { params: { dal: '2026-07-01', al: '2026-09-30' } }
+    );
+    expect(component.campioneT3Documenti).toEqual([{ documentoId: 42 }]);
+  });
+
+  it('mantiene allineate le route di dettaglio, anteprima e anteprima aggregata', async () => {
+    const { component, http } = creaComponenteConHttp();
+    await component.dettaglioCampioneT3(42);
+    await component.anteprimaCampioneT3();
+    await component.anteprimaAggregataCampioneT3();
+
+    expect(http.get.calls.argsFor(0)[0]).toBe('https://backend.example/api/iva/campione-t3/documenti/42');
+    expect(http.get.calls.argsFor(1)[0]).toBe('https://backend.example/api/iva/campione-t3/documenti/42/anteprima');
+    expect(http.post.calls.argsFor(0)).toEqual([
+      'https://backend.example/api/iva/campione-t3/anteprima-aggregata',
+      { documentoIds: [42, 43] }
+    ]);
+  });
+
+  it('invia la conferma esclusivamente alla route campione e mantiene applicato=false', async () => {
+    const { component, http } = creaComponenteConHttp();
+    await component.confermaCampioneT3();
+
+    expect(http.post.calls.argsFor(0)[0]).toBe(
+      'https://backend.example/api/iva/campione-t3/documenti/42/conferma-campione'
+    );
+    expect(http.post.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
+      ruoloPratica: 'ACQUISTO',
+      classificazione: 'CAMPIONE_T3_DA_VALUTARE',
+      trattamento: 'NON_APPLICATO'
+    }));
+    expect(component.campioneT3Conferma).toEqual({ origine: 'CAMPIONE_T3', applicato: false });
   });
 });
