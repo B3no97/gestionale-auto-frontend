@@ -1,4 +1,5 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 
 export interface IntervalloFiscale {
   dal: string;
@@ -10,7 +11,9 @@ export interface IntervalloFiscale {
 @Injectable({ providedIn: 'root' })
 export class PeriodoFiscaleService {
   private readonly storageKey = 'vecto.periodo-fiscale';
+  private readonly router = inject(Router);
   readonly periodo = signal(this.leggiPeriodo());
+  readonly versioneDati = signal(0);
   readonly intervallo = computed<IntervalloFiscale>(() => {
     const [annoRaw, trimestreRaw] = this.periodo().split('-T');
     const anno = Number(annoRaw);
@@ -24,8 +27,48 @@ export class PeriodoFiscaleService {
     };
   });
 
+  constructor() {
+    this.router.routerState.root.queryParamMap.subscribe(params => {
+      const daUrl = params.get('periodo');
+      if (daUrl && /^\\d{4}-T[1-4]$/.test(daUrl) && daUrl !== this.periodo()) {
+        this.impostaDaUrl(daUrl);
+      }
+    });
+  }
+
+  get opzioni(): { value: string; label: string }[] {
+    const oggi = new Date();
+    const annoCorrente = oggi.getFullYear();
+    const valori: { value: string; label: string }[] = [];
+    for (let anno = annoCorrente - 2; anno <= annoCorrente + 1; anno++) {
+      for (let trimestre = 1; trimestre <= 4; trimestre++) {
+        valoresPush(valori, anno, trimestre);
+      }
+    }
+    const selected = this.periodo();
+    if (!valori.some(o => o.value === selected)) {
+      const [anno, trimestre] = selected.split('-T');
+      valori.push({ value: selected, label: `T${trimestre} ${anno}` });
+    }
+    return valori.sort((a, b) => b.value.localeCompare(a.value));
+  }
+
   imposta(valore: string): void {
-    if (!/^\d{4}-T[1-4]$/.test(valore)) return;
+    if (!/^\\d{4}-T[1-4]$/.test(valore) || valore === this.periodo()) return;
+    this.impostaDaUrl(valore);
+    void this.router.navigate([], { queryParams: { periodo: valore }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  notificaModificaDati(): void {
+    this.versioneDati.update(v => v + 1);
+  }
+
+  get etichetta(): string {
+    const { anno, trimestre } = this.intervallo();
+    return `T${trimestre} ${anno}`;
+  }
+
+  private impostaDaUrl(valore: string): void {
     this.periodo.set(valore);
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem(this.storageKey, valore);
@@ -34,15 +77,10 @@ export class PeriodoFiscaleService {
     }
   }
 
-  get etichetta(): string {
-    const { anno, trimestre } = this.intervallo();
-    return `T${trimestre} ${anno}`;
-  }
-
   private leggiPeriodo(): string {
     try {
       const salvato = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
-      if (salvato && /^\d{4}-T[1-4]$/.test(salvato)) return salvato;
+      if (salvato && /^\\d{4}-T[1-4]$/.test(salvato)) return salvato;
     } catch {
       // Fallback al trimestre corrente.
     }
@@ -53,4 +91,8 @@ export class PeriodoFiscaleService {
   private iso(data: Date): string {
     return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
   }
+}
+
+function valoresPush(target: { value: string; label: string }[], anno: number, trimestre: number): void {
+  target.push({ value: `${anno}-T${trimestre}`, label: `T${trimestre} ${anno}` });
 }
