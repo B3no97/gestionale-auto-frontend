@@ -130,7 +130,7 @@ describe('parametri anteprima IVA aggregata', () => {
 });
 
 describe('approvazione aggregata e cleanup TEST', () => {
-  it('costruisce un'approvazione limitata a periodo, IDs, hash e scadenza', () => {
+  it("costruisce un'approvazione limitata a periodo, IDs, hash e scadenza", () => {
     const preview = { dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
       snapshotHash: 'abc123', stato: 'DA_APPROVARE', abilitata: true };
     expect(payloadApprovazioneAggregata(preview, 60, '  verifica campione  ')).toEqual({
