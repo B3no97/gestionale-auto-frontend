@@ -120,6 +120,9 @@ export class IvaRevisioneComponent implements OnInit {
   private richiestaCaricamento = 0;
   statoCaricamento: 'IN_CARICAMENTO' | 'COMPLETATA' | 'ERRORE' = 'IN_CARICAMENTO';
   avvisiCaricamento: string[] = [];
+  auditAnomalie: any[] = [];
+  auditConteggi: any = null;
+  auditCompletato = false;
   dal = '';
   al = '';
   ricerca = '';
@@ -269,12 +272,13 @@ export class IvaRevisioneComponent implements OnInit {
     this.caricamento = true; this.statoCaricamento = 'IN_CARICAMENTO';
     this.errore = ''; this.avvisiCaricamento = []; this.aggregata = null;
     try {
-      const [documentiResult, veicoliResult, regoleResult] = await Promise.allSettled([
+      const [documentiResult, veicoliResult, regoleResult, auditResult] = await Promise.allSettled([
         firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
           params: periodoRichiesto
         })),
         firstValueFrom(this.http.get<any[]>(this.apiUrl + '/auto')),
-        firstValueFrom(this.http.get<any[]>(this.apiUrl + '/iva/regole-classificazione'))
+        firstValueFrom(this.http.get<any[]>(this.apiUrl + '/iva/regole-classificazione')),
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/audit/anomalie', { params: periodoRichiesto }))
       ]);
       if (richiesta !== this.richiestaCaricamento) return;
       if (documentiResult.status === 'rejected') throw documentiResult.reason;
@@ -289,6 +293,14 @@ export class IvaRevisioneComponent implements OnInit {
       else this.avvisiCaricamento.push('Elenco veicoli non disponibile: la revisione documentale è stata caricata, ma le proposte N5 non sono aggiornate.');
       if (regoleResult.status === 'fulfilled') this.regoleIva = regoleResult.value || [];
       else this.avvisiCaricamento.push('Regole IVA non disponibili: le classificazioni automatiche non sono aggiornate.');
+      if (auditResult.status === 'fulfilled') {
+        this.auditAnomalie = auditResult.value?.anomalie || [];
+        this.auditConteggi = auditResult.value?.conteggi || null;
+        this.auditCompletato = auditResult.value?.statoAudit === 'COMPLETATO';
+      } else {
+        this.auditCompletato = false;
+        this.avvisiCaricamento.push('Audit anomalie non disponibile: la revisione IVA è caricata, ma i raccordi tra moduli non sono stati verificati.');
+      }
       this.selezionati.clear();
     } catch (e: any) {
       if (richiesta !== this.richiestaCaricamento) return;
