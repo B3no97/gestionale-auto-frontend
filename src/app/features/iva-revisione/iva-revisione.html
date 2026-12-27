@@ -115,9 +115,10 @@
       <span>Applicato: NO</span>
     </div>
     <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Gruppi delegati, trattamento proposto ed effetto economico</h3>
+    <p class="helper" *ngIf="anteprimaDelegata?.gruppi?.length">I conteggi dei sottogruppi possono sovrapporsi: uno stesso documento può avere più riepiloghi IVA. Per la partizione usare i conteggi univoci per categoria nel riepilogo, non la somma della colonna dei sottogruppi.</p>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
       <table>
-        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile (netto IVA) €</th><th>IVA attribuita €</th><th>Totale lordo (imponibile + IVA) €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
+        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti nel sottogruppo (non sommabili)</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile (netto IVA) €</th><th>IVA attribuita €</th><th>Totale lordo (imponibile + IVA) €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
             <td><strong>{{ gruppo.categoria }}</strong></td>
