@@ -50,29 +50,33 @@
           <span>Totale IVA riconciliato: {{ stima.totaleIvaRiconciliato | number:'1.2-2' }} €</span>
           <span>Imposta dichiarata IVA riconciliata: {{ stima.impostaDichiarataIvaRiconciliata | number:'1.2-2' }} €</span>
           <span>Quadratura: {{ stima.quadraturaCampione ? 'COERENTE' : 'DA RICONCILIARE' }} · differenza {{ stima.differenzaQuadraturaCampione | number:'1.2-2' }} €</span>
-          <span>Riepiloghi canonici: {{ stima.riepiloghiIvaCanonici }} · righe dettaglio: {{ stima.righeDettaglioRiepiloghi }} · conteggi coerenti: {{ stima.conteggiDettaglioCoerenti }}</span>
+          <span>Documenti: {{ stima.documentiSelezionati }} · riepiloghi per documento: {{ stima.riepiloghiDocumento }} · componenti fiscali aggregate: {{ stima.riepiloghiIvaCanonici }}</span>
+          <span>Dettaglio riepiloghi/documenti: {{ stima.righeDettaglioRiepiloghi }} · conteggi coerenti: {{ stima.conteggiDettaglioCoerenti }}</span>
           <span>Documenti da verificare: {{ stima.documentiDaVerificare }}</span>
           <span>Margine lordo riparazioni: {{ stima.margineLordoRiparazioniStimato | number:'1.2-2' }} €</span>
           <span>Margine lordo pratiche acquisto: {{ stima.margineLordoPraticheAcquistoStimato | number:'1.2-2' }} €</span>
-          <strong>Margine lordo componenti separato dall'IVA: {{ stima.margineLordoComponentiStimato | number:'1.2-2' }} €</strong>
+          <strong>Margine lordo proposto (fuori IVA): {{ stima.margineLordoProposto | number:'1.2-2' }} € · {{ stima.statoMargine }}</strong>
+          <span>Condizione: {{ stima.condizioneMargine }}</span>
         </div>
-        <h4>Dettaglio per documento e riepilogo IVA</h4>
+        <h4>Componenti fiscali aggregate</h4>
         <div class="table-wrap">
-          <table><thead><tr><th>ID / documento</th><th>Riga riepilogo</th><th>Natura</th><th>Aliquota</th><th>Imponibile</th><th>Imposta</th><th>Proposta</th><th>Stato</th></tr></thead>
+          <table><thead><tr><th>Componente</th><th>Natura</th><th>Aliquota</th><th>Imponibile aggregato</th><th>Imposta aggregata</th><th>Documenti</th><th>Proposta</th></tr></thead>
             <tbody><tr *ngFor="let riga of stima.dettaglioIva">
-              <td>{{ riga.documentoId }} · {{ riga.numeroDocumento }}</td><td>{{ riga.riga }}</td><td>{{ riga.natura }}</td>
-              <td>{{ riga.aliquota }}</td><td>{{ riga.imponibile }}</td><td>{{ riga.imposta }}</td>
-              <td>{{ riga.proposta === 'MARGINE_LORDO' ? 'MARGINE LORDO (FUORI IVA)' : riga.proposta }}</td><td>{{ riga.etichetta }}</td>
+              <td>{{ riga.chiave }}</td><td>{{ riga.natura }}</td><td>{{ riga.aliquota }}</td><td>{{ riga.imponibile | number:'1.2-2' }}</td><td>{{ riga.imposta | number:'1.2-2' }}</td><td>{{ riga.documenti }}</td>
+              <td>{{ riga.proposta === 'MARGINE_LORDO_PROPOSTO' ? 'MARGINE LORDO PROPOSTO (CONDIZIONATO)' : riga.proposta }}</td>
             </tr></tbody>
           </table>
         </div>
+        <h4>Dettaglio dei riepiloghi per documento</h4>
+        <p class="helper">Il dettaglio mantiene la provenienza documentale; il riepilogo superiore raggruppa i componenti fiscali senza contarli più volte.</p>
+        <div class="table-wrap"><table><thead><tr><th>Documento</th><th>Riga</th><th>Natura</th><th>Aliquota</th><th>Imponibile</th><th>Imposta</th><th>Proposta</th></tr></thead>
+          <tbody><tr *ngFor="let riga of stima.dettaglioRiepiloghiDocumento"><td>{{ riga.numeroDocumento }}</td><td>{{ riga.riga }}</td><td>{{ riga.natura }}</td><td>{{ riga.aliquota }}</td><td>{{ riga.imponibile }}</td><td>{{ riga.imposta }}</td><td>{{ riga.proposta }}</td></tr></tbody></table></div>
         <h4>Componenti del margine lordo, separate dall'IVA</h4>
         <div class="table-wrap">
-          <table><thead><tr><th>ID / documento</th><th>Componente</th><th>Importo</th><th>Concorre al totale IVA</th></tr></thead>
+          <table><thead><tr><th>Documento</th><th>Componente</th><th>Importo</th><th>Stato</th><th>Regime veicolo</th><th>Condizione</th></tr></thead>
             <tbody><tr *ngFor="let margine of stima.dettaglioMargini">
-              <td>{{ margine.documentoId }} · {{ margine.numeroDocumento }}</td>
-              <td>{{ margine.componente }}</td><td>{{ margine.importo | number:'1.2-2' }} €</td>
-              <td>{{ margine.concorreTotaleIva ? 'Sì' : 'No' }}</td>
+              <td>{{ margine.numeroDocumento }}</td><td>{{ margine.componente }}</td><td>{{ margine.importo | number:'1.2-2' }} €</td>
+              <td>{{ margine.stato }}</td><td>{{ margine.regimeVeicolo }}</td><td>{{ margine.condizione }}</td>
             </tr></tbody>
           </table>
         </div>
@@ -112,7 +116,7 @@
           <textarea name="campioneT3Motivazione" [(ngModel)]="campioneT3Motivazione"></textarea>
         </label>
         <button type="submit" class="primary" [disabled]="!campioneT3ConfermaAbilitata">Conferma solo campione T3 — disabilitata</button>
-        <p class="helper">La scrittura di esempi da documenti live resta bloccata: la .21 espone soltanto anteprime fino ad autorizzazione separata di Muse/Simone.</p>
+        <p class="helper">La scrittura di esempi da documenti live resta bloccata: la .25 espone soltanto anteprime fino ad autorizzazione separata di Muse/Simone.</p>
       </form>
       <p class="helper">La conferma registra un esempio supervisionato con origine CAMPIONE_T3, revisore admin e applicato=false. Non conferma né contabilizza la fattura.</p>
       <pre *ngIf="campioneT3Conferma">{{ campioneT3Conferma | json }}</pre>
@@ -207,7 +211,7 @@
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone il contratto API .21 e il motore Q3-DELEGATO-8. Nessun fallback .19/.16 è accettato.
+      Anteprima non attiva: il backend raggiunto non espone il contratto API .25 e il motore Q3-DELEGATO-8. Nessun fallback .19/.16 è accettato.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">
