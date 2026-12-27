@@ -24,7 +24,7 @@
 | IVA · Veicoli | `/admin/fiscale/veicoli` | Route canonica |
 | IVA · Registrazioni IVA | `/admin/fiscale/registrazioni` | Route canonica; lavorazione collegata alla revisione |
 | IVA · Registro IVA | `/admin/fiscale/registri` | Route canonica |
-| IVA · Registro margine | `/admin/fiscale/registro-margine` | Alias funzionale temporaneo; confluirà nella vista Registri |
+| IVA · Registro margine | `/admin/fiscale/registro-margine` | Sottovista del passo Registri; accessibile anche tramite alias storico |
 | IVA · Simulazione trimestrale / Anteprima | `/admin/fiscale/liquidazione` | Integrata nella stessa pagina della liquidazione; `/admin/fiscale/anteprima` resta alias storico |
 | IVA · Liquidazione IVA | `/admin/fiscale/liquidazione` | Route canonica |
 | IVA · Registro F24 | `/admin/fiscale/f24` | Route canonica |
@@ -37,7 +37,7 @@
 | Contabilità · Periodi | `/admin/contabilita/periodi` | Route canonica, configurazione secondaria |
 | Dashboard | `/admin/dashboard` | Aggiunto percorso operativo con CTA dirette |
 
-Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect.
+Le route canoniche selezionano le sezioni tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect verso i workspace canonici.
 
 ## Avanzamento PR6 — Responsive, accessibilità e legacy
 
