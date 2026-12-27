@@ -70,6 +70,35 @@ describe('anteprima economica read-only', () => {
     expect(groups.every(group => group.documenti >= 1)).toBeTrue();
   });
 
+  it('mantiene la categoria economica separata da Natura N1/N4 e dal trattamento fiscale', () => {
+    const groups = raggruppaAnteprimaEconomica([
+      {
+        documentoId: 31, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+        proposteClassificazione: [{ numeroRiga: 1, trattamentoProposto: 'DA_VERIFICARE', certezza: 'MEDIA', motivazione: 'Natura neutra', eccezioni: ['Verifica fiscale'] }],
+        righe: [{ numeroRiga: 1, naturaXml: 'N1', imponibileXml: 100, impostaXml: 0,
+          categoriaEconomicaSuggerita: 'STAMPANTE', certezzaCategoriaEconomica: 'MEDIA' }]
+      },
+      {
+        documentoId: 32, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+        proposteClassificazione: [{ numeroRiga: 1, trattamentoProposto: 'DA_VERIFICARE', certezza: 'MEDIA', motivazione: 'Natura neutra', eccezioni: ['Verifica fiscale'] }],
+        righe: [{ numeroRiga: 1, naturaXml: 'N4', imponibileXml: 80, impostaXml: 0,
+          categoriaEconomicaSuggerita: 'PASTO', certezzaCategoriaEconomica: 'MEDIA' }]
+      },
+      {
+        documentoId: 33, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+        proposteClassificazione: [{ numeroRiga: 1, trattamentoProposto: 'DA_VERIFICARE', certezza: 'MEDIA', motivazione: 'Additivo non carburante', eccezioni: ['Verifica fiscale'] }],
+        righe: [{ numeroRiga: 1, naturaXml: 'N1', imponibileXml: 20, impostaXml: 0,
+          categoriaEconomicaSuggerita: 'MATERIALI_CONSUMO', certezzaCategoriaEconomica: 'MEDIA' }]
+      }
+    ] as any);
+
+    expect(groups.some(group => group.categoria === 'STAMPANTE' && group.trattamento === 'DA_VERIFICARE')).toBeTrue();
+    expect(groups.some(group => group.categoria === 'PASTO' && group.trattamento === 'DA_VERIFICARE')).toBeTrue();
+    expect(groups.some(group => group.categoria === 'MATERIALI_CONSUMO')).toBeTrue();
+    expect(groups.some(group => group.categoria === 'CARBURANTE')).toBeFalse();
+    expect(groups.some(group => group.categoria === 'NATURE_NEUTRE')).toBeFalse();
+  });
+
   it('non inventa detraibilità e segnala le decisioni mancanti', () => {
     const groups = raggruppaAnteprimaEconomica([{
       documentoId: 9, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO', statoRevisione: 'DA_CONFERMARE',
