@@ -432,7 +432,7 @@ describe('contratto UI Campione T3', () => {
     const { component, http } = creaComponenteConHttp();
     http.get.and.returnValues(
       of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', solaLettura: true }),
-      of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', documenti: [{ documentoId: 42 }] })
+      of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documenti: [{ documentoId: 42 }] })
     );
     await component.caricaCampioneT3();
 
