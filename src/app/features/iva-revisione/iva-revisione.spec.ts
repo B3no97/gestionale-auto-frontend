@@ -1,4 +1,4 @@
-import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit, anomaliePercorsoIva } from './iva-revisione';
+import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit, anomaliePercorsoIva, raggruppaAnteprimaEconomica, diagnosiErroreHttp } from './iva-revisione';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -16,6 +16,68 @@ describe('ambito audit nel percorso IVA', () => {
     expect(visible.map(x => x.codice)).toEqual([
       'N5_NON_ALIMENTA_REGISTRO_MARGINE', 'VENDITE_SENZA_CONTROPARTE'
     ]);
+  });
+});
+
+describe('anteprima economica read-only', () => {
+  it('raggruppa per natura economica, trattamento e detraibilità senza applicare classificazioni', () => {
+    const groups = raggruppaAnteprimaEconomica([
+      {
+        documentoId: 1, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO',
+        proposteClassificazione: [{ numeroRiga: 1, trattamentoProposto: 'REGIME_MARGINE', certezza: 'ALTA', motivazione: 'N5', eccezioni: [] }],
+        righe: [{ numeroRiga: 1, naturaXml: 'N5', imponibileXml: 10000, impostaXml: 0,
+          categoriaEconomicaSuggerita: 'VEICOLO_N5', certezzaCategoriaEconomica: 'PROPOSTA_N5_DA_PROVARE',
+          tipologiaSpecialeDocumento: 'ORDINARIO_O_DA_VERIFICARE' }]
+      },
+      {
+        documentoId: 2, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO',
+        righe: [{ numeroRiga: 1, naturaXml: null, imponibileXml: 100, impostaXml: 22,
+          trattamentoConfermato: 'ORDINARIO', percentualeDetraibilitaConfermata: 50,
+          categoriaEconomicaSuggerita: 'RIPARAZIONI', certezzaCategoriaEconomica: 'MEDIA',
+          tipologiaSpecialeDocumento: 'ORDINARIO_O_DA_VERIFICARE' }]
+      },
+      {
+        documentoId: 3, tipo: 'NOTA_CREDITO', tipoDocumentoXml: 'TD04', direzioneSuggerita: 'ACQUISTO',
+        righe: [{ numeroRiga: 1, naturaXml: null, imponibileXml: 50, impostaXml: 11,
+          categoriaEconomicaSuggerita: 'SPESE_ACCESSORIE', certezzaCategoriaEconomica: 'MEDIA',
+          tipologiaSpecialeDocumento: 'NOTE_CREDITO_DEBITO' }]
+      }
+    ] as any);
+    expect(groups.some(group => group.categoria === 'VEICOLO_N5' && group.trattamento === 'REGIME_MARGINE')).toBeTrue();
+    const repair = groups.find(group => group.categoria === 'RIPARAZIONI');
+    expect(repair?.impostaDetraibileConfermata).toBe(11);
+    const note = groups.find(group => group.tipologiaSpeciale === 'NOTE_CREDITO_DEBITO');
+    expect(note?.imponibile).toBe(-50);
+    expect(note?.imposta).toBe(-11);
+    expect(groups.every(group => group.documenti >= 1)).toBeTrue();
+  });
+
+  it('non inventa detraibilità e segnala le decisioni mancanti', () => {
+    const groups = raggruppaAnteprimaEconomica([{
+      documentoId: 9, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
+      righe: [{ numeroRiga: 1, imponibileXml: 200, impostaXml: 44,
+        trattamentoConfermato: 'ORDINARIO', categoriaEconomicaSuggerita: 'SERVIZI_GENERALI_DA_VERIFICARE',
+        certezzaCategoriaEconomica: 'BASSA' }]
+    } as any]);
+    expect(groups[0].impostaDetraibileConfermata).toBeNull();
+    expect(groups[0].righeDetraibilitaDaDecidere).toBe(1);
+    expect(groups[0].decisioniSimone).toBeGreaterThan(0);
+    expect(groups[0].effettoLiquidazione).toContain('detraibilità da decidere');
+  });
+});
+
+describe('diagnostica HTTP', () => {
+  it('non attribuisce HTTP 0 automaticamente a CORS', () => {
+    const message = diagnosiErroreHttp({ status: 0 });
+    expect(message).toContain('CORS/preflight');
+    expect(message).toContain('cold start');
+    expect(message).toContain('non identifica la causa');
+  });
+
+  it('indica Render/restart/OOM come ipotesi per gateway 503', () => {
+    const message = diagnosiErroreHttp({ status: 503 });
+    expect(message).toContain('Render');
+    expect(message).toContain('OOM');
   });
 });
 
