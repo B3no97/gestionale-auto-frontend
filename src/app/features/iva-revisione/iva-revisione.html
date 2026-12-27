@@ -91,6 +91,7 @@
       <span>{{ anteprimaDelegata.totali.riepiloghiIva ?? '—' }} riepiloghi IVA</span>
       <span>{{ anteprimaDelegata.totali.documentiConCategorieMultiple ?? '—' }} documenti in più categorie</span>
       <span>{{ anteprimaDelegata.totali.gruppi }} gruppi economici</span>
+      <span *ngFor="let item of (anteprimaDelegata.totali.documentiPerCategoria | keyvalue)">{{ item.key }}: {{ item.value }} documenti distinti</span>
       <span>IVA XML: {{ anteprimaDelegata.totali.ivaXml | number:'1.2-2' }} €</span>
       <span>Credito potenziale non validato: {{ anteprimaDelegata.totali.creditoPotenzialeNonValidato | number:'1.2-2' }} €</span>
       <span>Credito sospeso / da verificare: {{ anteprimaDelegata.totali.creditoSospeso | number:'1.2-2' }} €</span>
