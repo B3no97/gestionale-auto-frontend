@@ -19,6 +19,7 @@ describe('ActionDialogService', () => {
     expect(config.nzContent).toBe(ActionDialogComponent);
     expect(config.nzKeyboard).toBeFalse();
     expect(config.nzMaskClosable).toBeFalse();
+    expect(config.nzClosable).toBeFalse();
     expect(config.nzFooter).toBeNull();
     expect(config.nzData.reasonRequired).toBeTrue();
   });
