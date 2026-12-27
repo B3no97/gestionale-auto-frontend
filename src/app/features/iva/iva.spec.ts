@@ -1,4 +1,55 @@
 import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata } from './iva';
+import { propostaF24Trimestrale } from './iva-f24-proposta';
+
+
+describe('proposta F24 trimestrale non persistente', () => {
+  it('non inventa codice o scadenza finché non è confermato il titolo della periodicità', () => {
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 100, 'DA_CONFERMARE');
+    expect(result?.disponibile).toBeFalse();
+    expect(result?.codiceTributo).toBeNull();
+    expect(result?.scadenza).toBeNull();
+  });
+
+  it('propone 6031 e l’interesse dell’1% per il trimestrale per opzione', () => {
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 101, 'OPZIONE_ART7_DPR542');
+    expect(result?.codiceTributo).toBe('6031');
+    expect(result?.scadenza).toBe('2026-05-18');
+    expect(result?.interesseTrimestrale).toBe(1.01);
+    expect(result?.totaleProposto).toBe(102.01);
+  });
+
+
+  it('differisce al trimestre successivo il debito fino a 100 euro per opzione', () => {
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 80, 'OPZIONE_ART7_DPR542');
+    expect(result?.disponibile).toBeFalse();
+    expect(result?.codiceTributo).toBeNull();
+    expect(result?.nota).toContain('differito');
+  });
+
+  it('somma il debito differito al trimestre corrente prima di applicare l’1%', () => {
+    const result = propostaF24Trimestrale('2026-04-01', '2026-06-30', 70, 'OPZIONE_ART7_DPR542', 80);
+    expect(result?.codiceTributo).toBe('6032');
+    expect(result?.importoBase).toBe(150);
+    expect(result?.interesseTrimestrale).toBe(1.5);
+  });
+
+  it('propone il codice 6034 soltanto per il quarto trimestre speciale art. 74, comma 4', () => {
+    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'SPECIALE_ART74_COMMA4');
+    expect(result?.codiceTributo).toBe('6034');
+    expect(result?.scadenza).toBe('2027-02-16');
+    expect(result?.interesseTrimestrale).toBe(0);
+  });
+
+  it('usa il saldo annuale 6099 nel quarto trimestre per opzione ordinaria', () => {
+    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'OPZIONE_ART7_DPR542');
+    expect(result?.codiceTributo).toBe('6099');
+    expect(result?.scadenza).toBe('2027-03-16');
+  });
+
+  it('rifiuta intervalli non coincidenti con un trimestre solare completo', () => {
+    expect(propostaF24Trimestrale('2026-01-02', '2026-03-31', 100, 'OPZIONE_ART7_DPR542')).toBeNull();
+  });
+});
 
 describe('pulizia F24 di test', () => {
   it('riconosce solo protocollo o nota con prefisso TEST-', () => {

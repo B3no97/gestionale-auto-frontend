@@ -1,7 +1,23 @@
-import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit } from './iva-revisione';
+import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit, anomaliePercorsoIva } from './iva-revisione';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+
+
+describe('ambito audit nel percorso IVA', () => {
+  it('nasconde gli avvisi di prima nota/partitario senza sopprimere le anomalie IVA', () => {
+    const visible = anomaliePercorsoIva([
+      { codice: 'DOCUMENTI_SENZA_PRIMA_NOTA', severita: 'P0' },
+      { codice: 'DOCUMENTI_SENZA_PARTITARIO_CONTROPARTE', severita: 'P0' },
+      { codice: 'N5_NON_ALIMENTA_REGISTRO_MARGINE', severita: 'P0' },
+      { codice: 'VENDITE_SENZA_CONTROPARTE', severita: 'P0' },
+      { codice: 'CONTABILITA_SENZA_SCRITTURE_CONTABILIZZATE', ambito: 'CONTABILITA' }
+    ]);
+    expect(visible.map(x => x.codice)).toEqual([
+      'N5_NON_ALIMENTA_REGISTRO_MARGINE', 'VENDITE_SENZA_CONTROPARTE'
+    ]);
+  });
+});
 
 describe('classificazione IVA XML', () => {
   it('propone il registro margine soltanto per Natura N5', () => {

@@ -647,101 +647,70 @@
     </section>
   </ng-container>
 
+
   <ng-container *ngIf="sezione === 'f24'">
     <section class="panel">
-      <details class="form-disclosure">
-      <summary>Registra una nuova riga F24</summary>
       <div class="section-heading">
-        <div><h2>Registra una riga F24</h2><p>Inserisci i dati della singola riga del modello F24. Se il versamento riguarda una liquidazione IVA, collegalo al periodo confermato.</p></div>
+        <div><h2>Predisposizione F24 — sola simulazione</h2>
+          <p>VECTO propone codice e scadenza a partire dall’anteprima IVA. Non crea movimenti F24, non valida versamenti e non trasmette modelli.</p></div>
       </div>
-      <div class="notice warning">La registrazione resta DA_VERIFICARE finché non controlli la ricevuta F24. La validazione è manuale e non equivale a una verifica bancaria automatica. Ogni riga F24 va inserita separatamente: non inserire qui il totale complessivo del modello se contiene più codici tributo.</div>
-      <form class="form-grid" #f24Form="ngForm" (ngSubmit)="creaMovimentoF24()">
-        <label>Data pagamento
-          <input type="date" name="f24Data" [(ngModel)]="nuovoF24.dataPagamento" required>
+      <div class="notice warning">
+        <strong>Fuori esercizio reale</strong>
+        <p>Questa funzione produce soltanto un prospetto CSV/stampabile per controllo. Nessun F24 viene registrato o considerato pagato. Il regime trimestrale e il calendario devono essere confermati dal commercialista.</p>
+      </div>
+      <div class="form-grid">
+        <label>Periodo di simulazione
+          <span class="period-readonly"><strong>{{ periodoFiscale.etichetta }}</strong><small>{{ anteprimaDal }} – {{ anteprimaAl }}</small></span>
         </label>
-        <label>Protocollo telematico
-          <input name="f24Protocollo" [(ngModel)]="nuovoF24.protocollo" maxlength="100">
-        </label>
-        <label>Codice tributo
-          <input name="f24Codice" [(ngModel)]="nuovoF24.codiceTributo" maxlength="10" required>
-        </label>
-        <label>Anno di riferimento
-          <input type="number" name="f24Anno" [(ngModel)]="nuovoF24.annoRiferimento" min="2000" max="2100" step="1" required>
-        </label>
-        <label>Importo a debito (€)
-          <input type="number" name="f24Debito" [(ngModel)]="nuovoF24.importoDebito" min="0" step="0.01" required>
-        </label>
-        <label>Importo a credito (€)
-          <input type="number" name="f24Credito" [(ngModel)]="nuovoF24.importoCredito" min="0" step="0.01" required>
-        </label>
-        <label class="wide">Liquidazione IVA collegata
-          <select name="f24Liquidazione" [(ngModel)]="nuovoF24.liquidazioneId">
-            <option [ngValue]="null">Non collegata</option>
-            <option *ngFor="let l of liquidazioniPeriodiche" [hidden]="l.stato !== 'CONFERMATA'" [ngValue]="l.id">
-              {{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }} · {{ formattaEuro(l.prospetto.importoDaVersare) }} da versare
-            </option>
+        <label>Regime di versamento trimestrale
+          <select name="regimeVersamentoTrimestrale" [(ngModel)]="regimeVersamentoTrimestrale">
+            <option value="DA_CONFERMARE">Da confermare con il commercialista</option>
+            <option value="OPZIONE_ART7_DPR542">Trimestrale per opzione — art. 7 DPR 542/1999</option>
+            <option value="SPECIALE_ART74_COMMA4">Regime speciale ex art. 74, comma 4, DPR 633/1972</option>
           </select>
         </label>
-        <label class="wide">Note
-          <textarea name="f24Note" rows="2" maxlength="1000" [(ngModel)]="nuovoF24.note"></textarea>
+        <label>Debito differito dal trimestre precedente (€)
+          <input type="number" name="debitoIvaDifferitoPrecedente" [(ngModel)]="debitoIvaDifferitoPrecedente" min="0" step="0.01">
+          <small>Solo per la soglia di 100 euro del trimestrale per opzione; indicare l'importo effettivamente rinviato.</small>
         </label>
         <div class="form-actions wide">
-          <button type="submit" class="primary" [disabled]="!f24Form.valid || salvataggio || (nuovoF24.importoDebito <= 0 && nuovoF24.importoCredito <= 0)">Registra movimento F24</button>
+          <button type="button" class="primary" (click)="calcolaAnteprimaAggregata()" [disabled]="anteprimaInCaricamento">
+            {{ anteprimaInCaricamento ? 'Calcolo…' : 'Calcola anteprima IVA e F24' }}
+          </button>
         </div>
-      </form>
-      </details>
+      </div>
+      <p class="helper" *ngIf="!anteprimaAggregata">Prima calcola l’anteprima aggregata sul trimestre selezionato. Nessun dato viene salvato.</p>
+    </section>
+    <section class="panel" *ngIf="propostaF24Iva as f24">
+      <div class="section-heading"><div><h2>Proposta di versamento</h2><p>{{ f24.trimestre }}° trimestre {{ f24.anno }}</p></div></div>
+      <div class="summary-grid">
+        <div><small>Codice tributo proposto</small><strong>{{ f24.codiceTributo || 'Da confermare' }}</strong></div>
+        <div><small>Scadenza proposta</small><strong>{{ f24.scadenza || 'Da confermare' }}</strong></div>
+        <div><small>Importo scenario</small><strong>{{ formattaEuro(f24.importoBase) }}</strong></div>
+        <div><small>Interesse trimestrale ipotizzato</small><strong>{{ formattaEuro(f24.interesseTrimestrale) }}</strong></div>
+        <div><small>Totale prospettico</small><strong>{{ formattaEuro(f24.totaleProposto) }}</strong></div>
+      </div>
+      <p class="notice warning">{{ f24.nota }}</p>
+      <p class="helper">Se il saldo deriva da uno scenario non ufficiale, il valore è soltanto indicativo. Le scadenze sono date nominali con slittamento del sabato/domenica; festività, proroghe e calendario 2027 devono essere verificati prima dell’uso.</p>
+      <div class="form-actions">
+        <button type="button" class="secondary" (click)="esportaPropostaF24Csv()">Esporta prospetto CSV</button>
+        <button type="button" class="secondary" (click)="stampaPropostaF24()">Stampa prospetto</button>
+      </div>
     </section>
     <section class="panel">
-      <div class="section-heading"><div><h2>Movimenti F24 del periodo</h2><p>Il filtro predefinito mostra le righe collegate alla liquidazione {{ periodoFiscale.etichetta }}. Le righe non collegate restano consultabili separatamente.</p></div></div>
-      <div class="report-filters f24-filters">
-        <label>Ricerca
-          <input type="search" [(ngModel)]="ricercaF24" (ngModelChange)="cambiaFiltriF24()" placeholder="Codice tributo, protocollo, anno">
-        </label>
-        <label>Collegamento al periodo
-          <select [(ngModel)]="filtroPeriodoF24" (ngModelChange)="cambiaFiltriF24()">
-            <option value="PERIODO">Collegati al trimestre selezionato</option>
-            <option value="NON_COLLEGATI">Non collegati</option>
-            <option value="TUTTI">Tutti i movimenti</option>
-          </select>
-        </label>
-        <label>Stato
-          <select [(ngModel)]="filtroStatoF24" (ngModelChange)="cambiaFiltriF24()">
-            <option value="TUTTI">Tutti</option><option value="DA_VERIFICARE">Da verificare</option>
-            <option value="VALIDATO">Validato</option><option value="ANNULLATO">Annullato</option>
-          </select>
-        </label>
-      </div>
-      <div class="loading" *ngIf="caricamentoF24" role="status" aria-live="polite">Caricamento movimenti F24…</div>
-      <div class="empty" *ngIf="!caricamentoF24 && !movimentiF24Filtrati.length">
-        {{ movimentiF24.length ? 'Nessun movimento corrisponde ai filtri.' : 'Nessun movimento F24 registrato.' }}
-      </div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!caricamentoF24 && movimentiF24Paginati.length">
+      <h2>Riferimento codici e scadenze</h2>
+      <div class="table-wrap">
         <table>
-          <thead><tr><th>Pagamento</th><th>Protocollo</th><th>Codice / anno</th><th>Debito</th><th>Credito</th><th>Saldo</th><th>Liquidazione</th><th>Stato</th><th>Azioni</th></tr></thead>
-          <tbody><tr *ngFor="let m of movimentiF24Paginati">
-            <td>{{ m.dataPagamento | date:'dd/MM/yyyy' }}</td>
-            <td>{{ m.protocollo || '—' }}</td>
-            <td><strong>{{ m.codiceTributo }}</strong><small>{{ m.annoRiferimento }}</small></td>
-            <td>{{ formattaEuro(m.importoDebito) }}</td>
-            <td>{{ formattaEuro(m.importoCredito) }}</td>
-            <td>{{ formattaEuro(m.saldoNetto) }}</td>
-            <td>{{ m.periodoDal ? ((m.periodoDal | date:'dd/MM/yyyy') + ' – ' + (m.periodoAl | date:'dd/MM/yyyy')) : 'Non collegata' }}</td>
-            <td>{{ etichettaStatoF24(m.stato) }}</td>
-            <td>
-              <button type="button" class="file-link" *ngIf="m.stato === 'DA_VERIFICARE'" (click)="validaMovimentoF24(m)" [disabled]="salvataggio">Valida</button>
-              <button type="button" class="file-link danger-link" *ngIf="m.stato !== 'ANNULLATO'" (click)="annullaMovimentoF24(m)" [disabled]="salvataggio">Annulla</button>
-              <small *ngIf="m.validatoIl">Validato il {{ m.validatoIl | date:'dd/MM/yyyy HH:mm' }}</small>
-              <small *ngIf="m.motivoAnnullamento">Motivo: {{ m.motivoAnnullamento }}</small>
-            </td>
-          </tr></tbody>
+          <thead><tr><th>Periodo</th><th>Codice</th><th>Scadenza nominale</th><th>Nota</th></tr></thead>
+          <tbody>
+            <tr><td>1° trimestre</td><td>6031</td><td>16 maggio</td><td>Per opzione: interesse 1%; per art. 74, c. 4: niente 1%.</td></tr>
+            <tr><td>2° trimestre</td><td>6032</td><td>20 agosto</td><td>Per opzione: interesse 1%; per speciale art. 74: verificare esclusione.</td></tr>
+            <tr><td>3° trimestre</td><td>6033</td><td>16 novembre</td><td>Per opzione: interesse 1%; per speciale art. 74: verificare esclusione.</td></tr>
+            <tr><td>4° trimestre</td><td>6034</td><td>16 febbraio anno successivo</td><td>Solo per i trimestrali speciali ex art. 74, c. 4; per opzione ordinaria confluisce nel saldo annuale (6099).</td></tr>
+          </tbody>
         </table>
       </div>
-      <div class="pagination" *ngIf="movimentiF24Filtrati.length > dimensionePaginaF24">
-        <button type="button" class="secondary" (click)="paginaF24Precedente()" [disabled]="paginaF24 === 0">Precedente</button>
-        <span>Pagina {{ paginaF24 + 1 }} di {{ numeroPagineF24 }} · {{ movimentiF24Filtrati.length }} risultati</span>
-        <button type="button" class="secondary" (click)="paginaF24Successiva()" [disabled]="paginaF24 + 1 >= numeroPagineF24">Successiva</button>
-      </div>
-
+      <p class="helper">Il commercio di veicoli usati con metodo globale trimestrale non diventa per questo un contribuente trimestrale speciale ex art. 74, comma 4. Occorre confermare il titolo della periodicità IVA: opzione ex art. 7 DPR 542/1999, regime speciale o diversa periodicità.</p>
     </section>
   </ng-container>
 </div>
