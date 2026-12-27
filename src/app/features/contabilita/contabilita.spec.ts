@@ -4,10 +4,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContabilitaComponent } from './contabilita';
 import { environment } from '../../../environments/environment';
+import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
 describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   let http: HttpTestingController;
   let component: ContabilitaComponent;
+  let actionDialog: jasmine.SpyObj<ActionDialogService>;
   const apiUrl = environment.apiUrl;
 
   const caricaDatiIniziali = (): void => {
@@ -29,9 +31,11 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   };
 
   beforeEach(async () => {
+    actionDialog = jasmine.createSpyObj<ActionDialogService>('ActionDialogService', ['open']);
     await TestBed.configureTestingModule({
       imports: [ContabilitaComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ActionDialogService, useValue: actionDialog }]
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -43,6 +47,19 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   });
 
   afterEach(() => http.verify());
+
+
+  it('apre modale interna per storno con data e motivo obbligatori, senza API anticipata', () => {
+    component.storna({ id: 45, stato: 'CONTABILIZZATA', stornoId: null,
+      descrizione: 'Fattura fornitore', dataRegistrazione: '2026-10-12' } as any);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.title).toBe('Storna scrittura contabilizzata');
+    expect(options.dateLabel).toContain('Data registrazione');
+    expect(options.reasonRequired).toBeTrue();
+    expect(options.summary?.map(x => x.value).join(' ')).toContain('#45');
+    http.expectNone(apiUrl + '/contabilita/prima-nota/45/storna');
+  });
 
   it('carica conti, causali, anagrafiche, prima nota e periodi tramite API simulate', () => {
     expect(component.anagrafiche.length).toBe(3);
