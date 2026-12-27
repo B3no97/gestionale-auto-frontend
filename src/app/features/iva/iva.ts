@@ -60,6 +60,7 @@ interface ConfigurazioneIva {
   regimeFiscale: 'DA_VERIFICARE' | 'MARGINE' | 'ORDINARIO' | 'MISTO';
   metodoMargine: MetodoMargine;
   periodicita: 'DA_VERIFICARE' | 'MENSILE' | 'TRIMESTRALE';
+  regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale;
   stato: 'DA_CONFERMARE' | 'CONFERMATA';
   validaDal?: string | null;
   note?: string | null;
@@ -310,7 +311,8 @@ export class IvaComponent implements OnInit {
     partitaIva: '02774460204',
     regimeFiscale: 'MARGINE',
     metodoMargine: 'DA_VERIFICARE',
-    periodicita: 'DA_VERIFICARE',
+    periodicita: 'TRIMESTRALE',
+    regimeVersamentoTrimestrale: 'OPZIONE_ART7_DPR542',
     stato: 'DA_CONFERMARE',
     validaDal: null,
     note: 'Regime del margine indicato dall’azienda, da verificare documentalmente.'
@@ -335,8 +337,10 @@ export class IvaComponent implements OnInit {
   anteprimaCreditoIvaPrecedente = 0;
   anteprimaAggregata: any | null = null;
   anteprimaInCaricamento = false;
-  regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale = 'DA_CONFERMARE';
+  regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale = 'OPZIONE_ART7_DPR542';
   debitoIvaDifferitoPrecedente = 0;
+  saldoAnnualeNettoPrimaAcconto: number | null = null;
+  accontoIvaVersato = 0;
   movimentiF24: MovimentoF24[] = [];
   caricamentoF24 = false;
   registroInCaricamento = false;
@@ -493,7 +497,8 @@ export class IvaComponent implements OnInit {
         firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`))
       ]);
       if (generazione !== this.caricamentoGenerazione || periodo !== this.periodoFiscale.periodo()) return;
-      this.configurazione = { ...config };
+      this.configurazione = { ...config, regimeVersamentoTrimestrale: config.regimeVersamentoTrimestrale || 'OPZIONE_ART7_DPR542' };
+      this.regimeVersamentoTrimestrale = this.configurazione.regimeVersamentoTrimestrale;
       this.inizializzaPeriodoMargine();
       this.auto = auto;
       this.documenti = documenti;
@@ -930,7 +935,8 @@ export class IvaComponent implements OnInit {
     if (!p) return null;
     const saldo = p.saldoIvaProposto ?? p.scenariStimati?.margine?.saldoScenarioMargineStimato;
     if (saldo == null || !Number.isFinite(Number(saldo))) return null;
-    return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, Number(saldo), this.regimeVersamentoTrimestrale, this.debitoIvaDifferitoPrecedente);
+    return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, Number(saldo), this.regimeVersamentoTrimestrale,
+      this.debitoIvaDifferitoPrecedente, this.saldoAnnualeNettoPrimaAcconto, this.accontoIvaVersato);
   }
 
   esportaPropostaF24Csv(): void {
@@ -1097,11 +1103,12 @@ export class IvaComponent implements OnInit {
     this.salvataggio = true;
     this.errore = '';
     try {
-      const { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note } = this.configurazione;
+      const { partitaIva, regimeFiscale, metodoMargine, periodicita, regimeVersamentoTrimestrale, stato, validaDal, note } = this.configurazione;
       this.configurazione = await firstValueFrom(this.http.put<ConfigurazioneIva>(
         `${this.apiUrl}/iva/configurazione`,
-        { partitaIva, regimeFiscale, metodoMargine, periodicita, stato, validaDal, note }
+        { partitaIva, regimeFiscale, metodoMargine, periodicita, regimeVersamentoTrimestrale, stato, validaDal, note }
       ));
+      this.regimeVersamentoTrimestrale = this.configurazione.regimeVersamentoTrimestrale;
       this.inizializzaPeriodoMargine();
       this.mostraSuccesso('Configurazione IVA salvata. Lo stato fiscale resta quello selezionato.');
     } catch (error: any) {
