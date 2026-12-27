@@ -129,7 +129,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     completato: compatibile && statoCompatibile,
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-      : payload.versioneEndpoint === '2026-12-27.21' ? 'VERSIONE_ATTESA'
+      : payload.versioneEndpoint === '2026-12-27.22' ? 'VERSIONE_ATTESA'
       : 'VERSIONE_PRECEDENTE_COMPATIBILE',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
@@ -367,9 +367,9 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return environment.apiContractVersion === '2026-12-27.21'
-      && this.backendVersionInfo?.apiVersion === '2026-12-27.21'
-      && this.anteprimaDelegata?.versioneContratto === '2026-12-27.21'
+    return environment.apiContractVersion === '2026-12-27.22'
+      && this.backendVersionInfo?.apiVersion === '2026-12-27.22'
+      && this.anteprimaDelegata?.versioneContratto === '2026-12-27.22'
       && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-8'
       && this.anteprimaDelegata?.soloAnteprima === true
       && this.anteprimaDelegata?.applicato === false;
@@ -509,8 +509,9 @@ export class IvaRevisioneComponent implements OnInit {
       const intervallo = this.periodoFiscale.intervallo();
       this.dal = intervallo.dal; this.al = intervallo.al;
       const contratto = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/contratto'));
-      if (contratto?.versioneEndpoint !== '2026-12-27.21'
-          || contratto?.versioneContratto !== '2026-12-27.21'
+      if (contratto?.versioneEndpoint !== '2026-12-27.22'
+          || contratto?.versioneContratto !== '2026-12-27.22'
+          || contratto?.versioneGate !== '2026-12-27.22'
           || contratto?.solaLettura !== true) {
         this.campioneT3Documenti = [];
         this.campioneT3Selezionati.clear();
@@ -520,8 +521,9 @@ export class IvaRevisioneComponent implements OnInit {
       const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti', {
         params: { dal: intervallo.dal, al: intervallo.al }
       }));
-      if (result?.versioneEndpoint !== '2026-12-27.21'
-          || result?.versioneContratto !== '2026-12-27.21'
+      if (result?.versioneEndpoint !== '2026-12-27.22'
+          || result?.versioneContratto !== '2026-12-27.22'
+          || result?.versioneGate !== '2026-12-27.22'
           || result?.dal !== intervallo.dal || result?.al !== intervallo.al) {
         this.campioneT3Documenti = [];
         this.campioneT3Selezionati.clear();
@@ -570,8 +572,12 @@ export class IvaRevisioneComponent implements OnInit {
       const risultato = await firstValueFrom(this.http.post<any>(
         this.apiUrl + '/iva/campione-t3/anteprima-aggregata',
         { dal: intervallo.dal, al: intervallo.al, documentoIds: Array.from(this.campioneT3Selezionati) }));
-      if (risultato?.versioneEndpoint !== '2026-12-27.21'
-          || risultato?.versioneContratto !== '2026-12-27.21'
+      if (risultato?.versioneEndpoint !== '2026-12-27.22'
+          || risultato?.versioneContratto !== '2026-12-27.22'
+          || risultato?.versioneGate !== '2026-12-27.22'
+          || risultato?.conteggiDettaglioCoerenti !== true
+          || risultato?.classificazioneDisgiunta !== true
+          || risultato?.statoStima !== 'STIMA_PROPOSTA_NON_CONFERMATA'
           || risultato?.dal !== intervallo.dal || risultato?.al !== intervallo.al) {
         this.campioneT3Aggregata = null;
         this.campioneT3Errore = 'Contratto Campione T3 non compatibile o periodo non atomico: attesa API .21 e intervallo condiviso. Anteprima non mostrata.';
