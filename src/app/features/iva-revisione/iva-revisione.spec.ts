@@ -27,6 +27,8 @@ describe('gating versione backend', () => {
     component.backendVersionInfo = { apiVersion: '2026-12-27.3' };
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
     component.backendVersionInfo = { apiVersion: '2026-12-27.9' };
+    expect(component.anteprimaEconomicaAbilitata).toBeFalse();
+    component.backendVersionInfo = { apiVersion: '2026-12-27.10' };
     component.anteprimaDelegata = {
       versioneMotore: 'Q3-DELEGATO-6', soloAnteprima: true, applicato: false,
       gruppi: [], eccezioni: [], campione5: []
@@ -178,9 +180,9 @@ describe('compatibilità audit legacy', () => {
     expect(audit.anomalie.length).toBe(1);
   });
 
-  it('riconosce la versione audit aggiornata .6 come attesa', () => {
+  it('riconosce la versione audit .10 come attesa', () => {
     const audit = valutaCompatibilitaAudit({
-      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.6',
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.10',
       anomalie: [
         { codice: 'PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI', ambito: 'IVA_REGISTRI', statoFunzione: 'IMPLEMENTATA' },
         { codice: 'PROTOCOLLI_IVA_STORICI_MANCANTI', ambito: 'IVA_REGISTRI', conteggio: 4 },
@@ -198,7 +200,7 @@ describe('compatibilità audit legacy', () => {
 
   it('accetta una versione precedente se il contratto dati è compatibile', () => {
     const audit = valutaCompatibilitaAudit({
-      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.2',
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.6',
       anomalie: [], conteggi: { documenti: 0 }
     });
     expect(audit.completato).toBeTrue();
@@ -285,6 +287,7 @@ describe('workspace fiscale trimestrale', () => {
       { documentoId: 3, statoQuadratura: 'COERENTE', anomalieQuadratura: [], righe: [] }
     ] as any;
     expect(c.documentiConDifferenzeQuadratura).toBe(1);
+    expect(c.documentiDaRianalizzare).toBe(1);
     expect(c.documentiConAvvisiAnalitici).toBe(2);
   });
 
