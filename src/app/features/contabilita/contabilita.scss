@@ -63,3 +63,21 @@ td small { display: block; margin-top: 3px; color: var(--muted); }
 .causale-line .check { flex-direction: row; align-items: center; padding-bottom: 9px; }
 .causale-line .check input { width: auto; }
 @media (max-width: 1100px) { .causale-line { grid-template-columns: repeat(2, minmax(0, 1fr)); } .causale-line .icon-button { justify-self: end; } }
+
+
+/* PR5 — workspace contabile */
+.form-disclosure { display: block; }
+.form-disclosure > summary { cursor: pointer; color: var(--primary); font-weight: 800; padding: 4px 0 14px; }
+.form-disclosure > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.journal-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)) auto; gap: 10px; align-items: end; margin: 14px 0; }
+.journal-filters label, .partitario-search { display: grid; min-width: 0; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.journal-filters input, .journal-filters select, .partitario-search input { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
+.journal-filters :focus-visible, .partitario-search input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.partitario-search { max-width: 420px; margin: 12px 0; }
+.pagination { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin: 12px 0; }
+.pagination span { color: var(--muted); font-size: 12px; }
+.skeleton-count { display: inline-block; width: 100px; height: 24px; border-radius: 6px; background: linear-gradient(90deg, #edf0f1 25%, #f7f8f8 50%, #edf0f1 75%); background-size: 200% 100%; animation: accounting-shimmer 1.4s ease infinite; }
+@keyframes accounting-shimmer { to { background-position: -200% 0; } }
+@media (max-width: 900px) { .journal-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .journal-filters label:first-child { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .journal-filters { grid-template-columns: 1fr; } .journal-filters label:first-child { grid-column: auto; } .pagination { justify-content: space-between; flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-count { animation: none; } }

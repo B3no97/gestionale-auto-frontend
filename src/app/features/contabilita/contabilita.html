@@ -5,11 +5,13 @@
       <h1>Contabilità</h1>
       <p class="subtitle">Piano dei conti e prima nota in partita doppia.</p>
     </div>
-    <div class="heading-meta">
-      <span>{{ conti.length }} conti</span>
-      <span>{{ primaNota.length }} scritture</span>
+    <div class="heading-meta" aria-live="polite">
+      <span *ngIf="caricamento" class="skeleton-count" aria-label="Caricamento conteggi"></span>
+      <ng-container *ngIf="!caricamento"><span>{{ conti.length }} conti</span><span>{{ primaNota.length }} scritture</span></ng-container>
     </div>
   </header>
+
+  <app-contabilita-workspace-nav [activeStep]="sezione === 'partitario' ? 'partitario' : sezione === 'bilancio' ? 'bilancio' : sezione === 'scadenze' ? 'scadenze' : 'prima-nota'"></app-contabilita-workspace-nav>
 
   <div class="notice" role="note">
     Le causali configurate vengono applicate automaticamente ai documenti importati. Solo le causali specifiche per controparte, esplicitamente abilitate, possono contabilizzare in automatico dopo i controlli; le altre generano bozze da verificare.
@@ -17,20 +19,12 @@
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
 
-  <nav class="tabs" aria-label="Sezioni contabilità">
-    <button type="button" [class.active]="sezione === 'conti'" (click)="sezione = 'conti'">Piano dei conti</button>
-    <button type="button" [class.active]="sezione === 'causali'" (click)="sezione = 'causali'">Causali automatiche</button>
-    <button type="button" [class.active]="sezione === 'prima-nota'" (click)="sezione = 'prima-nota'">Prima nota</button>
-    <button type="button" [class.active]="sezione === 'periodi'" (click)="sezione = 'periodi'">Periodi contabili</button>
-    <button type="button" [class.active]="sezione === 'bilancio'" (click)="sezione = 'bilancio'">Bilancio e mastri</button>
-    <button type="button" [class.active]="sezione === 'partitario'" (click)="sezione = 'partitario'">Partitario</button>
-  </nav>
+
 
   <ng-container *ngIf="sezione === 'conti'">
     <section class="panel">
-      <div class="section-heading">
-        <div><h2>Nuovo conto</h2><p>Configura il piano dei conti applicato da M&amp;C Auto. Non viene precaricato uno schema fiscale non verificato.</p></div>
-      </div>
+      <details class="form-disclosure">
+      <summary>Nuovo conto</summary>
       <form class="form-grid" #contoForm="ngForm" (ngSubmit)="creaConto()">
         <label>Codice
           <input name="codice" [(ngModel)]="nuovoConto.codice" maxlength="20" required>
@@ -67,6 +61,7 @@
           <button class="primary" type="submit" [disabled]="!contoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Aggiungi conto' }}</button>
         </div>
       </form>
+      </details>
     </section>
 
     <section class="panel">
@@ -93,6 +88,8 @@
 
   <ng-container *ngIf="sezione === 'causali'">
     <section class="panel">
+      <details class="form-disclosure" [open]="!!nuovaCausale.id">
+      <summary>{{ nuovaCausale.id ? 'Modifica causale' : 'Nuova causale contabile' }}</summary>
       <div class="section-heading">
         <div>
           <h2>{{ nuovaCausale.id ? 'Modifica causale' : 'Nuova causale contabile' }}</h2>
@@ -160,6 +157,7 @@
           <button class="secondary" type="button" *ngIf="nuovaCausale.id" (click)="nuovaCausaleVuota()">Annulla modifica</button>
         </div>
       </form>
+      </details>
     </section>
 
     <section class="panel">
@@ -186,6 +184,8 @@
 
   <ng-container *ngIf="sezione === 'prima-nota'">
     <section class="panel">
+      <details class="form-disclosure">
+      <summary>Nuova scrittura manuale</summary>
       <div class="section-heading">
         <div><h2>Nuova scrittura</h2><p>Inserisci almeno due righe. Le bozze possono essere incomplete nella quadratura, ma non possono essere contabilizzate.</p></div>
       </div>
@@ -248,27 +248,44 @@
           <button class="primary" type="submit" [disabled]="!primaNotaForm.valid || !righeBozzaValide || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva bozza' }}</button>
         </div>
       </form>
+      </details>
     </section>
 
     <section class="panel">
       <div class="section-heading"><div><h2>Registro prima nota</h2><p>Le scritture contabilizzate sono bloccate; le bozze possono essere corrette.</p></div></div>
-      <div class="empty" *ngIf="!caricamento && primaNota.length === 0">Nessuna scrittura presente.</div>
-      <div class="table-wrap" *ngIf="primaNota.length">
+      <div class="report-filters journal-filters">
+        <label>Ricerca
+          <input type="search" [(ngModel)]="ricercaPrimaNota" (ngModelChange)="cambiaFiltriPrimaNota()" placeholder="Descrizione, documento, riferimento o numero">
+        </label>
+        <label>Stato
+          <select [(ngModel)]="filtroStatoPrimaNota" (ngModelChange)="cambiaFiltriPrimaNota()">
+            <option value="TUTTI">Tutti</option><option value="BOZZA">Bozza</option>
+            <option value="CONTABILIZZATA">Contabilizzata</option><option value="STORNATA">Stornata</option><option value="ANNULLATA">Annullata</option>
+          </select>
+        </label>
+        <label>Dal<input type="date" [(ngModel)]="primaNotaDal" (ngModelChange)="cambiaFiltriPrimaNota()"></label>
+        <label>Al<input type="date" [(ngModel)]="primaNotaAl" (ngModelChange)="cambiaFiltriPrimaNota()"></label>
+        <button type="button" class="secondary" (click)="azzeraFiltriPrimaNota()">Azzera filtri</button>
+      </div>
+      <div class="empty" *ngIf="!caricamento && primaNotaFiltrata.length === 0">
+        {{ primaNota.length ? 'Nessuna scrittura corrisponde ai filtri.' : 'Nessuna scrittura presente.' }}
+      </div>
+      <div class="table-wrap" *ngIf="!caricamento && primaNotaPaginata.length">
         <table>
           <thead><tr><th>Data</th><th>Descrizione</th><th>Origine</th><th>Dare</th><th>Avere</th><th>Differenza</th><th>Stato</th><th></th></tr></thead>
           <tbody>
-            <ng-container *ngFor="let entry of primaNota">
+            <ng-container *ngFor="let entry of primaNotaPaginata">
             <tr>
               <td>{{ entry.dataRegistrazione | date:'dd/MM/yyyy' }}</td>
               <td>
                 <strong>#{{ entry.id }}</strong><small>{{ entry.descrizione }}</small>
                 <small *ngIf="entry.riferimentoOrigine">{{ entry.riferimentoOrigine }}</small>
               </td>
-              <td>{{ entry.origine }}</td>
+              <td>{{ etichettaOrigine(entry.origine) }}</td>
               <td>{{ formattaEuro(entry.totaleDare) }}</td>
               <td>{{ formattaEuro(entry.totaleAvere) }}</td>
               <td [class.unbalanced]="entry.differenza !== 0">{{ formattaEuro(entry.differenza) }}</td>
-              <td>{{ entry.stato }}</td>
+              <td>{{ etichettaStatoPrimaNota(entry.stato) }}</td>
               <td>
                 <button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="contabilizza(entry)" [disabled]="salvataggio || entry.differenza !== 0 || !periodoApertoPerData(entry.dataRegistrazione)">Contabilizza</button>
                 <button type="button" class="file-link" *ngIf="entry.stato === 'BOZZA'" (click)="annullaBozza(entry)" [disabled]="salvataggio">Annulla bozza</button>
@@ -280,7 +297,7 @@
             </tr>
             <tr>
               <td colspan="8">
-                <details class="journal-details">
+                <details class="journal-details" [open]="entry.id === primaNotaDettaglioId">
                   <summary>Dettaglio scrittura #{{ entry.id }} · {{ entry.righe.length }} righe</summary>
                   <table>
                     <thead><tr><th>Conto</th><th>Cliente / fornitore</th><th>Descrizione</th><th>Dare</th><th>Avere</th></tr></thead>
@@ -299,11 +316,18 @@
           </tbody>
         </table>
       </div>
+      <div class="pagination" *ngIf="primaNotaFiltrata.length > dimensionePaginaPrimaNota">
+        <button type="button" class="secondary" (click)="paginaPrimaNotaPrecedente()" [disabled]="paginaPrimaNota === 0">Precedente</button>
+        <span>Pagina {{ paginaPrimaNota + 1 }} di {{ numeroPaginePrimaNota }} · {{ primaNotaFiltrata.length }} scritture</span>
+        <button type="button" class="secondary" (click)="paginaPrimaNotaSuccessiva()" [disabled]="paginaPrimaNota + 1 >= numeroPaginePrimaNota">Successiva</button>
+      </div>
     </section>
   </ng-container>
 
   <ng-container *ngIf="sezione === 'periodi'">
     <section class="panel">
+      <details class="form-disclosure">
+      <summary>Apri un nuovo periodo contabile</summary>
       <div class="section-heading"><div><h2>Apri periodo contabile</h2><p>Definisci date di inizio e fine. I periodi non possono sovrapporsi.</p></div></div>
       <form class="form-grid" #periodoForm="ngForm" (ngSubmit)="creaPeriodo()">
         <label>Anno esercizio<input type="number" name="annoPeriodo" [(ngModel)]="nuovoPeriodo.anno" min="2000" max="2100" required></label>
@@ -311,6 +335,7 @@
         <label>Data fine<input type="date" name="dataFinePeriodo" [(ngModel)]="nuovoPeriodo.dataFine" required></label>
         <div class="form-actions wide"><button class="primary" type="submit" [disabled]="!periodoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Apri periodo' }}</button></div>
       </form>
+      </details>
     </section>
     <section class="panel">
       <div class="section-heading"><div><h2>Periodi registrati</h2><p>Le contabilizzazioni sono ammesse solo nelle date comprese in un periodo aperto.</p></div></div>
@@ -388,10 +413,10 @@
           <tbody><tr *ngFor="let riga of mastro">
             <td>{{ riga.data | date:'dd/MM/yyyy' }}</td>
             <td>
-              <ng-container *ngIf="riga.primaNotaId !== null; else saldoIniziale">#{{ riga.primaNotaId }} · {{ riga.descrizione }}</ng-container>
+              <ng-container *ngIf="riga.primaNotaId !== null; else saldoIniziale"><a [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: riga.primaNotaId }">#{{ riga.primaNotaId }}</a> · {{ riga.descrizione }}</ng-container>
               <ng-template #saldoIniziale><strong>{{ riga.descrizione }}</strong></ng-template>
             </td>
-            <td>{{ riga.numeroDocumento || '—' }}</td>
+            <td><a *ngIf="riga.documentoId" [routerLink]="['/admin/amministrazione/documenti']" [queryParams]="{ documentoId: riga.documentoId }">{{ riga.numeroDocumento || ('#' + riga.documentoId) }}</a><span *ngIf="!riga.documentoId">{{ riga.numeroDocumento || '—' }}</span></td>
             <td>{{ formattaEuro(riga.dare) }}</td>
             <td>{{ formattaEuro(riga.avere) }}</td>
             <td>{{ formattaEuro(riga.saldoProgressivo) }}</td>
@@ -430,25 +455,43 @@
         <span>Movimenti <strong>{{ partitario.length }}</strong></span>
       </div>
       <div class="empty" *ngIf="!partitarioCaricato">Seleziona un cliente o fornitore e genera il partitario. Vengono mostrate soltanto le righe associate a conti del partitario selezionato.</div>
-      <div class="empty" *ngIf="partitarioCaricato && partitario.length === 0">Nessun saldo iniziale o movimento per la controparte e l'intervallo selezionati.</div>
-      <div class="table-wrap" *ngIf="partitario.length">
+      <label class="partitario-search">Cerca nel partitario
+        <input type="search" [(ngModel)]="ricercaPartitario" (ngModelChange)="paginaPartitario = 0" placeholder="Documento, conto o descrizione">
+      </label>
+      <div class="empty" *ngIf="partitarioCaricato && partitarioFiltrato.length === 0">Nessun saldo iniziale o movimento corrisponde ai filtri.</div>
+      <div class="table-wrap" *ngIf="partitarioCaricato && partitarioPaginato.length">
         <table>
           <thead><tr><th>Data</th><th>Scrittura</th><th>Conto</th><th>Documento</th><th>Dare</th><th>Avere</th><th>Saldo progressivo</th></tr></thead>
-          <tbody><tr *ngFor="let riga of partitario">
+          <tbody><tr *ngFor="let riga of partitarioPaginato">
             <td>{{ riga.data | date:'dd/MM/yyyy' }}</td>
             <td>
-              <ng-container *ngIf="riga.primaNotaId !== null; else saldoPartitarioIniziale">#{{ riga.primaNotaId }} · {{ riga.descrizionePrimaNota }}</ng-container>
+              <ng-container *ngIf="riga.primaNotaId !== null; else saldoPartitarioIniziale"><a [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: riga.primaNotaId }">#{{ riga.primaNotaId }}</a> · {{ riga.descrizionePrimaNota }}</ng-container>
               <ng-template #saldoPartitarioIniziale><strong>{{ riga.descrizionePrimaNota }}</strong></ng-template>
               <small *ngIf="riga.descrizioneRiga">{{ riga.descrizioneRiga }}</small>
             </td>
             <td>{{ riga.contoCodice || '—' }}<small>{{ riga.contoDescrizione || '' }}</small></td>
-            <td>{{ riga.numeroDocumento || '—' }}</td>
+            <td><a *ngIf="riga.documentoId" [routerLink]="['/admin/amministrazione/documenti']" [queryParams]="{ documentoId: riga.documentoId }">{{ riga.numeroDocumento || ('#' + riga.documentoId) }}</a><span *ngIf="!riga.documentoId">{{ riga.numeroDocumento || '—' }}</span></td>
             <td>{{ formattaEuro(riga.dare) }}</td>
             <td>{{ formattaEuro(riga.avere) }}</td>
             <td>{{ formattaEuro(riga.saldoProgressivo) }}</td>
           </tr></tbody>
         </table>
       </div>
+      <div class="pagination" *ngIf="partitarioFiltrato.length > dimensionePaginaPartitario">
+        <button type="button" class="secondary" (click)="paginaPartitarioPrecedente()" [disabled]="paginaPartitario === 0">Precedente</button>
+        <span>Pagina {{ paginaPartitario + 1 }} di {{ numeroPaginePartitario }} · {{ partitarioFiltrato.length }} righe</span>
+        <button type="button" class="secondary" (click)="paginaPartitarioSuccessiva()" [disabled]="paginaPartitario + 1 >= numeroPaginePartitario">Successiva</button>
+      </div>
+    </section>
+  </ng-container>
+
+  <ng-container *ngIf="sezione === 'scadenze'">
+    <section class="panel">
+      <p class="eyebrow">SCADENZE CONTABILI</p>
+      <h2>Scadenziario non ancora disponibile</h2>
+      <p>Il backend attuale espone prima nota, partitari, bilancio, conti, causali e periodi contabili, ma non espone un modello o un endpoint per le scadenze clienti/fornitori. VECTO non mostra quindi scadenze simulate o dedotte da date documento.</p>
+      <div class="notice warning">Blocco tecnico: manca un contratto API di scadenziario (partite aperte, scadenza, importo residuo, incassi/pagamenti e riconciliazione). La schermata sarà attivata quando esisterà una fonte dati verificabile.</div>
+      <a routerLink="/admin/contabilita/partitari">Consulta i partitari disponibili</a>
     </section>
   </ng-container>
 </div>

@@ -1,0 +1,20 @@
+<section class="accounting-workspace" aria-label="Percorso contabile">
+  <nav aria-label="Passaggi del workspace contabile">
+    <ol class="steps">
+      <li *ngFor="let passo of passi; let i = index" [class.active]="activeStep === passo.id"
+        [class.completed-path]="i < indicePassoAttivo">
+        <a [routerLink]="passo.path" [attr.aria-current]="activeStep === passo.id ? 'step' : null"
+          [attr.aria-label]="(i + 1) + '. ' + passo.label + (activeStep === passo.id ? ', passaggio corrente' : '')">
+          <span class="number" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="step-label">{{ passo.label }}</span>
+        </a>
+      </li>
+    </ol>
+  </nav>
+  <nav class="settings-links" aria-label="Impostazioni contabili">
+    <span>Impostazioni:</span>
+    <a routerLink="/admin/contabilita/impostazioni">Piano dei conti</a>
+    <a routerLink="/admin/contabilita/causali">Causali automatiche</a>
+    <a routerLink="/admin/contabilita/periodi">Periodi contabili</a>
+  </nav>
+</section>

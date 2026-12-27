@@ -38,6 +38,14 @@
 
 Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect.
 
+## Avanzamento PR5 — Contabilità
+
+- Stepper principale: Prima nota → Partitari → Bilancio → Scadenze; piano dei conti, causali e periodi sono impostazioni secondarie.
+- Prima nota: ricerca, stato, intervallo date, paginazione e traduzione stati/origini; i dettagli si aprono automaticamente quando si arriva da un link alla scrittura.
+- Partitario: ricerca per documento/conto/descrizione e paginazione; i riferimenti documento e scrittura sono collegati alle rispettive schede.
+- Link bidirezionali documento ↔ scrittura generata tramite `documentoId`, `primaNotaId` e query param, senza nuovi endpoint.
+- Scadenze: route e stato di blocco esplicito, senza dati simulati. Audit backend `ContabilitaController.java` su `main`: espone `/periodi`, `/bilancio-verifica`, `/bilancio-verifica/completo`, `/mastri/{contoId}`, `/partitari/{tipo}/{anagraficaId}`, `/conti`, `/prima-nota` e azioni prima nota; non esiste `GET /scadenze`, né DTO/modello/servizio scadenziario. Per completare la funzione servono API backend per partite aperte, scadenze, residui e incassi/pagamenti. Backend non modificato.
+
 ## Avanzamento PR4 — Registri, liquidazione, F24 e configurazione
 
 - Rimossa la barra a 8 tab che mescolava configurazione, registri, simulazione e liquidazione. Lo stepper è la navigazione principale.

@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
@@ -140,7 +140,7 @@ interface EventoRegistrazioneIva {
 @Component({
   selector: 'app-amministrazione',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './amministrazione.html',
   styleUrl: './amministrazione.scss'
 })
@@ -277,7 +277,12 @@ export class AmministrazioneComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.sezione = this.route?.snapshot.data['sezione'] === 'anagrafiche' ? 'anagrafiche' : 'documenti';
+    const documentoId = Number(this.route?.snapshot.queryParamMap.get('documentoId'));
     await this.caricaTutto();
+    if (Number.isInteger(documentoId) && documentoId > 0) {
+      const documento = this.documenti.find(d => d.id === documentoId);
+      if (documento) this.apriDettaglioDocumento(documento);
+    }
     await this.caricaCodaImportazioni();
   }
 

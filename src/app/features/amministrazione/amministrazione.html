@@ -546,7 +546,9 @@
       </section>
       <nav class="detail-next" aria-label="Passo successivo">
         <a href="/admin/fiscale/revisione-fatture">Vai alla revisione IVA →</a>
-        <a href="/admin/contabilita/prima-nota">Apri prima nota →</a>
+        <a *ngIf="automazioniContabili.get(dettaglio.id)?.primaNotaId as scritturaId"
+          [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: scritturaId }">Apri scrittura #{{ scritturaId }} →</a>
+        <a *ngIf="!automazioniContabili.get(dettaglio.id)?.primaNotaId" routerLink="/admin/contabilita/prima-nota">Apri prima nota →</a>
       </nav>
     </aside>
   </div>
