@@ -20,6 +20,17 @@ import { StatCardComponent } from '../../../shared/stat-card';
 import { environment } from '../../../../environments/environment';
 import { PeriodoFiscaleService } from '../../fiscale/periodo-fiscale.service';
 
+interface AvvisoFiscaleDashboard {
+  id: string;
+  titolo: string;
+  descrizione: string;
+  livello: 'critico' | 'attenzione' | 'informativo';
+  azione: string;
+  link: string;
+  conteggio: number;
+}
+
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -31,16 +42,6 @@ import { PeriodoFiscaleService } from '../../fiscale/periodo-fiscale.service';
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss']
 })
-interface AvvisoFiscaleDashboard {
-  id: string;
-  titolo: string;
-  descrizione: string;
-  livello: 'critico' | 'attenzione' | 'informativo';
-  azione: string;
-  link: string;
-  conteggio: number;
-}
-
 export class DashboardComponent implements OnInit {
   private gestione = inject(GestioneService);
   private http = inject(HttpClient);
