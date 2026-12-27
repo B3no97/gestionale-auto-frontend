@@ -1,0 +1,75 @@
+<main class="page causali-groups">
+  <header class="page-heading">
+    <div><p class="eyebrow">CONTABILITÀ · CONFIGURAZIONE</p><h1>Causali mancanti</h1>
+      <p class="subtitle">Raggruppa i documenti omogenei e valuta una causale una sola volta, prima di qualsiasi modifica contabile.</p></div>
+    <button type="button" class="secondary" (click)="carica()" [disabled]="caricamento">Aggiorna gruppi</button>
+  </header>
+
+  <div class="notice" role="note">Questa schermata esegue soltanto letture e anteprime. Non crea causali, non modifica il piano dei conti, non genera prime note e non contabilizza documenti.</div>
+  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
+  <p *ngIf="caricamento" aria-live="polite">Caricamento…</p>
+
+  <section class="panel" *ngIf="!gruppo">
+    <div class="section-heading"><div><h2>Documenti da configurare</h2><p>Una sola azione per combinazione di tipo, direzione e trattamento IVA.</p></div><strong>{{ gruppi.length }} gruppi</strong></div>
+    <div class="empty" *ngIf="!caricamento && !gruppi.length">Non risultano gruppi di documenti attivi.</div>
+    <div class="group-list">
+      <article class="group-card" *ngFor="let g of gruppi">
+        <div class="group-title"><div><h3>{{ g.tipoDocumento }}</h3><p>{{ g.direzione }} · {{ g.trattamento }}</p></div>
+          <strong>{{ g.documenti }} documenti</strong></div>
+        <div class="metrics"><span><small>Totale aggregato</small><b>{{ g.totaleAggregato | number:'1.2-2' }} {{ g.valuta }}</b></span>
+          <span><small>Bloccati / da verificare</small><b>{{ g.bloccati }}</b></span>
+          <span><small>Causale suggerita</small><b>{{ g.causaleSuggeritaCodice || 'Da scegliere' }}</b></span></div>
+        <ul class="blockers" *ngIf="g.blocchi.length"><li *ngFor="let b of g.blocchi">{{ b }}</li></ul>
+        <div class="examples"><small>Esempi aggregati</small><span *ngFor="let e of g.esempiAggregati">{{ e }}</span></div>
+        <button type="button" class="primary" (click)="configura(g)">Configura causale · {{ g.documenti }}</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel wizard" *ngIf="gruppo">
+    <button type="button" class="text-button" (click)="chiudi()">← Torna ai gruppi</button>
+    <h2>{{ gruppo.tipoDocumento }} · {{ gruppo.direzione }} · {{ gruppo.trattamento }}</h2>
+    <ol class="stepper" aria-label="Passaggi configurazione causale">
+      <li [class.active]="passo === 1" [class.done]="passo > 1">1 · Scelta causale</li>
+      <li [class.active]="passo === 2" [class.done]="passo > 2">2 · Impatto</li>
+      <li [class.active]="passo === 3">3 · Decisione</li>
+    </ol>
+
+    <div *ngIf="passo === 1">
+      <p>{{ gruppo.documenti }} documenti · {{ gruppo.totaleAggregato | number:'1.2-2' }} {{ gruppo.valuta }}</p>
+      <label>Causale contabile compatibile
+        <select [(ngModel)]="causaleId">
+          <option [ngValue]="null">Seleziona una causale</option>
+          <option *ngFor="let c of causaliCompatibili" [ngValue]="c.id">{{ c.codice }} · {{ c.descrizione }} (v{{ c.versione }})</option>
+        </select>
+      </label>
+      <p class="helper" *ngIf="!causaliCompatibili.length">Non esistono causali attive per questo tipo. La creazione resta fuori da questa anteprima.</p>
+      <button type="button" class="primary" (click)="generaAnteprima()" [disabled]="!causaleId || caricamento">Calcola anteprima impatto</button>
+    </div>
+
+    <div *ngIf="passo === 2 && anteprima">
+      <div class="metrics"><span><small>Documenti</small><b>{{ anteprima.documenti }}</b></span>
+        <span><small>Idonei potenziali</small><b>{{ anteprima.idonei }}</b></span>
+        <span><small>Bloccati</small><b>{{ anteprima.bloccati }}</b></span>
+        <span><small>Totale aggregato</small><b>{{ anteprima.totaleAggregato | number:'1.2-2' }} {{ anteprima.valuta }}</b></span></div>
+      <h3>Causale e conti proposti</h3><p>{{ anteprima.codiceCausale }} · versione {{ anteprima.versioneCausale }}</p>
+      <ul><li *ngFor="let c of anteprima.contiProposti">{{ c }}</li></ul>
+      <h3>Effetti previsti</h3><ul><li *ngFor="let e of anteprima.effetti">{{ e }}</li></ul>
+      <h3>Esempi aggregati, senza dati identificativi</h3><ul><li *ngFor="let e of anteprima.esempiAggregati">{{ e }}</li></ul>
+      <div class="feedback error" *ngIf="anteprima.blocchi.length"><strong>Configurazione bloccata</strong><ul><li *ngFor="let b of anteprima.blocchi">{{ b }}</li></ul></div>
+      <div class="feedback success" *ngIf="anteprima.applicabile">Anteprima superata. Nessuna modifica è stata applicata.</div>
+      <div class="actions"><button type="button" class="secondary" (click)="modificaProposta()">Modifica scelta</button>
+        <button type="button" class="secondary" (click)="rifiutaProposta()">Rifiuta proposta</button>
+        <button type="button" class="primary" (click)="approvaProposta()" [disabled]="!anteprima.applicabile">Approva proposta in revisione</button></div>
+    </div>
+
+    <div *ngIf="passo === 3">
+      <div class="feedback" [class.success]="decisione === 'APPROVATA'" [class.warning]="decisione === 'RIFIUTATA'">
+        {{ decisione === 'APPROVATA' ? 'Proposta approvata per la revisione di Simone.' : 'Proposta rifiutata.' }}
+      </div>
+      <p *ngIf="decisione === 'APPROVATA'">L'approvazione è soltanto una decisione sulla proposta mostrata. La causale non è stata salvata, l'autocontabilizzazione resta disattivata e nessuna prima nota è stata generata. L'applicazione reale richiede un successivo comando esplicito di Simone.</p>
+      <button type="button" class="secondary" (click)="chiudi()">Chiudi revisione</button>
+      <button type="button" class="primary" (click)="modificaProposta()">Riapri e modifica</button>
+    </div>
+  </section>
+</main>
