@@ -251,9 +251,14 @@ export class IvaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
+  private inizializzato = false;
+  private ultimoPeriodo = '';
+  private ultimaVersioneDati = -1;
   constructor() {
     effect(() => {
       const intervallo = this.periodoFiscale.intervallo();
+      const periodo = this.periodoFiscale.periodo();
+      const versioneDati = this.periodoFiscale.versioneDati();
       this.liquidazioneMargineDal = intervallo.dal;
       this.liquidazioneMargineAl = intervallo.al;
       this.anteprimaDal = intervallo.dal;
@@ -261,6 +266,14 @@ export class IvaComponent implements OnInit {
       this.registroDal = intervallo.dal;
       this.registroAl = intervallo.al;
       this.paginaF24 = 0;
+      const deveAggiornare = this.inizializzato
+        && (periodo !== this.ultimoPeriodo || versioneDati !== this.ultimaVersioneDati);
+      this.ultimoPeriodo = periodo;
+      this.ultimaVersioneDati = versioneDati;
+      if (deveAggiornare) {
+        this.anteprimaAggregata = null;
+        void this.carica();
+      }
     });
   }
 
@@ -378,6 +391,7 @@ export class IvaComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    this.inizializzato = true;
     const sezione = this.route?.snapshot.data['sezione'];
     const sezioni: string[] = ['periodo', 'configurazione', 'veicoli', 'margine', 'registrazioni', 'registro', 'anteprima', 'liquidazione', 'f24'];
     if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;

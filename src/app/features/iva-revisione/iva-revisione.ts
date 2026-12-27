@@ -71,6 +71,13 @@ interface ReviewDocument {
   totaleImpostaAttesa: number;
   righe: ReviewRow[];
   audit?: any[];
+  versioneParserSnapshot?: number;
+  versioneParserCorrente?: number;
+  versioneRianalisiSnapshot?: number;
+  snapshotStale?: boolean;
+  rianalizzatoIl?: string | null;
+  conteggioRigheDettaglio?: number;
+  conteggioRiepiloghiIva?: number;
 }
 interface EditableRow extends ReviewRow {
   trattamento: Treatment;
@@ -108,6 +115,7 @@ export class IvaRevisioneComponent implements OnInit {
   constructor() {
     effect(() => {
       const intervallo = this.periodoFiscale.intervallo();
+      this.periodoFiscale.versioneDati();
       this.dal = intervallo.dal;
       this.al = intervallo.al;
       if (this.inizializzato) {
@@ -157,6 +165,9 @@ export class IvaRevisioneComponent implements OnInit {
   }
   get numeroPagine(): number { return Math.max(1, Math.ceil(this.documentiFiltrati.length / this.dimensionePagina)); }
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
+  get documentiSnapshotObsoleti(): number { return this.documenti.filter(d => d.snapshotStale === true).length; }
+  get totaleRiepiloghiIva(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRiepiloghiIva ?? d.righe.length), 0); }
+  get totaleRigheDettaglio(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRigheDettaglio ?? 0), 0); }
   get daConfermare(): number { return this.documenti.length - this.confermatiStaging; }
   get annualeInformativa(): boolean { return periodoAnnualeCompleto(this.dal, this.al); }
   get trimestreCompleto(): boolean { return periodoTrimestraleCompleto(this.dal, this.al); }
@@ -188,6 +199,7 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   quadraturaDocumento(doc: ReviewDocument): string {
+    if (doc.snapshotStale) return 'Snapshot parser obsoleto';
     if (doc.righe.some(r => r.calcoloCoerente === false)) return 'Quadratura da verificare';
     if (doc.righe.length > 0 && doc.righe.every(r => r.calcoloCoerente === true)) return 'Quadratura coerente';
     return 'Quadratura non disponibile';
@@ -473,8 +485,9 @@ export class IvaRevisioneComponent implements OnInit {
       const result: any = await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/rianalizza-snapshot', null, {
         params: { dal: this.dal, al: this.al }
       }));
-      this.successo = 'Rianalisi idempotente completata: ' + result.analizzati + ' documenti analizzati, ' +
-        result.riepiloghiRecuperati + ' snapshot recuperati, ' + result.invariati + ' invariati. Nessun documento duplicato.';
+      this.successo = 'Rianalisi idempotente completata: ' + result.analizzati + ' documenti distinti analizzati, ' +
+        result.corretti + ' snapshot aggiornati, ' + result.invariati + ' invariati, ' +
+        result.nonRianalizzabili + ' non rianalizzabili. Nessun documento o riepilogo è stato duplicato.';
       await this.carica();
     } catch (e: any) {
       this.errore = e?.error?.message || 'Rianalisi snapshot non riuscita.';

@@ -248,3 +248,50 @@ Usare esclusivamente documenti sintetici o sola lettura. Non premere conferma IV
 ### Evidenze da registrare
 
 Per ogni route: URL aperto, esito refresh, screenshot desktop/mobile, esito console/network, risposta API e account/fixture sintetica usata. Segnare esplicitamente le prove non eseguite; un deployment Actions verde non equivale a un collaudo visuale.
+
+
+## Archiviazione logica batch e reimport controllato (PR #65)
+
+- Amministrazione → Documenti: filtri per origine ZIP tracciata/importazione storica/manuale, stato coda, tipo/direzione, periodo documento, data acquisizione, controparte, batch ID e SHA-256.
+- Selezione singola, pagina corrente e tutti i risultati filtrati; gli ID selezionati sono mostrati in preview e non vengono espansi lato server.
+- Preview API con token/versione; blocchi per documenti TEST, provenienza non verificabile senza coda, snapshot IVA confermato, registrazioni IVA/margine non stornate, prima nota BOZZA/CONTABILIZZATA e automazione attiva.
+- Motivo obbligatorio e conferma rafforzata batch; risultati per documento e transazioni indipendenti; retry idempotente per operazione.
+- Archiviazione logica di documento e righe coda collegate; nessuna cancellazione fisica di XML/PDF/allegati/storage o scritture fiscali/contabili.
+- Ripristino controllato con guard anti-duplicato SHA e audit.
+- Pulizia separata di elementi coda ERRORE/IGNORATA non collegati a documenti.
+- ZIP: anteprima non persistente di XML, metadati AdE ignorati, errori e hash batch prima dell'acquisizione.
+- Le vecchie righe coda non hanno batch ID: sono etichettate come importazione storica non classificata. Nessuna deduzione dal nome file o dalla data.
+
+## Periodo fiscale e freschezza snapshot
+
+- `PeriodoFiscaleService` è la fonte unica trimestre/anno per dashboard, workspace fiscale, revisione IVA e liquidazione.
+- Periodo persistito in localStorage e sincronizzato nel query param `periodo`; le date solari iniziale/finale sono calcolate in un unico punto.
+- Il segnale `versioneDati` invalida i dati derivati nelle viste fiscali dopo archiviazione, ripristino, acquisizione e registrazione.
+- Revisione IVA mostra versione parser, versione snapshot, stale flag, numero documenti distinti, DettaglioLinee e DatiRiepilogo.
+- Rianalisi aggiorna gli snapshot esistenti senza creare nuovi documenti o righe; il messaggio usa i contatori API effettivi.
+
+## Checklist specifica batch ZIP
+
+- [ ] Filtrare `IMPORTAZIONE_STORICA_NON_CLASSIFICATA` per il batch storico; verificare manualmente i 50 ID e gli hash.
+- [ ] Anteprima server: 50 selezionati, 50 archiviabili, 0 bloccati.
+- [ ] Verificare che i 3 documenti manuali non siano selezionati e che il TEST archiviato resti fuori.
+- [ ] Confermare con motivo e frase `ARCHIVIA 50 DOCUMENTI`; conservare esiti parziali.
+- [ ] Verificare 50 documenti e 50 queue rows ARCHIVIATA; nessun file fisico eliminato.
+- [ ] Archiviare separatamente errori coda, solo se non collegati a documenti.
+- [ ] Anteprima ZIP: 50 XML, 50 metadati ignorati, 0 errori; poi acquisire.
+- [ ] Verificare 50 nuovi documenti e quadratura parser aggiornata, senza duplicare documenti attivi.
+- [ ] Verificare dashboard, revisione IVA, registri e scadenziario dopo invalidazione cache.
+
+
+### Baseline e reimport live: conteggi da non confondere
+
+- Snapshot operativo dichiarato: 54 documenti (53 attivi: 3 preesistenti + 50 ZIP; 1 TEST archiviato), 100 righe coda (50 registrate + 50 errori/metadati o residui).
+- Le 50 vecchie righe coda collegate ai documenti vengono archiviate con i documenti; le 50 righe errore non collegate hanno una preview/archiviazione separata. Non assumere che gli errori siano metadati: leggere nomi, hash e motivi.
+- La preview ZIP del pacchetto atteso mostra 50 XML, 50 metadati ignorati, 0 errori. I metadati ignorati non diventano documenti né righe coda.
+- L'acquisizione ZIP crea 50 nuove righe `DA_REVISIONARE`, non 50 documenti registrati. Muse verifica gli XML e usa il normale flusso di conferma solo dopo il controllo. ChatGPT non esegue tale conferma.
+- Dopo la conferma manuale attesa: 3 documenti preesistenti invariati + 50 nuovi attivi; 50 vecchi ZIP archiviati + 1 TEST archiviato. Conteggio complessivo atteso: 104 documenti, 53 attivi e 51 archiviati.
+
+
+### Limite di provenienza per le 50 fatture storiche
+
+Le righe coda precedenti al batch metadata possono avere `IMPORTAZIONE_STORICA_NON_CLASSIFICATA`, senza batch ID e senza percorso ZIP. La preview mostra hash, queue ID e avviso esplicito; quando disponibile mostra anche il percorso entry. Se il batch ID manca, la UI non certifica che i 50 selezionati appartengano al vecchio ZIP: Muse deve confrontare ogni SHA-256 e nome/percorso entry con il manifest originale e verificare che i 3 documenti preesistenti siano nell'elenco esclusi. Non usare "Seleziona tutti i filtrati" come prova di appartenenza al batch.

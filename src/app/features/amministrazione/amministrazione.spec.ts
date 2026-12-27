@@ -251,6 +251,73 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.paginaDocumenti).toBe(0);
   });
 
+
+  it('isola esattamente i 50 documenti ZIP dai tre manuali e dal TEST archiviato', async () => {
+    component.documenti = Array.from({ length: 54 }, (_, i) => ({
+      id: i + 1, tipo: 'FATTURA_ACQUISTO',
+      stato: i === 53 ? 'ARCHIVIATO' : 'REGISTRATO',
+      numeroDocumento: i === 53 ? 'TEST-ARCHIVIATO' : 'DOC-' + (i + 1),
+      dataDocumento: '2026-06-01', valuta: 'EUR'
+    } as any));
+    component.importazioniPersistenti = Array.from({ length: 50 }, (_, i) => ({
+      id: i + 100, nomeOriginale: 'fattura-' + i + '.xml', stato: 'REGISTRATA',
+      preview: { campiDocumento: { _vectoOrigine: 'ZIP', _vectoBatchId: 'batch-zip-50' } },
+      errore: null, documentoId: i + 1, creatoIl: '2026-06-15T10:00:00Z',
+      sha256: 'hash-' + i, dimensioneBytes: 100
+    } as any));
+    component.filtroOrigine = 'ZIP';
+    component.filtroBatchId = 'batch-zip-50';
+    expect(component.documentiFiltrati.length).toBe(50);
+    component.selezionaTuttiFiltratiArchiviazione();
+    expect(component.documentiSelezionatiArchiviazione.size).toBe(50);
+    expect(component.documentiSelezionatiArchiviazione.has(51)).toBeFalse();
+    expect(component.documentiSelezionatiArchiviazione.has(54)).toBeFalse();
+  });
+
+  it('chiede preview server-side e non invia l’archiviazione in automatico', async () => {
+    component.documentiSelezionatiArchiviazione = new Set([1, 2]);
+    const preview = {
+      previewToken: 'token', selezionati: 2, archiviabili: 2, bloccati: 0,
+      totaleArchiviabile: 244, elementi: [], anagrafiche: []
+    };
+    const post = spyOn((component as any).http, 'post').and.returnValue(of(preview));
+    await component.apriAnteprimaArchiviazione();
+    expect(post).toHaveBeenCalledOnceWith(
+      jasmine.stringMatching('/documenti/archiviazione/anteprima'),
+      jasmine.objectContaining({ documentoIds: [1, 2], batchId: null })
+    );
+    expect(component.anteprimaArchiviazione?.previewToken).toBe('token');
+    expect(component.archiviazioneBatchInCorso).toBeFalse();
+  });
+
+  it('archivia gli errori coda solo tramite endpoint separato', async () => {
+    component.importazioniSelezionateArchiviazione = new Set([11, 12]);
+    const preview = {
+      previewToken: 'queue-token', selezionati: 2, archiviabili: 2, bloccati: 0, elementi: []
+    };
+    const post = spyOn((component as any).http, 'post').and.returnValue(of(preview));
+    await component.apriAnteprimaArchiviazioneCoda();
+    expect(post.calls.mostRecent().args[0]).toContain('/importazioni/coda/archiviazione/anteprima');
+    expect(component.anteprimaArchiviazioneCoda?.archiviabili).toBe(2);
+  });
+
+  it('mostra conteggi ZIP prima di acquisire e non persiste se l’utente annulla', async () => {
+    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({
+      sha256Archivio: 'sha-zip', entries: 100, fileXml: 50, metadataIgnorati: 50,
+      documentiAnalizzati: 50, errori: 0, elementi: []
+    }));
+    const file = new File(['zip-sintetico'], 'fatture.zip', { type: 'application/zip' });
+    const input = document.createElement('input');
+    Object.defineProperty(input, 'files', { value: [file] });
+    await component.analizzaFileImportazione({ target: input } as any);
+    expect(confirm).toHaveBeenCalled();
+    expect(confirm.calls.mostRecent().args[0]).toContain('50 XML');
+    expect(confirm.calls.mostRecent().args[0]).toContain('50 metadati ignorati');
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.calls.first().args[0]).toContain('/importazioni/anteprima-zip-riepilogo');
+  });
+
   it('separa conteggi e consultazione dei documenti attivi e archiviati', () => {
     component.documenti = [
       { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR' },
@@ -342,4 +409,77 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.ordinamentoDocumenti).toBe('DATA_DESC');
   });
 
+
+  it('usa il contratto backend #87 per preview ed execute documenti', async () => {
+    component.documentiSelezionatiArchiviazione = new Set([11, 12]);
+    const preview = { previewToken: 'pv-50', selezionati: 2, archiviabili: 2, bloccati: 0,
+      totaleArchiviabile: 100, elementi: [
+        { documentoId: 11, importazioneIds: [101], hash: ['a'], blocchi: [], avvisi: [], collegamenti: [], allegati: 0, fingerprint: 'f1', tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', origine: 'ZIP' },
+        { documentoId: 12, importazioneIds: [102], hash: ['b'], blocchi: [], avvisi: [], collegamenti: [], allegati: 0, fingerprint: 'f2', tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', origine: 'ZIP' }
+      ], anagrafiche: [] };
+    const post = spyOn((component as any).http, 'post').and.returnValue(of(preview));
+    await component.apriAnteprimaArchiviazione();
+    expect(post.calls.mostRecent().args[0]).toContain('/documenti/archiviazione/anteprima');
+    expect(post.calls.mostRecent().args[1]).toEqual({ documentoIds: [11, 12], batchId: null });
+    expect(component.anteprimaArchiviazione?.previewToken).toBe('pv-50');
+
+    component.motivoArchiviazioneBatch = 'Rimozione batch ZIP autorizzata';
+    component.confermaArchiviazioneBatch = 'ARCHIVIA 2 DOCUMENTI';
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    post.and.returnValue(of({ operazioneId: 'op-1', richiesti: 2, archiviati: 2, giaArchiviati: 0, bloccati: 0, errori: 0, elementi: [] }));
+    await component.eseguiArchiviazioneBatch();
+    const body = post.calls.mostRecent().args[1] as Record<string, unknown>;
+    expect(post.calls.mostRecent().args[0]).toContain('/documenti/archiviazione/esegui');
+    expect(body['previewToken']).toBe('pv-50');
+    expect(body['operazioneId']).toEqual(jasmine.any(String));
+    expect(body['conferma']).toBe('ARCHIVIA 2 DOCUMENTI');
+    expect(body['tokenAnteprima']).toBeUndefined();
+  });
+
+  it('ripristina senza versioneAttesa secondo il DTO backend', async () => {
+    const documento = { id: 44, stato: 'ARCHIVIATO' } as any;
+    spyOn(window, 'prompt').and.returnValue('Ripristino verificato');
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    const post = spyOn((component as any).http, 'post').and.returnValue(of(void 0));
+    await component.ripristinaDocumento(documento);
+    expect(post.calls.mostRecent().args[0]).toContain('/documenti/44/ripristina');
+    expect(post.calls.mostRecent().args[1]).toEqual({ motivo: 'Ripristino verificato' });
+    expect((post.calls.mostRecent().args[1] as Record<string, unknown>)['versioneAttesa']).toBeUndefined();
+  });
+
+  it('usa preview ed execute dedicati per archiviare gli errori coda', async () => {
+    component.importazioniSelezionateArchiviazione = new Set([201, 202]);
+    const preview = { previewToken: 'queue-pv', selezionati: 2, archiviabili: 2, bloccati: 0,
+      elementi: [
+        { importazioneId: 201, nomeOriginale: 'a.xml', stato: 'ERRORE', origine: 'ZIP', blocchi: [], fingerprint: 'q1' },
+        { importazioneId: 202, nomeOriginale: 'b.xml', stato: 'IGNORATA', origine: 'ZIP', blocchi: [], fingerprint: 'q2' }
+      ] };
+    const post = spyOn((component as any).http, 'post').and.returnValue(of(preview));
+    await component.apriAnteprimaArchiviazioneCoda();
+    expect(post.calls.mostRecent().args[0]).toContain('/importazioni/coda/archiviazione/anteprima');
+    expect((post.calls.mostRecent().args[1] as Record<string, unknown>)['importazioneIds']).toEqual([201, 202]);
+    component.motivoArchiviazioneCoda = 'Pulizia separata coda';
+    component.confermaArchiviazioneCoda = 'ARCHIVIA 2 ELEMENTI CODA';
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    post.and.returnValue(of({ operazioneId: 'queue-op', richiesti: 2, archiviati: 2, bloccati: 0, errori: 0, elementi: [] }));
+    await component.eseguiArchiviazioneCoda();
+    const body = post.calls.mostRecent().args[1] as Record<string, unknown>;
+    expect(post.calls.mostRecent().args[0]).toContain('/importazioni/coda/archiviazione/esegui');
+    expect(body['previewToken']).toBe('queue-pv');
+    expect(body['operazioneId']).toEqual(jasmine.any(String));
+    expect(body['conferma']).toBe('ARCHIVIA 2 ELEMENTI CODA');
+  });
+
+  it('non esegue archiviazione quando preview contiene anche un solo blocco', async () => {
+    component.documentiSelezionatiArchiviazione = new Set([1, 2]);
+    component.anteprimaArchiviazione = { previewToken: 'stale', selezionati: 2, archiviabili: 1, bloccati: 1,
+      totaleArchiviabile: 10, elementi: [], anagrafiche: [] };
+    component.motivoArchiviazioneBatch = 'Test blocco';
+    component.confermaArchiviazioneBatch = 'ARCHIVIA 2 DOCUMENTI';
+    const post = spyOn((component as any).http, 'post');
+    await component.eseguiArchiviazioneBatch();
+    expect(post).not.toHaveBeenCalled();
+  });
 });
