@@ -110,6 +110,9 @@ interface ImportazioneCodaView {
   creatoIl: string;
   sha256: string | null;
   dimensioneBytes: number;
+  origine?: string;
+  batchId?: string;
+  percorsoEntry?: string;
 }
 
 
