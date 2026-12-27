@@ -1,5 +1,5 @@
 import { Subject } from 'rxjs';
-import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata } from './iva';
+import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata, payloadApprovazioneAggregata, payloadCleanupTest } from './iva';
 import { propostaF24Trimestrale, propostaAccontoIva } from './iva-f24-proposta';
 import { eseguiScenarioCollaudoIvaTest } from './iva-collaudo-test';
 
@@ -126,6 +126,40 @@ describe('parametri anteprima IVA aggregata', () => {
       riportoNegativoIniziale: '0',
       creditoIvaPrecedente: '0'
     });
+  });
+});
+
+describe('approvazione aggregata e cleanup TEST', () => {
+  it("costruisce un'approvazione limitata a periodo, IDs, hash e scadenza", () => {
+    const preview = { dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
+      snapshotHash: 'abc123', stato: 'DA_APPROVARE', abilitata: true };
+    expect(payloadApprovazioneAggregata(preview, 60, '  verifica campione  ')).toEqual({
+      dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
+      snapshotHash: 'abc123', ttlMinuti: 60, motivo: 'verifica campione'
+    });
+  });
+
+  it('blocca approvazione vuota, già approvata, scadenze fuori range e motivi vuoti', () => {
+    expect(() => payloadApprovazioneAggregata(null, 60, 'ok')).toThrow();
+    expect(() => payloadApprovazioneAggregata({ dal: '2026-07-01', al: '2026-09-30',
+      documentoIds: [1], snapshotHash: 'h', stato: 'APPROVATA', abilitata: true }, 60, 'ok')).toThrow();
+    const p = { dal: '2026-07-01', al: '2026-09-30', documentoIds: [1],
+      snapshotHash: 'h', stato: 'DA_APPROVARE', abilitata: true };
+    expect(() => payloadApprovazioneAggregata({ ...p, abilitata: false }, 60, 'ok')).toThrow();
+    expect(() => payloadApprovazioneAggregata(p, 4, 'ok')).toThrow();
+    expect(() => payloadApprovazioneAggregata(p, 1441, 'ok')).toThrow();
+    expect(() => payloadApprovazioneAggregata(p, 60, '  ')).toThrow();
+  });
+
+  it('il cleanup richiede hash e solo IDs TEST eleggibili; non richiede cancellazione fisica', () => {
+    const preview = { snapshotHash: 'cleanup-hash', documentoIdsEleggibili: [10, 11],
+      documentoIdsBloccati: [12] };
+    expect(payloadCleanupTest(preview, 'archiviazione TEST')).toEqual({
+      documentoIds: [10, 11], snapshotHash: 'cleanup-hash', motivo: 'archiviazione TEST'
+    });
+    expect(() => payloadCleanupTest({ documentoIdsEleggibili: [10] }, 'motivo')).toThrow();
+    expect(() => payloadCleanupTest({ snapshotHash: 'h', documentoIdsEleggibili: [] }, 'motivo')).toThrow();
+    expect(() => payloadCleanupTest({ snapshotHash: 'h', documentoIdsEleggibili: [10] }, '')).toThrow();
   });
 });
 
