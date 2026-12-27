@@ -125,6 +125,11 @@ export class IvaRevisioneComponent implements OnInit {
   auditCompletato = false;
   auditVersioneEndpoint: string | null = null;
   auditHttpStatus: number | null = null;
+  auditCompatibilita = 'NON_VERIFICATO';
+  auditBuildInfo: any = null;
+  frontendBuildInfo: any = { commit: 'non esposto', runNumber: 'non disponibile', builtAt: 'non disponibile' };
+  previewRianalisi: any = null;
+  previewRianalisiErrore: string | null = null;
   dal = '';
   al = '';
   ricerca = '';
@@ -227,6 +232,7 @@ export class IvaRevisioneComponent implements OnInit {
   isDocumentoTest(numero: string | null): boolean { return documentoEsplicitamenteTest(numero); }
 
   ngOnInit(): void {
+    void this.caricaBuildInfo();
     const intervallo = this.periodoFiscale.intervallo();
     this.dal = intervallo.dal;
     this.al = intervallo.al;
@@ -277,13 +283,16 @@ export class IvaRevisioneComponent implements OnInit {
     this.caricamento = true; this.statoCaricamento = 'IN_CARICAMENTO';
     this.errore = ''; this.avvisiCaricamento = []; this.aggregata = null;
     try {
-      const [documentiResult, veicoliResult, regoleResult, auditResult] = await Promise.allSettled([
+      const [documentiResult, veicoliResult, regoleResult, auditResult, previewResult] = await Promise.allSettled([
         firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
           params: periodoRichiesto
         })),
         firstValueFrom(this.http.get<any[]>(this.apiUrl + '/auto')),
         firstValueFrom(this.http.get<any[]>(this.apiUrl + '/iva/regole-classificazione')),
-        firstValueFrom(this.http.get<any>(this.apiUrl + '/audit/anomalie', { params: periodoRichiesto }))
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/audit/anomalie', { params: periodoRichiesto })),
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/rianalizza-snapshot/anteprima', {
+          params: periodoRichiesto
+        }))
       ]);
       if (richiesta !== this.richiestaCaricamento) return;
       if (documentiResult.status === 'rejected') throw documentiResult.reason;
@@ -302,21 +311,45 @@ export class IvaRevisioneComponent implements OnInit {
       if (regoleResult.status === 'fulfilled') this.regoleIva = regoleResult.value || [];
       else this.avvisiCaricamento.push('Regole IVA non disponibili: le classificazioni automatiche non sono aggiornate.');
       if (auditResult.status === 'fulfilled') {
-        this.auditAnomalie = auditResult.value?.anomalie || [];
-        this.auditConteggi = auditResult.value?.conteggi || null;
-        this.auditCompletato = auditResult.value?.statoAudit === 'COMPLETATO';
-        this.auditVersioneEndpoint = auditResult.value?.versioneEndpoint || null;
+        const payload = auditResult.value || {};
+        const payloadCompatibile = Array.isArray(payload.anomalie)
+          && payload.conteggi !== null && typeof payload.conteggi === 'object';
+        const statoCompatibile = payload.statoAudit == null || payload.statoAudit === 'COMPLETATO';
+        this.auditAnomalie = payloadCompatibile ? payload.anomalie : [];
+        this.auditConteggi = payloadCompatibile ? payload.conteggi : null;
+        this.auditCompletato = payloadCompatibile && statoCompatibile;
+        this.auditVersioneEndpoint = payload.versioneEndpoint || 'non esposta (backend legacy)';
+        this.auditBuildInfo = payload.build || {
+          commit: payload.backendCommit || 'non esposto',
+          versione: payload.backendBuildVersion || 'non esposta',
+          fonteCommit: 'CONTRATTO_LEGACY'
+        };
         this.auditHttpStatus = 200;
-        if (!this.auditVersioneEndpoint) {
-          this.auditCompletato = false;
-          this.avvisiCaricamento.push('Audit raggiungibile ma versione endpoint non riconosciuta: verificare il deploy del backend.');
+        this.auditCompatibilita = !payloadCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
+          : !payload.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
+          : payload.versioneEndpoint === '2026-12-27.3' ? 'VERSIONE_ATTESA'
+          : 'VERSIONE_PRECEDENTE_COMPATIBILE';
+        if (!payloadCompatibile || !statoCompatibile) {
+          this.avvisiCaricamento.push('Audit HTTP 200 ma payload non compatibile: anomalie e conteggi non vengono considerati verificati.');
+        } else if (this.auditCompatibilita !== 'VERSIONE_ATTESA') {
+          this.avvisiCaricamento.push('Audit HTTP 200 con contratto compatibile, ma versione/build backend non pienamente verificata: ' + this.auditCompatibilita + '.');
         }
       } else {
         this.auditCompletato = false;
         this.auditVersioneEndpoint = null;
+        this.auditBuildInfo = null;
         this.auditHttpStatus = auditResult.reason?.status || null;
+        this.auditCompatibilita = 'NON_DISPONIBILE';
         const dettaglioHttp = this.auditHttpStatus ? ' HTTP ' + this.auditHttpStatus + '.' : ' Errore di rete o CORS.';
         this.avvisiCaricamento.push('Audit anomalie non disponibile:' + dettaglioHttp + ' la revisione IVA è caricata, ma i raccordi tra moduli non sono stati verificati.');
+      }
+      if (previewResult.status === 'fulfilled') {
+        this.previewRianalisi = this.normalizzaPreviewRianalisi(previewResult.value || {});
+        this.previewRianalisiErrore = null;
+      } else {
+        this.previewRianalisi = this.previewRianalisiFallback('Endpoint preview non disponibile' +
+          (previewResult.reason?.status ? ' · HTTP ' + previewResult.reason.status : ' · rete/CORS o endpoint non esposto'));
+        this.previewRianalisiErrore = this.previewRianalisi.motivoFallback;
       }
       this.selezionati.clear();
     } catch (e: any) {
@@ -326,6 +359,119 @@ export class IvaRevisioneComponent implements OnInit {
     } finally {
       if (richiesta === this.richiestaCaricamento) this.caricamento = false;
     }
+  }
+
+  private async caricaBuildInfo(): Promise<void> {
+    try {
+      const url = new URL('build-info.json', document.baseURI);
+      url.searchParams.set('_', String(Date.now()));
+      this.frontendBuildInfo = await firstValueFrom(this.http.get<any>(url.toString()));
+    } catch {
+      this.frontendBuildInfo = {
+        commit: 'non esposto nell’artefatto',
+        runNumber: 'non disponibile',
+        builtAt: 'non disponibile'
+      };
+    }
+  }
+
+  async aggiornaPreviewRianalisi(): Promise<void> {
+    try {
+      const payload = await firstValueFrom(this.http.get<any>(
+        this.apiUrl + '/iva/revisione/rianalizza-snapshot/anteprima',
+        { params: { dal: this.dal, al: this.al } }
+      ));
+      this.previewRianalisi = this.normalizzaPreviewRianalisi(payload || {});
+      this.previewRianalisiErrore = null;
+    } catch (e: any) {
+      this.previewRianalisi = this.previewRianalisiFallback(
+        'Endpoint preview non disponibile' + (e?.status ? ' · HTTP ' + e.status : ' · rete/CORS o endpoint non esposto')
+      );
+      this.previewRianalisiErrore = this.previewRianalisi.motivoFallback;
+    }
+  }
+
+  private normalizzaPreviewRianalisi(payload: any): any {
+    const numero = (value: any): number | null =>
+      typeof value === 'number' && Number.isFinite(value) ? value : null;
+    const campi = {
+      analizzati: numero(payload.analizzati),
+      differenzeReali: numero(payload.differenzeReali),
+      rumoreTecnico: numero(payload.rumoreTecnicoOrdinamentoFormatoDefault),
+      snapshotParserObsoleti: numero(payload.snapshotParserObsoleti),
+      snapshotRianalisiObsoleti: numero(payload.versioneRianalisiSnapshotObsoleta),
+      hashMancantiODiversi: numero(payload.hashMancantiODiversi),
+      documentiDaAggiornare: numero(payload.documentiDaAggiornare),
+      quadratureCoerenti: numero(payload.quadratureCoerenti),
+      quadratureNonCoerenti: numero(payload.quadratureNonCoerenti),
+      staleLegacy: numero(payload.stale)
+    };
+    const campiRichiesti = ['differenzeReali', 'rumoreTecnico', 'snapshotParserObsoleti',
+      'snapshotRianalisiObsoleti', 'hashMancantiODiversi'];
+    const nonEsposti = campiRichiesti.filter(key => (campi as any)[key] === null);
+    return {
+      ...campi,
+      codiciAnomaliaAggregati: payload.codiciAnomaliaAggregati || null,
+      componentiNonCoerentiAggregati: payload.componentiNonCoerentiAggregati || null,
+      gruppiIvaNonCoerentiAggregati: payload.gruppiIvaNonCoerentiAggregati || null,
+      compatibilita: nonEsposti.length ? 'CONTRATTO_PARZIALE' : 'CONTRATTO_COMPLETO',
+      campiNonEsposti: nonEsposti,
+      motivoFallback: nonEsposti.length
+        ? 'Backend precedente: campi non esposti (' + nonEsposti.join(', ') + '). I valori non vengono trasformati in zero.'
+        : null
+    };
+  }
+
+  private previewRianalisiFallback(motivo: string): any {
+    return {
+      analizzati: null, differenzeReali: null, rumoreTecnico: null,
+      snapshotParserObsoleti: null, snapshotRianalisiObsoleti: null,
+      hashMancantiODiversi: null, documentiDaAggiornare: null,
+      quadratureCoerenti: null, quadratureNonCoerenti: null, staleLegacy: null,
+      codiciAnomaliaAggregati: null, componentiNonCoerentiAggregati: null,
+      gruppiIvaNonCoerentiAggregati: null, compatibilita: 'ENDPOINT_NON_DISPONIBILE',
+      campiNonEsposti: ['differenzeReali', 'rumoreTecnico', 'snapshotParserObsoleti',
+        'snapshotRianalisiObsoleti', 'hashMancantiODiversi'],
+      motivoFallback: motivo
+    };
+  }
+
+  valorePreview(value: number | null): string {
+    return value == null ? 'Non esposto dal backend' : String(value);
+  }
+
+  get diagnosticaQuadratureNonCoerenti(): any {
+    const documenti = this.documenti.filter(d => d.statoQuadratura === 'NON_COHERENTE');
+    const codici = new Map<string, number>();
+    const gruppi = new Map<string, number>();
+    const componenti = new Map<string, number>();
+    for (const doc of documenti) {
+      for (const anomalia of doc.anomalieQuadratura || []) {
+        const testo = String(anomalia).toUpperCase();
+        const codice = testo.includes('NATURA N1') ? 'NATURA_N1_ALIQUOTA_INCOMPATIBILE'
+          : testo.includes('PREZZOTOTALE') ? 'DETTAGLIO_PREZZOTOTALE_ASSENTE'
+          : testo.includes('DATIRIEPILOGO') ? 'RIEPILOGO_CAMPI_INCOMPLETI'
+          : testo.includes('IMPORTOTOTALEDOCUMENTO') ? 'TOTALE_DOCUMENTO_NON_RICONCILIATO'
+          : testo.includes('IMPORTOBOLLO') ? 'BOLLO_NON_NUMERICO'
+          : testo.includes('CONTRIBUTOCASSA') ? 'CASSA_NON_NUMERICA'
+          : 'QUADRATURA_ANOMALIA_NON_CLASSIFICATA';
+        codici.set(codice, (codici.get(codice) || 0) + 1);
+      }
+      if (doc.differenzaTotale != null && Number(doc.differenzaTotale) !== 0)
+        componenti.set('TOTALE_DOCUMENTO', (componenti.get('TOTALE_DOCUMENTO') || 0) + 1);
+      for (const gruppo of doc.differenzeAnalitiche || []) {
+        if (gruppo?.coerente === false) {
+          const key = String(gruppo.chiave || 'GRUPPO_IVA_NON_CLASSIFICATO');
+          gruppi.set(key, (gruppi.get(key) || 0) + 1);
+        }
+      }
+    }
+    return {
+      documenti: documenti.length,
+      codici: [...codici.entries()].map(([codice, conteggio]) => ({ codice, conteggio })),
+      componenti: [...componenti.entries()].map(([componente, conteggio]) => ({ componente, conteggio })),
+      gruppiIva: [...gruppi.entries()].map(([chiave, conteggio]) => ({ chiave, conteggio }))
+    };
   }
 
   apri(doc: ReviewDocument): void {
