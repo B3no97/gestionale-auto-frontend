@@ -801,7 +801,8 @@ export class IvaComponent implements OnInit {
         this.anteprimaAggregata = null;
         this.approvazioneAggregataAnteprima = null;
         this.avvisoApprovazioneAggregata = 'Anteprima non compatibile: richiesta API .21 e periodo condiviso identico.';
-        throw new Error(this.avvisoApprovazioneAggregata);
+        this.errore = this.avvisoApprovazioneAggregata;
+        return;
       }
       this.anteprimaAggregata = risultato;
       await this.caricaApprovazioneAggregata();
