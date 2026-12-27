@@ -297,6 +297,8 @@ export class IvaComponent implements OnInit {
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   readonly versioneFrontend = environment.apiContractVersion;
+  /** Gate deliberatamente chiuso finché Muse e Simone non verificano il runtime .21. */
+  readonly approvazioneAggregataVerificaMuseSimone = false;
   private inizializzato = false;
   private ultimoPeriodo = '';
   private ultimaVersioneDati = -1;
@@ -338,6 +340,19 @@ export class IvaComponent implements OnInit {
   salvataggio = false;
   errore = '';
   successo = '';
+
+  get configurazionePeriodoSicura(): boolean {
+    const { dal } = this.periodoFiscale.intervallo();
+    return this.configurazione.stato === 'CONFERMATA'
+      && this.configurazione.periodicita === 'TRIMESTRALE'
+      && this.configurazione.metodoMargine !== 'DA_VERIFICARE'
+      && !!this.configurazione.validaDal
+      && this.configurazione.validaDal <= dal;
+  }
+
+  get approvazioneAggregataConsentita(): boolean {
+    return this.approvazioneAggregataVerificaMuseSimone && this.configurazionePeriodoSicura;
+  }
 
   configurazione: ConfigurazioneIva = {
     id: 1,
@@ -672,19 +687,15 @@ export class IvaComponent implements OnInit {
 
 
   inizializzaPeriodoMargine(): void {
-    const oggi = new Date();
-    const inizio = this.configurazione.periodicita === 'TRIMESTRALE'
-      ? new Date(oggi.getFullYear(), Math.floor(oggi.getMonth() / 3) * 3, 1)
-      : new Date(oggi.getFullYear(), oggi.getMonth(), 1);
-    const fine = this.configurazione.periodicita === 'TRIMESTRALE'
-      ? new Date(inizio.getFullYear(), inizio.getMonth() + 3, 0)
-      : new Date(inizio.getFullYear(), inizio.getMonth() + 1, 0);
-    const isoLocale = (data: Date) => `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
-    this.liquidazioneMargineDal = isoLocale(inizio);
-    this.liquidazioneMargineAl = isoLocale(fine);
-    this.anteprimaDal = isoLocale(inizio);
-    this.anteprimaAl = isoLocale(fine);
+    // Unica fonte di verità: il trimestre condiviso da revisione, anteprime e approvazione.
+    const { dal, al } = this.periodoFiscale.intervallo();
+    this.liquidazioneMargineDal = dal;
+    this.liquidazioneMargineAl = al;
+    this.anteprimaDal = dal;
+    this.anteprimaAl = al;
     this.anteprimaAggregata = null;
+    this.approvazioneAggregataAnteprima = null;
+    this.approvazioneAggregata = null;
     this.liquidazioneMargine = null;
   }
 
@@ -785,10 +796,17 @@ export class IvaComponent implements OnInit {
 
   async caricaApprovazioneAggregata(): Promise<void> {
     if (!this.anteprimaAggregata) return;
+    const { dal, al } = this.periodoFiscale.intervallo();
+    this.anteprimaDal = dal; this.anteprimaAl = al;
+    if (this.anteprimaAggregata.dal !== dal || this.anteprimaAggregata.al !== al) {
+      this.approvazioneAggregataAnteprima = null;
+      this.avvisoApprovazioneAggregata = 'Periodo non atomico: ricalcolare l’anteprima sul trimestre condiviso.';
+      return;
+    }
     try {
       this.approvazioneAggregataAnteprima = await firstValueFrom(this.http.get<any>(
         `${this.apiUrl}/iva/revisione/anteprima-aggregata/approvazione`,
-        { params: { dal: this.anteprimaDal, al: this.anteprimaAl } }
+        { params: { dal, al } }
       ));
       this.approvazioneAggregata = this.approvazioneAggregataAnteprima;
       this.avvisoApprovazioneAggregata = '';
@@ -800,6 +818,12 @@ export class IvaComponent implements OnInit {
   }
 
   approvaAnteprimaAggregata(): void {
+    if (!this.approvazioneAggregataConsentita) {
+      this.avvisoApprovazioneAggregata = !this.configurazionePeriodoSicura
+        ? 'Approvazione bloccata: configurazione trimestrale esplicita non verificata per il periodo selezionato.'
+        : 'Approvazione bloccata fino alla verifica live congiunta Muse/Simone del contratto .21.';
+      return;
+    }
     const p = this.approvazioneAggregataAnteprima;
     if (!p?.snapshotHash || !Array.isArray(p.documentoIds) || !p.documentoIds.length
         || this.salvataggio || p.stato === 'APPROVATA') return;
