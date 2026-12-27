@@ -98,10 +98,11 @@
       <span>Credito riconosciuto: {{ anteprimaDelegata.totali.creditoConfermato | number:'1.2-2' }} €</span>
       <span>Applicato: NO</span>
     </div>
+    <p class="helper" *ngIf="anteprimaDelegata?.gruppi?.length">I conteggi “documenti nel gruppo” possono sovrapporsi quando uno stesso documento contiene più riepiloghi o categorie: non sommarli per ottenere il totale. Il conteggio univoco complessivo è {{ anteprimaDelegata.totali.documentiDistinti }}; la matrice “documenti distinti per categoria” espone le sovrapposizioni, mentre i 66 riepiloghi e i relativi imponibili/imposte sono aggregati una sola volta.</p>
     <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Gruppi delegati, trattamento proposto ed effetto economico</h3>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
       <table>
-        <thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Totale riepiloghi €</th><th>Totale documento attribuito €</th><th>IVA XML €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
+        <thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Documenti nel gruppo (non sommabili)</th><th>Riepiloghi IVA</th><th>Totale riepiloghi €</th><th>Totale documento attribuito €</th><th>IVA XML €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
             <td><strong>{{ gruppo.categoria }}</strong></td>
