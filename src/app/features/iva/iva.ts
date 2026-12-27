@@ -103,8 +103,9 @@ interface RegistrazioneIva {
   documentoId: number;
   numeroDocumento?: string | null;
   dataDocumento?: string | null;
+  dataRegistrazione?: string | null;
   direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
-  stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
+  stato: 'DA_VERIFICARE' | 'ANNULLATA' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
   righe: { aliquotaIva?: number | null; natura?: string | null; imponibile?: number | null; imposta?: number | null; trattamento?: TrattamentoRigaIva | null; percentualeDetraibilita?: number | null }[];
 }
 
@@ -369,6 +370,49 @@ export class IvaComponent implements OnInit {
         this.errore = '';
         await esegui(reason);
         if (this.errore) throw new Error(this.errore);
+      }
+    });
+  }
+
+  azioneRegistrazioneIva(registrazione: RegistrazioneIva, azione: 'annulla' | 'storna'): void {
+    if (this.salvataggio || (azione === 'annulla' && registrazione.stato !== 'DA_VERIFICARE')
+        || (azione === 'storna' && registrazione.stato !== 'VALIDATA')) return;
+    const annullamento = azione === 'annulla';
+    const totale = registrazione.righe.reduce((sum, r) => sum + (r.imponibile || 0), 0);
+    const imposta = registrazione.righe.reduce((sum, r) => sum + (r.imposta || 0), 0);
+    this.actionDialog.open({
+      title: annullamento ? 'Annulla registrazione IVA' : 'Storna registrazione IVA',
+      description: annullamento
+        ? 'La registrazione DA_VERIFICARE sarà marcata ANNULLATA senza cancellare righe o documento. Non entrerà nei registri e nelle liquidazioni.'
+        : 'La registrazione VALIDATA sarà marcata STORNATA. Lo storico e gli snapshot restano consultabili.',
+      summary: [
+        { label: 'Documento', value: (registrazione.numeroDocumento || ('#' + registrazione.documentoId)) },
+        { label: 'Periodo', value: registrazione.dataDocumento || registrazione.dataRegistrazione || 'Non indicata' },
+        { label: 'Imponibile riepiloghi', value: formattaEuroSeguro(totale) },
+        { label: 'IVA riepiloghi', value: formattaEuroSeguro(imposta) },
+        { label: 'Stato prima', value: registrazione.stato },
+        { label: 'Stato dopo', value: annullamento ? 'ANNULLATA' : 'STORNATA' }
+      ],
+      reasonRequired: true,
+      reasonLabel: 'Motivo obbligatorio (audit)',
+      confirmLabel: annullamento ? 'Annulla registrazione' : 'Storna registrazione',
+      execute: async ({ reason }) => {
+        if (this.salvataggio || !reason.trim()) throw new Error('Il motivo è obbligatorio.');
+        this.salvataggio = true;
+        this.errore = '';
+        try {
+          await firstValueFrom(this.http.post<RegistrazioneIva>(
+            `${this.apiUrl}/iva/registrazioni/${registrazione.id}/${azione}`, { motivo: reason.trim() }
+          ));
+          this.periodoFiscale.notificaModificaDati();
+          await this.carica();
+          this.mostraSuccesso(annullamento
+            ? 'Registrazione IVA annullata. Documento e storico sono conservati.'
+            : 'Registrazione IVA stornata. Documento e storico sono conservati.');
+        } catch (error: any) {
+          this.errore = error?.error?.message || 'Operazione non riuscita. Verificare i collegamenti fiscali e riprovare.';
+          throw new Error(this.errore);
+        } finally { this.salvataggio = false; }
       }
     });
   }
@@ -777,6 +821,7 @@ export class IvaComponent implements OnInit {
   }
 
   etichettaStatoRegistrazione(stato: RegistrazioneIva['stato']): string {
+    if (stato === 'ANNULLATA') return 'Annullata';
     if (stato === 'VALIDATA') return 'IVA confermata';
     if (stato === 'CONTABILIZZATA') return 'Contabilizzata';
     if (stato === 'STORNATA') return 'Stornata';

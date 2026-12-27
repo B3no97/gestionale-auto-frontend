@@ -193,14 +193,14 @@ interface RegistrazioneIva {
   documentoId: number;
   dataRegistrazione: string;
   direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
-  stato: 'DA_VERIFICARE' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
+  stato: 'DA_VERIFICARE' | 'ANNULLATA' | 'VALIDATA' | 'CONTABILIZZATA' | 'STORNATA';
   righe: RigaRegistrazioneIva[];
   avvisi?: string | null;
 }
 
 interface EventoRegistrazioneIva {
   id: number;
-  tipo: 'CREAZIONE_BOZZA' | 'MODIFICA_DATI' | 'VALIDAZIONE' | 'RIAPERTURA';
+  tipo: 'CREAZIONE_BOZZA' | 'MODIFICA_DATI' | 'VALIDAZIONE' | 'RIAPERTURA' | 'ANNULLAMENTO' | 'STORNO';
   utente: string;
   motivo?: string | null;
   datiPrecedenti?: string | null;
@@ -987,13 +987,16 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       CREAZIONE_BOZZA: 'Bozza creata',
       MODIFICA_DATI: 'Dati modificati',
       VALIDAZIONE: 'Validazione',
-      RIAPERTURA: 'Riapertura'
+      RIAPERTURA: 'Riapertura',
+      ANNULLAMENTO: 'Annullamento logico',
+      STORNO: 'Storno'
     } as Record<EventoRegistrazioneIva['tipo'], string>)[tipo];
   }
 
   nomeStatoRegistrazioneIva(stato: RegistrazioneIva['stato']): string {
     return ({
       DA_VERIFICARE: 'Da verificare',
+      ANNULLATA: 'Annullata',
       VALIDATA: 'Validata',
       CONTABILIZZATA: 'Contabilizzata',
       STORNATA: 'Stornata'
