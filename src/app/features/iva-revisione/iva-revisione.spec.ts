@@ -70,6 +70,7 @@ describe('workspace fiscale trimestrale', () => {
     componente.ricerca = '';
     componente.filtroDirezione = 'ACQUISTO';
     componente.filtroStato = 'DA_CONFERMARE';
+    componente.filtroEccezione = 'TUTTE';
     componente.pagina = 0;
     (componente as any).dimensionePagina = 10;
     expect(componente.documentiFiltrati.length).toBe(11);
