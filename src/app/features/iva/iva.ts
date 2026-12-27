@@ -245,6 +245,7 @@ interface RegistroIva {
   selector: 'app-iva',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, NzModalModule, FiscaleWorkspaceNavComponent],
+  providers: [ActionDialogService],
   templateUrl: './iva.html',
   styleUrl: './iva.scss'
 })
