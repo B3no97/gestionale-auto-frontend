@@ -27,7 +27,7 @@ import { ActionDialogOptions } from './action-dialog.types';
       </label>
       <textarea *ngIf="data.reasonRequired || data.reasonLabel" id="action-dialog-reason"
         [(ngModel)]="reason" (ngModelChange)="validationError = ''" [placeholder]="data.reasonPlaceholder || 'Descrivi il motivo dell’operazione'"
-        [disabled]="loading" rows="4" maxlength="1000" autofocus></textarea>
+        [disabled]="loading" rows="4" maxlength="1000"></textarea>
       <p *ngIf="validationError" class="action-dialog-error" role="alert">{{ validationError }}</p>
       <p *ngIf="error" class="action-dialog-error" role="alert" aria-live="assertive">{{ error }}</p>
       <div class="action-dialog-actions">
