@@ -37,7 +37,7 @@ export function documentoEsplicitamenteTest(numero: string | null): boolean {
 export function trattamentoDaNaturaXml(natura: string | null): Treatment {
   return (natura || '').trim().toUpperCase() === 'N5' ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
 }
-interface ReviewRow {
+export interface ReviewRow {
   numeroRiga: number;
   aliquotaIvaXml: number | null;
   naturaXml: string | null;
@@ -52,9 +52,16 @@ interface ReviewRow {
   classificazioneSuggerita: string;
   calcoloCoerente: boolean;
   trattamentoConfermato?: Treatment | null;
+  classificazioneConfermata?: string | null;
+  percentualeDetraibilitaConfermata?: number | null;
+  imponibileConfermato?: number | null;
+  impostaConfermata?: number | null;
+  categoriaEconomicaSuggerita?: string;
+  certezzaCategoriaEconomica?: string;
+  tipologiaSpecialeDocumento?: string;
   ammessaAlMargine?: boolean;
 }
-interface ReviewDocument {
+export interface ReviewDocument {
   documentoId: number;
   tipo: string;
   tipoDocumentoXml?: string | null;
@@ -121,7 +128,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     completato: compatibile && statoCompatibile,
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-      : payload.versioneEndpoint === '2026-12-27.3' ? 'VERSIONE_ATTESA'
+      : payload.versioneEndpoint === '2026-12-27.4' ? 'VERSIONE_ATTESA'
       : 'VERSIONE_PRECEDENTE_COMPATIBILE',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
@@ -140,6 +147,118 @@ const CODICI_FUORI_AMBITO_IVA = new Set([
   'DOCUMENTI_SENZA_PARTITARIO_CONTROPARTE',
   'CONTABILITA_SENZA_SCRITTURE_CONTABILIZZATE'
 ]);
+
+export interface GruppoAnteprimaEconomica {
+  chiave: string;
+  categoria: string;
+  tipologiaSpeciale: string;
+  trattamento: string;
+  detraibilita: string;
+  documenti: number;
+  righe: number;
+  righeConfermate: number;
+  imponibileXml: number;
+  imponibileConfermato: number | null;
+  impostaXml: number;
+  impostaConfermata: number | null;
+  impostaDetraibileConfermata: number | null;
+  righeDetraibilitaDaDecidere: number;
+  decisioniSimone: number;
+  incertezze: number;
+  effettoLiquidazione: string;
+  direzioni: string[];
+}
+
+export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): GruppoAnteprimaEconomica[] {
+  const groups = new Map<string, any>();
+  for (const doc of documenti || []) {
+    const sign = doc.tipo === 'NOTA_CREDITO' || doc.tipoDocumentoXml === 'TD04' ? -1 : 1;
+    for (const row of doc.righe || []) {
+      const categoria = row.categoriaEconomicaSuggerita
+        || (row.naturaXml?.toUpperCase() === 'N5' ? 'VEICOLO_N5' : 'SERVIZI_GENERALI_DA_VERIFICARE');
+      const proposta = (doc.proposteClassificazione || []).find(item => item.numeroRiga === row.numeroRiga);
+      const confermata = doc.statoRevisione === 'CONFERMATA_STAGING'
+        && !!row.trattamentoConfermato && row.trattamentoConfermato !== 'DA_VERIFICARE';
+      const trattamento = confermata ? row.trattamentoConfermato! : proposta?.trattamentoProposto || 'DA_VERIFICARE';
+      const pct = confermata && typeof row.percentualeDetraibilitaConfermata === 'number'
+        ? row.percentualeDetraibilitaConfermata : null;
+      const detraibilita = pct === null ? 'DA_DECIDERE' : String(pct) + '%';
+      const speciale = row.tipologiaSpecialeDocumento || 'ORDINARIO_O_DA_VERIFICARE';
+      const direzione = doc.direzioneSuggerita || 'DA_VERIFICARE';
+      const chiave = [categoria, speciale, trattamento, detraibilita, direzione].join('|');
+      if (!groups.has(chiave)) groups.set(chiave, {
+        chiave, categoria, tipologiaSpeciale: speciale, trattamento, detraibilita,
+        documentiIds: new Set<number>(), direzioni: new Set<string>(), righe: 0, righeConfermate: 0,
+        imponibileXml: 0, impostaXml: 0, imponibileConfermato: 0, impostaConfermata: 0, imponibileConfermatoConosciuto: false,
+        detraibile: 0, confermati: 0, detraibileConosciuta: false, impostaConfermataConosciuta: false,
+        righeDetraibilitaDaDecidere: 0, decisioniSimone: 0, incertezze: 0
+      });
+      const group = groups.get(chiave);
+      group.documentiIds.add(doc.documentoId);
+      group.direzioni.add(direzione);
+      group.righe++;
+      group.imponibileXml += Number(row.imponibileXml ?? 0) * sign;
+      group.impostaXml += Number(row.impostaXml ?? 0) * sign;
+      if (confermata) {
+        group.righeConfermate++;
+        if (typeof row.imponibileConfermato === 'number') { group.imponibileConfermatoConosciuto = true; group.imponibileConfermato += row.imponibileConfermato * sign; }
+        if (typeof row.impostaConfermata === 'number') {
+          group.impostaConfermataConosciuta = true;
+          group.impostaConfermata += row.impostaConfermata * sign;
+        }
+      }
+      const isPurchase = direzione === 'ACQUISTO';
+      if (isPurchase && ['ORDINARIO', 'REVERSE_CHARGE'].includes(trattamento)) {
+        if (pct === null) group.righeDetraibilitaDaDecidere++;
+        else if (typeof row.impostaConfermata === 'number') {
+          group.detraibileConosciuta = true;
+          group.detraibile += row.impostaConfermata * pct / 100 * sign;
+        }
+      }
+      if (!confermata) group.decisioniSimone++;
+      if (isPurchase && ['ORDINARIO', 'REVERSE_CHARGE'].includes(trattamento) && pct === null) group.decisioniSimone++;
+      if (['BASSA', 'PROPOSTA_N5_DA_PROVARE'].includes(row.certezzaCategoriaEconomica || '')) group.incertezze++;
+      if (['MISTO_DA_VERIFICARE', 'SERVIZI_GENERALI_DA_VERIFICARE'].includes(categoria)) group.incertezze++;
+    }
+  }
+  return [...groups.values()].map(group => {
+    const directions = [...group.direzioni];
+    let effettoLiquidazione = 'Solo proposta: non alimenta la liquidazione';
+    if (group.righeConfermate > 0 && group.trattamento === 'REGIME_MARGINE')
+      effettoLiquidazione = 'Trattamento confermato in staging: concorre al prospetto margine, non equivale a liquidazione';
+    else if (group.righeConfermate > 0 && group.trattamento === 'ORDINARIO' && directions.includes('VENDITA'))
+      effettoLiquidazione = 'Base confermata: IVA a debito ordinaria in anteprima';
+    else if (group.righeConfermate > 0 && group.trattamento === 'ORDINARIO' && directions.includes('ACQUISTO'))
+      effettoLiquidazione = group.detraibilita === 'DA_DECIDERE'
+        ? 'Credito sospeso: detraibilità non confermata'
+        : 'Credito limitato alla percentuale esplicitamente confermata';
+    else if (group.righeConfermate > 0 && group.trattamento === 'REVERSE_CHARGE')
+      effettoLiquidazione = 'Reverse charge: richiede aliquota e detrazione verificate separatamente';
+    return {
+      chiave: group.chiave, categoria: group.categoria, tipologiaSpeciale: group.tipologiaSpeciale,
+      trattamento: group.trattamento, detraibilita: group.detraibilita,
+      documenti: group.documentiIds.size, righe: group.righe, righeConfermate: group.righeConfermate,
+      imponibileXml: Number(group.imponibileXml.toFixed(2)),
+      imponibileConfermato: group.imponibileConfermatoConosciuto ? Number(group.imponibileConfermato.toFixed(2)) : null,
+      impostaXml: Number(group.impostaXml.toFixed(2)),
+      impostaConfermata: group.impostaConfermataConosciuta ? Number(group.impostaConfermata.toFixed(2)) : null,
+      impostaDetraibileConfermata: group.detraibileConosciuta ? Number(group.detraibile.toFixed(2)) : null,
+      righeDetraibilitaDaDecidere: group.righeDetraibilitaDaDecidere,
+      decisioniSimone: group.decisioniSimone, incertezze: group.incertezze, effettoLiquidazione, direzioni: directions
+    } as GruppoAnteprimaEconomica;
+  }).sort((a, b) => a.categoria.localeCompare(b.categoria) || a.tipologiaSpeciale.localeCompare(b.tipologiaSpeciale));
+}
+
+export function diagnosiErroreHttp(error: any): string {
+  if (error?.name === 'TimeoutError') return 'Timeout GET dopo 70 secondi senza risposta: possibile cold start lento o endpoint/query pesante. Non dimostra un OOM; verificare Render Logs/Metrics.';
+  const status = Number(error?.status ?? error?.statusCode ?? 0);
+  if (status === 0) return 'HTTP 0: il browser non ha ricevuto una risposta HTTP. Possibili cause: CORS/preflight, timeout o rete, richiesta interrotta dal browser, cold start o riavvio Render. HTTP 0 da solo non identifica la causa.';
+  if ([502, 503, 504].includes(status)) return 'Gateway/servizio temporaneamente indisponibile (HTTP ' + status + '): verificare cold start, deploy/riavvio, saturazione o OOM nei log Render.';
+  if (status === 401) return 'Sessione non autenticata o token scaduto (HTTP 401).';
+  if (status === 403) return 'Richiesta raggiunta ma non autorizzata (HTTP 403).';
+  if (status >= 500) return 'Errore applicativo/backend HTTP ' + status + ': verificare log e durata della richiesta.';
+  return status ? 'Richiesta non completata: HTTP ' + status + '.' : 'Richiesta non completata: errore non classificato.';
+}
 
 export function anomaliePercorsoIva(anomalie: any[] = []): any[] {
   return anomalie.filter(item => item?.ambito !== 'CONTABILITA'
@@ -168,6 +287,9 @@ export class IvaRevisioneComponent implements OnInit {
   auditHttpStatus: number | null = null;
   auditCompatibilita = 'NON_VERIFICATO';
   auditBuildInfo: any = null;
+  backendHealthInfo: any = null;
+  backendVersionInfo: any = null;
+  backendProbeDiagnostic = 'NON_VERIFICATO';
   frontendBuildInfo: any = { commit: 'non esposto', runNumber: 'non disponibile', builtAt: 'non disponibile' };
   cacheDiagnostics: any = {
     serviceWorkerRegistrations: null, cacheStorageEntries: null,
@@ -235,6 +357,51 @@ export class IvaRevisioneComponent implements OnInit {
   archiviazioneAperta = false;
   documentoDaArchiviare: ReviewDocument | null = null;
   motivoArchiviazione = '';
+
+  get anteprimaEconomicaAbilitata(): boolean {
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.4';
+  }
+
+  get anteprimaGruppiEconomici(): GruppoAnteprimaEconomica[] {
+    return raggruppaAnteprimaEconomica(this.documenti);
+  }
+  get anteprimaEconomicaTotali(): any {
+    const groups = this.anteprimaGruppiEconomici;
+    const sum = (field: 'imponibileXml' | 'impostaXml' | 'imponibileConfermato' | 'impostaConfermata') =>
+      Number(groups.reduce((total, group) => total + (group[field] ?? 0), 0).toFixed(2));
+    return {
+      documenti: new Set(this.documenti.map(doc => doc.documentoId)).size,
+      righe: groups.reduce((total, group) => total + group.righe, 0),
+      imponibileXml: sum('imponibileXml'),
+      impostaXml: sum('impostaXml'),
+      imponibileConfermato: groups.some(group => group.imponibileConfermato !== null) ? sum('imponibileConfermato') : null,
+      impostaConfermata: groups.some(group => group.impostaConfermata !== null) ? sum('impostaConfermata') : null,
+      decisioni: groups.reduce((total, group) => total + group.decisioniSimone, 0),
+      incertezze: groups.reduce((total, group) => total + group.incertezze, 0)
+    };
+  }
+
+  get anteprimaScenarioEffetti(): any {
+    const groups = this.anteprimaGruppiEconomici;
+    const venditeOrdinarie = groups.filter(group => group.trattamento === 'ORDINARIO'
+      && group.direzioni.includes('VENDITA') && group.righeConfermate > 0);
+    const creditoKnown = groups.some(group => group.impostaDetraibileConfermata !== null);
+    return {
+      documentiMargineCandidati: groups.filter(group => group.trattamento === 'REGIME_MARGINE')
+        .reduce((total, group) => total + group.documenti, 0),
+      documentiMargineConfermati: groups.filter(group => group.trattamento === 'REGIME_MARGINE' && group.righeConfermate > 0)
+        .reduce((total, group) => total + group.documenti, 0),
+      imponibileVenditeOrdinarieConfermato: Number(venditeOrdinarie.reduce((total, group) => total + (group.imponibileConfermato ?? 0), 0).toFixed(2)),
+      ivaDebitoOrdinariaConfermata: Number(venditeOrdinarie.reduce((total, group) => total + (group.impostaConfermata ?? 0), 0).toFixed(2)),
+      creditoDetraibileConfermato: creditoKnown
+        ? Number(groups.reduce((total, group) => total + (group.impostaDetraibileConfermata ?? 0), 0).toFixed(2)) : null,
+      reverseChargeDocumenti: groups.filter(group => group.trattamento === 'REVERSE_CHARGE')
+        .reduce((total, group) => total + group.documenti, 0),
+      noteEAcconti: groups.filter(group => ['NOTE_CREDITO_DEBITO', 'ACCONTI'].includes(group.tipologiaSpeciale))
+        .reduce((total, group) => total + group.documenti, 0),
+      decisioni: groups.reduce((total, group) => total + group.decisioniSimone, 0)
+    };
+  }
 
   get documentiFiltrati(): ReviewDocument[] {
     const query = this.ricerca.trim().toLocaleLowerCase('it-IT');
@@ -329,7 +496,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.caricamento = true; this.statoCaricamento = 'IN_CARICAMENTO';
     this.errore = ''; this.avvisiCaricamento = []; this.aggregata = null;
     try {
-      const [documentiResult, veicoliResult, regoleResult, auditResult, previewResult] = await Promise.allSettled([
+      const [documentiResult, veicoliResult, regoleResult, auditResult, previewResult, healthResult, versionResult] = await Promise.allSettled([
         firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
           params: periodoRichiesto
         })),
@@ -338,7 +505,9 @@ export class IvaRevisioneComponent implements OnInit {
         firstValueFrom(this.http.get<any>(this.apiUrl + '/audit/anomalie', { params: periodoRichiesto })),
         firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/rianalizza-snapshot/anteprima', {
           params: periodoRichiesto
-        }))
+        })),
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/auth/health')),
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/auth/version'))
       ]);
       if (richiesta !== this.richiestaCaricamento) return;
       if (documentiResult.status === 'rejected') throw documentiResult.reason;
@@ -356,15 +525,30 @@ export class IvaRevisioneComponent implements OnInit {
       else this.avvisiCaricamento.push('Elenco veicoli non disponibile: la revisione documentale è stata caricata, ma le proposte N5 non sono aggiornate.');
       if (regoleResult.status === 'fulfilled') this.regoleIva = regoleResult.value || [];
       else this.avvisiCaricamento.push('Regole IVA non disponibili: le classificazioni automatiche non sono aggiornate.');
+      this.backendHealthInfo = healthResult.status === 'fulfilled' ? healthResult.value : null;
+      this.backendVersionInfo = versionResult.status === 'fulfilled' ? versionResult.value : null;
+      this.backendProbeDiagnostic = healthResult.status === 'fulfilled'
+        ? 'HEALTH_OK' : diagnosiErroreHttp(healthResult.reason);
+      if (healthResult.status === 'rejected') this.avvisiCaricamento.push('Health probe: ' + this.backendProbeDiagnostic);
+      if (versionResult.status === 'rejected') this.avvisiCaricamento.push('Version probe: ' + diagnosiErroreHttp(versionResult.reason));
       if (auditResult.status === 'fulfilled') {
         const audit = valutaCompatibilitaAudit(auditResult.value || {});
         this.auditAnomalie = anomaliePercorsoIva(audit.anomalie);
         this.auditConteggi = audit.conteggi;
         this.auditCompletato = audit.completato;
         this.auditVersioneEndpoint = audit.versione;
-        this.auditBuildInfo = audit.build;
+        this.auditBuildInfo = this.backendVersionInfo ? {
+          commit: this.backendVersionInfo.commit || audit.build?.commit || 'unknown',
+          versione: this.backendVersionInfo.apiVersion || audit.build?.versione || 'unknown',
+          serviceId: this.backendVersionInfo.serviceId || 'unknown',
+          deployId: this.backendVersionInfo.deployId || 'unknown'
+        } : audit.build;
         this.auditHttpStatus = 200;
         this.auditCompatibilita = audit.compatibilita;
+        if (this.backendVersionInfo?.apiVersion && this.backendVersionInfo.apiVersion !== audit.versione) {
+          this.auditCompatibilita = 'VERSIONE_RUNTIME_DISALLINEATA';
+          this.avvisiCaricamento.push('Versione endpoint audit e versione runtime non coincidono: non usare l’audit come prova della build corrente.');
+        }
         if (!audit.completato) {
           this.avvisiCaricamento.push('Audit HTTP 200 ma payload non compatibile: anomalie e conteggi non vengono considerati verificati.');
         } else if (this.auditCompatibilita !== 'VERSIONE_ATTESA') {
@@ -374,10 +558,10 @@ export class IvaRevisioneComponent implements OnInit {
         this.auditCompletato = false;
         this.auditVersioneEndpoint = null;
         this.auditBuildInfo = null;
-        this.auditHttpStatus = auditResult.reason?.status || null;
+        this.auditHttpStatus = auditResult.reason?.status ?? null;
         this.auditCompatibilita = 'NON_DISPONIBILE';
-        const dettaglioHttp = this.auditHttpStatus ? ' HTTP ' + this.auditHttpStatus + '.' : ' Errore di rete o CORS.';
-        this.avvisiCaricamento.push('Audit anomalie non disponibile:' + dettaglioHttp + ' la revisione IVA è caricata, ma i raccordi tra moduli non sono stati verificati.');
+        const dettaglioHttp = diagnosiErroreHttp(auditResult.reason);
+        this.avvisiCaricamento.push('Audit anomalie non disponibile: ' + dettaglioHttp + ' La revisione IVA è caricata, ma i raccordi tra moduli non sono stati verificati.');
       }
       if (previewResult.status === 'fulfilled') {
         this.previewRianalisi = this.normalizzaPreviewRianalisi(previewResult.value || {});

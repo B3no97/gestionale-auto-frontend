@@ -1,4 +1,4 @@
-import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit, anomaliePercorsoIva } from './iva-revisione';
+import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit, anomaliePercorsoIva, raggruppaAnteprimaEconomica, diagnosiErroreHttp } from './iva-revisione';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -16,6 +16,87 @@ describe('ambito audit nel percorso IVA', () => {
     expect(visible.map(x => x.codice)).toEqual([
       'N5_NON_ALIMENTA_REGISTRO_MARGINE', 'VENDITE_SENZA_CONTROPARTE'
     ]);
+  });
+});
+
+describe('gating versione backend', () => {
+  it('non mostra l’anteprima economica su API legacy o non verificata', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.backendVersionInfo = null;
+    expect(component.anteprimaEconomicaAbilitata).toBeFalse();
+    component.backendVersionInfo = { apiVersion: '2026-12-27.3' };
+    expect(component.anteprimaEconomicaAbilitata).toBeFalse();
+    component.backendVersionInfo = { apiVersion: '2026-12-27.4' };
+    expect(component.anteprimaEconomicaAbilitata).toBeTrue();
+  });
+});
+
+describe('anteprima economica read-only', () => {
+  it('raggruppa per natura economica, trattamento e detraibilità senza applicare classificazioni', () => {
+    const groups = raggruppaAnteprimaEconomica([
+      {
+        documentoId: 1, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO',
+        proposteClassificazione: [{ numeroRiga: 1, trattamentoProposto: 'REGIME_MARGINE', certezza: 'ALTA', motivazione: 'N5', eccezioni: [] }],
+        righe: [{ numeroRiga: 1, naturaXml: 'N5', imponibileXml: 10000, impostaXml: 0,
+          categoriaEconomicaSuggerita: 'VEICOLO_N5', certezzaCategoriaEconomica: 'PROPOSTA_N5_DA_PROVARE',
+          tipologiaSpecialeDocumento: 'ORDINARIO_O_DA_VERIFICARE' }]
+      },
+      {
+        documentoId: 2, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO', statoRevisione: 'CONFERMATA_STAGING',
+        righe: [{ numeroRiga: 1, naturaXml: null, imponibileXml: 100, impostaXml: 22,
+          trattamentoConfermato: 'ORDINARIO', percentualeDetraibilitaConfermata: 50, imponibileConfermato: 100, impostaConfermata: 22,
+          categoriaEconomicaSuggerita: 'RIPARAZIONI', certezzaCategoriaEconomica: 'MEDIA',
+          tipologiaSpecialeDocumento: 'ORDINARIO_O_DA_VERIFICARE' }]
+      },
+      {
+        documentoId: 3, tipo: 'NOTA_CREDITO', tipoDocumentoXml: 'TD04', direzioneSuggerita: 'ACQUISTO',
+        righe: [{ numeroRiga: 1, naturaXml: null, imponibileXml: 50, impostaXml: 11,
+          categoriaEconomicaSuggerita: 'SPESE_ACCESSORIE', certezzaCategoriaEconomica: 'MEDIA',
+          tipologiaSpecialeDocumento: 'NOTE_CREDITO_DEBITO' }]
+      }
+    ] as any);
+    expect(groups.some(group => group.categoria === 'VEICOLO_N5' && group.trattamento === 'REGIME_MARGINE')).toBeTrue();
+    const repair = groups.find(group => group.categoria === 'RIPARAZIONI');
+    expect(repair?.impostaDetraibileConfermata).toBe(11);
+    const note = groups.find(group => group.tipologiaSpeciale === 'NOTE_CREDITO_DEBITO');
+    expect(note?.imponibileXml).toBe(-50);
+    expect(note?.impostaXml).toBe(-11);
+    expect(groups.every(group => group.documenti >= 1)).toBeTrue();
+  });
+
+  it('non inventa detraibilità e segnala le decisioni mancanti', () => {
+    const groups = raggruppaAnteprimaEconomica([{
+      documentoId: 9, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO', statoRevisione: 'DA_CONFERMARE',
+      proposteClassificazione: [{ numeroRiga: 1, trattamentoProposto: 'ORDINARIO', certezza: 'MEDIA', motivazione: 'Proposta da verificare', eccezioni: [] }],
+      righe: [{ numeroRiga: 1, imponibileXml: 200, impostaXml: 44,
+        trattamentoConfermato: 'ORDINARIO', categoriaEconomicaSuggerita: 'SERVIZI_GENERALI_DA_VERIFICARE',
+        certezzaCategoriaEconomica: 'BASSA' }]
+    } as any]);
+    expect(groups[0].impostaDetraibileConfermata).toBeNull();
+    expect(groups[0].righeDetraibilitaDaDecidere).toBe(1);
+    expect(groups[0].decisioniSimone).toBeGreaterThan(0);
+    expect(groups[0].effettoLiquidazione).toContain('Solo proposta');
+  });
+});
+
+describe('diagnostica HTTP', () => {
+  it('non attribuisce HTTP 0 automaticamente a CORS', () => {
+    const message = diagnosiErroreHttp({ status: 0 });
+    expect(message).toContain('CORS/preflight');
+    expect(message).toContain('cold start');
+    expect(message).toContain('non identifica la causa');
+  });
+
+  it('distingue il timeout applicativo da HTTP 0 e non lo usa come prova di OOM', () => {
+    const message = diagnosiErroreHttp({ name: 'TimeoutError' });
+    expect(message).toContain('70 secondi');
+    expect(message).toContain('Non dimostra un OOM');
+  });
+
+  it('indica Render/restart/OOM come ipotesi per gateway 503', () => {
+    const message = diagnosiErroreHttp({ status: 503 });
+    expect(message).toContain('Render');
+    expect(message).toContain('OOM');
   });
 });
 
@@ -60,6 +141,24 @@ describe('compatibilità audit legacy', () => {
     expect(audit.compatibilita).toBe('PAYLOAD_LEGACY_COMPATIBILE');
     expect(audit.versione).toContain('non esposta');
     expect(audit.anomalie.length).toBe(1);
+  });
+
+  it('riconosce la versione audit aggiornata .4 come attesa', () => {
+    const audit = valutaCompatibilitaAudit({
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.4',
+      anomalie: [
+        { codice: 'PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI', ambito: 'IVA_REGISTRI', statoFunzione: 'IMPLEMENTATA' },
+        { codice: 'PROTOCOLLI_IVA_STORICI_MANCANTI', ambito: 'IVA_REGISTRI', conteggio: 4 },
+        { codice: 'PROTOCOLLO_DOCUMENTALE_PROGRESSIVO_NON_IMPLEMENTATO', ambito: 'DOCUMENTALE_GENERALE' }
+      ], conteggi: { registrazioniIva: 50 }
+    });
+    expect(audit.completato).toBeTrue();
+    expect(audit.compatibilita).toBe('VERSIONE_ATTESA');
+    const visible = anomaliePercorsoIva(audit.anomalie);
+    expect(visible.map(item => item.codice)).toContain('PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI');
+    expect(visible.map(item => item.codice)).toContain('PROTOCOLLI_IVA_STORICI_MANCANTI');
+    expect(visible.find(item => item.codice === 'PROTOCOLLO_DOCUMENTALE_PROGRESSIVO_NON_IMPLEMENTATO')?.ambito)
+      .toBe('DOCUMENTALE_GENERALE');
   });
 
   it('accetta una versione precedente se il contratto dati è compatibile', () => {

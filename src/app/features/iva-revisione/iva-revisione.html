@@ -37,13 +37,16 @@
     <header class="section-heading">
       <div><p class="eyebrow">CONTROLLO TRASVERSALE</p><h2 id="audit-anomalie-title">Audit anomalie e raccordi</h2>
         <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }} · endpoint {{ auditVersioneEndpoint }} · HTTP {{ auditHttpStatus }} · {{ auditCompatibilita }}. Le anomalie IVA/documentali non vengono corrette automaticamente. La contabilità generale e le causali sono fuori da questo percorso e non ne bloccano l'avanzamento.</p>
-        <p class="helper" *ngIf="!auditCompletato">Audit non verificato{{ auditHttpStatus ? ' · HTTP ' + auditHttpStatus : '' }} · {{ auditCompatibilita }}: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
+        <p class="helper" *ngIf="!auditCompletato">Audit non verificato{{ auditHttpStatus !== null ? ' · HTTP ' + auditHttpStatus : '' }} · {{ auditCompatibilita }}: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
         <div class="summary">
           <span>Frontend commit: {{ frontendBuildInfo?.commit || 'non esposto' }}</span>
           <span>Pages run: {{ frontendBuildInfo?.runNumber || 'non disponibile' }}</span>
           <span>Build frontend: {{ frontendBuildInfo?.builtAt || 'non disponibile' }}</span>
           <span>Backend commit: {{ auditBuildInfo?.commit || 'non esposto dal runtime' }}</span>
           <span>Backend build: {{ auditBuildInfo?.versione || 'non esposta' }}</span>
+          <span>Backend health: {{ backendHealthInfo?.status || backendProbeDiagnostic }}</span>
+          <span>Backend API version: {{ backendVersionInfo?.apiVersion || 'non raggiunta' }}</span>
+          <span>Backend deploy ID: {{ backendVersionInfo?.deployId || 'non esposto' }}</span>
           <span>Service Worker registrati: {{ cacheDiagnostics.serviceWorkerRegistrations ?? 'non verificato' }}</span>
           <span>Cache Storage: {{ cacheDiagnostics.cacheStorageEntries ?? 'non verificato' }}</span>
           <span>Asset: {{ cacheDiagnostics.assetHashing }}</span>
@@ -57,14 +60,72 @@
       <span>{{ auditConteggi.anagraficheClienti }} anagrafiche cliente</span>
     </div>
     <div class="table-wrap" *ngIf="auditAnomalie.length">
-      <table><thead><tr><th>Priorità</th><th>Anomalia</th><th>Elementi</th><th>Descrizione</th></tr></thead>
+      <table><thead><tr><th>Ambito</th><th>Priorità</th><th>Anomalia</th><th>Elementi</th><th>Descrizione</th></tr></thead>
         <tbody><tr *ngFor="let anomalia of auditAnomalie">
-          <td><strong>{{ anomalia.severita }}</strong></td><td>{{ anomalia.codice }}</td>
+          <td>{{ anomalia.ambito || 'IVA_DOCUMENTALE' }}</td><td><strong>{{ anomalia.severita }}</strong></td><td>{{ anomalia.codice }}</td>
           <td>{{ anomalia.conteggio }}</td><td>{{ anomalia.messaggio }}</td>
         </tr></tbody>
       </table>
     </div>
     <p class="helper" *ngIf="auditCompletato && !auditAnomalie.length">Nessuna anomalia rilevata nell'ambito del controllo.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="preview-classificazione-title">
+    <header class="section-heading">
+      <div>
+        <p class="eyebrow">PROPOSTA READ-ONLY · NESSUNA APPLICAZIONE</p>
+        <h2 id="preview-classificazione-title">Anteprima economica raggruppata dei documenti</h2>
+        <p class="helper">Raggruppamento dei riepiloghi XML per veicoli N5/non-N5, riparazioni, accessorie e servizi generali, con tag separati per note, acconti, permute, export e operazioni UE/reverse. Le proposte non modificano documenti, registrazioni, regole o liquidazioni.</p>
+      </div>
+    </header>
+    <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
+      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.4. Nessuna categoria economica viene dedotta da un contratto legacy.
+    </p>
+    <ng-container *ngIf="anteprimaEconomicaAbilitata">
+    <div class="summary" *ngIf="documenti.length">
+      <span>{{ anteprimaEconomicaTotali.documenti }} documenti</span>
+      <span>{{ anteprimaEconomicaTotali.righe }} righe IVA</span>
+      <span>Imponibile XML: {{ anteprimaEconomicaTotali.imponibileXml | number:'1.2-2' }} €</span>
+      <span>Imponibile confermato: {{ anteprimaEconomicaTotali.imponibileConfermato === null ? 'Non determinato' : (anteprimaEconomicaTotali.imponibileConfermato | number:'1.2-2') + ' €' }}</span>
+      <span>Imposta XML: {{ anteprimaEconomicaTotali.impostaXml | number:'1.2-2' }} €</span>
+      <span>Imposta confermata: {{ anteprimaEconomicaTotali.impostaConfermata === null ? 'Non determinata' : (anteprimaEconomicaTotali.impostaConfermata | number:'1.2-2') + ' €' }}</span>
+      <span>Decisioni Simone: {{ anteprimaEconomicaTotali.decisioni }}</span>
+      <span>Incertezze: {{ anteprimaEconomicaTotali.incertezze }}</span>
+    </div>
+    <div class="summary" *ngIf="documenti.length">
+      <span>Scenario margine: {{ anteprimaScenarioEffetti.documentiMargineCandidati }} candidati · {{ anteprimaScenarioEffetti.documentiMargineConfermati }} confermati in staging</span>
+      <span>Scenario ordinario: imponibile vendite confermato {{ anteprimaScenarioEffetti.imponibileVenditeOrdinarieConfermato | number:'1.2-2' }} €</span>
+      <span>IVA a debito ordinaria confermata: {{ anteprimaScenarioEffetti.ivaDebitoOrdinariaConfermata | number:'1.2-2' }} €</span>
+      <span>Credito detraibile confermato: {{ anteprimaScenarioEffetti.creditoDetraibileConfermato === null ? 'Non determinato' : (anteprimaScenarioEffetti.creditoDetraibileConfermato | number:'1.2-2') + ' €' }}</span>
+      <span>Reverse charge: {{ anteprimaScenarioEffetti.reverseChargeDocumenti }} documenti</span>
+      <span>Note/acconti: {{ anteprimaScenarioEffetti.noteEAcconti }} documenti</span>
+    </div>
+    <p class="notice" *ngIf="documenti.length">
+      Effetto indicativo, non saldo fiscale: il margine richiede la riconciliazione delle operazioni e del riporto; il reverse charge va ricalcolato con aliquota e detraibilità confermate; export, permute, note e acconti richiedono collegamenti specifici. Nessuna cifra qui mostrata alimenta la liquidazione.
+    </p>
+    <div class="table-wrap" *ngIf="anteprimaGruppiEconomici.length">
+      <table>
+        <thead><tr><th>Natura economica proposta</th><th>Documento speciale</th><th>Trattamento</th><th>Detraibilità</th><th>Documenti / righe</th><th>Imponibile XML €</th><th>Imponibile confermato €</th><th>Imposta XML €</th><th>Imposta confermata €</th><th>Credito detraibile confermato €</th><th>Effetto scenario</th><th>Decisioni / incertezze</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let gruppo of anteprimaGruppiEconomici">
+            <td><strong>{{ gruppo.categoria }}</strong></td>
+            <td>{{ gruppo.tipologiaSpeciale }}</td>
+            <td>{{ gruppo.trattamento }}</td>
+            <td>{{ gruppo.detraibilita }}</td>
+            <td>{{ gruppo.documenti }} / {{ gruppo.righe }}</td>
+            <td>{{ gruppo.imponibileXml | number:'1.2-2' }}</td>
+            <td>{{ gruppo.imponibileConfermato === null ? '—' : (gruppo.imponibileConfermato | number:'1.2-2') }}</td>
+            <td>{{ gruppo.impostaXml | number:'1.2-2' }}</td>
+            <td>{{ gruppo.impostaConfermata === null ? '—' : (gruppo.impostaConfermata | number:'1.2-2') }}</td>
+            <td>{{ gruppo.impostaDetraibileConfermata === null ? 'Non determinato' : (gruppo.impostaDetraibileConfermata | number:'1.2-2') }}</td>
+            <td>{{ gruppo.effettoLiquidazione }}</td>
+            <td>{{ gruppo.decisioniSimone }} / {{ gruppo.incertezze }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="helper" *ngIf="!documenti.length">Nessun documento caricato: l'anteprima economica non è disponibile.</p>
+    </ng-container>
   </section>
 
   <section class="panel" aria-labelledby="preview-rianalisi-title">
