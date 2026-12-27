@@ -313,10 +313,10 @@ export class ContabilitaComponent implements OnInit {
     return 'Annullata';
   }
 
-  etichettaOrigine(orig ine: OrigineScrittura | string): string {
-    if (orig ine === 'MANUALE') return 'Manuale';
-    if (orig ine === 'APERTURA') return 'Apertura';
-    if (orig ine === 'RETTIFICA') return 'Rettifica';
+  etichettaOrigine(origine: OrigineScrittura | string): string {
+    if (origine === 'MANUALE') return 'Manuale';
+    if (origine === 'APERTURA') return 'Apertura';
+    if (origine === 'RETTIFICA') return 'Rettifica';
     return 'Altro';
   }
 
