@@ -470,6 +470,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.anteprimaArchiviazione = null;
   }
 
+  selezionaPaginaImportati(): void {
+    if (this.archiviazioneInCorso) return;
+    for (const d of this.documentiPaginati) if (d.stato !== 'ARCHIVIATO' && this.documentoImportato(d.id)) this.documentiSelezionatiArchiviazione.add(d.id);
+    this.anteprimaArchiviazione = null;
+  }
+
   selezionaImportatiFiltrati(): void {
     if (this.archiviazioneInCorso) return;
     this.documentiSelezionatiArchiviazione = new Set(this.documentiImportatiFiltrati.map(d => d.id));
