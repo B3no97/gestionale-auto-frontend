@@ -157,6 +157,10 @@ export class IvaRevisioneComponent implements OnInit {
   auditCompatibilita = 'NON_VERIFICATO';
   auditBuildInfo: any = null;
   frontendBuildInfo: any = { commit: 'non esposto', runNumber: 'non disponibile', builtAt: 'non disponibile' };
+  cacheDiagnostics: any = {
+    serviceWorkerRegistrations: null, cacheStorageEntries: null,
+    assetHashing: 'outputHashing=all', htmlShell: 'meta no-cache'
+  };
   previewRianalisi: any = null;
   previewRianalisiErrore: string | null = null;
   dal = '';
@@ -262,6 +266,7 @@ export class IvaRevisioneComponent implements OnInit {
 
   ngOnInit(): void {
     void this.caricaBuildInfo();
+    void this.caricaCacheDiagnostics();
     const intervallo = this.periodoFiscale.intervallo();
     this.dal = intervallo.dal;
     this.al = intervallo.al;
@@ -391,6 +396,29 @@ export class IvaRevisioneComponent implements OnInit {
         runNumber: 'non disponibile',
         builtAt: 'non disponibile'
       };
+    }
+  }
+
+  private async caricaCacheDiagnostics(): Promise<void> {
+    try {
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        this.cacheDiagnostics.serviceWorkerRegistrations = registrations.length;
+      } else {
+        this.cacheDiagnostics.serviceWorkerRegistrations = 0;
+      }
+    } catch {
+      this.cacheDiagnostics.serviceWorkerRegistrations = 'non leggibile';
+    }
+    try {
+      if (typeof globalThis.caches !== 'undefined') {
+        const entries = await globalThis.caches.keys();
+        this.cacheDiagnostics.cacheStorageEntries = entries.length;
+      } else {
+        this.cacheDiagnostics.cacheStorageEntries = 0;
+      }
+    } catch {
+      this.cacheDiagnostics.cacheStorageEntries = 'non leggibile';
     }
   }
 
