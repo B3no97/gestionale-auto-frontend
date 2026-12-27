@@ -1,5 +1,7 @@
 import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml } from './iva-revisione';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 describe('classificazione IVA XML', () => {
   it('propone il registro margine soltanto per Natura N5', () => {
@@ -42,7 +44,8 @@ describe('pulizia documenti sintetici', () => {
 
 describe('workspace fiscale trimestrale', () => {
   it('conserva il trimestre selezionato e calcola le date solari corrette', () => {
-    const servizio = new PeriodoFiscaleService();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const servizio = TestBed.inject(PeriodoFiscaleService);
     servizio.imposta('2026-T3');
     expect(servizio.periodo()).toBe('2026-T3');
     expect(servizio.intervallo()).toEqual({
