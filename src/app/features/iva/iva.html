@@ -574,6 +574,7 @@
             {{ approvazioneAggregataAnteprima?.bloccoAmbiente || 'Approvazione disabilitata: il backend deve essere isolato e abilitato esplicitamente.' }}
           </p>
         </div>
+        <p class="notice warning" *ngIf="avvisoApprovazioneAggregata">{{ avvisoApprovazioneAggregata }}</p>
         <div class="summary-grid" *ngIf="approvazioneAggregataAnteprima as a">
           <div><small>Documenti inclusi</small><strong>{{ a.documenti }}</strong></div>
           <div><small>Stato</small><strong>{{ a.stato }}</strong></div>
