@@ -355,6 +355,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   motivoModificaIva = '';
   motivoAzioneIva = '';
   eventiIva = new Map<number, EventoRegistrazioneIva[]>();
+  eventiIvaCaricati = new Set<number>();
   primaNoteAudit = new Map<number, PrimaNotaAudit>();
   caricamentoPrimaNotaAudit = false;
   erroreTimeline = '';
@@ -645,7 +646,16 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.eventiIva.set(registrazioneId, eventi);
     } catch {
       this.errore = 'Storico modifiche IVA non disponibile.';
+    } finally {
+      this.eventiIvaCaricati.add(registrazioneId);
     }
+  }
+
+  get timelineFontiCaricate(): boolean {
+    const documento = this.documentoDettaglio;
+    if (!documento || !this.allegati.has(documento.id) || this.caricamentoPrimaNotaAudit) return false;
+    const registrazione = this.registrazioniIva.get(documento.id);
+    return !registrazione || this.eventiIvaCaricati.has(registrazione.id);
   }
 
   async toggleStoricoIva(registrazioneId: number): Promise<void> {
