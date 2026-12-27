@@ -3,11 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, effect, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { NzModalModule } from 'ng-zorro-antd/modal';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
+import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
@@ -242,12 +244,13 @@ interface RegistroIva {
 @Component({
   selector: 'app-iva',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, FiscaleWorkspaceNavComponent],
+  imports: [CommonModule, FormsModule, RouterModule, NzModalModule, FiscaleWorkspaceNavComponent],
   templateUrl: './iva.html',
   styleUrl: './iva.scss'
 })
 export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly actionDialog = inject(ActionDialogService);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
@@ -354,23 +357,21 @@ export class IvaComponent implements OnInit {
     note: ''
   };
 
-  azioneModal: { titolo: string; messaggio: string; etichettaConferma: string; richiedeMotivo: boolean;
-    motivo: string; esegui: (motivo: string) => Promise<void> } | null = null;
-
   apriAzioneModal(titolo: string, messaggio: string, etichettaConferma: string,
       richiedeMotivo: boolean, esegui: (motivo: string) => Promise<void>, motivoIniziale = ''): void {
-    this.azioneModal = { titolo, messaggio, etichettaConferma, richiedeMotivo, motivo: motivoIniziale, esegui };
-  }
-
-  chiudiAzioneModal(): void {
-    if (!this.salvataggio) this.azioneModal = null;
-  }
-
-  async confermaAzioneModal(): Promise<void> {
-    const modal = this.azioneModal;
-    if (!modal || this.salvataggio || (modal.richiedeMotivo && !modal.motivo.trim())) return;
-    this.azioneModal = null;
-    await modal.esegui(modal.motivo.trim());
+    this.actionDialog.open({
+      title: titolo,
+      description: messaggio,
+      reasonRequired: richiedeMotivo,
+      reasonLabel: richiedeMotivo ? 'Motivo obbligatorio per l’audit' : undefined,
+      initialReason: motivoIniziale,
+      confirmLabel: etichettaConferma,
+      execute: async ({ reason }) => {
+        this.errore = '';
+        await esegui(reason);
+        if (this.errore) throw new Error(this.errore);
+      }
+    });
   }
 
   ricercaDocumentoMargine = '';
