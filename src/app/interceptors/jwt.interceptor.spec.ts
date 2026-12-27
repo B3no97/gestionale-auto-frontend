@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { jwtInterceptor } from './jwt.interceptor';
@@ -30,5 +30,22 @@ describe('jwtInterceptor', () => {
 
   it('fa logout su 401', () => { rispondi(401); expect(auth.logout).toHaveBeenCalledTimes(1); });
   it('non fa logout su 500', () => { rispondi(500); expect(auth.logout).not.toHaveBeenCalled(); });
+  it('ritenta una GET dopo 503 con backoff limitato', fakeAsync(() => {
+    let value: any;
+    http.get(`${environment.apiUrl}/permute`).subscribe(result => value = result);
+    backend.expectOne(`${environment.apiUrl}/permute`).flush({}, { status: 503, statusText: 'Unavailable' });
+    tick(900);
+    backend.expectOne(`${environment.apiUrl}/permute`).flush({ ok: true });
+    expect(value).toEqual({ ok: true });
+    expect(auth.logout).not.toHaveBeenCalled();
+  }));
+
+  it('non ripete mai una POST dopo un errore 503', fakeAsync(() => {
+    http.post(`${environment.apiUrl}/iva/registrazioni`, {}).subscribe({ error: () => {} });
+    backend.expectOne(`${environment.apiUrl}/iva/registrazioni`).flush({}, { status: 503, statusText: 'Unavailable' });
+    tick(4000);
+    backend.expectNone(`${environment.apiUrl}/iva/registrazioni`);
+  }));
+
   it('non fa logout su 403', () => { rispondi(403); expect(auth.logout).not.toHaveBeenCalled(); });
 });
