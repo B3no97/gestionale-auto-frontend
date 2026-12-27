@@ -189,3 +189,7 @@ details pre { max-height: 260px; overflow: auto; padding: 10px; white-space: pre
   .archive-selection-bar .massive-actions { display: grid; grid-template-columns: 1fr; }
   .archive-selection-bar .massive-actions button { width: 100%; margin: 0; }
 }
+
+.archive-excluded-list { max-height: 120px; overflow: auto; margin: 4px 0 12px; padding-left: 22px; color: var(--muted); font-size: 12px; }
+.queue-batch-filter { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--muted); font-size: 12px; }
+.queue-batch-filter input { min-width: 220px; }
