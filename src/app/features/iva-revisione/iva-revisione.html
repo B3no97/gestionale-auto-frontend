@@ -78,7 +78,7 @@
             <td>{{ doc.numeroDocumento }}</td><td>{{ doc.contestoEconomico }}</td>
             <td>Targa: {{ doc.diagnostica?.veicolo?.targaPresente ? "sì" : "no" }} · VIN: {{ doc.diagnostica?.veicolo?.vinPresente ? "sì" : "no" }} · candidati: {{ doc.diagnostica?.veicolo?.candidati }} · univoco: {{ doc.diagnostica?.veicolo?.univoco }}</td>
             <td>{{ doc.diagnostica?.regimeVeicolo?.stato }}</td>
-            <td>Presente: {{ doc.diagnostica?.intestatario?.presente }} · ruolo: {{ doc.diagnostica?.intestatario?.ruolo }}</td>
+            <td>Intestatario esplicito: {{ doc.diagnostica?.intestatario?.esplicitoPresente }} · anagrafica collegata: {{ doc.diagnostica?.intestatario?.anagraficaCollegata }} · ruolo: {{ doc.diagnostica?.intestatario?.ruolo }}</td>
             <td>Documento: {{ doc.diagnostica?.descrizioni?.documentoPresente }} · righe XML: {{ doc.diagnostica?.descrizioni?.righeXml }}</td>
             <td>{{ (doc.diagnostica?.motivi || []).join(" · ") || doc.diagnostica?.motivoStato }}</td>
           </tr></tbody></table></div>
