@@ -301,12 +301,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   origineDocumento(documento: Documento): 'ZIP' | 'IMPORTAZIONE_STORICA' | 'MANUALE' {
     const coda = this.importazioniPerDocumento(documento.id);
     if (!coda.length) return 'MANUALE';
-    return coda.some(item => item.preview?.campiDocumento?['_vectoOrigine'] === 'ZIP')
+    return coda.some(item => item.preview?.campiDocumento?.['_vectoOrigine'] === 'ZIP')
       ? 'ZIP' : 'IMPORTAZIONE_STORICA';
   }
   batchDocumento(documento: Documento): string {
     return this.importazioniPerDocumento(documento.id)
-      .map(item => item.preview?.campiDocumento?['_vectoBatchId'])
+      .map(item => item.preview?.campiDocumento?.['_vectoBatchId'])
       .find((value): value is string => typeof value === 'string' && !!value) || '';
   }
   private idsArchiviabiliSelezionabili(): number[] {
@@ -327,6 +327,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
     this.anteprimaArchiviazione = null;
   }
+  azzeraSelezioneArchiviazione(): void { this.documentiSelezionatiArchiviazione.clear(); this.anteprimaArchiviazione = null; }
   selezionaTuttiFiltratiArchiviazione(): void {
     this.idsArchiviabiliSelezionabili().forEach(id => this.documentiSelezionatiArchiviazione.add(id));
     this.anteprimaArchiviazione = null;
@@ -398,6 +399,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.errore = error?.error?.message || 'Ripristino bloccato: verificare duplicati e collegamenti.';
     }
   }
+  selezionaErroriCoda(): void {
+    this.codaImportazioni.filter(item => item.id && (item.stato === 'ERRORE' || item.stato === 'IGNORATO'))
+      .forEach(item => this.importazioniSelezionateArchiviazione.add(item.id!));
+    this.anteprimaArchiviazioneCoda = null;
+  }
+  azzeraSelezioneCoda(): void { this.importazioniSelezionateArchiviazione.clear(); this.anteprimaArchiviazioneCoda = null; }
   impostaSelezioneErroreCoda(id: number, checked: boolean): void {
     if (checked) this.importazioniSelezionateArchiviazione.add(id);
     else this.importazioniSelezionateArchiviazione.delete(id);
