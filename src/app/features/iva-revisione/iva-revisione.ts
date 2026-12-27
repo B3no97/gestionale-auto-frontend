@@ -129,6 +129,10 @@ export class IvaRevisioneComponent implements OnInit {
   veicoloIdN5 = '';
   aliquotaMargineN5: number | null = 22;
   motivoN5 = '';
+  tipologiaCedenteN5 = 'PRIVATO';
+  provenienzaVerificataN5 = false;
+  mancataDetrazioneDocumentataN5 = false;
+  riferimentoProvaN5 = '';
   selezionati = new Set<number>();
   attivo: ReviewDocument | null = null;
   righe: EditableRow[] = [];
@@ -236,6 +240,10 @@ export class IvaRevisioneComponent implements OnInit {
     this.veicoloIdN5 = doc.veicoloMarginePrevalidatoId || '';
     this.aliquotaMargineN5 = doc.aliquotaMarginePrevalidata || 22;
     this.motivoN5 = doc.motivoPrevalidazioneMargine || '';
+    this.tipologiaCedenteN5 = 'PRIVATO';
+    this.provenienzaVerificataN5 = false;
+    this.mancataDetrazioneDocumentataN5 = false;
+    this.riferimentoProvaN5 = '';
     this.righe = doc.righe.map(r => {
       const classification = this.defaultClassification(r, this.direzione);
       const treatment = this.treatmentFor(classification);
@@ -261,15 +269,21 @@ export class IvaRevisioneComponent implements OnInit {
 
   async prevalidaN5(): Promise<void> {
     if (!this.attivo || !this.soloN5(this.attivo) || !this.veicoloIdN5 ||
-        this.aliquotaMargineN5 == null || !this.motivoN5.trim() || this.salvataggio) {
-      this.errore = 'Per prevalidare N5 seleziona veicolo, aliquota margine e motivo documentale.';
+        this.aliquotaMargineN5 == null || !this.motivoN5.trim() ||
+        !this.provenienzaVerificataN5 || !this.mancataDetrazioneDocumentataN5 ||
+        !this.riferimentoProvaN5.trim() || !this.tipologiaCedenteN5 || this.salvataggio) {
+      this.errore = 'Per prevalidare N5 occorrono veicolo, aliquota, tipologia cedente, provenienza e mancata detrazione documentate, riferimento prova e motivazione.';
       return;
     }
     this.salvataggio = true; this.errore = '';
     try {
       await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/documenti/' +
         this.attivo.documentoId + '/prevalidazione-n5', {
-          veicoloId: this.veicoloIdN5, aliquotaMargine: this.aliquotaMargineN5, motivo: this.motivoN5
+          veicoloId: this.veicoloIdN5, aliquotaMargine: this.aliquotaMargineN5, motivo: this.motivoN5,
+          tipologiaCedente: this.tipologiaCedenteN5,
+          provenienzaVerificata: this.provenienzaVerificataN5,
+          mancataDetrazioneDocumentata: this.mancataDetrazioneDocumentataN5,
+          riferimentoProva: this.riferimentoProvaN5
         }));
       this.successo = 'N5 prevalidata con audit. Non è una conferma IVA e non alimenta la liquidazione.';
       this.modaleAperta = false; this.attivo = null;
