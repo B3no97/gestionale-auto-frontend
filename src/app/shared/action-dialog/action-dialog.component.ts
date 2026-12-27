@@ -20,13 +20,13 @@ import { ActionDialogOptions } from './action-dialog.types';
         </ng-container>
       </dl>
       <label *ngIf="data.dateLabel" for="action-dialog-date">{{ data.dateLabel }}</label>
-      <input *ngIf="data.dateLabel" id="action-dialog-date" type="date" [(ngModel)]="date"
+      <input *ngIf="data.dateLabel" id="action-dialog-date" type="date" [(ngModel)]="date" (ngModelChange)="validationError = ''"
         [disabled]="loading">
       <label *ngIf="data.reasonRequired || data.reasonLabel" for="action-dialog-reason">
         {{ data.reasonLabel || 'Motivo' }}<span *ngIf="data.reasonRequired"> (obbligatorio)</span>
       </label>
       <textarea *ngIf="data.reasonRequired || data.reasonLabel" id="action-dialog-reason"
-        [(ngModel)]="reason" [placeholder]="data.reasonPlaceholder || 'Descrivi il motivo dell’operazione'"
+        [(ngModel)]="reason" (ngModelChange)="validationError = ''" [placeholder]="data.reasonPlaceholder || 'Descrivi il motivo dell’operazione'"
         [disabled]="loading" rows="4" maxlength="1000" autofocus></textarea>
       <p *ngIf="validationError" class="action-dialog-error" role="alert">{{ validationError }}</p>
       <p *ngIf="error" class="action-dialog-error" role="alert" aria-live="assertive">{{ error }}</p>
