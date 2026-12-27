@@ -413,7 +413,7 @@
                   <small *ngIf="automazione.motivazione" class="iva-warning">{{ automazione.motivazione }}</small>
                   <small *ngIf="automazione.primaNotaId">Prima nota #{{ automazione.primaNotaId }}</small>
                   <small *ngIf="automazione.codiceCausale">Causale {{ automazione.codiceCausale }}</small>
-                  <button type="button" class="file-link" *ngIf="puoRiprovareAutomazione(automazione)"
+                  <button type="button" class="file-link" *ngIf="d.stato !== 'ARCHIVIATO' && puoRiprovareAutomazione(automazione)"
                     (click)="riprovaAutomazione(d)" [disabled]="documentoAutomazioneInCorso !== null">
                     {{ documentoAutomazioneInCorso === d.id ? 'Riprovo…' : 'Riprova automazione' }}
                   </button>
@@ -444,10 +444,11 @@
                   </div>
                 </ng-container>
                 <ng-template #creaBozza>
-                  <button type="button" class="file-link" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
+                  <button *ngIf="d.stato !== 'ARCHIVIATO'" type="button" class="file-link" (click)="generaBozzaIva(d)" [disabled]="documentoIvaInCorso !== null">
                     {{ documentoIvaInCorso === d.id ? 'Generazione…' : 'Crea bozza IVA' }}
                   </button>
-                  <small>Disponibile per fatture XML con riepiloghi IVA.</small>
+                  <small *ngIf="d.stato === 'ARCHIVIATO'">Documento archiviato: ripristino controllato necessario prima di creare registrazioni.</small>
+                  <small *ngIf="d.stato !== 'ARCHIVIATO'">Disponibile per fatture XML con riepiloghi IVA.</small>
                 </ng-template>
               </td>
               <td>
@@ -460,9 +461,10 @@
                     <button type="button" class="file-link" (click)="scaricaAllegato(a)">{{ a.nomeOriginale }}</button>
                     <small>{{ a.dimensioneBytes / 1024 | number:'1.0-0' }} KB</small>
                   </div>
-                  <label class="upload-link">+ Allega PDF/XML
+                  <label class="upload-link" *ngIf="d.stato !== 'ARCHIVIATO'">+ Allega PDF/XML
                     <input type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" (change)="caricaFile(d.id, $event)">
                   </label>
+                  <small *ngIf="d.stato === 'ARCHIVIATO'">Allegati conservati in sola consultazione.</small>
                 </div>
               </td>
               <td class="iva-cell test-archive-cell">
@@ -472,7 +474,7 @@
                 </button>
                 <button *ngIf="vistaArchivio === 'ARCHIVIATI' && !isDocumentoTest(d)" type="button" class="file-link"
                   (click)="ripristinaDocumento(d)">Ripristina</button>
-                <small *ngIf="vistaArchivio === 'ATTIVI' && !puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
+                <small *ngIf="vistaArchivio === 'ATTIVI' && isDocumentoTest(d) && !puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
               </td>
             </tr>
             <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
