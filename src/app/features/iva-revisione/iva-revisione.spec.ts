@@ -43,10 +43,10 @@ describe('pulizia documenti sintetici', () => {
 
 
 describe('workspace fiscale trimestrale', () => {
-  it('conserva il trimestre selezionato e calcola le date solari corrette', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  it('conserva il trimestre selezionato e calcola le date solari corrette', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] });
     const servizio = TestBed.inject(PeriodoFiscaleService);
-    servizio.imposta('2026-T3');
+    await servizio.imposta('2026-T3');
     expect(servizio.periodo()).toBe('2026-T3');
     expect(servizio.intervallo()).toEqual({
       anno: 2026, trimestre: 3, dal: '2026-07-01', al: '2026-09-30'

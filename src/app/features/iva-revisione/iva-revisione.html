@@ -36,8 +36,8 @@
   <section class="panel" aria-labelledby="audit-anomalie-title">
     <header class="section-heading">
       <div><p class="eyebrow">CONTROLLO TRASVERSALE</p><h2 id="audit-anomalie-title">Audit anomalie e raccordi</h2>
-        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }}. Le anomalie non vengono corrette automaticamente.</p>
-        <p class="helper" *ngIf="!auditCompletato">Audit non completato: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
+        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }} · endpoint {{ auditVersioneEndpoint }} · HTTP {{ auditHttpStatus }}. Le anomalie non vengono corrette automaticamente.</p>
+        <p class="helper" *ngIf="!auditCompletato">Audit non completato{{ auditHttpStatus ? ' · HTTP ' + auditHttpStatus : '' }}: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
       </div>
     </header>
     <div class="summary" *ngIf="auditConteggi">
