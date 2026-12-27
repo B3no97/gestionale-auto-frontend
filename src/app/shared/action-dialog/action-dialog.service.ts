@@ -16,7 +16,7 @@ export class ActionDialogService {
       nzWidth: 540,
       nzClosable: true,
       nzMaskClosable: false,
-      nzKeyboard: true,
+      nzKeyboard: false,
       nzCentered: true,
       nzBodyStyle: { padding: '20px' }
     });
