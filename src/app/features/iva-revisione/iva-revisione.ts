@@ -482,6 +482,12 @@ export class IvaRevisioneComponent implements OnInit {
   campioneT3Aggregata: any = null;
   campioneT3Conferma: any = null;
 
+  get campioneT3SelezioneValida(): boolean {
+    const ids=Array.from(this.campioneT3Selezionati);
+    const candidati=new Set((this.campioneT3Documenti||[]).map(doc=>Number(doc.documentoId)));
+    return ids.length===8 && new Set(ids).size===8 && ids.every(id=>Number.isInteger(id)&&candidati.has(id));
+  }
+
   get campioneT3DocumentiFiltrati(): any[] {
     const query=this.campioneT3Ricerca.trim().toLocaleLowerCase('it-IT');
     return this.campioneT3Documenti.filter(doc=>{
@@ -531,9 +537,14 @@ export class IvaRevisioneComponent implements OnInit {
   async anteprimaAggregataCampioneT3(): Promise<void> {
     this.campioneT3Errore = '';
     try {
+      if (!this.campioneT3SelezioneValida) {
+        this.campioneT3Aggregata = null;
+        this.campioneT3Errore = 'Selezionare esattamente 8 documenti candidati distinti.';
+        return;
+      }
       this.campioneT3Aggregata = await firstValueFrom(this.http.post<any>(
         this.apiUrl + '/iva/campione-t3/anteprima-aggregata',
-        { documentoIds: Array.from(this.campioneT3Selezionati) }));
+        { dal: this.dal, al: this.al, documentoIds: Array.from(this.campioneT3Selezionati) }));
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   async confermaCampioneT3(): Promise<void> {
@@ -550,7 +561,13 @@ export class IvaRevisioneComponent implements OnInit {
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
   toggleCampioneT3(id: number, checked: boolean): void {
+    if (checked && !this.campioneT3Selezionati.has(id) && this.campioneT3Selezionati.size>=8) {
+      this.campioneT3Errore='Il campione è limitato a 8 documenti: rimuoverne uno prima di aggiungerne un altro.';
+      return;
+    }
     if (checked) this.campioneT3Selezionati.add(id); else this.campioneT3Selezionati.delete(id);
+    this.campioneT3Aggregata=null;
+    this.campioneT3Errore='';
   }
 
   aggiungiDocumentoCampioneT3(): void {
@@ -559,7 +576,12 @@ export class IvaRevisioneComponent implements OnInit {
       this.campioneT3Errore='Selezionare un ID presente nell’elenco del periodo caricato.';
       return;
     }
+    if(!this.campioneT3Selezionati.has(Number(id))&&this.campioneT3Selezionati.size>=8) {
+      this.campioneT3Errore='Il campione è limitato a 8 documenti.';
+      return;
+    }
     this.campioneT3Selezionati.add(Number(id));
+    this.campioneT3Aggregata=null;
     this.campioneT3Errore='';
   }
 
