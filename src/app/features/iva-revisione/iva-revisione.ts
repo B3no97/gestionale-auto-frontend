@@ -117,6 +117,9 @@ export class IvaRevisioneComponent implements OnInit {
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   private inizializzato = false;
+  private richiestaCaricamento = 0;
+  statoCaricamento: 'IN_CARICAMENTO' | 'COMPLETATA' | 'ERRORE' = 'IN_CARICAMENTO';
+  avvisiCaricamento: string[] = [];
   dal = '';
   al = '';
   ricerca = '';
@@ -261,22 +264,39 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   async carica(): Promise<void> {
-    this.caricamento = true; this.errore = ''; this.aggregata = null;
+    const richiesta = ++this.richiestaCaricamento;
+    const periodoRichiesto = { dal: this.dal, al: this.al };
+    this.caricamento = true; this.statoCaricamento = 'IN_CARICAMENTO';
+    this.errore = ''; this.avvisiCaricamento = []; this.aggregata = null;
     try {
-      const [result, veicoli, regole] = await Promise.all([
+      const [documentiResult, veicoliResult, regoleResult] = await Promise.allSettled([
         firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
-          params: { dal: this.dal, al: this.al }
+          params: periodoRichiesto
         })),
         firstValueFrom(this.http.get<any[]>(this.apiUrl + '/auto')),
         firstValueFrom(this.http.get<any[]>(this.apiUrl + '/iva/regole-classificazione'))
       ]);
-      this.documenti = result.documenti || [];
-      this.veicoli = veicoli || [];
-      this.regoleIva = regole || [];
+      if (richiesta !== this.richiestaCaricamento) return;
+      if (documentiResult.status === 'rejected') throw documentiResult.reason;
+      const result = documentiResult.value;
+      if (!result || !Array.isArray(result.documenti)) {
+        throw new Error('Risposta revisione IVA incompleta: il backend non ha restituito l’elenco documenti.');
+      }
+      this.documenti = result.documenti;
+      this.statoCaricamento = result.statoElaborazione === 'INCOMPLETA' ? 'ERRORE' : 'COMPLETATA';
+      if (this.statoCaricamento === 'ERRORE') this.errore = 'Elaborazione incompleta: controllare gli esiti e i conteggi restituiti dal backend.';
+      if (veicoliResult.status === 'fulfilled') this.veicoli = veicoliResult.value || [];
+      else this.avvisiCaricamento.push('Elenco veicoli non disponibile: la revisione documentale è stata caricata, ma le proposte N5 non sono aggiornate.');
+      if (regoleResult.status === 'fulfilled') this.regoleIva = regoleResult.value || [];
+      else this.avvisiCaricamento.push('Regole IVA non disponibili: le classificazioni automatiche non sono aggiornate.');
       this.selezionati.clear();
     } catch (e: any) {
-      this.errore = e?.error?.message || 'Impossibile rianalizzare i documenti del periodo.';
-    } finally { this.caricamento = false; }
+      if (richiesta !== this.richiestaCaricamento) return;
+      this.statoCaricamento = 'ERRORE';
+      this.errore = e?.error?.message || e?.message || 'Impossibile caricare la revisione IVA del periodo.';
+    } finally {
+      if (richiesta === this.richiestaCaricamento) this.caricamento = false;
+    }
   }
 
   apri(doc: ReviewDocument): void {

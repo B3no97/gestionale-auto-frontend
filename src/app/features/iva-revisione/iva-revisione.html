@@ -25,6 +25,13 @@
   <div class="notice warning">Questa è un’area di revisione isolata. Le conferme restano nello snapshot amministrativo e non alimentano registrazioni IVA, registro margine, liquidazioni persistenti o F24. La detraibilità non viene mai dedotta quando è incerta.</div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+  <div class="notice" role="status" aria-live="polite">
+    <strong>Caricamento revisione: </strong>
+    <span *ngIf="statoCaricamento === 'IN_CARICAMENTO'">in corso…</span>
+    <span *ngIf="statoCaricamento === 'COMPLETATA'">completato · {{ documenti.length }} documenti restituiti per {{ periodoFiscale.etichetta }}</span>
+    <span *ngIf="statoCaricamento === 'ERRORE'">non completato · i conteggi precedenti non vengono presentati come risultati correnti</span>
+  </div>
+  <p class="helper" *ngFor="let avviso of avvisiCaricamento">{{ avviso }}</p>
   <section class="panel rule-manager">
     <header><div><p class="eyebrow">MOTORE DI CLASSIFICAZIONE</p><h2>Regole IVA non-N5 versionate</h2>
       <p class="helper">Nessuna regola è attiva per impostazione predefinita. L’approvazione richiede la frase esplicita di Simone e l’account autenticato configurato in VECTO_IVA_REGOLE_APPROVATORE_USERNAME; l’attivazione resta separata e richiede un’anteprima impatto aggiornata.</p></div>

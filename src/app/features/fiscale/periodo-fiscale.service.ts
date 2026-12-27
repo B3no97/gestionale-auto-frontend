@@ -84,6 +84,8 @@ export class PeriodoFiscaleService {
   }
 
   private leggiPeriodo(): string {
+    const daUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodo');
+    if (daUrl && /^\\d{4}-T[1-4]$/.test(daUrl)) return daUrl;
     try {
       const salvato = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
       if (salvato && /^\d{4}-T[1-4]$/.test(salvato)) return salvato;
