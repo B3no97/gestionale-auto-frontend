@@ -128,7 +128,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     completato: compatibile && statoCompatibile,
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-      : payload.versioneEndpoint === '2026-12-27.6' ? 'VERSIONE_ATTESA'
+      : payload.versioneEndpoint === '2026-12-27.10' ? 'VERSIONE_ATTESA'
       : 'VERSIONE_PRECEDENTE_COMPATIBILE',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
@@ -361,7 +361,7 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return this.backendVersionInfo?.apiVersion === '2026-12-27.9'
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.10'
       && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-6'
       && this.anteprimaDelegata?.soloAnteprima === true
       && this.anteprimaDelegata?.applicato === false;
@@ -430,11 +430,13 @@ export class IvaRevisioneComponent implements OnInit {
   get quadratureStale(): number { return this.documenti.filter(d => d.statoQuadratura === 'STALE' || d.snapshotStale).length; }
   get quadratureNonRianalizzabili(): number { return this.documenti.filter(d => d.statoQuadratura === 'NON_RIANALIZZABILE').length; }
   get documentiConDifferenzeQuadratura(): number {
-    return this.documenti.filter(d => d.statoQuadratura === 'NON_COHERENTE'
-      || d.statoQuadratura === 'STALE' || d.statoQuadratura === 'NON_RIANALIZZABILE').length;
+    return this.documenti.filter(d => d.statoQuadratura === 'NON_COHERENTE').length;
   }
   get documentiConAvvisiAnalitici(): number {
     return this.documenti.filter(d => (d.anomalieQuadratura || []).length > 0).length;
+  }
+  get documentiDaRianalizzare(): number {
+    return this.documenti.filter(d => d.statoQuadratura === "STALE" || d.snapshotStale === true || d.statoQuadratura === "NON_RIANALIZZABILE").length;
   }
   get haBozzeRegole(): boolean { return this.regoleIva.some(r => r.stato === 'BOZZA'); }
   get regoleAttiveCount(): number { return this.regoleIva.filter(r => r.stato === 'ATTIVA').length; }
@@ -659,17 +661,19 @@ export class IvaRevisioneComponent implements OnInit {
     const campi = {
       analizzati: numero(payload.analizzati),
       differenzeReali: numero(payload.differenzeReali),
-      rumoreTecnico: numero(payload.rumoreTecnicoOrdinamentoFormatoDefault),
+      rumoreTecnico: numero(payload.rumoreTecnico ?? payload.rumoreTecnicoOrdinamentoFormatoDefault),
       snapshotParserObsoleti: numero(payload.snapshotParserObsoleti),
-      snapshotRianalisiObsoleti: numero(payload.versioneRianalisiSnapshotObsoleta),
+      snapshotRianalisiObsoleti: numero(payload.snapshotRianalisiObsoleti ?? payload.versioneRianalisiSnapshotObsoleta),
+      snapshotObsoleti: numero(payload.snapshotObsoleti),
       hashMancantiODiversi: numero(payload.hashMancantiODiversi),
-      documentiDaAggiornare: numero(payload.documentiDaAggiornare),
+      documentiDaAggiornare: numero(payload.snapshotDaAggiornare ?? payload.documentiDaAggiornare),
+      aggiornamentiTecnici: numero(payload.aggiornamentiTecnici),
       quadratureCoerenti: numero(payload.quadratureCoerenti),
       quadratureNonCoerenti: numero(payload.quadratureNonCoerenti),
       staleLegacy: numero(payload.stale)
     };
     const campiRichiesti = ['differenzeReali', 'rumoreTecnico', 'snapshotParserObsoleti',
-      'snapshotRianalisiObsoleti', 'hashMancantiODiversi'];
+      'snapshotRianalisiObsoleti', 'snapshotObsoleti', 'hashMancantiODiversi', 'aggiornamentiTecnici'];
     const nonEsposti = campiRichiesti.filter(key => (campi as any)[key] === null);
     return {
       ...campi,
@@ -687,13 +691,13 @@ export class IvaRevisioneComponent implements OnInit {
   private previewRianalisiFallback(motivo: string): any {
     return {
       analizzati: null, differenzeReali: null, rumoreTecnico: null,
-      snapshotParserObsoleti: null, snapshotRianalisiObsoleti: null,
-      hashMancantiODiversi: null, documentiDaAggiornare: null,
+      snapshotParserObsoleti: null, snapshotRianalisiObsoleti: null, snapshotObsoleti: null,
+      hashMancantiODiversi: null, documentiDaAggiornare: null, aggiornamentiTecnici: null,
       quadratureCoerenti: null, quadratureNonCoerenti: null, staleLegacy: null,
       codiciAnomaliaAggregati: null, componentiNonCoerentiAggregati: null,
       gruppiIvaNonCoerentiAggregati: null, compatibilita: 'ENDPOINT_NON_DISPONIBILE',
       campiNonEsposti: ['differenzeReali', 'rumoreTecnico', 'snapshotParserObsoleti',
-        'snapshotRianalisiObsoleti', 'hashMancantiODiversi'],
+        'snapshotRianalisiObsoleti', 'snapshotObsoleti', 'hashMancantiODiversi', 'aggiornamentiTecnici'],
       motivoFallback: motivo
     };
   }
@@ -715,6 +719,8 @@ export class IvaRevisioneComponent implements OnInit {
           : testo.includes('DATIRIEPILOGO') ? 'RIEPILOGO_CAMPI_INCOMPLETI'
           : testo.includes('IMPORTOTOTALEDOCUMENTO') ? 'TOTALE_DOCUMENTO_NON_RICONCILIATO'
           : testo.includes('IMPORTOBOLLO') ? 'BOLLO_NON_NUMERICO'
+          : testo.includes('DATICASSAPREVIDENZIALE DUPLICATO') ? 'CASSA_PREVIDENZIALE_DUPLICATA'
+          : testo.includes('DATICASSAPREVIDENZIALE INCOMPLETO') ? 'CASSA_PREVIDENZIALE_NON_ATTRIBUIBILE'
           : testo.includes('CONTRIBUTOCASSA') ? 'CASSA_NON_NUMERICA'
           : 'QUADRATURA_ANOMALIA_NON_CLASSIFICATA';
         codici.set(codice, (codici.get(codice) || 0) + 1);
