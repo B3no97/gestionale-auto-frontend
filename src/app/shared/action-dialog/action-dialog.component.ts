@@ -11,7 +11,7 @@ import { ActionDialogOptions } from './action-dialog.types';
   template: `
     <section class="action-dialog" role="dialog" aria-modal="true"
       [attr.aria-labelledby]="'action-dialog-title'"
-      [attr.aria-describedby]="'action-dialog-description'">
+      [attr.aria-describedby]="'action-dialog-description'" (keydown.escape)="cancel()">
       <h2 id="action-dialog-title">{{ data.title }}</h2>
       <p id="action-dialog-description">{{ data.description }}</p>
       <dl *ngIf="data.summary?.length" class="action-dialog-summary">
