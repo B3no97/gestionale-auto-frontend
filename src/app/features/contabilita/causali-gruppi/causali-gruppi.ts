@@ -38,6 +38,11 @@ interface Anteprima {
   causaleId: number;
   codiceCausale: string;
   versioneCausale: number;
+  quadrati: number;
+  nonQuadrati: number;
+  dareAggregato: number;
+  avereAggregato: number;
+  quadrature: string[];
   autocontabilizzazioneAttiva: boolean;
   contiProposti: string[];
   esempiAggregati: string[];
