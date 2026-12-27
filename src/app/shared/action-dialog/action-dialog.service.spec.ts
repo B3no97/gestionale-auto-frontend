@@ -17,7 +17,7 @@ describe('ActionDialogService', () => {
     expect(create).toHaveBeenCalledTimes(1);
     const config = create.calls.mostRecent().args[0] as any;
     expect(config.nzContent).toBe(ActionDialogComponent);
-    expect(config.nzKeyboard).toBeTrue();
+    expect(config.nzKeyboard).toBeFalse();
     expect(config.nzMaskClosable).toBeFalse();
     expect(config.nzFooter).toBeNull();
     expect(config.nzData.reasonRequired).toBeTrue();
