@@ -12,16 +12,33 @@
       <button type="button" class="secondary" (click)="caricaCampioneT3()" [disabled]="campioneT3Caricamento">Carica documenti del periodo</button>
     </header>
     <p class="feedback error" *ngIf="campioneT3Errore" role="alert">{{ campioneT3Errore }}</p>
-    <div class="table-wrap" *ngIf="campioneT3Documenti.length">
-      <table><thead><tr><th>Seleziona</th><th>Data</th><th>Documento</th><th>Tipo</th><th>Totale</th><th>Dettaglio</th></tr></thead>
-        <tbody><tr *ngFor="let doc of campioneT3Documenti">
+    <div class="sample-selection" *ngIf="campioneT3Documenti.length">
+      <div class="filters">
+        <label>Cerca documento rappresentativo
+          <input type="search" name="campioneT3Ricerca" [(ngModel)]="campioneT3Ricerca" placeholder="Numero, descrizione o ID">
+        </label>
+        <label class="eligibility-check"><input type="checkbox" name="campioneT3SoloRappresentativi" [(ngModel)]="campioneT3SoloRappresentativi">
+          Mostra solo candidati rappresentativi preparati</label>
+      </div>
+      <div class="filters">
+        <label>ID documento specifico
+          <input type="number" name="campioneT3DocumentoIdManuale" [(ngModel)]="campioneT3DocumentoIdManuale" placeholder="ID presente nel periodo">
+        </label>
+        <button type="button" class="secondary" (click)="aggiungiDocumentoCampioneT3()" [disabled]="campioneT3DocumentoIdManuale == null">Aggiungi ID al campione</button>
+      </div>
+      <p class="helper">{{ campioneT3DocumentiFiltrati.length }} documenti mostrati · {{ campioneT3Selezionati.size }} selezionati esplicitamente. Nessun documento viene preselezionato.</p>
+      <div class="table-wrap">
+      <table><thead><tr><th>Seleziona</th><th>Data</th><th>Documento</th><th>Tipo</th><th>Totale</th><th>Rappresentatività</th><th>Dettaglio</th></tr></thead>
+        <tbody><tr *ngFor="let doc of campioneT3DocumentiFiltrati">
           <td><input type="checkbox" [checked]="campioneT3Selezionati.has(doc.documentoId)" (change)="toggleCampioneT3(doc.documentoId, $any($event.target).checked)"></td>
           <td>{{ doc.dataDocumento }}</td><td>{{ doc.numeroDocumento || ('#' + doc.documentoId) }}</td>
           <td>{{ doc.tipo }}</td><td>{{ doc.totale | number:'1.2-2' }}</td>
+          <td><span *ngIf="doc.rappresentativo">{{ (doc.motiviRappresentativita || []).join(' · ') }}</span><span *ngIf="!doc.rappresentativo">Nessun criterio automatico: selezione manuale possibile</span></td>
           <td><button type="button" class="secondary" (click)="dettaglioCampioneT3(doc.documentoId)">Apri XML</button></td>
         </tr></tbody>
       </table>
-      <p class="helper">{{ campioneT3Selezionati.size }} documenti selezionati · selezione runtime; nessuna modifica ai documenti.</p>
+      </div>
+      <p class="helper">{{ campioneT3Selezionati.size }} documenti selezionati · scelta manuale dei documenti rappresentativi; nessuna modifica ai documenti.</p>
       <button type="button" class="secondary" (click)="anteprimaAggregataCampioneT3()" [disabled]="!campioneT3Selezionati.size">Anteprima aggregata selezione</button>
       <pre *ngIf="campioneT3Aggregata">{{ campioneT3Aggregata | json }}</pre>
     </div>
