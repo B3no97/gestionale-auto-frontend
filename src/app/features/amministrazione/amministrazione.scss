@@ -175,3 +175,17 @@ details pre { max-height: 260px; overflow: auto; padding: 10px; white-space: pre
   .detail-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .skeleton-count, .skeleton-line { animation: none; } }
+
+
+.archive-selection-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-subtle); }
+.archive-selection-bar > strong { color: var(--ink); font-size: 13px; }
+.archive-selection-bar .massive-actions { margin: 0; }
+.archive-selection-bar small { flex-basis: 100%; color: var(--muted); font-size: 11px; }
+.admin-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .admin-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .admin-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .archive-selection-bar { align-items: stretch; }
+  .archive-selection-bar .massive-actions { display: grid; grid-template-columns: 1fr; }
+  .archive-selection-bar .massive-actions button { width: 100%; margin: 0; }
+}
