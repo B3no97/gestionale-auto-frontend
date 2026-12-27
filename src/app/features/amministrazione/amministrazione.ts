@@ -272,7 +272,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const eventi: EventoTimelineDocumento[] = [];
     if (documento.creatoIl) eventi.push({ data: documento.creatoIl, titolo: 'Documento acquisito in VECTO', fonte: 'Documento', descrizione: documento.numeroDocumento || `Documento #${documento.id}` });
     if (documento.modificatoIl && documento.modificatoIl !== documento.creatoIl) eventi.push({ data: documento.modificatoIl, titolo: 'Documento modificato', fonte: 'Documento', descrizione: 'Ultima modifica disponibile; non è disponibile il dettaglio dei campi modificati.' });
-    for (const importazione of this.codaImportazioni.filter(item => item.documentoId === documento.id)) {
+    for (const importazione of this.importazioniPersistenti.filter(item => item.documentoId === documento.id)) {
       eventi.push({ data: importazione.creatoIl, titolo: 'Importazione acquisita', fonte: 'Coda importazioni', descrizione: importazione.nomeOriginale });
     }
     for (const allegato of this.allegati.get(documento.id) || []) {
@@ -369,6 +369,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   nomeFileImportazione = '';
   anteprimaImportazione: ImportazionePreview | null = null;
   codaImportazioni: ElementoCodaImportazione[] = [];
+  importazioniPersistenti: ImportazioneCodaView[] = [];
   indiceImportazioneAttiva = -1;
   analisiInCorso = false;
   pdfVerificaInCorso = false;
@@ -903,6 +904,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   async caricaCodaImportazioni(): Promise<void> {
     try {
       const elementi = await firstValueFrom(this.http.get<ImportazioneCodaView[]>(`${this.baseUrl}/importazioni/coda`));
+      this.importazioniPersistenti = elementi;
       this.codaImportazioni = elementi.map(elemento => this.mappaElementoCoda(elemento));
       const primoPronto = this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
       if (primoPronto >= 0) this.attivaImportazione(primoPronto);
