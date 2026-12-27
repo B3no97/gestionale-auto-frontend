@@ -16,7 +16,8 @@
       <span>{{ documentiConEccezioni }} con eccezioni</span>
       <span>{{ quadratureCoerenti }} coerenti</span><span>{{ quadratureNonCoerenti }} non coerenti</span>
       <span>{{ quadratureStale }} stale</span><span>{{ quadratureNonRianalizzabili }} non rianalizzabili</span>
-      <span>{{ documentiConDifferenzeQuadratura }} con differenze analitiche</span>
+      <span>{{ documentiConDifferenzeQuadratura }} con quadratura da verificare</span>
+      <span>{{ documentiConAvvisiAnalitici }} con avvisi analitici (non equivalgono a differenze reali)</span>
       <span>Regole non-N5 attive: {{ regoleAttiveCount }}</span>
     </div>
     <p><strong>Prossima azione:</strong> {{ prossimaAzione }}.</p>
@@ -341,7 +342,7 @@
             <td><input *ngIf="selezionabile(d)" type="checkbox" [checked]="selezionati.has(d.documentoId)" (change)="toggle(d.documentoId, $any($event.target).checked)" aria-label="Seleziona per conferma massiva"></td>
             <td><strong>{{ d.tipo }}</strong><small>#{{ d.documentoId }} · {{ d.numeroDocumento || 'Numero assente' }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</small></td>
             <td>{{ d.direzioneSuggerita === 'ACQUISTO' ? 'Acquisto' : d.direzioneSuggerita === 'VENDITA' ? 'Vendita' : 'Da verificare' }}</td>
-            <td>{{ percorsoDocumento(d) }}<small *ngIf="d.proposteClassificazione?.length">{{ d.proposteClassificazione?.[0]?.certezza }} · {{ d.proposteClassificazione?.[0]?.motivazione }}</small></td><td>{{ quadraturaDocumento(d) }}<small *ngIf="d.differenzaConteggioDettaglioRiepilogo">Dettaglio − riepiloghi: {{ d.differenzaConteggioDettaglioRiepilogo }}</small><small *ngIf="d.differenzeAnalitiche?.length"><span *ngFor="let gruppo of d.differenzeAnalitiche">Gruppo {{ gruppo.chiaveAliquotaNatura }}: dettaglio {{ gruppo.imponibileDettaglioLinee }} · spese {{ gruppo.speseAccessorieRiepilogo }} · riepilogo {{ gruppo.imponibileRiepilogo }} · delta {{ gruppo.differenza }}; </span></small>
+            <td>{{ percorsoDocumento(d) }}<small *ngIf="d.proposteClassificazione?.length">{{ d.proposteClassificazione?.[0]?.certezza }} · {{ d.proposteClassificazione?.[0]?.motivazione }}</small></td><td>{{ quadraturaDocumento(d) }}<small *ngIf="d.differenzaConteggioDettaglioRiepilogo">Dettaglio − riepiloghi: {{ d.differenzaConteggioDettaglioRiepilogo }}</small><small *ngIf="d.differenzeAnalitiche?.length"><span *ngFor="let gruppo of d.differenzeAnalitiche">Gruppo {{ gruppo.chiave }}: dettaglio {{ gruppo.dettaglioLinee }} · spese accessorie {{ gruppo.speseAccessorie }} · riepilogo {{ gruppo.imponibileRiepilogo }} · delta prima spese {{ gruppo.differenzaPrimaDelleSpeseAccessorie }} · delta finale {{ gruppo.differenza }} · {{ gruppo.coerente ? 'coerente' : 'non coerente' }}; </span></small>
               <small *ngIf="d.totaleDichiarato !== null && d.totaleDichiarato !== undefined">Totale dichiarato {{ d.totaleDichiarato }} · calcolato {{ d.totaleCalcolato }} · delta {{ d.differenzaTotale }}</small>
               <small *ngIf="d.anomalieQuadratura?.length">{{ d.anomalieQuadratura?.join(' · ') }}</small></td>
             <td><strong>Parser v{{ d.versioneParserSnapshot ?? 0 }}</strong><small>Snapshot v{{ d.versioneRianalisiSnapshot ?? 0 }} · target v3</small>

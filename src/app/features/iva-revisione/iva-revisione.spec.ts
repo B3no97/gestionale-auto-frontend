@@ -277,6 +277,17 @@ describe('workspace fiscale trimestrale', () => {
 });
 
 
+  it('non conta gli avvisi analitici come differenze di quadratura', () => {
+    const c = Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
+    c.documenti = [
+      { documentoId: 1, statoQuadratura: 'COERENTE', anomalieQuadratura: ['Avviso descrittivo'], righe: [] },
+      { documentoId: 2, statoQuadratura: 'NON_COHERENTE', anomalieQuadratura: ['Delta IVA'], righe: [] },
+      { documentoId: 3, statoQuadratura: 'COERENTE', anomalieQuadratura: [], righe: [] }
+    ] as any;
+    expect(c.documentiConDifferenzeQuadratura).toBe(1);
+    expect(c.documentiConAvvisiAnalitici).toBe(2);
+  });
+
 describe('eleggibilità e coda eccezioni IVA', () => {
   function component(): IvaRevisioneComponent {
     return Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
