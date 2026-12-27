@@ -34,6 +34,12 @@ export class PeriodoFiscaleService {
         this.impostaDaUrl(daUrl);
       }
     });
+    const periodoUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodo');
+    if (!periodoUrl || !/^\d{4}-T[1-4]$/.test(periodoUrl)) {
+      void this.router.navigate([], {
+        queryParams: { periodo: this.periodo() }, queryParamsHandling: 'merge', replaceUrl: true
+      });
+    }
   }
 
   get opzioni(): { value: string; label: string }[] {
