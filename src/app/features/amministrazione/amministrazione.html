@@ -546,9 +546,9 @@
       </section>
       <section class="detail-section">
         <h3>Cronologia documento · fonti disponibili</h3>
-        <p *ngIf="caricamentoPrimaNotaAudit || !allegati.has(dettaglio.id)" role="status" aria-live="polite">Caricamento delle fonti cronologiche…</p>
+        <p *ngIf="!timelineFontiCaricate" role="status" aria-live="polite">Caricamento delle fonti cronologiche…</p>
         <p *ngIf="erroreTimeline" class="helper">{{ erroreTimeline }}</p>
-        <p *ngIf="!timelineDocumento.length && !caricamentoPrimaNotaAudit">Nessun evento cronologico disponibile dalle fonti collegate.</p>
+        <p *ngIf="timelineFontiCaricate && !timelineDocumento.length">Nessun evento cronologico disponibile dalle fonti collegate.</p>
         <ol class="audit-timeline" *ngIf="timelineDocumento.length">
           <li *ngFor="let evento of timelineDocumento">
             <strong>{{ evento.titolo }}</strong>

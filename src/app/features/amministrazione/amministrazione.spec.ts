@@ -216,6 +216,9 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     component.primaNoteAudit.set(12, { id: 91, dataRegistrazione: '2026-12-04', descrizione: 'Scrittura sintetica', stato: 'CONTABILIZZATA',
       utenteCreazione: 'tester', utenteContabilizzazione: 'tester', contabilizzataIl: '2026-12-04T11:00:00Z' });
 
+    expect(component.timelineFontiCaricate).toBeFalse();
+    component.eventiIvaCaricati.add(77);
+    expect(component.timelineFontiCaricate).toBeTrue();
     const timeline = component.timelineDocumento;
     expect(timeline.length).toBe(7);
     expect(timeline[0].titolo).toBe('Scrittura contabilizzata');
