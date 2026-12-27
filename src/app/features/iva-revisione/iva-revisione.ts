@@ -60,6 +60,7 @@ export interface ReviewRow {
   certezzaCategoriaEconomica?: string;
   tipologiaSpecialeDocumento?: string;
   ammessaAlMargine?: boolean;
+  apprendimento?: any;
 }
 export interface ReviewDocument {
   documentoId: number;
@@ -128,7 +129,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     completato: compatibile && statoCompatibile,
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-      : payload.versioneEndpoint === '2026-12-27.11' ? 'VERSIONE_ATTESA'
+      : payload.versioneEndpoint === '2026-12-27.12' ? 'VERSIONE_ATTESA'
       : 'VERSIONE_PRECEDENTE_COMPATIBILE',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
@@ -298,6 +299,11 @@ export class IvaRevisioneComponent implements OnInit {
   previewRianalisi: any = null;
   previewRianalisiErrore: string | null = null;
   anteprimaDelegata: any = null;
+  apprendimentoMetriche: any = null;
+  candidatiApprendimento: any[] = [];
+  candidatoDaPromuovere: any = null;
+  confermaPromozione = '';
+  bozzaCandidata: any = null;
   conteggiRevisione: any = null;
   dal = '';
   al = '';
@@ -361,7 +367,7 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return this.backendVersionInfo?.apiVersion === '2026-12-27.11'
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.12'
       && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-7'
       && this.anteprimaDelegata?.soloAnteprima === true
       && this.anteprimaDelegata?.applicato === false;
@@ -509,7 +515,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.caricamento = true; this.statoCaricamento = 'IN_CARICAMENTO';
     this.errore = ''; this.avvisiCaricamento = []; this.aggregata = null;
     try {
-      const [documentiResult, veicoliResult, regoleResult, auditResult, previewResult, healthResult, versionResult] = await Promise.allSettled([
+      const [documentiResult, veicoliResult, regoleResult, auditResult, previewResult, healthResult, versionResult, learningMetricsResult, learningCandidatesResult] = await Promise.allSettled([
         firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/revisione/documenti', {
           params: periodoRichiesto
         })),
@@ -520,7 +526,9 @@ export class IvaRevisioneComponent implements OnInit {
           params: periodoRichiesto
         })),
         firstValueFrom(this.http.get<any>(this.apiUrl + '/auth/health')),
-        firstValueFrom(this.http.get<any>(this.apiUrl + '/auth/version'))
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/auth/version')),
+        firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/apprendimento/metriche')),
+        firstValueFrom(this.http.get<any[]>(this.apiUrl + '/iva/apprendimento/candidati'))
       ]);
       if (richiesta !== this.richiestaCaricamento) return;
       if (documentiResult.status === 'rejected') throw documentiResult.reason;
@@ -548,6 +556,10 @@ export class IvaRevisioneComponent implements OnInit {
       else this.avvisiCaricamento.push('Regole IVA non disponibili: le classificazioni automatiche non sono aggiornate.');
       this.backendHealthInfo = healthResult.status === 'fulfilled' ? healthResult.value : null;
       this.backendVersionInfo = versionResult.status === 'fulfilled' ? versionResult.value : null;
+      this.apprendimentoMetriche = learningMetricsResult.status === 'fulfilled' ? learningMetricsResult.value : null;
+      this.candidatiApprendimento = learningCandidatesResult.status === 'fulfilled' ? learningCandidatesResult.value || [] : [];
+      if (learningMetricsResult.status === 'rejected' || learningCandidatesResult.status === 'rejected')
+        this.avvisiCaricamento.push('Apprendimento supervisionato non disponibile sul backend raggiunto: nessuna proposta viene considerata confermata.');
       this.backendProbeDiagnostic = healthResult.status === 'fulfilled'
         ? 'HEALTH_OK' : diagnosiErroreHttp(healthResult.reason);
       if (healthResult.status === 'rejected') this.avvisiCaricamento.push('Health probe: ' + this.backendProbeDiagnostic);
@@ -767,17 +779,31 @@ export class IvaRevisioneComponent implements OnInit {
     this.mancataDetrazioneDocumentataN5 = false;
     this.riferimentoProvaN5 = '';
     this.righe = doc.righe.map(r => {
-      const classification = this.defaultClassification(r, this.direzione);
-      const treatment = this.treatmentFor(classification);
+      const learned = r.apprendimento?.stato === 'PROPOSTA'
+        && r.apprendimento?.confidenza === 'ALTA'
+        && r.apprendimento?.applicato === false
+        && Number(r.apprendimento?.regolaId) > 0;
+      const classification = learned
+        ? r.apprendimento.classificazioneProposta
+        : this.defaultClassification(r, this.direzione);
+      const treatment = learned
+        ? r.apprendimento.trattamentoProposto as Treatment
+        : this.treatmentFor(classification);
       const rate = r.aliquotaIvaXml && r.aliquotaIvaXml > 0 ? r.aliquotaIvaXml : null;
+      const vehicleLinked = learned && classification.includes('MARGINE')
+        ? String(r.apprendimento.veicoloIdProposto || doc.veicoloMarginePrevalidatoId || '')
+        : '';
+      const deduction = learned && typeof r.apprendimento.detraibilitaProposta === 'number'
+        ? r.apprendimento.detraibilitaProposta
+        : classification.includes('MARGINE') && this.direzione === 'ACQUISTO' ? 0 : null;
       return {
         ...r, trattamento: treatment, classificazione: classification,
         imponibileConfermato: r.imponibileXml, impostaConfermata: r.impostaXml,
-        percentualeDetraibilita: classification.includes('MARGINE') && this.direzione === 'ACQUISTO' ? 0 : null,
+        percentualeDetraibilita: deduction,
         aliquotaConfermata: rate,
-        ammessaAlMargine: false,
+        ammessaAlMargine: learned && classification.includes('MARGINE'),
         tipoSpesa: classification.includes('RIPARAZIONE') ? 'RIPARAZIONE' : 'ACCESSORIA_ACQUISTO',
-        veicoloId: '', aliquotaMargine: rate, documentoOrigineId: ''
+        veicoloId: vehicleLinked, aliquotaMargine: doc.aliquotaMarginePrevalidata || rate, documentoOrigineId: ''
       };
     });
     this.modaleAperta = true;
@@ -1113,6 +1139,35 @@ export class IvaRevisioneComponent implements OnInit {
       this.successo = 'Nuova versione in bozza creata. La versione precedente resta invariata.';
       await this.carica();
     } catch (e: any) { this.errore = e?.error?.message || 'Creazione nuova versione non riuscita.'; }
+    finally { this.salvataggio = false; }
+  }
+
+  apriPromozioneCandidato(candidate: any): void {
+    if (!candidate?.promozionabile) return;
+    this.candidatoDaPromuovere = candidate;
+    this.confermaPromozione = '';
+    this.bozzaCandidata = null;
+  }
+  annullaPromozioneCandidato(): void {
+    this.candidatoDaPromuovere = null;
+    this.confermaPromozione = '';
+  }
+  async promuoviCandidato(): Promise<void> {
+    const candidate = this.candidatoDaPromuovere;
+    if (!candidate || this.confermaPromozione !== 'PROMUOVI REGOLA CANDIDATA') {
+      this.errore = 'Digitare esattamente PROMUOVI REGOLA CANDIDATA.';
+      return;
+    }
+    this.salvataggio = true; this.errore = '';
+    try {
+      this.bozzaCandidata = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/iva/apprendimento/candidati/' + encodeURIComponent(candidate.patternKey) + '/promuovi',
+        { versioneCandidata: candidate.versioneCandidata, conferma: this.confermaPromozione }));
+      this.successo = 'Candidata convertita in BOZZA. Nessuna regola è stata approvata o attivata.';
+      this.candidatoDaPromuovere = null; this.confermaPromozione = '';
+      await this.carica();
+      if (this.bozzaCandidata?.id) await this.anteprimaImpattoRegola(this.bozzaCandidata.id);
+    } catch (e: any) { this.errore = e?.error?.message || 'Promozione candidata rifiutata.'; }
     finally { this.salvataggio = false; }
   }
 
