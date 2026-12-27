@@ -28,9 +28,9 @@ describe('gating versione backend', () => {
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
     component.backendVersionInfo = { apiVersion: '2026-12-27.9' };
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
-    component.backendVersionInfo = { apiVersion: '2026-12-27.10' };
+    component.backendVersionInfo = { apiVersion: '2026-12-27.11' };
     component.anteprimaDelegata = {
-      versioneMotore: 'Q3-DELEGATO-6', soloAnteprima: true, applicato: false,
+      versioneMotore: 'Q3-DELEGATO-7', soloAnteprima: true, applicato: false,
       gruppi: [], eccezioni: [], campione5: []
     };
     expect(component.anteprimaEconomicaAbilitata).toBeTrue();
@@ -182,7 +182,7 @@ describe('compatibilità audit legacy', () => {
 
   it('riconosce la versione audit .10 come attesa', () => {
     const audit = valutaCompatibilitaAudit({
-      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.10',
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.11',
       anomalie: [
         { codice: 'PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI', ambito: 'IVA_REGISTRI', statoFunzione: 'IMPLEMENTATA' },
         { codice: 'PROTOCOLLI_IVA_STORICI_MANCANTI', ambito: 'IVA_REGISTRI', conteggio: 4 },

@@ -82,11 +82,11 @@
       <div>
         <p class="eyebrow">PROPOSTA READ-ONLY · NESSUNA APPLICAZIONE</p>
         <h2 id="preview-classificazione-title">Anteprima economica raggruppata dei documenti</h2>
-        <p class="helper">Classificazione delle singole righe economiche XML usando descrizione normalizzata e pattern attivi approvati (P.IVA fornitore inclusa nell'audit di gruppo). Categoria economica, trattamento fiscale ed eleggibilità restano distinti; gli importi IVA dei riepiloghi sono ripartiti sulle righe e riconciliati al centesimo. Nessuna proposta modifica documenti, registrazioni, regole o liquidazioni.</p>
+        <p class="helper">Una categoria economica primaria per documento, determinata da fornitore/P.IVA e insieme delle descrizioni XML. Aliquote e Nature sono attribuite separatamente alle righe e ai riepiloghi IVA: N1/N4 non spostano il documento in una categoria neutra. I conflitti tra pattern diventano eccezioni da verificare; gli importi sono riconciliati al centesimo. Nessuna proposta modifica documenti, registrazioni, regole o liquidazioni.</p>
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.9 e il motore Q3-DELEGATO-6. Nessuna categoria economica viene dedotta da un contratto legacy.
+      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.11 e il motore Q3-DELEGATO-7. Nessuna categoria economica viene dedotta da un contratto legacy.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">
