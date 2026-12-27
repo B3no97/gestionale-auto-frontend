@@ -3,7 +3,7 @@ import { HttpInterceptorFn, HttpErrorResponse, HttpEvent } from '@angular/common
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../environments/environment';
-import { catchError, Observable, retry, throwError, timer } from 'rxjs';
+import { catchError, Observable, retry, throwError, timer, timeout, TimeoutError } from 'rxjs';
 
 /**
  * ✅ Interceptor JWT - Aggiunge token alle richieste e gestisce logout automatico
@@ -48,19 +48,20 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
   
   // ✅ Gestisci errori (solo 401 - token scaduto/non valido)
   return next(clonedReq).pipe(
-    // Retry limitato alle sole GET idempotenti: mai ripetere POST/PUT/PATCH/DELETE.
-    // status 0 resta ambiguo (CORS, timeout/rete, browser abort o cold start): si ritenta
-    // al massimo due volte, poi il chiamante mostra la diagnosi senza simulare un successo.
+    // Limite per le GET: 70s lascia spazio al cold start Render (circa 1 min).
+    // Il timeout viene ritentato una sola volta; status 0/502/503/504 al massimo due.
+    ...(req.method === 'GET' ? [timeout({ first: 70000 })] : []),
     retry({
       count: req.method === 'GET' ? 2 : 0,
       delay: (error, retryCount) => {
-        const transient = error instanceof HttpErrorResponse
-          && [0, 502, 503, 504].includes(error.status);
-        if (!transient) return throwError(() => error);
+        const timeoutFailure = error instanceof TimeoutError;
+        const transient = timeoutFailure || (error instanceof HttpErrorResponse
+          && [0, 502, 503, 504].includes(error.status));
+        if (!transient || (timeoutFailure && retryCount > 1)) return throwError(() => error);
         console.warn('GET temporaneamente non disponibile; retry sicuro', {
-          url: req.url, status: error.status, attempt: retryCount
+          url: req.url, status: error instanceof HttpErrorResponse ? error.status : 'TIMEOUT', attempt: retryCount
         });
-        return timer(retryCount === 1 ? 900 : 2600);
+        return timer(timeoutFailure ? 1500 : retryCount === 1 ? 900 : 2600);
       }
     }),
     catchError((error: HttpErrorResponse) => {
