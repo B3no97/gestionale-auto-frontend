@@ -14,7 +14,7 @@ export class ActionDialogService {
       nzData: options,
       nzFooter: null,
       nzWidth: 540,
-      nzClosable: true,
+      nzClosable: false,
       nzMaskClosable: false,
       nzKeyboard: false,
       nzCentered: true,
