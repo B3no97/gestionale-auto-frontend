@@ -71,6 +71,11 @@ interface ReviewDocument {
   totaleImpostaAttesa: number;
   righe: ReviewRow[];
   audit?: any[];
+  versioneParserIva?: number;
+  snapshotStale?: boolean;
+  rianalisiSnapshotVersione?: number;
+  conteggioRigheDettaglio?: number;
+  conteggioRiepiloghiIva?: number;
 }
 interface EditableRow extends ReviewRow {
   trattamento: Treatment;
@@ -151,6 +156,8 @@ export class IvaRevisioneComponent implements OnInit {
       (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato)
     ).sort((a, b) => b.dataDocumento.localeCompare(a.dataDocumento));
   }
+  get snapshotObsoleti(): number { return this.documenti.filter(d => d.snapshotStale).length; }
+  get riepiloghiIvaTotali(): number { return this.documenti.reduce((sum,d) => sum + (d.conteggioRiepiloghiIva ?? d.righe.length), 0); }
   get documentiPaginati(): ReviewDocument[] {
     const inizio = this.pagina * this.dimensionePagina;
     return this.documentiFiltrati.slice(inizio, inizio + this.dimensionePagina);
