@@ -28,7 +28,7 @@ export function parametriAnteprimaAggregata(dal: string, al: string, riporto: nu
 }
 
 export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, motivo: string): Record<string, any> {
-  if (!preview?.snapshotHash || !preview?.dal || !preview?.al
+  if (preview?.versioneContratto !== '2026-12-27.21' || !preview?.snapshotHash || !preview?.dal || !preview?.al
       || !Array.isArray(preview.documentoIds) || preview.documentoIds.length === 0
       || preview.stato === 'APPROVATA' || preview.abilitata !== true) {
     throw new Error('Anteprima aggregata assente, vuota o già approvata.');
@@ -37,7 +37,7 @@ export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, mo
     throw new Error('La validità deve essere compresa tra 5 e 1440 minuti.');
   }
   if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
-  return { dal: preview.dal, al: preview.al, documentoIds: [...preview.documentoIds],
+  return { versioneContratto: '2026-12-27.21', dal: preview.dal, al: preview.al, documentoIds: [...preview.documentoIds],
     snapshotHash: preview.snapshotHash, ttlMinuti, motivo: motivo.trim() };
 }
 
@@ -804,11 +804,20 @@ export class IvaComponent implements OnInit {
       return;
     }
     try {
-      this.approvazioneAggregataAnteprima = await firstValueFrom(this.http.get<any>(
+      const risultato = await firstValueFrom(this.http.get<any>(
         `${this.apiUrl}/iva/revisione/anteprima-aggregata/approvazione`,
         { params: { dal, al } }
       ));
-      this.approvazioneAggregata = this.approvazioneAggregataAnteprima;
+      if (risultato?.versioneEndpoint !== '2026-12-27.21'
+          || risultato?.versioneContratto !== '2026-12-27.21'
+          || risultato?.dal !== dal || risultato?.al !== al) {
+        this.approvazioneAggregataAnteprima = null;
+        this.approvazioneAggregata = null;
+        this.avvisoApprovazioneAggregata = 'Contratto approvazione o periodo non compatibile: attesa API .21 sul trimestre condiviso.';
+        return;
+      }
+      this.approvazioneAggregataAnteprima = risultato;
+      this.approvazioneAggregata = risultato;
       this.avvisoApprovazioneAggregata = '';
     } catch (error: any) {
       this.approvazioneAggregataAnteprima = null;
