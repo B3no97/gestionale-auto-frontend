@@ -321,6 +321,17 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       .map(item => item.batchId || item.preview?.campiDocumento?.['_vectoBatchId'])
       .find((value): value is string => typeof value === 'string' && !!value) || '';
   }
+  private batchIdDocumenti(ids: number[]): string | null {
+    const batches = [...new Set(ids.map(id => {
+      const documento = this.documenti.find(d => d.id === id);
+      return documento ? this.batchDocumento(documento) : '';
+    }))];
+    return batches.length === 1 && batches[0] ? batches[0] : null;
+  }
+  private batchIdCoda(ids: number[]): string | null {
+    const batches = [...new Set(ids.map(id => this.importazioniPersistenti.find(q => q.id === id)?.batchId || ''))];
+    return batches.length === 1 && batches[0] ? batches[0] : null;
+  }
   private idsArchiviabiliSelezionabili(): number[] {
     return this.documentiFiltrati.filter(d => d.stato !== 'ARCHIVIATO' &&
       this.importazioniPerDocumento(d.id).some(q => q.stato === 'REGISTRATA') && !this.isDocumentoTest(d))
@@ -354,7 +365,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.errore = '';
     this.esitoArchiviazioneBatch = null;
     try {
-      const batchId = this.filtroBatchId.trim() || null;
+      const batchId = this.batchIdDocumenti(ids);
       this.anteprimaArchiviazione = await firstValueFrom(this.http.post<AnteprimaArchiviazioneDocumenti>(
         this.baseUrl + '/documenti/archiviazione/anteprima', { documentoIds: ids, batchId }
       ));
@@ -377,7 +388,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       const result = await firstValueFrom(this.http.post<EsitoArchiviazioneDocumenti>(
         this.baseUrl + '/documenti/archiviazione/esegui', {
           documentoIds: preview.elementi.map(e => e.documentoId),
-          batchId: this.filtroBatchId.trim() || null,
+          batchId: this.batchIdDocumenti(preview.elementi.map(e => e.documentoId)),
           previewToken: preview.previewToken,
           motivo: this.motivoArchiviazioneBatch.trim(),
           operazioneId: crypto.randomUUID(),
@@ -432,7 +443,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     try {
       this.anteprimaArchiviazioneCoda = await firstValueFrom(this.http.post<AnteprimaArchiviazioneCoda>(
         this.baseUrl + '/importazioni/coda/archiviazione/anteprima',
-        { importazioneIds: ids, batchId: this.filtroBatchCoda.trim() || null }
+        { importazioneIds: ids, batchId: this.batchIdCoda(ids) }
       ));
       this.motivoArchiviazioneCoda = '';
       this.confermaArchiviazioneCoda = '';
@@ -452,7 +463,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     try {
       const result = await firstValueFrom(this.http.post<EsitoArchiviazioneCoda>(
         this.baseUrl + '/importazioni/coda/archiviazione/esegui', {
-          importazioneIds: preview.elementi.map(e => e.importazioneId), batchId: this.filtroBatchCoda.trim() || null,
+          importazioneIds: preview.elementi.map(e => e.importazioneId), batchId: this.batchIdCoda(preview.elementi.map(e => e.importazioneId)),
           previewToken: preview.previewToken, motivo: this.motivoArchiviazioneCoda.trim(),
           operazioneId: crypto.randomUUID(), conferma: this.confermaArchiviazioneCoda
         }
