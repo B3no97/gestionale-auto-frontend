@@ -249,7 +249,7 @@ describe('compatibilità audit legacy', () => {
       anomalie: [], conteggi: { documenti: 0 }
     });
     expect(audit.completato).toBeTrue();
-    expect(audit.compatibilita).toBe('VERSIONE_PRECEDENTE_COMPATIBILE');
+    expect(audit.compatibilita).toBe('VERSIONE_NON_ALLINEATA');
   });
 
   it('rifiuta HTTP 200 con payload strutturalmente incompleto', () => {
