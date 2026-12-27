@@ -9,7 +9,7 @@ import { environment } from '../../../environments/environment';
 import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
-import { propostaF24Trimestrale, RegimeVersamentoTrimestrale, PropostaF24Iva } from './iva-f24-proposta';
+import { propostaF24Trimestrale, propostaAccontoIva as calcolaPropostaAccontoIva, RegimeVersamentoTrimestrale, PropostaF24Iva } from './iva-f24-proposta';
 
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
@@ -341,6 +341,7 @@ export class IvaComponent implements OnInit {
   debitoIvaDifferitoPrecedente = 0;
   saldoAnnualeNettoPrimaAcconto: number | null = null;
   accontoIvaVersato = 0;
+  accontoIvaDaVersare = 0;
   movimentiF24: MovimentoF24[] = [];
   caricamentoF24 = false;
   registroInCaricamento = false;
@@ -937,6 +938,10 @@ export class IvaComponent implements OnInit {
     if (saldo == null || !Number.isFinite(Number(saldo))) return null;
     return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, Number(saldo), this.regimeVersamentoTrimestrale,
       this.debitoIvaDifferitoPrecedente, this.saldoAnnualeNettoPrimaAcconto, this.accontoIvaVersato);
+  }
+
+  get propostaAccontoF24() {
+    return calcolaPropostaAccontoIva(this.accontoIvaDaVersare, Number(this.anteprimaDal.slice(0, 4)));
   }
 
   esportaPropostaF24Csv(): void {
