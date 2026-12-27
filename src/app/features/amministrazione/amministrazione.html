@@ -544,19 +544,20 @@
         <p>Registrazione IVA: {{ registrazioniIva.get(dettaglio.id)?.stato === 'VALIDATA' ? 'IVA confermata' : registrazioniIva.get(dettaglio.id)?.stato === 'DA_VERIFICARE' ? 'Da revisionare IVA' : 'Non ancora avviata' }}</p>
         <p>Automazione contabile: {{ automazioniContabili.get(dettaglio.id) ? nomeStatoAutomazione(automazioniContabili.get(dettaglio.id)!.stato) : 'Stato non disponibile' }}</p>
       </section>
-      <section class="detail-section" *ngIf="registrazioniIva.get(dettaglio.id) as registrazione">
-        <h3>Cronologia delle modifiche IVA</h3>
-        <p *ngIf="!eventiIva.has(registrazione.id)">Caricamento dello storico IVA…</p>
-        <p *ngIf="eventiIva.has(registrazione.id) && !(eventiIva.get(registrazione.id)?.length)">Nessun evento IVA registrato.</p>
-        <ol class="audit-timeline" *ngIf="eventiIva.get(registrazione.id)?.length">
-          <li *ngFor="let evento of eventiIva.get(registrazione.id)">
-            <strong>{{ nomeEventoIva(evento.tipo) }}</strong>
-            <time [attr.datetime]="evento.creatoIl">{{ evento.creatoIl | date:'dd/MM/yyyy HH:mm' }}</time>
-            <span>{{ evento.utente }}</span>
-            <p *ngIf="evento.motivo">{{ evento.motivo }}</p>
+      <section class="detail-section">
+        <h3>Cronologia documento · fonti disponibili</h3>
+        <p *ngIf="caricamentoPrimaNotaAudit || !allegati.has(dettaglio.id)" role="status" aria-live="polite">Caricamento delle fonti cronologiche…</p>
+        <p *ngIf="erroreTimeline" class="helper">{{ erroreTimeline }}</p>
+        <p *ngIf="!timelineDocumento.length && !caricamentoPrimaNotaAudit">Nessun evento cronologico disponibile dalle fonti collegate.</p>
+        <ol class="audit-timeline" *ngIf="timelineDocumento.length">
+          <li *ngFor="let evento of timelineDocumento">
+            <strong>{{ evento.titolo }}</strong>
+            <time [attr.datetime]="evento.data">{{ evento.data | date:'dd/MM/yyyy HH:mm' }}</time>
+            <span>{{ evento.fonte }}<ng-container *ngIf="evento.utente"> · {{ evento.utente }}</ng-container></span>
+            <p *ngIf="evento.descrizione">{{ evento.descrizione }}</p>
           </li>
         </ol>
-        <p class="helper">Questo storico copre gli eventi della registrazione IVA. Non rappresenta ancora l'audit completo di acquisizione, archiviazione e contabilizzazione del documento.</p>
+        <p class="helper">Timeline aggregata da timestamp documento, coda importazioni, allegati, eventi IVA e prima nota collegata. Non è un audit completo: le fonti storiche non registrano tutte le transizioni di stato del documento e la modifica documento espone solo l'ultimo timestamp.</p>
       </section>
       <nav class="detail-next" aria-label="Passo successivo">
         <a routerLink="/admin/fiscale/revisione-fatture">Vai alla revisione IVA →</a>
