@@ -201,6 +201,37 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(component.errore).toBe('Errore simulato');
   });
 
+  it('carica lo scadenziario documentale senza trattare il totale come residuo', async () => {
+    const loading = component.caricaScadenziario();
+    const request = http.expectOne(`${apiUrl}/contabilita/scadenziario-documentale`);
+    expect(request.request.method).toBe('GET');
+    request.flush([{
+      documentoId: 90, numeroDocumento: 'FT-90', tipoDocumento: 'FATTURA_VENDITA',
+      statoDocumento: 'REGISTRATO', dataDocumento: '2026-06-01', dataScadenza: '2026-06-30',
+      controparte: 'Cliente sintetico', totaleDocumento: 122, valuta: 'EUR', primaNotaId: 12,
+      statoPrimaNota: 'CONTABILIZZATA', darePartitarioCollegato: 122, averePartitarioCollegato: 0,
+      residuoCerto: false, residuoIncerto: true, statoPagamenti: 'NON_VERIFICABILI',
+      notaAffidabilita: 'Residuo non determinabile'
+    }]);
+    await loading;
+    expect(component.scadenziarioCaricato).toBeTrue();
+    expect(component.scadenzeDocumentali[0].totaleDocumento).toBe(122);
+    expect(component.scadenzeDocumentali[0].residuoCerto).toBeFalse();
+    expect(component.scadenzeFiltrate.length).toBe(1);
+    component.ricercaScadenziario = 'FT-90';
+    expect(component.scadenzeFiltrate[0].documentoId).toBe(90);
+  });
+
+  it('mostra errore API nello scadenziario e consente il retry', async () => {
+    const loading = component.caricaScadenziario();
+    http.expectOne(`${apiUrl}/contabilita/scadenziario-documentale`)
+      .flush({ message: 'Servizio non disponibile' }, { status: 503, statusText: 'Unavailable' });
+    await loading;
+    expect(component.scadenziarioCaricato).toBeFalse();
+    expect(component.caricamentoScadenziario).toBeFalse();
+    expect(component.errore).toBe('Servizio non disponibile');
+  });
+
   it('contabilizza una bozza quadrata solo dopo conferma e con risposta simulata', async () => {
     spyOn(window, 'confirm').and.returnValue(true);
     const posting = component.contabilizza({ id: 61, stato: 'BOZZA', differenza: 0 } as any);
