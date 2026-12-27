@@ -213,6 +213,7 @@ interface EventoRegistrazioneIva {
   selector: 'app-amministrazione',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, NzModalModule],
+  providers: [ActionDialogService],
   templateUrl: './amministrazione.html',
   styleUrl: './amministrazione.scss'
 })
