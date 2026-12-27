@@ -554,7 +554,7 @@ export class IvaComponent implements OnInit {
       if (generazione !== this.caricamentoGenerazione || periodo !== this.periodoFiscale.periodo()) return;
       this.configurazione = {
         ...config,
-        periodicita: config.periodicita === 'DA_VERIFICARE' ? 'TRIMESTRALE' : config.periodicita,
+        periodicita: config.periodicita || 'DA_VERIFICARE',
         regimeVersamentoTrimestrale: config.regimeVersamentoTrimestrale || 'OPZIONE_ART7_DPR542'
       };
       this.regimeVersamentoTrimestrale = this.configurazione.regimeVersamentoTrimestrale;
