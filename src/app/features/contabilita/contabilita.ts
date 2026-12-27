@@ -4,6 +4,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { ContabilitaWorkspaceNavComponent } from './contabilita-workspace-nav';
 import { FormsModule } from '@angular/forms';
+import { NzModalModule } from 'ng-zorro-antd/modal';
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { environment } from '../../../environments/environment';
@@ -169,7 +170,7 @@ interface RigaMastro {
 @Component({
   selector: 'app-contabilita',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ContabilitaWorkspaceNavComponent],
+  imports: [CommonModule, FormsModule, RouterModule, NzModalModule, ContabilitaWorkspaceNavComponent],
   templateUrl: './contabilita.html',
   styleUrl: './contabilita.scss'
 })
