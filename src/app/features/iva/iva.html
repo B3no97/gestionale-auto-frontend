@@ -106,7 +106,7 @@
           {{ cleanupTestInCaricamento ? 'Calcolo…' : 'Calcola conteggi TEST' }}
         </button>
       </div>
-      <div class="notice warning">Operazione disponibile solo per record il cui numero o descrizione inizia con TEST-. Archiviazione logica e reversibile, non cancellazione fisica. Non esegue cleanup automatico all'apertura della pagina.</div>
+      <div class="notice warning">Operazione disponibile solo per record il cui numero o descrizione inizia con TEST-. Archiviazione logica e reversibile, non cancellazione fisica. I record con collegamenti attivi restano bloccati; si archivia soltanto il sottoinsieme eleggibile nell'hash. Non esegue cleanup automatico all'apertura della pagina.</div>
       <ng-container *ngIf="cleanupTestAnteprima as c">
         <div class="summary-grid">
           <div><small>Documenti TEST totali</small><strong>{{ c.conteggi.documentiTestTotali }}</strong></div>
@@ -121,7 +121,7 @@
         <p class="helper">Hash conteggi: {{ c.snapshotHash }}</p>
         <div class="form-actions">
           <button type="button" class="primary" (click)="eseguiCleanupTest()"
-            [disabled]="salvataggio || !c.documentoIdsEleggibili?.length || c.conteggi.bloccati > 0">
+            [disabled]="salvataggio || !c.documentoIdsEleggibili?.length">
             Archivia solo TEST eleggibili
           </button>
         </div>
