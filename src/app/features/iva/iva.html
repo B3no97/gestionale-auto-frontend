@@ -667,21 +667,49 @@
           <span class="period-readonly"><strong>{{ periodoFiscale.etichetta }}</strong><small>{{ anteprimaDal }} – {{ anteprimaAl }}</small></span>
         </label>
         <label>Regime di versamento trimestrale
-          <select name="regimeVersamentoTrimestrale" [(ngModel)]="regimeVersamentoTrimestrale">
-            <option value="DA_CONFERMARE">Da confermare con il commercialista</option>
-            <option value="OPZIONE_ART7_DPR542">Trimestrale per opzione — art. 7 DPR 542/1999</option>
-            <option value="SPECIALE_ART74_COMMA4">Regime speciale ex art. 74, comma 4, DPR 633/1972</option>
+          <select name="regimeVersamentoTrimestrale" [(ngModel)]="configurazione.regimeVersamentoTrimestrale" (ngModelChange)="regimeVersamentoTrimestrale = $event">
+            <option value="OPZIONE_ART7_DPR542">Trimestrale per opzione — art. 7 DPR 542/1999 (default)</option>
+            <option value="SPECIALE_ART74_COMMA4">Regime speciale ex art. 74, comma 4, DPR 633/1972 (solo se applicabile)</option>
           </select>
+          <small>La scelta è salvata nella configurazione IVA e accodata alle note di audit. La periodicità trimestrale non prova da sola il diritto al regime speciale.</small>
         </label>
         <label>Debito differito dal trimestre precedente (€)
           <input type="number" name="debitoIvaDifferitoPrecedente" [(ngModel)]="debitoIvaDifferitoPrecedente" min="0" step="0.01">
-          <small>Solo per la soglia di 100 euro del trimestrale per opzione; indicare l'importo effettivamente rinviato.</small>
+          <small>Il differito si cumula al debito netto del trimestre di pagamento; l'1% si applica al totale dovuto una sola volta.</small>
         </label>
+        <ng-container *ngIf="periodoFiscale.periodo().endsWith('-T4') && regimeVersamentoTrimestrale === 'OPZIONE_ART7_DPR542'">
+          <label>Saldo IVA annuale netto prima dell'acconto (€)
+            <input type="number" name="saldoAnnualeNettoPrimaAcconto" [(ngModel)]="saldoAnnualeNettoPrimaAcconto" min="0" step="0.01">
+            <small>Inserire il saldo annuale già riconciliato con IVA a debito, detrazioni e crediti/riporti, ma prima di sottrarre l'acconto.</small>
+          </label>
+          <label>Acconto IVA effettivamente versato (€)
+            <input type="number" name="accontoIvaVersato" [(ngModel)]="accontoIvaVersato" min="0" step="0.01">
+            <small>Codice 6035: scomputato dal saldo annuale, senza maggiorazione dell'1%.</small>
+          </label>
+        </ng-container>
+        <div class="form-actions wide">
+          <button type="button" class="secondary" (click)="salvaConfigurazione()" [disabled]="salvataggio">
+            {{ salvataggio ? 'Salvataggio…' : 'Salva regime e audit' }}
+          </button>
+        </div>
         <div class="form-actions wide">
           <button type="button" class="primary" (click)="calcolaAnteprimaAggregata()" [disabled]="anteprimaInCaricamento || caricamento">
             {{ anteprimaInCaricamento ? 'Calcolo…' : 'Calcola anteprima IVA e F24' }}
           </button>
         </div>
+      </div>
+      <div class="form-grid">
+        <label>Acconto IVA da simulare (€)
+          <input type="number" name="accontoIvaDaVersare" [(ngModel)]="accontoIvaDaVersare" min="0" step="0.01">
+          <small>Proposta separata con codice 6035, scadenza 27 dicembre, senza interesse dell’1%. Non è un F24 reale.</small>
+        </label>
+      </div>
+      <div class="summary-grid" *ngIf="propostaAccontoF24 as acconto">
+        <div><small>Acconto — codice tributo</small><strong>{{ acconto.codiceTributo }}</strong></div>
+        <div><small>Scadenza</small><strong>{{ acconto.scadenza }}</strong></div>
+        <div><small>Interessi</small><strong>{{ formattaEuro(acconto.interesseTrimestrale) }}</strong></div>
+        <div><small>Totale acconto proposto</small><strong>{{ formattaEuro(acconto.totaleProposto) }}</strong></div>
+        <p class="notice warning wide">{{ acconto.nota }}</p>
       </div>
       <p class="helper" *ngIf="!anteprimaAggregata">Prima calcola l’anteprima aggregata sul trimestre selezionato. Nessun dato viene salvato.</p>
     </section>
@@ -690,8 +718,10 @@
       <div class="summary-grid">
         <div><small>Codice tributo proposto</small><strong>{{ f24.codiceTributo || 'Da confermare' }}</strong></div>
         <div><small>Scadenza proposta</small><strong>{{ f24.scadenza || 'Da confermare' }}</strong></div>
-        <div><small>Importo scenario</small><strong>{{ formattaEuro(f24.importoBase) }}</strong></div>
-        <div><small>Interesse trimestrale ipotizzato</small><strong>{{ formattaEuro(f24.interesseTrimestrale) }}</strong></div>
+        <div><small>Base netta interessi</small><strong>{{ formattaEuro(f24.importoBase) }}</strong></div>
+        <div><small>Acconto scomputato</small><strong>{{ formattaEuro(f24.accontoScomputato) }}</strong></div>
+        <div><small>Credito da acconto eccedente</small><strong>{{ formattaEuro(f24.creditoAccontoEccedente) }}</strong></div>
+        <div><small>Interesse 1% (dettaglio)</small><strong>{{ formattaEuro(f24.interesseTrimestrale) }}</strong></div>
         <div><small>Totale prospettico</small><strong>{{ formattaEuro(f24.totaleProposto) }}</strong></div>
       </div>
       <p class="notice warning">{{ f24.nota }}</p>
@@ -710,11 +740,12 @@
             <tr><td>1° trimestre</td><td>6031</td><td>16 maggio</td><td>Per opzione: interesse 1%; per art. 74, c. 4: niente 1%.</td></tr>
             <tr><td>2° trimestre</td><td>6032</td><td>20 agosto</td><td>Per opzione: interesse 1%; per speciale art. 74: verificare esclusione.</td></tr>
             <tr><td>3° trimestre</td><td>6033</td><td>16 novembre</td><td>Per opzione: interesse 1%; per speciale art. 74: verificare esclusione.</td></tr>
-            <tr><td>4° trimestre</td><td>6034</td><td>16 febbraio anno successivo</td><td>Solo per i trimestrali speciali ex art. 74, c. 4; per opzione ordinaria confluisce nel saldo annuale (6099).</td></tr>
+            <tr><td>4° trimestre / saldo</td><td>6099</td><td>16 marzo anno successivo</td><td>Per opzione: saldo annuale, con interesse 1% sul debito netto dopo crediti e acconto. Il 6034 resta per il regime speciale.</td></tr>
+            <tr><td>Acconto IVA</td><td>6035</td><td>27 dicembre</td><td>Nessuna maggiorazione 1%; si scomputa dal saldo annuale.</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="helper">Il commercio di veicoli usati con metodo globale trimestrale non diventa per questo un contribuente trimestrale speciale ex art. 74, comma 4. Occorre confermare il titolo della periodicità IVA: opzione ex art. 7 DPR 542/1999, regime speciale o diversa periodicità.</p>
+      <p class="helper">Per l’opzione ex art. 7: T1/T2/T3 usano 6031/6032/6033 e 1% sul debito netto del periodo; T4 confluisce nel saldo annuale 6099. Il 6034 è riservato ai trimestrali speciali. L’acconto 6035 non è maggiorato. Verificare sempre scadenze ufficiali, festività e requisiti dell’opzione.</p>
     </section>
   </ng-container>
 </div>
