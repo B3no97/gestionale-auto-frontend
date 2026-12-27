@@ -19,6 +19,7 @@
 | Importazione permanente in Amministrazione | Azione primaria nella lista Documenti; area importazione con anteprima e coda | Preservata; riordino incrementale in PR2 |
 | `/admin/iva-revisione` | `/admin/fiscale/revisione-fatture` | Alias conservato |
 | IVA · Configurazione | `/admin/fiscale/impostazioni` | Route canonica, configurazione secondaria |
+| Workspace IVA · Periodo | `/admin/fiscale/periodo` | Step iniziale con trimestre condiviso e persistente |
 | IVA · Veicoli | `/admin/fiscale/veicoli` | Route canonica |
 | IVA · Registrazioni IVA | `/admin/fiscale/registrazioni` | Route canonica; lavorazione collegata alla revisione |
 | IVA · Registro IVA | `/admin/fiscale/registri` | Route canonica |
@@ -36,6 +37,14 @@
 | Dashboard | `/admin/dashboard` | Aggiunto percorso operativo con CTA dirette |
 
 Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect.
+
+## Avanzamento PR3 — Workspace Fiscale e revisione
+
+- Stepper condiviso: Periodo → Revisione fatture → Registri → Liquidazione → F24.
+- Il trimestre selezionato è persistito in `localStorage` e riutilizzato da IVA e revisione; cambio periodo ricarica la coda revisione.
+- Route iniziale `/admin/fiscale` reindirizza a `/admin/fiscale/periodo`.
+- Revisione: ricerca, direzione, stato, paginazione a 10 righe, percorso N5/non-N5 e indicatore quadratura; le etichette tecniche sono tradotte in italiano.
+- La conferma revisione continua a salvare lo snapshot staging esistente: non viene presentata come contabilizzazione o liquidazione ufficiale. Le API e i blocchi di idoneità massiva N5 restano invariati.
 
 ## Avanzamento PR2 — Amministrazione
 
@@ -101,7 +110,7 @@ La configurazione `environment.pages.ts` mantiene intenzionalmente `https://gest
 - [x] Lista documenti: ricerca, filtri per tipo/direzione/periodo/stato, ordinamento, paginazione, archiviati e drawer di dettaglio con allegati e passaggi successivi.
 - [ ] Audit completo nel drawer e stato end-to-end consolidato da tutte le lavorazioni collegate.
 - [ ] Importazione: preview, XML, riepiloghi, quadratura, retry, duplicati e conferma solo se backend idoneo.
-- [ ] Revisione IVA: dettaglio riga, N5, scelta manuale non-N5, N1/N4, blocchi e conferma massiva limitata ai soli idonei.
+- [x] Revisione IVA: coda con ricerca, filtri, paginazione, N5/non-N5 e stato quadratura; dettaglio riga, scelta manuale non-N5, N1/N4, blocchi e conferma massiva limitata ai soli idonei restano preservati.
 - [ ] Registri: viste ordinario/margine senza doppio conteggio.
 - [ ] Liquidazione: trimestre persistente, anteprima, scenari separati, riporto/credito, saldo ufficiale distinto.
 - [ ] F24 collegato al periodo; nessuna generazione implicita.

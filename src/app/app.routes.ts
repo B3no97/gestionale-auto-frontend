@@ -80,12 +80,13 @@ export const routes: Routes = [
       {
         path: 'fiscale',
         children: [
-          { path: '', redirectTo: 'registri', pathMatch: 'full' },
+          { path: '', redirectTo: 'periodo', pathMatch: 'full' },
           {
             path: 'revisione-fatture',
             loadComponent: () => import('./features/iva-revisione/iva-revisione').then(m => m.IvaRevisioneComponent)
           },
           ...[
+            { path: 'periodo', sezione: 'periodo' },
             { path: 'impostazioni', sezione: 'configurazione' },
             { path: 'veicoli', sezione: 'veicoli' },
             { path: 'registri', sezione: 'registro' },

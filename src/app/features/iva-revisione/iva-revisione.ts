@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
+import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 
 export type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
 
@@ -86,15 +88,34 @@ interface EditableRow extends ReviewRow {
 @Component({
   selector: 'app-iva-revisione',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, FiscaleWorkspaceNavComponent],
   templateUrl: './iva-revisione.html',
   styleUrl: './iva-revisione.scss'
 })
 export class IvaRevisioneComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
-  dal = this.quarterStart();
-  al = this.quarterEnd();
+  readonly periodoFiscale = inject(PeriodoFiscaleService);
+  private inizializzato = false;
+  dal = '';
+  al = '';
+  ricerca = '';
+  filtroDirezione: 'TUTTE' | 'ACQUISTO' | 'VENDITA' = 'TUTTE';
+  filtroStato: 'TUTTI' | 'DA_CONFERMARE' | 'CONFERMATA_STAGING' | 'STORNATA_STAGING' = 'TUTTI';
+  pagina = 0;
+  readonly dimensionePagina = 10;
+
+  constructor() {
+    effect(() => {
+      const intervallo = this.periodoFiscale.intervallo();
+      this.dal = intervallo.dal;
+      this.al = intervallo.al;
+      if (this.inizializzato) {
+        this.pagina = 0;
+        void this.carica();
+      }
+    });
+  }
   documenti: ReviewDocument[] = [];
   veicoli: any[] = [];
   veicoloIdN5 = '';
@@ -122,26 +143,61 @@ export class IvaRevisioneComponent implements OnInit {
   documentoDaArchiviare: ReviewDocument | null = null;
   motivoArchiviazione = '';
 
+  get documentiFiltrati(): ReviewDocument[] {
+    const query = this.ricerca.trim().toLocaleLowerCase('it-IT');
+    return this.documenti.filter(d =>
+      (!query || [d.tipo, d.numeroDocumento || '', d.dataDocumento, String(d.documentoId)].some(v => v.toLocaleLowerCase('it-IT').includes(query))) &&
+      (this.filtroDirezione === 'TUTTE' || d.direzioneSuggerita === this.filtroDirezione) &&
+      (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato)
+    ).sort((a, b) => b.dataDocumento.localeCompare(a.dataDocumento));
+  }
+  get documentiPaginati(): ReviewDocument[] {
+    const inizio = this.pagina * this.dimensionePagina;
+    return this.documentiFiltrati.slice(inizio, inizio + this.dimensionePagina);
+  }
+  get numeroPagine(): number { return Math.max(1, Math.ceil(this.documentiFiltrati.length / this.dimensionePagina)); }
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
   get daConfermare(): number { return this.documenti.length - this.confermatiStaging; }
   get annualeInformativa(): boolean { return periodoAnnualeCompleto(this.dal, this.al); }
   get trimestreCompleto(): boolean { return periodoTrimestraleCompleto(this.dal, this.al); }
   isDocumentoTest(numero: string | null): boolean { return documentoEsplicitamenteTest(numero); }
 
-  ngOnInit(): void { void this.carica(); }
+  ngOnInit(): void {
+    this.inizializzato = true;
+    void this.carica();
+  }
 
-  private quarterStart(): string {
-    const d = new Date();
-    const m = Math.floor(d.getMonth() / 3) * 3;
-    return this.iso(new Date(d.getFullYear(), m, 1));
+  cambiaFiltri(): void {
+    this.pagina = 0;
+    this.selezionati.clear();
   }
-  private quarterEnd(): string {
-    const d = new Date();
-    const m = Math.floor(d.getMonth() / 3) * 3;
-    return this.iso(new Date(d.getFullYear(), m + 3, 0));
+
+  azzeraFiltri(): void {
+    this.ricerca = '';
+    this.filtroDirezione = 'TUTTE';
+    this.filtroStato = 'TUTTI';
+    this.pagina = 0;
   }
-  private iso(d: Date): string {
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  paginaPrecedente(): void { this.pagina = Math.max(0, this.pagina - 1); }
+  paginaSuccessiva(): void { this.pagina = Math.min(this.numeroPagine - 1, this.pagina + 1); }
+
+  percorsoDocumento(doc: ReviewDocument): string {
+    return doc.righe.length > 0 && doc.righe.every(r => r.naturaXml?.toUpperCase() === 'N5')
+      ? 'N5 · Percorso margine'
+      : 'Classificazione manuale richiesta';
+  }
+
+  quadraturaDocumento(doc: ReviewDocument): string {
+    if (doc.righe.some(r => r.calcoloCoerente === false)) return 'Quadratura da verificare';
+    if (doc.righe.length > 0 && doc.righe.every(r => r.calcoloCoerente === true)) return 'Quadratura coerente';
+    return 'Quadratura non disponibile';
+  }
+
+  etichettaStato(doc: ReviewDocument): string {
+    if (doc.statoRevisione === 'DA_CONFERMARE') return 'Da revisionare';
+    if (doc.statoRevisione === 'CONFERMATA_STAGING') return 'Revisione confermata';
+    if (doc.statoRevisione === 'STORNATA_STAGING') return 'Stornata';
+    return 'Stato da verificare';
   }
 
   async carica(): Promise<void> {

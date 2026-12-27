@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, effect, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
+import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
@@ -240,7 +242,7 @@ interface RegistroIva {
 @Component({
   selector: 'app-iva',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, FiscaleWorkspaceNavComponent],
   templateUrl: './iva.html',
   styleUrl: './iva.scss'
 })
@@ -248,8 +250,20 @@ export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
+  readonly periodoFiscale = inject(PeriodoFiscaleService);
+  constructor() {
+    effect(() => {
+      const intervallo = this.periodoFiscale.intervallo();
+      this.liquidazioneMargineDal = intervallo.dal;
+      this.liquidazioneMargineAl = intervallo.al;
+      this.anteprimaDal = intervallo.dal;
+      this.anteprimaAl = intervallo.al;
+      this.registroDal = intervallo.dal;
+      this.registroAl = intervallo.al;
+    });
+  }
 
-  sezione: 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'anteprima' | 'liquidazione' | 'f24' = 'configurazione';
+  sezione: 'periodo' | 'configurazione' | 'veicoli' | 'margine' | 'registrazioni' | 'registro' | 'anteprima' | 'liquidazione' | 'f24' = 'configurazione';
   caricamento = false;
   salvataggio = false;
   errore = '';
@@ -358,7 +372,7 @@ export class IvaComponent implements OnInit {
 
   ngOnInit(): void {
     const sezione = this.route?.snapshot.data['sezione'];
-    const sezioni: string[] = ['configurazione', 'veicoli', 'margine', 'registrazioni', 'registro', 'anteprima', 'liquidazione', 'f24'];
+    const sezioni: string[] = ['periodo', 'configurazione', 'veicoli', 'margine', 'registrazioni', 'registro', 'anteprima', 'liquidazione', 'f24'];
     if (sezioni.includes(sezione)) this.sezione = sezione as typeof this.sezione;
     void this.carica();
   }

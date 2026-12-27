@@ -13,11 +13,26 @@
     </div>
   </header>
 
+  <app-fiscale-workspace-nav [activeStep]="sezione === 'registro' || sezione === 'margine' || sezione === 'registrazioni' ? 'registri' : sezione === 'anteprima' || sezione === 'liquidazione' ? 'liquidazione' : sezione === 'f24' ? 'f24' : 'periodo'"></app-fiscale-workspace-nav>
+
   <div class="notice warning">
     M&C Auto ha indicato il metodo del margine globale. La periodicità e la documentazione fiscale devono essere confermate; il prospetto disponibile è una simulazione gestionale, non una liquidazione IVA ufficiale.
   </div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+
+  <ng-container *ngIf="sezione === 'periodo'">
+    <section class="panel period-overview">
+      <p class="eyebrow">PERIODO DI LAVORO</p>
+      <h2>{{ periodoFiscale.etichetta }}</h2>
+      <p>Intervallo selezionato: <strong>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</strong>.</p>
+      <p>La revisione delle fatture, i registri e le anteprime fiscali devono riferirsi allo stesso trimestre. Il periodo selezionato resta memorizzato passando da un passaggio all'altro.</p>
+      <div class="period-actions">
+        <a class="primary" routerLink="/admin/fiscale/revisione-fatture">Vai alla revisione fatture</a>
+        <a class="secondary" routerLink="/admin/fiscale/registri">Apri registri</a>
+      </div>
+    </section>
+  </ng-container>
 
   <nav class="tabs" aria-label="Sezioni IVA">
     <button type="button" [class.active]="sezione === 'configurazione'" (click)="sezione = 'configurazione'">Configurazione</button>
