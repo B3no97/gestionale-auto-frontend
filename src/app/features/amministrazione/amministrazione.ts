@@ -356,6 +356,10 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.idsArchiviabiliSelezionabili().forEach(id => this.documentiSelezionatiArchiviazione.add(id));
     this.anteprimaArchiviazione = null;
   }
+  get documentiEsclusiDaSelezione(): Documento[] {
+    return this.documentiAttivi.filter(d => !this.documentiSelezionatiArchiviazione.has(d.id));
+  }
+  get documentiTestArchiviati(): Documento[] { return this.documentiArchiviati.filter(d => this.isDocumentoTest(d)); }
   get selezionatiArchiviazioneVisibili(): number {
     return this.documentiFiltrati.filter(d => this.documentiSelezionatiArchiviazione.has(d.id)).length;
   }
