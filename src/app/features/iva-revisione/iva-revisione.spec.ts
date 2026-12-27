@@ -29,9 +29,9 @@ describe('gating versione backend', () => {
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
     component.backendVersionInfo = { apiVersion: '2026-12-27.9' };
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
-    component.backendVersionInfo = { apiVersion: '2026-12-27.21' };
+    component.backendVersionInfo = { apiVersion: '2026-12-27.22' };
     component.anteprimaDelegata = {
-      versioneContratto: '2026-12-27.21', versioneMotore: 'Q3-DELEGATO-8', soloAnteprima: true, applicato: false,
+      versioneContratto: '2026-12-27.22', versioneGate: '2026-12-27.22', versioneMotore: 'Q3-DELEGATO-8', soloAnteprima: true, applicato: false,
       gruppi: [], eccezioni: [], campione5: []
     };
     expect(component.anteprimaEconomicaAbilitata).toBeTrue();
@@ -227,7 +227,7 @@ describe('compatibilità audit legacy', () => {
 
   it('riconosce la versione audit .10 come attesa', () => {
     const audit = valutaCompatibilitaAudit({
-      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.21',
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.22',
       anomalie: [
         { codice: 'PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI', ambito: 'IVA_REGISTRI', statoFunzione: 'IMPLEMENTATA' },
         { codice: 'PROTOCOLLI_IVA_STORICI_MANCANTI', ambito: 'IVA_REGISTRI', conteggio: 4 },
@@ -402,7 +402,7 @@ describe('contratto UI Campione T3', () => {
     const component = Object.create(IvaRevisioneComponent.prototype) as any;
     const http = jasmine.createSpyObj('HttpClient', ['get', 'post']);
     http.get.and.returnValue(of({ documentoId: 42, documenti: [{ documentoId: 42 }] }));
-    http.post.and.returnValue(of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', origine: 'CAMPIONE_T3', applicato: false }));
+    http.post.and.returnValue(of({ versioneEndpoint: '2026-12-27.22', versioneContratto: '2026-12-27.22', versioneGate: '2026-12-27.22', dal: '2026-07-01', al: '2026-09-30', origine: 'CAMPIONE_T3', applicato: false, statoStima: 'STIMA_PROPOSTA_NON_CONFERMATA', classificazioneDisgiunta: true, conteggiDettaglioCoerenti: true, riepiloghiIvaCanonici: 5, righeDettaglioRiepiloghi: 5, documentiDaVerificare: 0, creditoOrdinarioStimato: 348.14, creditoSospesoStimato: 71.74, ivaDaVerificareStimata: 0, totaleIvaRiconciliato: 419.88, margineLordoComponentiStimato: 59.56, quadraturaCampione: true, differenzaQuadraturaCampione: 0 }));
     component.http = http;
     component.periodoFiscale = { intervallo: () => ({ dal: '2026-07-01', al: '2026-09-30' }) };
     // environment.apiUrl termina già con /api: i path delle feature non devono ripeterlo.
@@ -431,8 +431,8 @@ describe('contratto UI Campione T3', () => {
   it('carica il periodo sulla route backend canonica senza doppio prefisso /api', async () => {
     const { component, http } = creaComponenteConHttp();
     http.get.and.returnValues(
-      of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', solaLettura: true }),
-      of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documenti: [{ documentoId: 42 }] })
+      of({ versioneEndpoint: '2026-12-27.22', versioneContratto: '2026-12-27.22', versioneGate: '2026-12-27.22', solaLettura: true }),
+      of({ versioneEndpoint: '2026-12-27.22', versioneContratto: '2026-12-27.22', versioneGate: '2026-12-27.22', dal: '2026-07-01', al: '2026-09-30', documenti: [{ documentoId: 42 }] })
     );
     await component.caricaCampioneT3();
 
@@ -444,7 +444,7 @@ describe('contratto UI Campione T3', () => {
     expect(component.campioneT3Documenti).toEqual([{ documentoId: 42 }]);
   });
 
-  it('mantiene allineate le route di dettaglio, anteprima e anteprima aggregata', async () => {
+  it('mostra soltanto la stima .22 con quadratura e conteggi coerenti', async () => {
     const { component, http } = creaComponenteConHttp();
     await component.dettaglioCampioneT3(42);
     await component.anteprimaCampioneT3();
@@ -455,13 +455,19 @@ describe('contratto UI Campione T3', () => {
       'https://backend.example/api/iva/campione-t3/documenti/42/anteprima',
       { params: { ruoloPratica: 'ACQUISTO' } }
     ]);
+    expect(component.campioneT3Aggregata.creditoOrdinarioStimato).toBe(348.14);
+    expect(component.campioneT3Aggregata.creditoSospesoStimato).toBe(71.74);
+    expect(component.campioneT3Aggregata.ivaDaVerificareStimata).toBe(0);
+    expect(component.campioneT3Aggregata.totaleIvaRiconciliato).toBe(419.88);
+    expect(component.campioneT3Aggregata.margineLordoComponentiStimato).toBe(59.56);
+    expect(component.campioneT3Aggregata.righeDettaglioRiepiloghi).toBe(5);
     expect(http.post.calls.argsFor(0)).toEqual([
       'https://backend.example/api/iva/campione-t3/anteprima-aggregata',
       { dal: '2026-07-01', al: '2026-09-30', documentoIds: [42, 43, 44, 45, 46, 47, 48, 49] }
     ]);
   });
 
-  it('rifiuta il contratto legacy .19 e non carica candidati da una route non .21', async () => {
+  it('rifiuta il contratto legacy .19 e non carica candidati da una route non .22', async () => {
     const { component, http } = creaComponenteConHttp();
     http.get.and.returnValue(of({ versioneEndpoint: '2026-12-27.19', versioneContratto: '2026-12-27.19', solaLettura: true }));
     await component.caricaCampioneT3();
@@ -470,13 +476,13 @@ describe('contratto UI Campione T3', () => {
     expect(component.campioneT3Errore).toContain('non compatibile');
   });
 
-  it('abilita anteprima economica solo con runtime, contratto e motore .21 allineati', () => {
+  it('abilita anteprima economica solo con runtime, contratto e motore .22 allineati', () => {
     const component = Object.create(IvaRevisioneComponent.prototype) as any;
     component.backendVersionInfo = { apiVersion: '2026-12-27.19' };
     component.anteprimaDelegata = { versioneContratto: '2026-12-27.19', versioneMotore: 'Q3-DELEGATO-7', soloAnteprima: true, applicato: false };
     expect(component.anteprimaEconomicaAbilitata).toBeFalse();
-    component.backendVersionInfo = { apiVersion: '2026-12-27.21' };
-    component.anteprimaDelegata = { versioneContratto: '2026-12-27.21', versioneMotore: 'Q3-DELEGATO-8', soloAnteprima: true, applicato: false };
+    component.backendVersionInfo = { apiVersion: '2026-12-27.22' };
+    component.anteprimaDelegata = { versioneContratto: '2026-12-27.22', versioneGate: '2026-12-27.22', versioneMotore: 'Q3-DELEGATO-8', soloAnteprima: true, applicato: false };
     expect(component.anteprimaEconomicaAbilitata).toBeTrue();
   });
 
