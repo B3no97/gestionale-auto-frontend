@@ -326,6 +326,8 @@
 
   <ng-container *ngIf="sezione === 'periodi'">
     <section class="panel">
+      <details class="form-disclosure">
+      <summary>Apri un nuovo periodo contabile</summary>
       <div class="section-heading"><div><h2>Apri periodo contabile</h2><p>Definisci date di inizio e fine. I periodi non possono sovrapporsi.</p></div></div>
       <form class="form-grid" #periodoForm="ngForm" (ngSubmit)="creaPeriodo()">
         <label>Anno esercizio<input type="number" name="annoPeriodo" [(ngModel)]="nuovoPeriodo.anno" min="2000" max="2100" required></label>
@@ -333,6 +335,7 @@
         <label>Data fine<input type="date" name="dataFinePeriodo" [(ngModel)]="nuovoPeriodo.dataFine" required></label>
         <div class="form-actions wide"><button class="primary" type="submit" [disabled]="!periodoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Apri periodo' }}</button></div>
       </form>
+      </details>
     </section>
     <section class="panel">
       <div class="section-heading"><div><h2>Periodi registrati</h2><p>Le contabilizzazioni sono ammesse solo nelle date comprese in un periodo aperto.</p></div></div>
