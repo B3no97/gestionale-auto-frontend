@@ -129,7 +129,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     completato: compatibile && statoCompatibile,
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-      : payload.versioneEndpoint === '2026-12-27.16' ? 'VERSIONE_ATTESA'
+      : payload.versioneEndpoint === '2026-12-27.18' ? 'VERSIONE_ATTESA'
       : 'VERSIONE_PRECEDENTE_COMPATIBILE',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
@@ -367,7 +367,7 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return this.backendVersionInfo?.apiVersion === '2026-12-27.16'
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.18'
       && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-7'
       && this.anteprimaDelegata?.soloAnteprima === true
       && this.anteprimaDelegata?.applicato === false;
@@ -464,6 +464,9 @@ export class IvaRevisioneComponent implements OnInit {
 
   campioneT3Documenti: any[] = [];
   campioneT3Selezionati = new Set<number>();
+  campioneT3Ricerca = '';
+  campioneT3SoloRappresentativi = false;
+  campioneT3DocumentoIdManuale: number | null = null;
   campioneT3Dettaglio: any = null;
   campioneT3Anteprima: any = null;
   campioneT3Errore = '';
@@ -478,6 +481,17 @@ export class IvaRevisioneComponent implements OnInit {
   campioneT3Motivazione = '';
   campioneT3Aggregata: any = null;
   campioneT3Conferma: any = null;
+
+  get campioneT3DocumentiFiltrati(): any[] {
+    const query=this.campioneT3Ricerca.trim().toLocaleLowerCase('it-IT');
+    return this.campioneT3Documenti.filter(doc=>{
+      if(this.campioneT3SoloRappresentativi&&!doc.rappresentativo)return false;
+      if(!query)return true;
+      const text=[doc.documentoId,doc.numeroDocumento,doc.descrizione,doc.tipo,
+        ...(doc.motiviRappresentativita||[])].join(' ').toLocaleLowerCase('it-IT');
+      return text.includes(query);
+    });
+  }
 
   async caricaCampioneT3(): Promise<void> {
     this.campioneT3Caricamento = true; this.campioneT3Errore = '';
@@ -499,8 +513,11 @@ export class IvaRevisioneComponent implements OnInit {
     if (!this.campioneT3Dettaglio?.documentoId) return;
     this.campioneT3Errore = '';
     try {
+      const params: Record<string,string> = { ruoloPratica: this.campioneT3Ruolo };
+      if(this.campioneT3VeicoloId!=null) params['veicoloId']=String(this.campioneT3VeicoloId);
       this.campioneT3Anteprima = await firstValueFrom(this.http.get<any>(
-        this.apiUrl + '/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/anteprima'));
+        this.apiUrl + '/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/anteprima',
+        { params }));
     } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
   }
 
@@ -527,6 +544,16 @@ export class IvaRevisioneComponent implements OnInit {
   }
   toggleCampioneT3(id: number, checked: boolean): void {
     if (checked) this.campioneT3Selezionati.add(id); else this.campioneT3Selezionati.delete(id);
+  }
+
+  aggiungiDocumentoCampioneT3(): void {
+    const id=this.campioneT3DocumentoIdManuale;
+    if(id==null||!this.campioneT3Documenti.some(doc=>Number(doc.documentoId)===Number(id))) {
+      this.campioneT3Errore='Selezionare un ID presente nell’elenco del periodo caricato.';
+      return;
+    }
+    this.campioneT3Selezionati.add(Number(id));
+    this.campioneT3Errore='';
   }
 
   ngOnInit(): void {
