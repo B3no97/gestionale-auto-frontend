@@ -108,6 +108,7 @@ export const routes: Routes = [
         path: 'contabilita',
         children: [
           { path: '', redirectTo: 'prima-nota', pathMatch: 'full' },
+          { path: 'causali-gruppi', loadComponent: () => import('./features/contabilita/causali-gruppi/causali-gruppi').then(m => m.CausaliGruppiComponent) },
           ...[
             { path: 'impostazioni', sezione: 'conti' },
             { path: 'causali', sezione: 'causali' },
