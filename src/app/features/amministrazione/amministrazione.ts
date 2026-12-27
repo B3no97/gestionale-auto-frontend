@@ -295,7 +295,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
 
-  private importazioniPerDocumento(documentoId: number): ImportazioneCodaView[] {
+  importazioniPerDocumento(documentoId: number): ImportazioneCodaView[] {
     return this.importazioniPersistenti.filter(item => item.documentoId === documentoId);
   }
   origineDocumento(documento: Documento): 'ZIP' | 'IMPORTAZIONE_STORICA' | 'MANUALE' {
