@@ -78,7 +78,7 @@
             <td><input *ngIf="selezionabile(d)" type="checkbox" [checked]="selezionati.has(d.documentoId)" (change)="toggle(d.documentoId, $any($event.target).checked)" aria-label="Seleziona per conferma massiva"></td>
             <td><strong>{{ d.tipo }}</strong><small>#{{ d.documentoId }} · {{ d.numeroDocumento || 'Numero assente' }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</small></td>
             <td>{{ d.direzioneSuggerita === 'ACQUISTO' ? 'Acquisto' : d.direzioneSuggerita === 'VENDITA' ? 'Vendita' : 'Da verificare' }}</td>
-            <td>{{ percorsoDocumento(d) }}<small *ngIf="d.proposteClassificazione?.length">{{ d.proposteClassificazione[0].certezza }} · {{ d.proposteClassificazione[0].motivazione }}</small></td><td>{{ quadraturaDocumento(d) }}</td>
+            <td>{{ percorsoDocumento(d) }}<small *ngIf="d.proposteClassificazione?.length">{{ d.proposteClassificazione?.[0]?.certezza }} · {{ d.proposteClassificazione?.[0]?.motivazione }}</small></td><td>{{ quadraturaDocumento(d) }}</td>
             <td><strong>Parser v{{ d.versioneParserSnapshot ?? 0 }}</strong><small>Snapshot v{{ d.versioneRianalisiSnapshot ?? 0 }} · target v2</small>
               <small *ngIf="d.snapshotStale" class="error-text">Da rianalizzare</small>
               <small *ngIf="!d.snapshotStale" class="success-text">Aggiornato</small></td>
