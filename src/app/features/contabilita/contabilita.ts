@@ -287,6 +287,8 @@ export class ContabilitaComponent implements OnInit {
   }
 
   cambiaFiltriPrimaNota(): void { this.paginaPrimaNota = 0; }
+  paginaPrimaNotaPrecedente(): void { this.paginaPrimaNota = Math.max(0, this.paginaPrimaNota - 1); }
+  paginaPrimaNotaSuccessiva(): void { this.paginaPrimaNota = Math.min(this.numeroPaginePrimaNota - 1, this.paginaPrimaNota + 1); }
 
   get partitarioFiltrato(): RigaPartitario[] {
     const query = this.ricercaPartitario.trim().toLocaleLowerCase('it-IT');
@@ -305,6 +307,9 @@ export class ContabilitaComponent implements OnInit {
   get numeroPaginePartitario(): number {
     return Math.max(1, Math.ceil(this.partitarioFiltrato.length / this.dimensionePaginaPartitario));
   }
+
+  paginaPartitarioPrecedente(): void { this.paginaPartitario = Math.max(0, this.paginaPartitario - 1); }
+  paginaPartitarioSuccessiva(): void { this.paginaPartitario = Math.min(this.numeroPaginePartitario - 1, this.paginaPartitario + 1); }
 
   etichettaStatoPrimaNota(stato: StatoPrimaNota): string {
     if (stato === 'BOZZA') return 'Bozza';
