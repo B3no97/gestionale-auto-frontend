@@ -402,8 +402,9 @@ describe('contratto UI Campione T3', () => {
     const component = Object.create(IvaRevisioneComponent.prototype) as any;
     const http = jasmine.createSpyObj('HttpClient', ['get', 'post']);
     http.get.and.returnValue(of({ documentoId: 42, documenti: [{ documentoId: 42 }] }));
-    http.post.and.returnValue(of({ origine: 'CAMPIONE_T3', applicato: false }));
+    http.post.and.returnValue(of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', origine: 'CAMPIONE_T3', applicato: false }));
     component.http = http;
+    component.periodoFiscale = { intervallo: () => ({ dal: '2026-07-01', al: '2026-09-30' }) };
     // environment.apiUrl termina già con /api: i path delle feature non devono ripeterlo.
     component.apiUrl = 'https://backend.example/api';
     component.dal = '2026-07-01';
@@ -429,12 +430,17 @@ describe('contratto UI Campione T3', () => {
 
   it('carica il periodo sulla route backend canonica senza doppio prefisso /api', async () => {
     const { component, http } = creaComponenteConHttp();
+    http.get.and.returnValues(
+      of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', solaLettura: true }),
+      of({ versioneEndpoint: '2026-12-27.21', versioneContratto: '2026-12-27.21', documenti: [{ documentoId: 42 }] })
+    );
     await component.caricaCampioneT3();
 
-    expect(http.get).toHaveBeenCalledWith(
+    expect(http.get.calls.argsFor(0)[0]).toBe('https://backend.example/api/iva/campione-t3/contratto');
+    expect(http.get.calls.argsFor(1)).toEqual([
       'https://backend.example/api/iva/campione-t3/documenti',
       { params: { dal: '2026-07-01', al: '2026-09-30' } }
-    );
+    ]);
     expect(component.campioneT3Documenti).toEqual([{ documentoId: 42 }]);
   });
 
@@ -453,6 +459,25 @@ describe('contratto UI Campione T3', () => {
       'https://backend.example/api/iva/campione-t3/anteprima-aggregata',
       { dal: '2026-07-01', al: '2026-09-30', documentoIds: [42, 43, 44, 45, 46, 47, 48, 49] }
     ]);
+  });
+
+  it('rifiuta il contratto legacy .19 e non carica candidati da una route non .21', async () => {
+    const { component, http } = creaComponenteConHttp();
+    http.get.and.returnValue(of({ versioneEndpoint: '2026-12-27.19', versioneContratto: '2026-12-27.19', solaLettura: true }));
+    await component.caricaCampioneT3();
+    expect(http.get).toHaveBeenCalledTimes(1);
+    expect(component.campioneT3Documenti).toEqual([]);
+    expect(component.campioneT3Errore).toContain('non compatibile');
+  });
+
+  it('abilita anteprima economica solo con runtime, contratto e motore .21 allineati', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.backendVersionInfo = { apiVersion: '2026-12-27.19' };
+    component.anteprimaDelegata = { versioneContratto: '2026-12-27.19', versioneMotore: 'Q3-DELEGATO-7', soloAnteprima: true, applicato: false };
+    expect(component.anteprimaEconomicaAbilitata).toBeFalse();
+    component.backendVersionInfo = { apiVersion: '2026-12-27.21' };
+    component.anteprimaDelegata = { versioneContratto: '2026-12-27.21', versioneMotore: 'Q3-DELEGATO-8', soloAnteprima: true, applicato: false };
+    expect(component.anteprimaEconomicaAbilitata).toBeTrue();
   });
 
   it('invia la conferma esclusivamente alla route campione e mantiene applicato=false', async () => {
