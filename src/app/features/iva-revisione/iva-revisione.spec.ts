@@ -149,7 +149,7 @@ describe('compatibilità audit legacy', () => {
     expect(audit.anomalie.length).toBe(1);
   });
 
-  it('riconosce la versione audit aggiornata .4 come attesa', () => {
+  it('riconosce la versione audit aggiornata .5 come attesa', () => {
     const audit = valutaCompatibilitaAudit({
       statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.5',
       anomalie: [
