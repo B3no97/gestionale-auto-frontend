@@ -148,6 +148,12 @@ URL pubblicato: https://b3no97.github.io/gestionale-auto-frontend/
 
 La run Pages #32 ha creato il deployment per il commit `e92c978d6399f0d1fc3f55890cbe5cea13545ea7` e ha riportato `Reported success!`. La configurazione su `staging` è verificata e mantiene `https://gestionale-auto-backend.onrender.com/api`. La build e il deploy sono verificati da Actions; la lettura interattiva diretta della pagina pubblicata non è stata completata con il browser disponibile.
 
+### Correzione incrementale successiva — drawer documento
+
+- Corretto il link verso la revisione IVA usando Angular Router, così GitHub Pages applica il base-href del progetto e non naviga alla root del dominio.
+- Il drawer carica e mostra gli eventi disponibili dall'endpoint storico della registrazione IVA (tipo, data, utente e motivo). La UI specifica che questo non è ancora l'audit completo dell'intero ciclo documento.
+- Test unitario aggiunto per verificare il caricamento dello storico IVA dal drawer.
+
 ### Residui e blocchi reali
 
 1. **Scadenziario — bloccato dal backend.** Non esiste endpoint/modello/DTO per partite aperte, scadenze, residui e incassi/pagamenti. La route è presente ma mostra il blocco esplicito, senza dati simulati.
