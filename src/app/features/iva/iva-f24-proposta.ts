@@ -84,7 +84,7 @@ export function propostaF24Trimestrale(
       interestRate = 0.01;
       note = 'Importo maggiorato dell’1% per la liquidazione trimestrale per opzione ex art. 7 DPR 542/1999. Verificare requisiti, opzione esercitata e calendario ufficiale.';
     } else {
-      note = 'Codice/scadenza riferiti al regime trimestrale speciale ex art. 74 DPR 633/1972. Non applicare automaticamente al commerciante di veicoli usati: verificare l’effettiva appartenenza alla fattispecie speciale.';
+      note = 'Codice/scadenza riferiti al regime speciale trimestrale ex art. 74, comma 4, DPR 633/1972. Non applicare automaticamente al commerciante di veicoli usati: verificare l’effettiva appartenenza alla fattispecie speciale.';
     }
   }
   const interest = arrotondaEuro(amount * interestRate);
