@@ -134,6 +134,18 @@ export function valutaCompatibilitaAudit(payload: any): {
   };
 }
 
+
+const CODICI_FUORI_AMBITO_IVA = new Set([
+  'DOCUMENTI_SENZA_PRIMA_NOTA',
+  'DOCUMENTI_SENZA_PARTITARIO_CONTROPARTE',
+  'CONTABILITA_SENZA_SCRITTURE_CONTABILIZZATE'
+]);
+
+export function anomaliePercorsoIva(anomalie: any[] = []): any[] {
+  return anomalie.filter(item => item?.ambito !== 'CONTABILITA'
+    && !CODICI_FUORI_AMBITO_IVA.has(String(item?.codice || '').toUpperCase()));
+}
+
 @Component({
   selector: 'app-iva-revisione',
   standalone: true,
@@ -346,7 +358,7 @@ export class IvaRevisioneComponent implements OnInit {
       else this.avvisiCaricamento.push('Regole IVA non disponibili: le classificazioni automatiche non sono aggiornate.');
       if (auditResult.status === 'fulfilled') {
         const audit = valutaCompatibilitaAudit(auditResult.value || {});
-        this.auditAnomalie = audit.anomalie;
+        this.auditAnomalie = anomaliePercorsoIva(audit.anomalie);
         this.auditConteggi = audit.conteggi;
         this.auditCompletato = audit.completato;
         this.auditVersioneEndpoint = audit.versione;
