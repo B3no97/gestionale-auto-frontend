@@ -103,7 +103,7 @@
         <label class="wide">Veicolo
           <select name="autoId" [(ngModel)]="classificazione.autoId" (ngModelChange)="selezionaVeicolo()" required>
             <option [ngValue]="null">Seleziona un veicolo</option>
-            <option *ngFor="let a of auto" [ngValue]="a.id">{{ a.targa }} · {{ a.marca }} {{ a.modello }} · {{ a.stato }}</option>
+            <option *ngFor="let a of auto" [ngValue]="a.id">{{ a.targa }} · {{ a.marca }} {{ a.modello }} · {{ etichettaStatoVeicolo(a.stato) }}</option>
           </select>
         </label>
         <label>Provenienza acquisto
@@ -172,9 +172,9 @@
           <tbody><tr *ngFor="let r of regimi">
             <td><strong>{{ r.targa }}</strong><small>{{ r.marca }} {{ r.modello }}</small></td>
             <td>{{ r.provenienzaAcquisto }}</td>
-            <td>{{ r.trattamento }}</td>
+            <td>{{ etichettaTrattamentoIva(r.trattamento) }}</td>
             <td>{{ r.metodoMargine }}</td>
-            <td>{{ r.statoVerifica }}</td>
+            <td>{{ etichettaStatoVerifica(r.statoVerifica) }}</td>
           </tr></tbody>
         </table>
       </div>
@@ -249,7 +249,7 @@
             <td>{{ op.tipo }}</td>
             <td>{{ formattaEuro(op.importoLordo) }}</td>
             <td>{{ op.aliquotaIva != null ? (op.aliquotaIva + '%') : '—' }}</td>
-            <td>{{ op.stato }}</td>
+            <td>{{ etichettaStatoOperazione(op.stato) }}</td>
             <td>
               <button type="button" class="file-link" *ngIf="op.stato === 'DA_VERIFICARE'" (click)="validaOperazione(op)" [disabled]="salvataggio">Valida</button>
               <button type="button" class="file-link danger-link" *ngIf="op.stato !== 'STORNATA'" (click)="stornaOperazione(op)" [disabled]="salvataggio">Storna</button>
@@ -418,8 +418,8 @@
             <td><strong>#{{ r.documentoId }}</strong><small>{{ r.numeroDocumento || 'Numero non indicato' }}</small></td>
             <td>{{ r.dataDocumento | date:'dd/MM/yyyy' }}</td>
             <td>{{ r.direzione }}</td>
-            <td>{{ r.stato }}</td>
-            <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ riga.trattamento || 'DA_VERIFICARE' }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}<ng-container *ngIf="r.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container></small></td>
+            <td>{{ etichettaStatoRegistrazione(r.stato) }}</td>
+            <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ etichettaTrattamentoIva(riga.trattamento) }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}<ng-container *ngIf="r.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container></small></td>
           </tr></tbody>
         </table>
       </div>
@@ -582,7 +582,7 @@
           <thead><tr><th>Periodo</th><th>Stato</th><th>IVA vendite ordinarie</th><th>IVA margine</th><th>IVA detraibile</th><th>Credito precedente</th><th>Importo proposto / confermato</th><th>Saldo ufficiale</th><th>Credito da riportare</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let l of liquidazioniPeriodiche">
             <td>{{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }}<small>{{ l.prospetto.periodicita }}</small></td>
-            <td>{{ l.stato }}</td>
+            <td>{{ etichettaStatoLiquidazione(l.stato) }}</td>
             <td>{{ formattaEuro(l.prospetto.ivaVenditeOrdinarie) }}</td>
             <td>{{ formattaEuro(l.prospetto.ivaMargine) }}</td>
             <td>{{ formattaEuro(l.prospetto.ivaDetraibile) }}</td>
