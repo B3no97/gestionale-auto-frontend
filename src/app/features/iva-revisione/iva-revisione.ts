@@ -153,6 +153,8 @@ export class IvaRevisioneComponent implements OnInit {
   progresso = '';
   modaleAperta = false;
   massivaConfermaAperta = false;
+  anteprimaMassiva: any = null;
+  richiestaMassiva: any = null;
   azioneDoc: ReviewDocument | null = null;
   azioneTipo: 'RIAPRI' | 'STORNA' | null = null;
   motivoAzione = '';
@@ -467,36 +469,70 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   toggle(id: number, checked: boolean): void {
+    if (checked && this.selezionati.size >= 5) {
+      this.errore = 'Seleziona al massimo 5 documenti per mantenere atomica l’operazione.';
+      return;
+    }
     if (checked) this.selezionati.add(id); else this.selezionati.delete(id);
   }
 
-  apriConfermaMassiva(): void {
-    if (this.selezionati.size > 0 && !this.salvataggio) this.massivaConfermaAperta = true;
+  async apriConfermaMassiva(): Promise<void> {
+    const ids = [...this.selezionati];
+    if (!ids.length || this.salvataggio) return;
+    if (ids.length > 5) {
+      this.errore = 'La preview atomica consente al massimo 5 documenti per operazione.';
+      return;
+    }
+    this.salvataggio = true; this.errore = ''; this.anteprimaMassiva = null; this.richiestaMassiva = null;
+    try {
+      const preview: any = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/iva/revisione/conferma-massiva/anteprima',
+        { dal: this.dal, al: this.al, documentoIds: ids }
+      ));
+      this.anteprimaMassiva = preview;
+      this.richiestaMassiva = {
+        dal: this.dal, al: this.al, documentoIds: ids,
+        previewToken: preview.previewToken,
+        operazioneId: globalThis.crypto?.randomUUID?.() || ('iva-' + Date.now().toString(36) + '-' + ids.join('-'))
+      };
+      this.massivaConfermaAperta = true;
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Impossibile generare la preview atomica. Nessun documento è stato modificato.';
+    } finally { this.salvataggio = false; }
   }
 
   chiudiConfermaMassiva(): void {
-    if (!this.salvataggio) this.massivaConfermaAperta = false;
+    if (!this.salvataggio) {
+      this.massivaConfermaAperta = false;
+      this.anteprimaMassiva = null;
+      this.richiestaMassiva = null;
+    }
   }
 
   async confermaMassiva(): Promise<void> {
-    const ids = [...this.selezionati];
-    if (!ids.length || this.salvataggio) return;
-    this.salvataggio = true; this.errore = ''; this.progresso = '';
-    let confirmed = 0, blocked = 0;
+    if (!this.richiestaMassiva || this.salvataggio) return;
+    if (this.anteprimaMassiva?.documentiEleggibili !== this.richiestaMassiva.documentoIds.length ||
+        this.anteprimaMassiva?.documentiEsclusi !== 0) {
+      this.errore = 'La preview contiene esclusioni o documenti non eleggibili: correggere le eccezioni prima di procedere.';
+      return;
+    }
+    this.salvataggio = true; this.errore = ''; this.progresso = 'Riverifica server-side e classificazione atomica…';
     try {
-      for (let i = 0; i < ids.length; i += 5) {
-        const batch = ids.slice(i, i + 5);
-        const result: any = await firstValueFrom(this.http.post<any>(this.apiUrl + '/iva/revisione/conferma-massiva', {
-          dal: this.dal, al: this.al, documentoIds: batch
-        }));
-        confirmed += result.confermatiStaging || 0; blocked += result.bloccati || 0;
-        this.progresso = 'Elaborati ' + Math.min(i + batch.length, ids.length) + ' di ' + ids.length;
+      const result: any = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/iva/revisione/conferma-massiva', this.richiestaMassiva
+      ));
+      if (result.bloccati > 0) {
+        this.errore = 'Preflight fallito: nessun documento del batch è stato modificato. ' +
+          (result.elementi || []).map((x: any) => x.motivo).join(' · ');
+      } else {
+        this.successo = (result.confermatiStaging || 0) + ' classificazioni N5 confermate in staging. Nessuna registrazione IVA validata.';
+        this.massivaConfermaAperta = false;
+        this.anteprimaMassiva = null;
+        this.richiestaMassiva = null;
+        await this.carica();
       }
-      this.successo = confirmed + ' righe N5 elaborate in staging; ' + blocked + ' bloccate e lasciate da revisionare.';
-      this.massivaConfermaAperta = false;
-      await this.carica();
     } catch (e: any) {
-      this.errore = e?.error?.message || 'Conferma massiva interrotta. Ricarica l’elenco: i blocchi già completati sono idempotenti.';
+      this.errore = e?.error?.message || 'Preview scaduta o batch non eseguibile. Nessun documento deve essere ripetuto senza una nuova anteprima.';
       await this.carica();
     } finally { this.salvataggio = false; this.progresso = ''; }
   }
