@@ -79,7 +79,7 @@
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.4. Nessuna categoria economica viene dedotta da un contratto legacy.
+      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.5. Nessuna categoria economica viene dedotta da un contratto legacy.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">
@@ -87,22 +87,27 @@
       {{ anteprimaDelegata.nota }} Il credito confermato resta zero: nessuna classificazione fiscale è stata applicata.
     </div>
     <div class="summary" *ngIf="anteprimaDelegata?.totali">
-      <span>{{ anteprimaDelegata.totali.documenti }} documenti nel motore</span>
+      <span>{{ anteprimaDelegata.totali.documentiDistinti ?? anteprimaDelegata.totali.documenti }} documenti distinti</span>
+      <span>{{ anteprimaDelegata.totali.riepiloghiIva ?? '—' }} riepiloghi IVA</span>
+      <span>{{ anteprimaDelegata.totali.documentiConCategorieMultiple ?? '—' }} documenti in più categorie</span>
       <span>{{ anteprimaDelegata.totali.gruppi }} gruppi economici</span>
       <span>IVA XML: {{ anteprimaDelegata.totali.ivaXml | number:'1.2-2' }} €</span>
       <span>Credito potenziale non validato: {{ anteprimaDelegata.totali.creditoPotenzialeNonValidato | number:'1.2-2' }} €</span>
+      <span>Credito sospeso / da verificare: {{ anteprimaDelegata.totali.creditoSospeso | number:'1.2-2' }} €</span>
       <span>Credito riconosciuto: {{ anteprimaDelegata.totali.creditoConfermato | number:'1.2-2' }} €</span>
       <span>Applicato: NO</span>
     </div>
     <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Gruppi delegati, trattamento proposto ed effetto economico</h3>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
       <table>
-        <thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Documenti</th><th>Totale documenti €</th><th>IVA XML €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
+        <thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Totale riepiloghi €</th><th>Totale documento attribuito €</th><th>IVA XML €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
             <td><strong>{{ gruppo.categoria }}</strong></td>
             <td>{{ gruppo.sottogruppo }}</td>
             <td>{{ gruppo.documenti }}</td>
+            <td>{{ gruppo.riepiloghiIva }}</td>
+            <td>{{ gruppo.totaleRiepiloghi === null ? '—' : (gruppo.totaleRiepiloghi | number:'1.2-2') }}</td>
             <td>{{ gruppo.totaleDocumenti === null ? '—' : (gruppo.totaleDocumenti | number:'1.2-2') }}</td>
             <td>{{ gruppo.impostaXml | number:'1.2-2' }}</td>
             <td>{{ gruppo.trattamentoProposto }}</td>
@@ -121,10 +126,10 @@
     </ul>
     <h3 *ngIf="anteprimaDelegata?.campione5?.length">Campione rappresentativo di 5 verifiche</h3>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.campione5?.length">
-      <table><thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Trattamento proposto</th><th>Motivazione</th><th>Verifica richiesta</th></tr></thead>
+      <table><thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione</th><th>Verifica richiesta</th></tr></thead>
         <tbody><tr *ngFor="let item of anteprimaDelegata.campione5">
           <td>{{ item.categoria }}</td><td>{{ item.sottogruppo }}</td><td>{{ item.trattamentoProposto }}</td>
-          <td>{{ item.motivazione }}</td><td>{{ item.verifiche.join(' · ') || 'Controllo documentale' }}</td>
+          <td>{{ item.effettoCredito }}</td><td>{{ item.effettoMargine }}</td><td>{{ item.motivazione }}</td><td>{{ item.verifiche.join(' · ') || 'Controllo documentale' }}</td>
         </tr></tbody>
       </table>
     </div>
