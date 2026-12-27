@@ -569,6 +569,9 @@
         </div>
         <div class="notice warning">
           Approvare non valida le fatture: consente solo ai passaggi successivi di verificare uno snapshot approvato. Le registrazioni restano da classificare e validare singolarmente.
+          <p *ngIf="approvazioneAggregataAnteprima?.abilitata !== true">
+            {{ approvazioneAggregataAnteprima?.bloccoAmbiente || 'Approvazione disabilitata: il backend deve essere isolato e abilitato esplicitamente.' }}
+          </p>
         </div>
         <div class="summary-grid" *ngIf="approvazioneAggregataAnteprima as a">
           <div><small>Documenti inclusi</small><strong>{{ a.documenti }}</strong></div>
@@ -585,7 +588,7 @@
             <input type="number" name="ttlApprovazione" min="5" max="1440" step="5" [(ngModel)]="ttlApprovazioneAggregataMinuti">
           </label>
           <button type="button" class="primary" (click)="approvaAnteprimaAggregata()"
-            [disabled]="salvataggio || !approvazioneAggregataAnteprima?.snapshotHash || approvazioneAggregataAnteprima?.stato === 'APPROVATA'">
+            [disabled]="salvataggio || !approvazioneAggregataAnteprima?.abilitata || !approvazioneAggregataAnteprima?.snapshotHash || approvazioneAggregataAnteprima?.stato === 'APPROVATA'">
             Approva questo snapshot
           </button>
           <button type="button" class="secondary" (click)="revocaApprovazioneAggregata()"
