@@ -162,7 +162,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   documentoDettaglio: Documento | null = null;
   @ViewChild('dettaglioDrawer') dettaglioDrawer?: ElementRef<HTMLElement>;
   private drawerFocusDaImpostare = false;
-  private elementoFocusPrecedente: HTMLElement | null = null;
+  private elementoFocusDrawer: HTMLElement | null = null;
   paginaDocumenti = 0;
   readonly dimensionePaginaDocumenti = 10;
   get documentiAttivi(): Documento[] { return this.documenti.filter(d => d.stato !== 'ARCHIVIATO'); }
@@ -217,7 +217,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
   apriDettaglioDocumento(documento: Documento): void {
-    if (typeof document !== 'undefined') this.elementoFocusPrecedente = document.activeElement as HTMLElement;
+    if (typeof document !== 'undefined') this.elementoFocusDrawer = document.activeElement as HTMLElement;
     this.drawerFocusDaImpostare = true;
     this.documentoDettaglio = documento;
     void this.caricaAllegati(documento.id);
@@ -258,8 +258,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   chiudiDettaglioDocumento(): void {
     this.documentoDettaglio = null;
-    const precedente = this.elementoFocusPrecedente;
-    this.elementoFocusPrecedente = null;
+    const precedente = this.elementoFocusDrawer;
+    this.elementoFocusDrawer = null;
     if (precedente) setTimeout(() => precedente.focus());
   }
 
