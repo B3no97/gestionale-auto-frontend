@@ -281,3 +281,12 @@ Per ogni route: URL aperto, esito refresh, screenshot desktop/mobile, esito cons
 - [ ] Anteprima ZIP: 50 XML, 50 metadati ignorati, 0 errori; poi acquisire.
 - [ ] Verificare 50 nuovi documenti e quadratura parser aggiornata, senza duplicare documenti attivi.
 - [ ] Verificare dashboard, revisione IVA, registri e scadenziario dopo invalidazione cache.
+
+
+### Baseline e reimport live: conteggi da non confondere
+
+- Snapshot operativo dichiarato: 54 documenti (53 attivi: 3 preesistenti + 50 ZIP; 1 TEST archiviato), 100 righe coda (50 registrate + 50 errori/metadati o residui).
+- Le 50 vecchie righe coda collegate ai documenti vengono archiviate con i documenti; le 50 righe errore non collegate hanno una preview/archiviazione separata. Non assumere che gli errori siano metadati: leggere nomi, hash e motivi.
+- La preview ZIP del pacchetto atteso mostra 50 XML, 50 metadati ignorati, 0 errori. I metadati ignorati non diventano documenti né righe coda.
+- L'acquisizione ZIP crea 50 nuove righe `DA_REVISIONARE`, non 50 documenti registrati. Muse verifica gli XML e usa il normale flusso di conferma solo dopo il controllo. ChatGPT non esegue tale conferma.
+- Dopo la conferma manuale attesa: 3 documenti preesistenti invariati + 50 nuovi attivi; 50 vecchi ZIP archiviati + 1 TEST archiviato. Conteggio complessivo atteso: 104 documenti, 53 attivi e 51 archiviati.
