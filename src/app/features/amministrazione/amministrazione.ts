@@ -89,7 +89,7 @@ interface ImportazionePreview {
 interface ElementoCodaImportazione {
   id?: number;
   nomeFile: string;
-  stato: 'ANALISI' | 'PRONTO' | 'ERRORE' | 'COMPLETATO' | 'IGNORATO';
+  stato: 'ANALISI' | 'PRONTO' | 'ERRORE' | 'COMPLETATO' | 'IGNORATO' | 'ARCHIVIATO';
   preview?: ImportazionePreview;
   errore?: string;
   documentoId?: number;
@@ -98,13 +98,39 @@ interface ElementoCodaImportazione {
 interface ImportazioneCodaView {
   id: number;
   nomeOriginale: string;
-  stato: 'DA_REVISIONARE' | 'REGISTRATA' | 'IGNORATA' | 'ERRORE';
+  stato: 'DA_REVISIONARE' | 'REGISTRATA' | 'IGNORATA' | 'ERRORE' | 'ARCHIVIATA';
   preview: ImportazionePreview | null;
   errore: string | null;
   documentoId: number | null;
   creatoIl: string;
   sha256: string | null;
   dimensioneBytes: number;
+}
+
+
+interface AnteprimaArchiviazioneDocumenti {
+  previewToken: string; selezionati: number; archiviabili: number; bloccati: number; totaleArchiviabile: number;
+  elementi: { documentoId: number; tipo: string; numeroDocumento?: string; dataDocumento?: string;
+    totale?: number; valuta?: string; stato: string; origine: string; batchId?: string | null;
+    importazioneIds: number[]; hash: string[]; allegati: number; blocchi: string[]; avvisi: string[]; fingerprint: string }[];
+  anagrafiche: { anagraficaId: number; documentiAttiviFuoriSelezione: number; esito: string }[];
+}
+interface EsitoArchiviazioneDocumenti {
+  operazioneId: string; richiesti: number; archiviati: number; giaArchiviati: number;
+  bloccati: number; errori: number; elementi: { documentoId: number; esito: string; messaggio: string }[];
+}
+interface AnteprimaArchiviazioneCoda {
+  previewToken: string; selezionati: number; archiviabili: number; bloccati: number;
+  elementi: { importazioneId: number; nomeOriginale: string; stato: string; origine: string;
+    batchId?: string | null; sha256?: string | null; documentoId?: number | null; blocchi: string[]; fingerprint: string }[];
+}
+interface EsitoArchiviazioneCoda {
+  operazioneId: string; richiesti: number; archiviati: number; bloccati: number; errori: number;
+  elementi: { importazioneId: number; esito: string; messaggio: string }[];
+}
+interface AnteprimaZipRiepilogo {
+  sha256Archivio: string; entries: number; fileXml: number; metadataIgnorati: number;
+  documentiAnalizzati: number; errori: number;
 }
 
 interface RiepilogoMassivo {
@@ -184,6 +210,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   filtroDirezione: 'TUTTE' | 'ACQUISTO' | 'VENDITA' = 'TUTTE';
   filtroPeriodo = '';
   filtroStato: 'TUTTI' | 'BOZZA' | 'REGISTRATO' | 'IVA_DA_VERIFICARE' | 'IVA_CONFERMATA' | 'CONTABILIZZATO' = 'TUTTI';
+  filtroOrigine: 'TUTTE' | 'ZIP' | 'IMPORTAZIONE_STORICA' | 'MANUALE' = 'TUTTE';
+  filtroStatoCoda: 'TUTTI' | 'REGISTRATA' | 'DA_REVISIONARE' | 'ERRORE' | 'IGNORATA' | 'ARCHIVIATA' = 'TUTTI';
+  filtroAcquisizioneDal = '';
+  filtroAcquisizioneAl = '';
+  filtroBatchId = '';
+  filtroHash = '';
   ordinamentoDocumenti: 'DATA_DESC' | 'DATA_ASC' | 'IMPORTO_DESC' = 'DATA_DESC';
   documentoDettaglio: Documento | null = null;
   @ViewChild('dettaglioDrawer') dettaglioDrawer?: ElementRef<HTMLElement>;
@@ -200,18 +232,32 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       const direzione = this.direzionePerDocumento(d);
       const iva = this.registrazioniIva.get(d.id);
       const automazione = this.automazioniContabili.get(d.id);
+      const coda = this.importazioniPerDocumento(d.id);
+      const origine = this.origineDocumento(d);
+      const batch = this.batchDocumento(d);
+      const hash = coda.map(q => q.sha256 || '').join(' ');
+      const acquisizioni = coda.map(q => q.creatoIl).filter(Boolean).sort();
+      const ultimaAcquisizione = acquisizioni[acquisizioni.length - 1] || '';
+      const statoCoda = coda[0]?.stato || '';
       const statoCompatibile = this.filtroStato === 'TUTTI'
         || (this.filtroStato === 'BOZZA' && d.stato === 'BOZZA')
         || (this.filtroStato === 'REGISTRATO' && d.stato === 'REGISTRATO')
         || (this.filtroStato === 'IVA_DA_VERIFICARE' && iva?.stato === 'DA_VERIFICARE')
         || (this.filtroStato === 'IVA_CONFERMATA' && iva?.stato === 'VALIDATA')
         || (this.filtroStato === 'CONTABILIZZATO' && (iva?.stato === 'CONTABILIZZATA' || automazione?.stato === 'CONTABILIZZATA'));
-      return (!query || [d.tipo, d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '', d.anagrafica?.denominazione || '', String(d.id)]
-        .some(value => value.toLocaleLowerCase('it-IT').includes(query)))
+      return (!query || [d.tipo, d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '',
+        d.anagrafica?.denominazione || '', String(d.id), batch, hash].some(value =>
+          value.toLocaleLowerCase('it-IT').includes(query)))
         && (this.filtroTipo === 'TUTTI' || d.tipo === this.filtroTipo)
         && (this.filtroDirezione === 'TUTTE' || direzione === this.filtroDirezione)
         && (!this.filtroPeriodo || (d.dataDocumento || '').startsWith(this.filtroPeriodo))
-        && statoCompatibile;
+        && statoCompatibile
+        && (this.filtroOrigine === 'TUTTE' || origine === this.filtroOrigine)
+        && (this.filtroStatoCoda === 'TUTTI' || statoCoda === this.filtroStatoCoda)
+        && (!this.filtroBatchId || batch.toLowerCase().includes(this.filtroBatchId.trim().toLowerCase()))
+        && (!this.filtroHash || hash.toLowerCase().includes(this.filtroHash.trim().toLowerCase()))
+        && (!this.filtroAcquisizioneDal || (ultimaAcquisizione && ultimaAcquisizione.slice(0, 10) >= this.filtroAcquisizioneDal))
+        && (!this.filtroAcquisizioneAl || (ultimaAcquisizione && ultimaAcquisizione.slice(0, 10) <= this.filtroAcquisizioneAl));
     });
     return filtrati.sort((a, b) => this.ordinamentoDocumenti === 'DATA_ASC'
       ? a.dataDocumento.localeCompare(b.dataDocumento)
@@ -238,8 +284,167 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.filtroDirezione = 'TUTTE';
     this.filtroPeriodo = '';
     this.filtroStato = 'TUTTI';
+    this.filtroOrigine = 'TUTTE';
+    this.filtroStatoCoda = 'TUTTI';
+    this.filtroAcquisizioneDal = '';
+    this.filtroAcquisizioneAl = '';
+    this.filtroBatchId = '';
+    this.filtroHash = '';
     this.ordinamentoDocumenti = 'DATA_DESC';
     this.paginaDocumenti = 0;
+  }
+
+
+  private importazioniPerDocumento(documentoId: number): ImportazioneCodaView[] {
+    return this.importazioniPersistenti.filter(item => item.documentoId === documentoId);
+  }
+  origineDocumento(documento: Documento): 'ZIP' | 'IMPORTAZIONE_STORICA' | 'MANUALE' {
+    const coda = this.importazioniPerDocumento(documento.id);
+    if (!coda.length) return 'MANUALE';
+    return coda.some(item => item.preview?.campiDocumento?['_vectoOrigine'] === 'ZIP')
+      ? 'ZIP' : 'IMPORTAZIONE_STORICA';
+  }
+  batchDocumento(documento: Documento): string {
+    return this.importazioniPerDocumento(documento.id)
+      .map(item => item.preview?.campiDocumento?['_vectoBatchId'])
+      .find((value): value is string => typeof value === 'string' && !!value) || '';
+  }
+  private idsArchiviabiliSelezionabili(): number[] {
+    return this.documentiFiltrati.filter(d => d.stato !== 'ARCHIVIATO' &&
+      this.importazioniPerDocumento(d.id).some(q => q.stato === 'REGISTRATA') && !this.isDocumentoTest(d))
+      .map(d => d.id);
+  }
+  impostaSelezioneDocumentoArchiviazione(id: number, checked: boolean): void {
+    if (this.archiviazioneBatchInCorso) return;
+    if (checked) this.documentiSelezionatiArchiviazione.add(id);
+    else this.documentiSelezionatiArchiviazione.delete(id);
+    this.anteprimaArchiviazione = null;
+  }
+  selezionaPaginaArchiviazione(checked: boolean): void {
+    for (const id of this.documentiPaginati.filter(d => this.idsArchiviabiliSelezionabili().includes(d.id)).map(d => d.id)) {
+      if (checked) this.documentiSelezionatiArchiviazione.add(id);
+      else this.documentiSelezionatiArchiviazione.delete(id);
+    }
+    this.anteprimaArchiviazione = null;
+  }
+  selezionaTuttiFiltratiArchiviazione(): void {
+    this.idsArchiviabiliSelezionabili().forEach(id => this.documentiSelezionatiArchiviazione.add(id));
+    this.anteprimaArchiviazione = null;
+  }
+  get selezionatiArchiviazioneVisibili(): number {
+    return this.documentiFiltrati.filter(d => this.documentiSelezionatiArchiviazione.has(d.id)).length;
+  }
+  async apriAnteprimaArchiviazione(): Promise<void> {
+    const ids = Array.from(this.documentiSelezionatiArchiviazione);
+    if (!ids.length || this.caricamentoAnteprimaArchiviazione) return;
+    this.caricamentoAnteprimaArchiviazione = true;
+    this.errore = '';
+    this.esitoArchiviazioneBatch = null;
+    try {
+      const batchId = this.filtroBatchId.trim() || null;
+      this.anteprimaArchiviazione = await firstValueFrom(this.http.post<AnteprimaArchiviazioneDocumenti>(
+        this.baseUrl + '/documenti/archiviazione/anteprima', { documentoIds: ids, batchId }
+      ));
+      this.motivoArchiviazioneBatch = '';
+      this.confermaArchiviazioneBatch = '';
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Anteprima archiviazione non disponibile.';
+    } finally {
+      this.caricamentoAnteprimaArchiviazione = false;
+    }
+  }
+  async eseguiArchiviazioneBatch(): Promise<void> {
+    const preview = this.anteprimaArchiviazione;
+    if (!preview || preview.archiviabili !== preview.selezionati || preview.bloccati !== 0 ||
+        !this.motivoArchiviazioneBatch.trim() || this.archiviazioneBatchInCorso) return;
+    const phrase = preview.selezionati >= 10 ? 'ARCHIVIA ' + preview.selezionati + ' DOCUMENTI' : '';
+    if (phrase && this.confermaArchiviazioneBatch !== phrase) return;
+    this.archiviazioneBatchInCorso = true;
+    try {
+      const result = await firstValueFrom(this.http.post<EsitoArchiviazioneDocumenti>(
+        this.baseUrl + '/documenti/archiviazione/esegui', {
+          documentoIds: preview.elementi.map(e => e.documentoId),
+          batchId: this.filtroBatchId.trim() || null,
+          previewToken: preview.previewToken,
+          motivo: this.motivoArchiviazioneBatch.trim(),
+          operazioneId: crypto.randomUUID(),
+          conferma: this.confermaArchiviazioneBatch
+        }
+      ));
+      this.esitoArchiviazioneBatch = result;
+      this.documentiSelezionatiArchiviazione.clear();
+      await this.caricaTutto();
+      await this.caricaCodaImportazioni();
+      this.anteprimaArchiviazione = null;
+      this.mostraSuccesso('Archiviazione completata: ' + result.archiviati + ' documenti archiviati, ' +
+        result.bloccati + ' bloccati, ' + result.errori + ' errori. Nessun file è stato eliminato fisicamente.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Archiviazione non eseguita: l’anteprima potrebbe essere scaduta. Ricalcolala.';
+      this.anteprimaArchiviazione = null;
+    } finally {
+      this.archiviazioneBatchInCorso = false;
+    }
+  }
+  async ripristinaDocumento(documento: Documento): Promise<void> {
+    if (documento.stato !== 'ARCHIVIATO') return;
+    const motivo = window.prompt('Motivo del ripristino controllato:');
+    if (!motivo?.trim()) return;
+    try {
+      await firstValueFrom(this.http.post(this.baseUrl + '/documenti/' + documento.id + '/ripristina', { motivo }));
+      await this.caricaTutto();
+      await this.caricaCodaImportazioni();
+      this.mostraSuccesso('Documento ripristinato. La coda importazione è stata riattivata se non esistono duplicati.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Ripristino bloccato: verificare duplicati e collegamenti.';
+    }
+  }
+  impostaSelezioneErroreCoda(id: number, checked: boolean): void {
+    if (checked) this.importazioniSelezionateArchiviazione.add(id);
+    else this.importazioniSelezionateArchiviazione.delete(id);
+    this.anteprimaArchiviazioneCoda = null;
+  }
+  async apriAnteprimaArchiviazioneCoda(): Promise<void> {
+    const ids = Array.from(this.importazioniSelezionateArchiviazione);
+    if (!ids.length || this.caricamentoAnteprimaCoda) return;
+    this.caricamentoAnteprimaCoda = true;
+    try {
+      this.anteprimaArchiviazioneCoda = await firstValueFrom(this.http.post<AnteprimaArchiviazioneCoda>(
+        this.baseUrl + '/importazioni/coda/archiviazione/anteprima',
+        { importazioneIds: ids, batchId: null }
+      ));
+      this.motivoArchiviazioneCoda = '';
+      this.confermaArchiviazioneCoda = '';
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Anteprima archiviazione coda non disponibile.';
+    } finally {
+      this.caricamentoAnteprimaCoda = false;
+    }
+  }
+  async eseguiArchiviazioneCoda(): Promise<void> {
+    const preview = this.anteprimaArchiviazioneCoda;
+    if (!preview || preview.archiviabili !== preview.selezionati || preview.bloccati ||
+        !this.motivoArchiviazioneCoda.trim() || this.archiviazioneCodaInCorso) return;
+    const phrase = preview.selezionati >= 10 ? 'ARCHIVIA ' + preview.selezionati + ' ELEMENTI CODA' : '';
+    if (phrase && this.confermaArchiviazioneCoda !== phrase) return;
+    this.archiviazioneCodaInCorso = true;
+    try {
+      const result = await firstValueFrom(this.http.post<EsitoArchiviazioneCoda>(
+        this.baseUrl + '/importazioni/coda/archiviazione/esegui', {
+          importazioneIds: preview.elementi.map(e => e.importazioneId), batchId: null,
+          previewToken: preview.previewToken, motivo: this.motivoArchiviazioneCoda.trim(),
+          operazioneId: crypto.randomUUID(), conferma: this.confermaArchiviazioneCoda
+        }
+      ));
+      this.importazioniSelezionateArchiviazione.clear();
+      this.anteprimaArchiviazioneCoda = null;
+      await this.caricaCodaImportazioni();
+      this.mostraSuccesso('Elementi coda archiviati: ' + result.archiviati + '. Documenti e file non collegati non sono stati toccati.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Archiviazione coda non riuscita; ricalcolare l’anteprima.';
+      this.anteprimaArchiviazioneCoda = null;
+    } finally {
+      this.archiviazioneCodaInCorso = false;
+    }
   }
 
   apriDettaglioDocumento(documento: Documento): void {
@@ -385,6 +590,20 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   @ViewChild('confermaMassivaDialog') private dialogoMassivo?: ElementRef<HTMLElement>;
   progressoMassivo = 0;
   totaleMassivo = 0;
+
+  documentiSelezionatiArchiviazione = new Set<number>();
+  anteprimaArchiviazione: AnteprimaArchiviazioneDocumenti | null = null;
+  motivoArchiviazioneBatch = '';
+  confermaArchiviazioneBatch = '';
+  archiviazioneBatchInCorso = false;
+  caricamentoAnteprimaArchiviazione = false;
+  esitoArchiviazioneBatch: EsitoArchiviazioneDocumenti | null = null;
+  importazioniSelezionateArchiviazione = new Set<number>();
+  anteprimaArchiviazioneCoda: AnteprimaArchiviazioneCoda | null = null;
+  motivoArchiviazioneCoda = '';
+  confermaArchiviazioneCoda = '';
+  archiviazioneCodaInCorso = false;
+  caricamentoAnteprimaCoda = false;
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -714,6 +933,16 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
               this.codaImportazioni.push({ nomeFile: file.name, stato: 'ERRORE', errore: 'L’archivio ZIP supera il limite di 20 MB.' });
               continue;
             }
+            const riepilogo = await firstValueFrom(this.http.post<AnteprimaZipRiepilogo>(
+              `${this.baseUrl}/importazioni/anteprima-zip-riepilogo`, form
+            ));
+            const conferma = window.confirm(
+              'Anteprima ZIP: ' + riepilogo.fileXml + ' XML, ' + riepilogo.metadataIgnorati +
+              ' metadati ignorati, ' + riepilogo.errori + ' errori di parsing. Documenti analizzati: ' +
+              riepilogo.documentiAnalizzati + '. Hash archivio: ' + riepilogo.sha256Archivio +
+              '. Procedere con l’acquisizione in coda?'
+            );
+            if (!conferma) continue;
             const elementi = await firstValueFrom(this.http.post<ImportazioneCodaView[]>(
               `${this.baseUrl}/importazioni/acquisisci-zip`, form
             ));
@@ -899,7 +1128,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       DA_REVISIONARE: 'PRONTO',
       REGISTRATA: 'COMPLETATO',
       IGNORATA: 'IGNORATO',
-      ERRORE: 'ERRORE'
+      ERRORE: 'ERRORE',
+      ARCHIVIATA: 'ARCHIVIATO'
     } as const)[elemento.stato];
     return {
       id: elemento.id,
