@@ -44,6 +44,10 @@
           <span>Build frontend: {{ frontendBuildInfo?.builtAt || 'non disponibile' }}</span>
           <span>Backend commit: {{ auditBuildInfo?.commit || 'non esposto dal runtime' }}</span>
           <span>Backend build: {{ auditBuildInfo?.versione || 'non esposta' }}</span>
+          <span>Service Worker registrati: {{ cacheDiagnostics.serviceWorkerRegistrations ?? 'non verificato' }}</span>
+          <span>Cache Storage: {{ cacheDiagnostics.cacheStorageEntries ?? 'non verificato' }}</span>
+          <span>Asset: {{ cacheDiagnostics.assetHashing }}</span>
+          <span>HTML shell: {{ cacheDiagnostics.htmlShell }}</span>
         </div>
       </div>
     </header>
