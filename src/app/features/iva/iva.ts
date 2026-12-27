@@ -417,6 +417,10 @@ export class IvaComponent implements OnInit {
     });
   }
 
+  get registrazioniAttive(): RegistrazioneIva[] {
+    return this.registrazioni.filter(r => r.stato !== 'ANNULLATA' && r.stato !== 'STORNATA');
+  }
+
   ricercaDocumentoMargine = '';
   paginaDocumentoMargine = 0;
   readonly dimensionePaginaDocumentoMargine = 10;
