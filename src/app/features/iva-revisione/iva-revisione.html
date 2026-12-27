@@ -9,7 +9,7 @@
     <ol class="workflow-stepper">
       <li class="done">Acquisito</li><li class="done">Documento registrato</li>
       <li class="active">Revisione e classificazione IVA</li><li>Registrazione IVA validata</li>
-      <li>Registri ordinario / margine</li><li>Liquidazione trimestrale</li><li>F24</li><li>Prima nota</li>
+      <li>Registri ordinario / margine</li><li>Liquidazione trimestrale</li><li>F24 proposto</li>
     </ol>
     <div class="summary">
       <span>{{ eleggibiliMassiva }} eleggibili massiva</span>
@@ -36,7 +36,7 @@
   <section class="panel" aria-labelledby="audit-anomalie-title">
     <header class="section-heading">
       <div><p class="eyebrow">CONTROLLO TRASVERSALE</p><h2 id="audit-anomalie-title">Audit anomalie e raccordi</h2>
-        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }} · endpoint {{ auditVersioneEndpoint }} · HTTP {{ auditHttpStatus }} · {{ auditCompatibilita }}. Le anomalie non vengono corrette automaticamente.</p>
+        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }} · endpoint {{ auditVersioneEndpoint }} · HTTP {{ auditHttpStatus }} · {{ auditCompatibilita }}. Le anomalie IVA/documentali non vengono corrette automaticamente. La contabilità generale e le causali sono fuori da questo percorso e non ne bloccano l'avanzamento.</p>
         <p class="helper" *ngIf="!auditCompletato">Audit non verificato{{ auditHttpStatus ? ' · HTTP ' + auditHttpStatus : '' }} · {{ auditCompatibilita }}: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
         <div class="summary">
           <span>Frontend commit: {{ frontendBuildInfo?.commit || 'non esposto' }}</span>
@@ -53,7 +53,7 @@
     </header>
     <div class="summary" *ngIf="auditConteggi">
       <span>{{ auditConteggi.documenti }} documenti</span><span>{{ auditConteggi.registrazioniIva }} registrazioni IVA</span>
-      <span>{{ auditConteggi.primeNoteContabilizzate }} scritture contabilizzate</span><span>{{ auditConteggi.operazioniMargine }} operazioni margine</span>
+      <span>{{ auditConteggi.operazioniMargine }} operazioni margine</span>
       <span>{{ auditConteggi.anagraficheClienti }} anagrafiche cliente</span>
     </div>
     <div class="table-wrap" *ngIf="auditAnomalie.length">
