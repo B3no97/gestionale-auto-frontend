@@ -391,6 +391,19 @@ export class IvaComponent implements OnInit {
   ttlApprovazioneAggregataMinuti = 60;
   cleanupTestAnteprima: any | null = null;
   cleanupTestInCaricamento = false;
+  cleanupTestRicerca = '';
+
+  get cleanupTestIdsAttiviFiltrati(): number[] {
+    const ids: number[] = this.cleanupTestAnteprima?.documentoIdsAttivi || [];
+    const query = this.cleanupTestRicerca.trim();
+    return query ? ids.filter(id => String(id).includes(query)) : ids;
+  }
+
+  get cleanupTestIdsArchiviatiFiltrati(): number[] {
+    const ids: number[] = this.cleanupTestAnteprima?.documentoIdsArchiviati || [];
+    const query = this.cleanupTestRicerca.trim();
+    return query ? ids.filter(id => String(id).includes(query)) : ids;
+  }
   regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale = 'OPZIONE_ART7_DPR542';
   debitoIvaDifferitoPrecedente = 0;
   saldoAnnualeNettoPrimaAcconto: number | null = null;
