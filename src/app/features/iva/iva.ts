@@ -9,6 +9,7 @@ import { environment } from '../../../environments/environment';
 import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
+import { propostaF24Trimestrale, RegimeVersamentoTrimestrale, PropostaF24Iva } from './iva-f24-proposta';
 
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
@@ -316,6 +317,7 @@ export class IvaComponent implements OnInit {
   anteprimaCreditoIvaPrecedente = 0;
   anteprimaAggregata: any | null = null;
   anteprimaInCaricamento = false;
+  regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale = 'DA_CONFERMARE';
   movimentiF24: MovimentoF24[] = [];
   caricamentoF24 = false;
   ricercaF24 = '';
@@ -469,7 +471,7 @@ export class IvaComponent implements OnInit {
       this.registrazioni = registrazioni;
       void this.caricaLiquidazioniMargine();
       void this.caricaLiquidazioniPeriodiche();
-      void this.caricaMovimentiF24();
+
     } catch (error: any) {
       this.errore = error?.error?.message || 'Non è stato possibile caricare i dati IVA.';
     } finally {
@@ -864,6 +866,36 @@ export class IvaComponent implements OnInit {
 
   saldoUfficialeLiquidazione(liquidazione: LiquidazionePeriodicaIvaSalvata): number | null {
     return liquidazione.stato === 'CONFERMATA' ? liquidazione.prospetto.saldo : null;
+  }
+
+
+  get propostaF24Iva(): PropostaF24Iva | null {
+    const p = this.anteprimaAggregata;
+    if (!p) return null;
+    const saldo = p.saldoIvaProposto ?? p.scenariStimati?.margine?.saldoScenarioMargineStimato;
+    if (saldo == null || !Number.isFinite(Number(saldo))) return null;
+    return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, Number(saldo), this.regimeVersamentoTrimestrale);
+  }
+
+  esportaPropostaF24Csv(): void {
+    const proposta = this.propostaF24Iva;
+    if (!proposta) return;
+    const rows = [
+      ['Periodo', 'Codice tributo', 'Scadenza proposta', 'Importo base', 'Interessi', 'Totale proposto', 'Regime', 'Nota'],
+      [`${this.anteprimaDal} - ${this.anteprimaAl}`, proposta.codiceTributo ?? '', proposta.scadenza ?? '',
+        proposta.importoBase.toFixed(2), proposta.interesseTrimestrale.toFixed(2), proposta.totaleProposto.toFixed(2),
+        proposta.regime, proposta.nota]
+    ];
+    const csv = rows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
+    const blob = new Blob(['\\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = `vecto-proposta-f24-${this.anteprimaDal}.csv`;
+    link.click(); URL.revokeObjectURL(url);
+  }
+
+  stampaPropostaF24(): void {
+    if (this.propostaF24Iva) window.print();
   }
 
   async caricaMovimentiF24(): Promise<void> {
