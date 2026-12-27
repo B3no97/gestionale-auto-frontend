@@ -123,6 +123,8 @@ export class IvaRevisioneComponent implements OnInit {
   auditAnomalie: any[] = [];
   auditConteggi: any = null;
   auditCompletato = false;
+  auditVersioneEndpoint: string | null = null;
+  auditHttpStatus: number | null = null;
   dal = '';
   al = '';
   ricerca = '';
@@ -303,9 +305,18 @@ export class IvaRevisioneComponent implements OnInit {
         this.auditAnomalie = auditResult.value?.anomalie || [];
         this.auditConteggi = auditResult.value?.conteggi || null;
         this.auditCompletato = auditResult.value?.statoAudit === 'COMPLETATO';
+        this.auditVersioneEndpoint = auditResult.value?.versioneEndpoint || null;
+        this.auditHttpStatus = 200;
+        if (!this.auditVersioneEndpoint) {
+          this.auditCompletato = false;
+          this.avvisiCaricamento.push('Audit raggiungibile ma versione endpoint non riconosciuta: verificare il deploy del backend.');
+        }
       } else {
         this.auditCompletato = false;
-        this.avvisiCaricamento.push('Audit anomalie non disponibile: la revisione IVA è caricata, ma i raccordi tra moduli non sono stati verificati.');
+        this.auditVersioneEndpoint = null;
+        this.auditHttpStatus = auditResult.reason?.status || null;
+        const dettaglioHttp = this.auditHttpStatus ? ' HTTP ' + this.auditHttpStatus + '.' : ' Errore di rete o CORS.';
+        this.avvisiCaricamento.push('Audit anomalie non disponibile:' + dettaglioHttp + ' la revisione IVA è caricata, ma i raccordi tra moduli non sono stati verificati.');
       }
       this.selezionati.clear();
     } catch (e: any) {
