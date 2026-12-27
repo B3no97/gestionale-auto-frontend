@@ -1,52 +1,85 @@
 import { Subject } from 'rxjs';
 import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata } from './iva';
-import { propostaF24Trimestrale } from './iva-f24-proposta';
+import { propostaF24Trimestrale, propostaAccontoIva } from './iva-f24-proposta';
 
 
-describe('proposta F24 trimestrale non persistente', () => {
-  it('non inventa codice o scadenza finché non è confermato il titolo della periodicità', () => {
-    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 100, 'DA_CONFERMARE');
-    expect(result?.disponibile).toBeFalse();
-    expect(result?.codiceTributo).toBeNull();
-    expect(result?.scadenza).toBeNull();
+describe('proposta F24 trimestrale per opzione e regime speciale', () => {
+  it('usa il trimestrale per opzione come regime di default', () => {
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 250, 'OPZIONE_ART7_DPR542');
+    expect(result?.codiceTributo).toBe('6031');
+    expect(result?.interesseTrimestrale).toBe(2.5);
   });
-
-  it('propone 6031 e l’interesse dell’1% per il trimestrale per opzione', () => {
-    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 101, 'OPZIONE_ART7_DPR542');
+  it('T1 applica l’1% al debito netto dopo credito e scomputi interni', () => {
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 1000.23, 'OPZIONE_ART7_DPR542');
     expect(result?.codiceTributo).toBe('6031');
     expect(result?.scadenza).toBe('2026-05-18');
-    expect(result?.interesseTrimestrale).toBe(1.01);
-    expect(result?.totaleProposto).toBe(102.01);
+    expect(result?.importoBase).toBe(1000.23);
+    expect(result?.interesseTrimestrale).toBe(10);
+    expect(result?.totaleProposto).toBe(1010.23);
   });
-
-
-  it('differisce al trimestre successivo il debito fino a 100 euro per opzione', () => {
-    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 80, 'OPZIONE_ART7_DPR542');
-    expect(result?.disponibile).toBeFalse();
-    expect(result?.codiceTributo).toBeNull();
-    expect(result?.nota).toContain('differito');
-  });
-
-  it('somma il debito differito al trimestre corrente prima di applicare l’1%', () => {
+  it('T2 cumula il differito T1 e calcola una sola volta l’1% sul totale pagabile', () => {
     const result = propostaF24Trimestrale('2026-04-01', '2026-06-30', 70, 'OPZIONE_ART7_DPR542', 80);
     expect(result?.codiceTributo).toBe('6032');
+    expect(result?.scadenza).toBe('2026-08-20');
     expect(result?.importoBase).toBe(150);
     expect(result?.interesseTrimestrale).toBe(1.5);
+    expect(result?.totaleProposto).toBe(151.5);
   });
-
-  it('propone il codice 6034 soltanto per il quarto trimestre speciale art. 74, comma 4', () => {
+  it('T2 differisce ancora se debito corrente più riportato non supera 100 euro', () => {
+    const result = propostaF24Trimestrale('2026-04-01', '2026-06-30', 40, 'OPZIONE_ART7_DPR542', 50);
+    expect(result?.disponibile).toBeFalse();
+    expect(result?.tipoVersamento).toBe('DIFFERITO');
+    expect(result?.interesseTrimestrale).toBe(0);
+  });
+  it('T3 paga anche un debito fino a 100 euro entro il 16 novembre', () => {
+    const result = propostaF24Trimestrale('2026-07-01', '2026-09-30', 80, 'OPZIONE_ART7_DPR542');
+    expect(result?.disponibile).toBeTrue();
+    expect(result?.codiceTributo).toBe('6033');
+    expect(result?.scadenza).toBe('2026-11-16');
+    expect(result?.interesseTrimestrale).toBe(0.8);
+  });
+  it('T4 richiede il saldo annuale, non usa il solo debito del trimestre', () => {
+    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'OPZIONE_ART7_DPR542');
+    expect(result?.disponibile).toBeFalse();
+    expect(result?.codiceTributo).toBeNull();
+    expect(result?.tipoVersamento).toBe('SALDO_ANNUALE');
+  });
+  it('T4 usa 6099 e calcola l’1% sul saldo annuale netto dopo credito e acconto', () => {
+    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'OPZIONE_ART7_DPR542', 0, 5000, 2000);
+    expect(result?.codiceTributo).toBe('6099');
+    expect(result?.scadenza).toBe('2027-03-16');
+    expect(result?.importoBase).toBe(3000);
+    expect(result?.accontoScomputato).toBe(2000);
+    expect(result?.interesseTrimestrale).toBe(30);
+    expect(result?.totaleProposto).toBe(3030);
+  });
+  it('non applica interessi se acconto e crediti azzerano il saldo annuale', () => {
+    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 0, 'OPZIONE_ART7_DPR542', 0, 1000, 1000);
+    expect(result?.disponibile).toBeFalse();
+    expect(result?.interesseTrimestrale).toBe(0);
+    expect(result?.tipoVersamento).toBe('NESSUN_DEBITO');
+  });
+  it('l’acconto 6035 è senza maggiorazione e non si versa sotto 103,29 euro', () => {
+    const dovuto = propostaAccontoIva(1000, 2026);
+    const sottoSoglia = propostaAccontoIva(100, 2026);
+    expect(dovuto?.codiceTributo).toBe('6035');
+    expect(dovuto?.interesseTrimestrale).toBe(0);
+    expect(dovuto?.totaleProposto).toBe(1000);
+    expect(dovuto?.scadenza).toBe('2026-12-28');
+    expect(sottoSoglia?.disponibile).toBeFalse();
+    expect(sottoSoglia?.totaleProposto).toBe(0);
+  });
+  it('il regime speciale usa 6034 in T4 e non applica l’1%', () => {
     const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'SPECIALE_ART74_COMMA4');
     expect(result?.codiceTributo).toBe('6034');
     expect(result?.scadenza).toBe('2027-02-16');
     expect(result?.interesseTrimestrale).toBe(0);
   });
-
-  it('usa il saldo annuale 6099 nel quarto trimestre per opzione ordinaria', () => {
-    const result = propostaF24Trimestrale('2026-10-01', '2026-12-31', 250, 'OPZIONE_ART7_DPR542');
-    expect(result?.codiceTributo).toBe('6099');
-    expect(result?.scadenza).toBe('2027-03-16');
+  it('arrotonda l’interesse a due decimali', () => {
+    const result = propostaF24Trimestrale('2026-01-01', '2026-03-31', 123.45, 'OPZIONE_ART7_DPR542');
+    expect(result?.interesseTrimestrale).toBe(1.23);
+    expect(result?.totaleProposto).toBe(124.68);
   });
-
   it('rifiuta intervalli non coincidenti con un trimestre solare completo', () => {
     expect(propostaF24Trimestrale('2026-01-02', '2026-03-31', 100, 'OPZIONE_ART7_DPR542')).toBeNull();
   });
