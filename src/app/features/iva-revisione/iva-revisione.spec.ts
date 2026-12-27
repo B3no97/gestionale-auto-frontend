@@ -279,12 +279,29 @@ describe('workspace fiscale trimestrale', () => {
 });
 
 
+  it('normalizza le metriche API 10 senza confondere differenze e aggiornamenti tecnici', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    const preview = component.normalizzaPreviewRianalisi({
+      analizzati: 50, differenzeReali: 0, differenze: 0, rumoreTecnico: 50,
+      snapshotParserObsoleti: 50, snapshotRianalisiObsoleti: 50, snapshotObsoleti: 50,
+      hashMancantiODiversi: 50, documentiDaAggiornare: 50, snapshotDaAggiornare: 50,
+      aggiornamentiTecnici: 50, quadratureCoerenti: 50, quadratureNonCoerenti: 0, stale: 50
+    });
+    expect(preview.differenzeReali).toBe(0);
+    expect(preview.rumoreTecnico).toBe(50);
+    expect(preview.snapshotObsoleti).toBe(50);
+    expect(preview.aggiornamentiTecnici).toBe(50);
+    expect(preview.documentiDaAggiornare).toBe(50);
+    expect(preview.compatibilita).toBe('CONTRATTO_COMPLETO');
+  });
+
   it('non conta gli avvisi analitici come differenze di quadratura', () => {
     const c = Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
     c.documenti = [
       { documentoId: 1, statoQuadratura: 'COERENTE', anomalieQuadratura: ['Avviso descrittivo'], righe: [] },
       { documentoId: 2, statoQuadratura: 'NON_COHERENTE', anomalieQuadratura: ['Delta IVA'], righe: [] },
-      { documentoId: 3, statoQuadratura: 'COERENTE', anomalieQuadratura: [], righe: [] }
+      { documentoId: 3, statoQuadratura: 'COERENTE', anomalieQuadratura: [], righe: [] },
+      { documentoId: 4, statoQuadratura: 'STALE', snapshotStale: true, anomalieQuadratura: [], righe: [] }
     ] as any;
     expect(c.documentiConDifferenzeQuadratura).toBe(1);
     expect(c.documentiDaRianalizzare).toBe(1);
