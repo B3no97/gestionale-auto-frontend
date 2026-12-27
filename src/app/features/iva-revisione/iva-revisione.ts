@@ -358,6 +358,10 @@ export class IvaRevisioneComponent implements OnInit {
   documentoDaArchiviare: ReviewDocument | null = null;
   motivoArchiviazione = '';
 
+  get anteprimaEconomicaAbilitata(): boolean {
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.4';
+  }
+
   get anteprimaGruppiEconomici(): GruppoAnteprimaEconomica[] {
     return raggruppaAnteprimaEconomica(this.documenti);
   }
