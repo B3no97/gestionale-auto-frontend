@@ -40,13 +40,13 @@
         <div>
           <p class="eyebrow">COLLAUDO CONTROLLATO</p>
           <h2 id="collaudo-test-title">Scenario IVA TEST — solo memoria</h2>
-          <p>Documenti sintetici TEST-, classificazione per riga, registri, bozza trimestrale e proposta F24. Non vengono chiamate API e non viene scritto alcun dato.</p>
+          <p>Documenti sintetici TEST-, classificazione per riga, registri, bozza trimestrale e proposta F24. Il pulsante di simulazione opera solo in memoria e non invoca API né scrive dati.</p>
         </div>
         <button type="button" class="secondary" (click)="eseguiCollaudoTest()">Esegui scenario TEST</button>
       </div>
       <div class="notice warning">
         <strong>Ambiente simulato, non staging live.</strong>
-        Questa schermata non importa file, non crea registrazioni, non conferma campioni, non assegna protocolli reali, non valida fatture e non salva liquidazioni o F24. Le percentuali di detraibilità sono ipotesi esclusivamente sintetiche.
+        Il pulsante di simulazione non importa file, non crea registrazioni, non conferma campioni, non assegna protocolli reali, non valida fatture e non salva liquidazioni o F24. La pagina IVA può comunque caricare in sola lettura i dati dell'ambiente configurato. Le percentuali di detraibilità sono ipotesi esclusivamente sintetiche.
       </div>
       <ng-container *ngIf="collaudoTest as test">
         <div class="summary-grid">
