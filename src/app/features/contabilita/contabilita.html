@@ -88,7 +88,7 @@
 
   <ng-container *ngIf="sezione === 'causali'">
     <section class="panel">
-      <details class="form-disclosure" [open]="nuovaCausale.id !== null">
+      <details class="form-disclosure" [open]="!!nuovaCausale.id">
       <summary>{{ nuovaCausale.id ? 'Modifica causale' : 'Nuova causale contabile' }}</summary>
       <div class="section-heading">
         <div>
@@ -410,10 +410,10 @@
           <tbody><tr *ngFor="let riga of mastro">
             <td>{{ riga.data | date:'dd/MM/yyyy' }}</td>
             <td>
-              <ng-container *ngIf="riga.primaNotaId !== null; else saldoIniziale">#{{ riga.primaNotaId }} · {{ riga.descrizione }}</ng-container>
+              <ng-container *ngIf="riga.primaNotaId !== null; else saldoIniziale"><a [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: riga.primaNotaId }">#{{ riga.primaNotaId }}</a> · {{ riga.descrizione }}</ng-container>
               <ng-template #saldoIniziale><strong>{{ riga.descrizione }}</strong></ng-template>
             </td>
-            <td>{{ riga.numeroDocumento || '—' }}</td>
+            <td><a *ngIf="riga.documentoId" [routerLink]="['/admin/amministrazione/documenti']" [queryParams]="{ documentoId: riga.documentoId }">{{ riga.numeroDocumento || ('#' + riga.documentoId) }}</a><span *ngIf="!riga.documentoId">{{ riga.numeroDocumento || '—' }}</span></td>
             <td>{{ formattaEuro(riga.dare) }}</td>
             <td>{{ formattaEuro(riga.avere) }}</td>
             <td>{{ formattaEuro(riga.saldoProgressivo) }}</td>
@@ -462,12 +462,12 @@
           <tbody><tr *ngFor="let riga of partitarioPaginato">
             <td>{{ riga.data | date:'dd/MM/yyyy' }}</td>
             <td>
-              <ng-container *ngIf="riga.primaNotaId !== null; else saldoPartitarioIniziale">#{{ riga.primaNotaId }} · {{ riga.descrizionePrimaNota }}</ng-container>
+              <ng-container *ngIf="riga.primaNotaId !== null; else saldoPartitarioIniziale"><a [routerLink]="['/admin/contabilita/prima-nota']" [queryParams]="{ primaNotaId: riga.primaNotaId }">#{{ riga.primaNotaId }}</a> · {{ riga.descrizionePrimaNota }}</ng-container>
               <ng-template #saldoPartitarioIniziale><strong>{{ riga.descrizionePrimaNota }}</strong></ng-template>
               <small *ngIf="riga.descrizioneRiga">{{ riga.descrizioneRiga }}</small>
             </td>
             <td>{{ riga.contoCodice || '—' }}<small>{{ riga.contoDescrizione || '' }}</small></td>
-            <td>{{ riga.numeroDocumento || '—' }}</td>
+            <td><a *ngIf="riga.documentoId" [routerLink]="['/admin/amministrazione/documenti']" [queryParams]="{ documentoId: riga.documentoId }">{{ riga.numeroDocumento || ('#' + riga.documentoId) }}</a><span *ngIf="!riga.documentoId">{{ riga.numeroDocumento || '—' }}</span></td>
             <td>{{ formattaEuro(riga.dare) }}</td>
             <td>{{ formattaEuro(riga.avere) }}</td>
             <td>{{ formattaEuro(riga.saldoProgressivo) }}</td>
