@@ -89,7 +89,7 @@ interface ImportazionePreview {
 interface ElementoCodaImportazione {
   id?: number;
   nomeFile: string;
-  stato: 'ANALISI' | 'PRONTO' | 'ERRORE' | 'COMPLETATO' | 'IGNORATO';
+  stato: 'ANALISI' | 'PRONTO' | 'ERRORE' | 'COMPLETATO' | 'IGNORATO' | 'ARCHIVIATA';
   preview?: ImportazionePreview;
   errore?: string;
   documentoId?: number;
@@ -196,6 +196,11 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   motivoRipristino = '';
   ripristinoInCorso = false;
   erroreRipristino = '';
+  erroriCodaSelezionati = new Set<number>();
+  motivoArchiviazioneErrori = '';
+  archiviaErroriInCorso = false;
+  dialogoArchiviaErroriAperto = false;
+  erroreArchiviazioneErrori = '';
   ordinamentoDocumenti: 'DATA_DESC' | 'DATA_ASC' | 'IMPORTO_DESC' = 'DATA_DESC';
   documentoDettaglio: Documento | null = null;
   @ViewChild('dettaglioDrawer') dettaglioDrawer?: ElementRef<HTMLElement>;
@@ -538,6 +543,10 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.anteprimaArchiviazione = null;
     this.motivoArchiviazione = '';
     this.confermaArchiviazioneTesto = '';
+  }
+
+  puoRipristinareDocumento(documento: Documento): boolean {
+    return documento.stato === 'ARCHIVIATO' && this.documentoImportazioni(documento.id).some(i => i.stato === 'ARCHIVIATA');
   }
 
   apriRipristino(documento: Documento): void {
@@ -1035,7 +1044,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       DA_REVISIONARE: 'PRONTO',
       REGISTRATA: 'COMPLETATO',
       IGNORATA: 'IGNORATO',
-      ERRORE: 'ERRORE'
+      ERRORE: 'ERRORE',
+      ARCHIVIATA: 'ARCHIVIATA'
     } as const)[elemento.stato];
     return {
       id: elemento.id,
@@ -1045,6 +1055,35 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       errore: elemento.errore || undefined,
       documentoId: elemento.documentoId || undefined
     };
+  }
+
+
+  isErroreCodaSelezionato(id: number): boolean { return this.erroriCodaSelezionati.has(id); }
+
+  impostaSelezioneErroreCoda(id: number, selezionato: boolean): void {
+    if (this.archiviaErroriInCorso) return;
+    if (selezionato) this.erroriCodaSelezionati.add(id);
+    else this.erroriCodaSelezionati.delete(id);
+  }
+
+  get erroriCodaDisponibili(): ElementoCodaImportazione[] {
+    return this.codaImportazioni.filter(item => item.stato === 'ERRORE' && !!item.id);
+  }
+
+  async archiviaErroriCoda(): Promise<void> {
+    const ids=[...this.erroriCodaSelezionati];
+    const motivo=this.motivoArchiviazioneErrori.trim();
+    if (!ids.length || !motivo || this.archiviaErroriInCorso) return;
+    this.archiviaErroriInCorso=true; this.erroreArchiviazioneErrori='';
+    try {
+      const result=await firstValueFrom(this.http.post<any>(`${this.baseUrl}/importazioni/errori/archivia`,{importazioneIds:ids,motivo}));
+      this.dialogoArchiviaErroriAperto=false; this.erroriCodaSelezionati.clear(); this.motivoArchiviazioneErrori='';
+      await this.caricaCodaImportazioni();
+      this.mostraSuccesso(`Archiviati ${result.archiviati} elementi di errore/metadati della coda. Nessun documento o file è stato eliminato.`);
+    } catch(error) {
+      const e=error as HttpErrorResponse;
+      this.erroreArchiviazioneErrori=e.error?.message || 'Impossibile archiviare gli errori selezionati.';
+    } finally { this.archiviaErroriInCorso=false; }
   }
 
   async caricaCodaImportazioni(): Promise<void> {
