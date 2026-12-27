@@ -133,6 +133,9 @@ interface RigaRegistroIva {
   numeroDocumento?: string | null;
   dataDocumento: string;
   dataRegistrazione: string;
+  registroProtocollo?: string | null;
+  annoProtocollo?: number | null;
+  numeroProtocollo?: number | null;
   direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE';
   numeroRiga: number;
   aliquotaIva?: number | null;
