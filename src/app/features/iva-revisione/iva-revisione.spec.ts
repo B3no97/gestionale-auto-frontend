@@ -125,6 +125,24 @@ describe('compatibilità audit legacy', () => {
     expect(audit.anomalie.length).toBe(1);
   });
 
+  it('riconosce la versione audit aggiornata .4 come attesa', () => {
+    const audit = valutaCompatibilitaAudit({
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.4',
+      anomalie: [
+        { codice: 'PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI', ambito: 'IVA_REGISTRI', statoFunzione: 'IMPLEMENTATA' },
+        { codice: 'PROTOCOLLI_IVA_STORICI_MANCANTI', ambito: 'IVA_REGISTRI', conteggio: 4 },
+        { codice: 'PROTOCOLLO_DOCUMENTALE_PROGRESSIVO_NON_IMPLEMENTATO', ambito: 'DOCUMENTALE_GENERALE' }
+      ], conteggi: { registrazioniIva: 50 }
+    });
+    expect(audit.completato).toBeTrue();
+    expect(audit.compatibilita).toBe('VERSIONE_ATTESA');
+    const visible = anomaliePercorsoIva(audit.anomalie);
+    expect(visible.map(item => item.codice)).toContain('PROGRESSIVI_REGISTRI_IVA_IMPLEMENTATI');
+    expect(visible.map(item => item.codice)).toContain('PROTOCOLLI_IVA_STORICI_MANCANTI');
+    expect(visible.find(item => item.codice === 'PROTOCOLLO_DOCUMENTALE_PROGRESSIVO_NON_IMPLEMENTATO')?.ambito)
+      .toBe('DOCUMENTALE_GENERALE');
+  });
+
   it('accetta una versione precedente se il contratto dati è compatibile', () => {
     const audit = valutaCompatibilitaAudit({
       statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.2',
