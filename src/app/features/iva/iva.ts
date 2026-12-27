@@ -498,7 +498,11 @@ export class IvaComponent implements OnInit {
         firstValueFrom(this.http.get<RegistrazioneIva[]>(`${this.apiUrl}/iva/registrazioni`))
       ]);
       if (generazione !== this.caricamentoGenerazione || periodo !== this.periodoFiscale.periodo()) return;
-      this.configurazione = { ...config, regimeVersamentoTrimestrale: config.regimeVersamentoTrimestrale || 'OPZIONE_ART7_DPR542' };
+      this.configurazione = {
+        ...config,
+        periodicita: config.periodicita === 'DA_VERIFICARE' ? 'TRIMESTRALE' : config.periodicita,
+        regimeVersamentoTrimestrale: config.regimeVersamentoTrimestrale || 'OPZIONE_ART7_DPR542'
+      };
       this.regimeVersamentoTrimestrale = this.configurazione.regimeVersamentoTrimestrale;
       this.inizializzaPeriodoMargine();
       this.auto = auto;
