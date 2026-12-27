@@ -59,6 +59,12 @@
       <span>{{ auditConteggi.operazioniMargine }} operazioni margine</span>
       <span>{{ auditConteggi.anagraficheClienti }} anagrafiche cliente</span>
     </div>
+    <div class="summary" *ngIf="conteggiRevisione">
+      <span>Documenti elaborati: {{ conteggiRevisione.elaborati }}</span>
+      <span>Documenti coerenti: {{ conteggiRevisione.coerenti === null ? 'non esposto' : conteggiRevisione.coerenti }}</span>
+      <span>Documenti con anomalie: {{ conteggiRevisione.anomalie === null ? 'non esposto' : conteggiRevisione.anomalie }}</span>
+      <span>Somma stati quadratura: {{ conteggiRevisione.quadraturaConteggiCoerenti === null ? 'non verificata' : (conteggiRevisione.quadraturaConteggiCoerenti ? 'OK' : 'DISALLINEATA') }}</span>
+    </div>
     <div class="table-wrap" *ngIf="auditAnomalie.length">
       <table><thead><tr><th>Ambito</th><th>Priorità</th><th>Anomalia</th><th>Elementi</th><th>Descrizione</th></tr></thead>
         <tbody><tr *ngFor="let anomalia of auditAnomalie">
@@ -75,11 +81,11 @@
       <div>
         <p class="eyebrow">PROPOSTA READ-ONLY · NESSUNA APPLICAZIONE</p>
         <h2 id="preview-classificazione-title">Anteprima economica raggruppata dei documenti</h2>
-        <p class="helper">Raggruppamento dei riepiloghi XML per veicoli N5/non-N5, riparazioni, accessorie e servizi generali, con tag separati per note, acconti, permute, export e operazioni UE/reverse. Le proposte non modificano documenti, registrazioni, regole o liquidazioni.</p>
+        <p class="helper">Classificazione delle singole righe economiche XML usando descrizione normalizzata e pattern attivi approvati (P.IVA fornitore inclusa nell'audit di gruppo). Categoria economica, trattamento fiscale ed eleggibilità restano distinti; gli importi IVA dei riepiloghi sono ripartiti sulle righe e riconciliati al centesimo. Nessuna proposta modifica documenti, registrazioni, regole o liquidazioni.</p>
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.6. Nessuna categoria economica viene dedotta da un contratto legacy.
+      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.8 e il motore Q3-DELEGATO-4. Nessuna categoria economica viene dedotta da un contratto legacy.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">
@@ -88,7 +94,10 @@
     </div>
     <div class="summary" *ngIf="anteprimaDelegata?.totali">
       <span>{{ anteprimaDelegata.totali.documentiDistinti ?? anteprimaDelegata.totali.documenti }} documenti distinti</span>
-      <span>{{ anteprimaDelegata.totali.riepiloghiIva ?? '—' }} riepiloghi IVA</span>
+      <span>{{ anteprimaDelegata.totali.righeEconomiche ?? '—' }} righe economiche</span>
+      <span>Imponibile attribuito: {{ anteprimaDelegata.totali.imponibileEconomicoAttribuito | number:'1.2-2' }} €</span>
+      <span>IVA attribuita: {{ anteprimaDelegata.totali.impostaEconomicaAttribuita | number:'1.2-2' }} €</span>
+      <span>Totale documenti univoci: {{ anteprimaDelegata.totali.totaleDocumentiUnivoci | number:'1.2-2' }} €</span>
       <span>{{ anteprimaDelegata.totali.documentiConCategorieMultiple ?? '—' }} documenti in più categorie</span>
       <span>{{ anteprimaDelegata.totali.gruppi }} gruppi economici</span>
       <span *ngFor="let item of (anteprimaDelegata.totali.documentiPerCategoria | keyvalue)">{{ item.key }}: {{ item.value }} documenti distinti</span>
@@ -101,15 +110,16 @@
     <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Gruppi delegati, trattamento proposto ed effetto economico</h3>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
       <table>
-        <thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Totale riepiloghi €</th><th>Totale documento attribuito €</th><th>IVA XML €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
+        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile attribuito €</th><th>IVA attribuita €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
             <td><strong>{{ gruppo.categoria }}</strong></td>
             <td>{{ gruppo.sottogruppo }}</td>
             <td>{{ gruppo.documenti }}</td>
-            <td>{{ gruppo.riepiloghiIva }}</td>
-            <td>{{ gruppo.totaleRiepiloghi === null ? '—' : (gruppo.totaleRiepiloghi | number:'1.2-2') }}</td>
-            <td>{{ gruppo.totaleDocumenti === null ? '—' : (gruppo.totaleDocumenti | number:'1.2-2') }}</td>
+            <td>{{ gruppo.righeEconomiche }}</td>
+            <td>{{ (gruppo.fornitoriPiva || []).join(' · ') || 'non disponibile' }}</td>
+            <td>{{ (gruppo.descrizioniNormalizzate || []).join(' · ') || 'non disponibile' }}</td>
+            <td>{{ gruppo.imponibileXml | number:'1.2-2' }}</td>
             <td>{{ gruppo.impostaXml | number:'1.2-2' }}</td>
             <td>{{ gruppo.trattamentoProposto }}</td>
             <td>{{ gruppo.effettoCredito }}</td>
