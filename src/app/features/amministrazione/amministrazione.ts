@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
 import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
@@ -373,6 +374,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         }
       ));
       this.esitoArchiviazioneBatch = result;
+      this.periodoFiscale.notificaModificaDati();
       this.documentiSelezionatiArchiviazione.clear();
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
@@ -392,6 +394,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     if (!motivo?.trim()) return;
     try {
       await firstValueFrom(this.http.post(this.baseUrl + '/documenti/' + documento.id + '/ripristina', { motivo }));
+      this.periodoFiscale.notificaModificaDati();
       await this.caricaTutto();
       await this.caricaCodaImportazioni();
       this.mostraSuccesso('Documento ripristinato. La coda importazione è stata riattivata se non esistono duplicati.');
@@ -442,6 +445,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           operazioneId: crypto.randomUUID(), conferma: this.confermaArchiviazioneCoda
         }
       ));
+      this.periodoFiscale.notificaModificaDati();
       this.importazioniSelezionateArchiviazione.clear();
       this.anteprimaArchiviazioneCoda = null;
       await this.caricaCodaImportazioni();
@@ -1311,6 +1315,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const id = this.importazioneIdAttiva;
     try {
       await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/${id}/conferma`, payload));
+      this.periodoFiscale.notificaModificaDati();
       const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
       if (corrente) corrente.stato = 'COMPLETATO';
       this.nuovoDocumento = this.formDocumentoVuoto();
@@ -1377,6 +1382,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     try {
       const payload = { ...this.nuovoDocumento, dataScadenza: this.nuovoDocumento.dataScadenza || null, anagraficaId: this.nuovoDocumento.anagraficaId || null };
       await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/documenti`, payload));
+      this.periodoFiscale.notificaModificaDati();
       this.nuovoDocumento = this.formDocumentoVuoto();
       await this.caricaTutto();
       this.mostraSuccesso('Documento registrato. Puoi aggiungere il PDF o l’XML dalla riga del documento.');
