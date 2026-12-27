@@ -47,7 +47,10 @@
           <span>IVA proposta ordinaria: {{ stima.creditoOrdinarioStimato | number:'1.2-2' }} €</span>
           <span>IVA proposta sospesa: {{ stima.creditoSospesoStimato | number:'1.2-2' }} €</span>
           <span>Da verificare: {{ stima.ivaDaVerificareStimata | number:'1.2-2' }} €</span>
-          <span>Totale riconciliato: {{ stima.totaleIvaRiconciliato | number:'1.2-2' }} €</span>
+          <span>Totale IVA riconciliato: {{ stima.totaleIvaRiconciliato | number:'1.2-2' }} €</span>
+          <span>Margine lordo riparazioni: {{ stima.margineLordoRiparazioniStimato | number:'1.2-2' }} €</span>
+          <span>Margine lordo pratiche acquisto: {{ stima.margineLordoPraticheAcquistoStimato | number:'1.2-2' }} €</span>
+          <strong>Margine lordo componenti separato dall'IVA: {{ stima.margineLordoComponentiStimato | number:'1.2-2' }} €</strong>
         </div>
         <h4>Dettaglio per documento e riepilogo IVA</h4>
         <div class="table-wrap">
@@ -55,7 +58,7 @@
             <tbody><tr *ngFor="let riga of stima.dettaglioIva">
               <td>{{ riga.documentoId }} · {{ riga.numeroDocumento }}</td><td>{{ riga.riga }}</td><td>{{ riga.natura }}</td>
               <td>{{ riga.aliquota }}</td><td>{{ riga.imponibile }}</td><td>{{ riga.imposta }}</td>
-              <td>{{ riga.proposta }}</td><td>{{ riga.etichetta }}</td>
+              <td>{{ riga.proposta === 'MARGINE_LORDO' ? 'MARGINE LORDO (FUORI IVA)' : riga.proposta }}</td><td>{{ riga.etichetta }}</td>
             </tr></tbody>
           </table>
         </div>
