@@ -318,6 +318,7 @@ export class IvaComponent implements OnInit {
   anteprimaAggregata: any | null = null;
   anteprimaInCaricamento = false;
   regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale = 'DA_CONFERMARE';
+  debitoIvaDifferitoPrecedente = 0;
   movimentiF24: MovimentoF24[] = [];
   caricamentoF24 = false;
   ricercaF24 = '';
@@ -874,7 +875,7 @@ export class IvaComponent implements OnInit {
     if (!p) return null;
     const saldo = p.saldoIvaProposto ?? p.scenariStimati?.margine?.saldoScenarioMargineStimato;
     if (saldo == null || !Number.isFinite(Number(saldo))) return null;
-    return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, Number(saldo), this.regimeVersamentoTrimestrale);
+    return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, Number(saldo), this.regimeVersamentoTrimestrale, this.debitoIvaDifferitoPrecedente);
   }
 
   esportaPropostaF24Csv(): void {
