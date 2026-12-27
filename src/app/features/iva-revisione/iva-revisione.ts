@@ -624,6 +624,17 @@ export class IvaRevisioneComponent implements OnInit {
     } catch (e: any) { this.errore = e?.error?.message || 'Salvataggio bozza non riuscito.'; }
     finally { this.salvataggio = false; }
   }
+  async creaNuovaVersioneRegola(rule: any): Promise<void> {
+    this.salvataggio = true;
+    try {
+      const created: any = await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + '/nuova-versione', rule));
+      this.modificaRegolaId = created.id; this.regolaDraft = { ...created }; this.regolaImpatto = null;
+      this.successo = 'Nuova versione in bozza creata. La versione precedente resta invariata.';
+      await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Creazione nuova versione non riuscita.'; }
+    finally { this.salvataggio = false; }
+  }
+
   async anteprimaImpattoRegola(id: number): Promise<void> {
     try { this.regolaImpatto = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/regole-classificazione/' + id + '/anteprima-impatto')); }
     catch (e: any) { this.errore = e?.error?.message || 'Anteprima impatto non disponibile.'; }

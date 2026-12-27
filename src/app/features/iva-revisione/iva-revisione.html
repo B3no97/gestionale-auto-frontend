@@ -52,6 +52,7 @@
         <td>{{ rule.trattamento }} / {{ rule.classificazione }}<small>Detraibilità {{ rule.percentualeDetraibilita ?? 'non impostata' }}%</small></td><td>{{ rule.stato }}<small *ngIf="rule.approvataDa">Approvata da {{ rule.approvataDa }}</small></td>
         <td><button class="link" type="button" (click)="anteprimaImpattoRegola(rule.id)">Anteprima impatto</button>
           <button class="link" type="button" *ngIf="rule.stato === 'BOZZA'" (click)="modificaBozza(rule)">Modifica</button>
+          <button class="link" type="button" *ngIf="rule.stato !== 'BOZZA'" (click)="creaNuovaVersioneRegola(rule)">Nuova versione</button>
           <button class="link" type="button" *ngIf="rule.stato === 'BOZZA'" (click)="approvaRegola(rule)">Approva</button>
           <button class="link" type="button" *ngIf="rule.stato === 'APPROVATA'" (click)="cambiaStatoRegola(rule, true)">Attiva</button>
           <button class="link" type="button" *ngIf="rule.stato === 'ATTIVA'" (click)="cambiaStatoRegola(rule, false)">Disattiva</button></td></tr>
