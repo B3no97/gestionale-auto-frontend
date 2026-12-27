@@ -52,8 +52,10 @@
       <h4>Attestazione N5</h4>
       <pre>{{ campioneT3Dettaglio.attestazioneN5 | json }}</pre>
       <form class="form-grid" (ngSubmit)="confermaCampioneT3()">
-        <label>Veicolo confermato (ID suggerito)
+        <label>Veicolo proposto / selezionato
           <input type="number" name="campioneT3VeicoloId" [(ngModel)]="campioneT3VeicoloId">
+          <small *ngIf="campioneT3VeicoloId != null">ID usato solo per l'anteprima; il collegamento non viene salvato.</small>
+          <small *ngIf="!campioneT3VeicoloId">Seleziona un ID veicolo per confrontare fattura e movimenti.</small>
         </label>
         <label><input type="checkbox" name="campioneT3ConfermaVeicoloManuale" [(ngModel)]="campioneT3ConfermaVeicoloManuale"> Confermo manualmente un veicolo diverso dal suggerimento XML</label>
         <label>Ruolo pratica
@@ -77,6 +79,11 @@
       <p class="helper">La conferma registra un esempio supervisionato con origine CAMPIONE_T3, revisore admin e applicato=false. Non conferma né contabilizza la fattura.</p>
       <pre *ngIf="campioneT3Conferma">{{ campioneT3Conferma | json }}</pre>
       <button type="button" class="secondary" (click)="anteprimaCampioneT3()">Calcola anteprima singolo documento</button>
+      <section class="notice" *ngIf="campioneT3Anteprima?.riconciliazione as riconciliazione">
+        <h4>Riconciliazione costo veicolo — sola anteprima</h4>
+        <p>Fattura: {{ riconciliazione.costoFattura }} · Movimenti veicolo: {{ riconciliazione.costoMovimenti }} · Scarto: {{ riconciliazione.scarto }} · Stato: {{ riconciliazione.stato }}</p>
+        <p *ngIf="riconciliazione.stato === 'SCARTO' || riconciliazione.stato === 'DA_RICONCILIARE'">Importi da riconciliare manualmente. Nessuna scrittura o modifica viene eseguita.</p>
+      </section>
       <pre *ngIf="campioneT3Anteprima">{{ campioneT3Anteprima | json }}</pre>
     </article>
     <p class="helper">La conferma alimenta esclusivamente gli esempi supervisionati CAMPIONE_T3, con revisore admin e applicato=false; non attiva regole né modifica registrazioni fiscali.</p>
