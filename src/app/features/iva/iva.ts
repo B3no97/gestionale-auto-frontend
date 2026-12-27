@@ -27,6 +27,30 @@ export function parametriAnteprimaAggregata(dal: string, al: string, riporto: nu
   };
 }
 
+export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, motivo: string): Record<string, any> {
+  if (!preview?.snapshotHash || !preview?.dal || !preview?.al
+      || !Array.isArray(preview.documentoIds) || preview.documentoIds.length === 0
+      || preview.stato === 'APPROVATA' || preview.abilitata !== true) {
+    throw new Error('Anteprima aggregata assente, vuota o già approvata.');
+  }
+  if (!Number.isInteger(ttlMinuti) || ttlMinuti < 5 || ttlMinuti > 1440) {
+    throw new Error('La validità deve essere compresa tra 5 e 1440 minuti.');
+  }
+  if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
+  return { dal: preview.dal, al: preview.al, documentoIds: [...preview.documentoIds],
+    snapshotHash: preview.snapshotHash, ttlMinuti, motivo: motivo.trim() };
+}
+
+export function payloadCleanupTest(preview: any, motivo: string): Record<string, any> {
+  if (!preview?.snapshotHash || !Array.isArray(preview.documentoIdsEleggibili)
+      || preview.documentoIdsEleggibili.length === 0) {
+    throw new Error('Nessun documento TEST eleggibile o anteprima scaduta.');
+  }
+  if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
+  return { documentoIds: [...preview.documentoIdsEleggibili],
+    snapshotHash: preview.snapshotHash, motivo: motivo.trim() };
+}
+
 export function formattaEuroSeguro(value?: number | null): string {
   if (value == null || !Number.isFinite(value)) return '—';
   return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
@@ -272,6 +296,7 @@ export class IvaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
+  readonly versioneFrontend = environment.apiContractVersion;
   private inizializzato = false;
   private ultimoPeriodo = '';
   private ultimaVersioneDati = -1;
@@ -345,6 +370,11 @@ export class IvaComponent implements OnInit {
   anteprimaCreditoIvaPrecedente = 0;
   anteprimaAggregata: any | null = null;
   anteprimaInCaricamento = false;
+  approvazioneAggregataAnteprima: any | null = null;
+  approvazioneAggregata: any | null = null;
+  ttlApprovazioneAggregataMinuti = 60;
+  cleanupTestAnteprima: any | null = null;
+  cleanupTestInCaricamento = false;
   regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale = 'OPZIONE_ART7_DPR542';
   debitoIvaDifferitoPrecedente = 0;
   saldoAnnualeNettoPrimaAcconto: number | null = null;
@@ -741,6 +771,7 @@ export class IvaComponent implements OnInit {
       ));
       if (generazione !== this.anteprimaGenerazione || periodo !== this.periodoFiscale.periodo()) return;
       this.anteprimaAggregata = risultato;
+      await this.caricaApprovazioneAggregata();
       this.mostraSuccesso(`Anteprima IVA calcolata per ${this.periodoFiscale.etichetta}. Nessun dato fiscale è stato registrato.`);
     } catch (error: any) {
       if (generazione === this.anteprimaGenerazione && periodo === this.periodoFiscale.periodo()) {
@@ -749,6 +780,115 @@ export class IvaComponent implements OnInit {
     } finally {
       if (generazione === this.anteprimaGenerazione) this.anteprimaInCaricamento = false;
     }
+  }
+
+  async caricaApprovazioneAggregata(): Promise<void> {
+    if (!this.anteprimaAggregata) return;
+    try {
+      this.approvazioneAggregataAnteprima = await firstValueFrom(this.http.get<any>(
+        `${this.apiUrl}/iva/revisione/anteprima-aggregata/approvazione`,
+        { params: { dal: this.anteprimaDal, al: this.anteprimaAl } }
+      ));
+      this.approvazioneAggregata = this.approvazioneAggregataAnteprima;
+    } catch (error: any) {
+      this.approvazioneAggregataAnteprima = null;
+      this.errore = error?.error?.message || 'Non è stato possibile verificare lo snapshot approvabile.';
+    }
+  }
+
+  approvaAnteprimaAggregata(): void {
+    const p = this.approvazioneAggregataAnteprima;
+    if (!p?.snapshotHash || !Array.isArray(p.documentoIds) || !p.documentoIds.length
+        || this.salvataggio || p.stato === 'APPROVATA') return;
+    this.apriAzioneModal('Approva anteprima IVA aggregata',
+      `Saranno inclusi ${p.documenti} documenti nel periodo ${p.dal} – ${p.al}. L'approvazione scade automaticamente e viene invalidata se cambia anche un solo documento.`,
+      'Approva snapshot', true, async (motivo) => {
+        this.salvataggio = true;
+        try {
+          this.approvazioneAggregata = await firstValueFrom(this.http.post<any>(
+            `${this.apiUrl}/iva/revisione/anteprima-aggregata/approvazione`,
+            payloadApprovazioneAggregata(p, this.ttlApprovazioneAggregataMinuti, motivo)
+          ));
+          await this.caricaApprovazioneAggregata();
+          this.mostraSuccesso('Approvazione registrata per il solo snapshot indicato. Nessuna fattura è stata validata.');
+        } catch (error: any) {
+          this.errore = error?.error?.message || 'Approvazione non riuscita: ricalcolare l’anteprima.';
+          throw new Error(this.errore);
+        } finally { this.salvataggio = false; }
+      });
+  }
+
+  revocaApprovazioneAggregata(): void {
+    const id = this.approvazioneAggregata?.id || this.approvazioneAggregata?.dettaglio?.[0]?.approvalId;
+    if (!id || this.salvataggio) return;
+    this.apriAzioneModal('Revoca approvazione aggregata',
+      'La revoca blocca nuove validazioni e liquidazioni per tutti i documenti inclusi nello snapshot.',
+      'Revoca approvazione', true, async (motivo) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<any>(
+            `${this.apiUrl}/iva/revisione/anteprima-aggregata/approvazione/${id}/revoca`, { motivo }
+          ));
+          await this.caricaApprovazioneAggregata();
+          this.mostraSuccesso('Approvazione revocata e audit conservato.');
+        } catch (error: any) {
+          this.errore = error?.error?.message || 'Revoca non riuscita.';
+          throw new Error(this.errore);
+        } finally { this.salvataggio = false; }
+      });
+  }
+
+  async anteprimaCleanupTest(): Promise<void> {
+    this.cleanupTestInCaricamento = true;
+    this.errore = '';
+    try {
+      this.cleanupTestAnteprima = await firstValueFrom(this.http.get<any>(
+        `${this.apiUrl}/iva/documenti/test/cleanup/anteprima`
+      ));
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Anteprima cleanup TEST non disponibile.';
+    } finally { this.cleanupTestInCaricamento = false; }
+  }
+
+  eseguiCleanupTest(): void {
+    const p = this.cleanupTestAnteprima;
+    if (!p?.snapshotHash || !Array.isArray(p.documentoIdsEleggibili)
+        || !p.documentoIdsEleggibili.length || p.conteggi?.bloccati > 0 || this.salvataggio) return;
+    this.apriAzioneModal('Archivia solo documenti TEST',
+      `Archiviazione reversibile di ${p.documentoIdsEleggibili.length} documenti con prefisso TEST-. Non vengono eliminati fisicamente documenti o movimenti.`,
+      'Archivia TEST', true, async (motivo) => {
+        this.salvataggio = true;
+        try {
+          const result = await firstValueFrom(this.http.post<any>(
+            `${this.apiUrl}/iva/documenti/test/cleanup`,
+            payloadCleanupTest(p, motivo)
+          ));
+          await this.anteprimaCleanupTest();
+          this.mostraSuccesso(`Archiviazione TEST completata: ${result.archiviati} documenti. Conteggi successivi aggiornati.`);
+        } catch (error: any) {
+          this.errore = error?.error?.message || 'Cleanup non eseguito: aggiornare l’anteprima.';
+          throw new Error(this.errore);
+        } finally { this.salvataggio = false; }
+      });
+  }
+
+  ripristinaDocumentoTest(id: number): void {
+    if (this.salvataggio) return;
+    this.apriAzioneModal('Ripristina documento TEST',
+      `Il documento TEST #${id} tornerà allo stato precedente all'archiviazione. Lo storico resterà conservato.`,
+      'Ripristina TEST', true, async (motivo) => {
+        this.salvataggio = true;
+        try {
+          await firstValueFrom(this.http.post<any>(
+            `${this.apiUrl}/iva/documenti/${id}/ripristina-test`, { motivo }
+          ));
+          await this.anteprimaCleanupTest();
+          this.mostraSuccesso('Documento TEST ripristinato.');
+        } catch (error: any) {
+          this.errore = error?.error?.message || 'Ripristino TEST non riuscito.';
+          throw new Error(this.errore);
+        } finally { this.salvataggio = false; }
+      });
   }
 
   async calcolaMargineGlobale(): Promise<void> {
