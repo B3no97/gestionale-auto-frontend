@@ -128,7 +128,7 @@ export function valutaCompatibilitaAudit(payload: any): {
     completato: compatibile && statoCompatibile,
     compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
       : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-      : payload.versioneEndpoint === '2026-12-27.4' ? 'VERSIONE_ATTESA'
+      : payload.versioneEndpoint === '2026-12-27.5' ? 'VERSIONE_ATTESA'
       : 'VERSIONE_PRECEDENTE_COMPATIBILE',
     versione,
     anomalie: compatibile ? payload.anomalie : [],
@@ -297,6 +297,7 @@ export class IvaRevisioneComponent implements OnInit {
   };
   previewRianalisi: any = null;
   previewRianalisiErrore: string | null = null;
+  anteprimaDelegata: any = null;
   dal = '';
   al = '';
   ricerca = '';
@@ -359,7 +360,10 @@ export class IvaRevisioneComponent implements OnInit {
   motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
-    return this.backendVersionInfo?.apiVersion === '2026-12-27.4';
+    return this.backendVersionInfo?.apiVersion === '2026-12-27.5'
+      && this.anteprimaDelegata?.versioneMotore === 'Q3-DELEGATO-1'
+      && this.anteprimaDelegata?.soloAnteprima === true
+      && this.anteprimaDelegata?.applicato === false;
   }
 
   get anteprimaGruppiEconomici(): GruppoAnteprimaEconomica[] {
@@ -516,6 +520,8 @@ export class IvaRevisioneComponent implements OnInit {
         throw new Error('Risposta revisione IVA incompleta: il backend non ha restituito l’elenco documenti.');
       }
       this.documenti = result.documenti;
+      this.anteprimaDelegata = result.anteprimaEconomicaDelegata || null;
+      if (!this.anteprimaDelegata) this.avvisiCaricamento.push('Il backend non ha esposto il motore economico delegato: nessuna classificazione fiscale viene simulata dal frontend legacy.');
       this.statoCaricamento = result.erroreTecnico === true ? 'ERRORE'
         : (result.statoElaborazione === 'INCOMPLETA' || result.conteggiQuadraturaCoerenti === false
           ? 'COMPLETATA_CON_ANOMALIE' : 'COMPLETATA');
