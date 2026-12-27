@@ -249,9 +249,12 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(component.errore).toBe('Servizio non disponibile');
   });
 
-  it('contabilizza una bozza quadrata solo dopo conferma e con risposta simulata', async () => {
-    spyOn(window, 'confirm').and.returnValue(true);
-    const posting = component.contabilizza({ id: 61, stato: 'BOZZA', differenza: 0 } as any);
+  it('contabilizza una bozza quadrata solo tramite la conferma nella modale', async () => {
+    component.contabilizza({ id: 61, stato: 'BOZZA', differenza: 0, descrizione: 'Scrittura demo' } as any);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.confirmLabel).toBe('Contabilizza scrittura');
+    const posting = options.execute({ reason: '', date: '' });
     const request = http.expectOne(`${apiUrl}/contabilita/prima-nota/61/contabilizza`);
     expect(request.request.method).toBe('POST');
     request.flush({ id: 61, stato: 'CONTABILIZZATA' });
