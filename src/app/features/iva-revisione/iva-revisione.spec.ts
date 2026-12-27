@@ -515,3 +515,35 @@ describe('selezione esplicita documenti rappresentativi Campione T3', () => {
     });
   });
 });
+
+
+describe('veicolo proposto nel dettaglio Campione T3', () => {
+  it('precompila il veicolo quando il match è univoco senza segnare una conferma manuale', async () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    const http = jasmine.createSpyObj('HttpClient', ['get']);
+    http.get.and.returnValue(of({ documentoId: 42, suggerimentoVeicolo: { candidati: [{ id: 77 }] } }));
+    component.http = http;
+    component.apiUrl = 'https://backend.example/api';
+    component.campioneT3Errore = '';
+    component.campioneT3Anteprima = null;
+    component.campioneT3VeicoloId = 99;
+    component.campioneT3ConfermaVeicoloManuale = true;
+    await component.dettaglioCampioneT3(42);
+    expect(component.campioneT3VeicoloId).toBe(77);
+    expect(component.campioneT3ConfermaVeicoloManuale).toBeFalse();
+  });
+
+  it('non preseleziona quando i candidati sono multipli', async () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    const http = jasmine.createSpyObj('HttpClient', ['get']);
+    http.get.and.returnValue(of({ documentoId: 42, suggerimentoVeicolo: { candidati: [{ id: 77 }, { id: 78 }] } }));
+    component.http = http;
+    component.apiUrl = 'https://backend.example/api';
+    component.campioneT3Errore = '';
+    component.campioneT3Anteprima = null;
+    component.campioneT3VeicoloId = 99;
+    component.campioneT3ConfermaVeicoloManuale = false;
+    await component.dettaglioCampioneT3(42);
+    expect(component.campioneT3VeicoloId).toBeNull();
+  });
+});
