@@ -168,6 +168,11 @@ La run Pages #32 ha creato il deployment per il commit `e92c978d6399f0d1fc3f5589
 - Gli eventi sono ordinati cronologicamente e mostrano fonte e utente quando disponibili.
 - L'interfaccia dichiara che non è audit completo: le fonti correnti non storicizzano tutte le transizioni documento né il dettaglio delle modifiche amministrative.
 
+### Correzione stati di caricamento timeline
+
+- L'empty state del drawer viene mostrato solo dopo il completamento delle fonti disponibili (allegati, eventi IVA e dettaglio prima nota).
+- Un errore nel recupero dello storico IVA viene considerato fonte caricata con errore, evitando skeleton infinito e senza trasformare il risultato in un falso elenco vuoto.
+
 ### Residui e blocchi reali
 
 1. **Scadenziario — bloccato dal backend.** Non esiste endpoint/modello/DTO per partite aperte, scadenze, residui e incassi/pagamenti. La route è presente ma mostra il blocco esplicito, senza dati simulati.
