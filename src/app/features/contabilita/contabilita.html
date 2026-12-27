@@ -112,7 +112,7 @@
           <select name="anagraficaCausale" [(ngModel)]="nuovaCausale.anagraficaId" (ngModelChange)="cambiaAnagraficaCausale($event)">
             <option [ngValue]="null">Regola generica · tutte le controparti</option>
             <option *ngFor="let anagrafica of anagrafiche" [ngValue]="anagrafica.id">
-              {{ anagrafica.denominazione }} · {{ anagrafica.ruolo }}
+              {{ anagrafica.denominazione }} · {{ nomeRuoloAnagrafica(anagrafica.ruolo) }}
             </option>
           </select>
         </label>
@@ -169,7 +169,7 @@
           <tbody>
             <tr *ngFor="let causale of causali">
               <td><strong>{{ causale.codice }}</strong><small>{{ causale.descrizione }} · v{{ causale.versione }}</small></td>
-              <td>{{ causale.tipoDocumento }}</td>
+              <td>{{ nomeTipoDocumento(causale.tipoDocumento) }}</td>
               <td>{{ causale.anagraficaDenominazione || 'Generica' }}</td>
               <td>{{ causale.righe.length }}</td>
               <td>{{ causale.autocontabilizza ? 'Attiva' : 'Solo bozza' }}</td>
