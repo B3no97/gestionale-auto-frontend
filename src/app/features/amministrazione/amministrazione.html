@@ -297,6 +297,11 @@
             <option value="CONTABILIZZATO">Contabilizzato</option>
           </select>
         </label>
+        <label>Origine
+          <select name="filtroOrigine" [(ngModel)]="filtroOrigine" (ngModelChange)="paginaDocumenti = 0">
+            <option value="TUTTE">Tutte</option><option value="IMPORTATE">Solo importazioni collegate</option>
+          </select>
+        </label>
         <label>Ordina per
           <select name="ordinamentoDocumenti" [(ngModel)]="ordinamentoDocumenti" (ngModelChange)="paginaDocumenti = 0">
             <option value="DATA_DESC">Data più recente</option><option value="DATA_ASC">Data meno recente</option><option value="IMPORTO_DESC">Importo decrescente</option>
@@ -304,6 +309,16 @@
         </label>
         <button type="button" class="secondary" (click)="azzeraFiltriDocumenti()">Azzera filtri</button>
       </div>
+      <section class="bulk-archive-toolbar" aria-label="Selezione documenti importati">
+        <div><strong>{{ documentiSelezionatiArchiviazione.size }} selezionati</strong><small>La selezione riguarda solo documenti con una coda di importazione REGISTRATA collegata.</small></div>
+        <div class="bulk-archive-actions">
+          <button type="button" class="secondary" (click)="selezionaPaginaImportati()" [disabled]="caricamento || archiviazioneInCorso">Seleziona pagina</button>
+          <button type="button" class="secondary" (click)="selezionaImportatiFiltrati()" [disabled]="caricamento || archiviazioneInCorso || !documentiImportatiFiltrati.length">Seleziona tutti i filtrati ({{ documentiImportatiFiltrati.length }})</button>
+          <button type="button" class="secondary" (click)="pulisciSelezioneArchiviazione()" [disabled]="archiviazioneInCorso || !documentiSelezionatiArchiviazione.size">Pulisci selezione</button>
+          <button type="button" class="primary" (click)="apriAnteprimaArchiviazione()" [disabled]="archiviazioneInCorso || !documentiSelezionatiArchiviazione.size">Anteprima archiviazione</button>
+        </div>
+      </section>
+      <p class="iva-warning" *ngIf="erroreArchiviazione" role="alert">{{ erroreArchiviazione }}</p>
       <div class="loading" *ngIf="caricamento" role="status" aria-live="polite">
         <span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span>
         Caricamento documenti…
@@ -314,10 +329,14 @@
       </div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="documentiPaginati.length > 0">
         <table>
-          <thead><tr><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Archiviazione TEST</th></tr></thead>
+          <thead><tr><th>Seleziona</th><th>Documento</th><th>Controparte</th><th>Data</th><th>Totale</th><th>Automazione contabile</th><th>Registrazione IVA</th><th>Allegati</th><th>Gestione archiviazione</th></tr></thead>
           <tbody>
             <ng-container *ngFor="let d of documentiPaginati">
             <tr>
+              <td><input *ngIf="d.stato !== 'ARCHIVIATO' && documentoImportato(d.id)" type="checkbox"
+                [checked]="isSelezionatoArchiviazione(d.id)" [disabled]="archiviazioneInCorso"
+                (change)="impostaSelezioneArchiviazione(d.id, $any($event.target).checked)"
+                [attr.aria-label]="'Seleziona documento importato #' + d.id"></td>
               <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
@@ -382,14 +401,14 @@
               </td>
               <td class="iva-cell test-archive-cell">
                 <button *ngIf="puoArchiviareDocumentoTest(d)" type="button" class="file-link"
-                  (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">
-                  Archivia TEST
-                </button>
-                <small *ngIf="!puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
+                  (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">Archivia TEST</button>
+                <button *ngIf="d.stato === 'ARCHIVIATO' && documentoImportazioni(d.id).some(i => i.stato === 'ARCHIVIATA')"
+                  type="button" class="file-link" (click)="apriRipristino(d)">Ripristina</button>
+                <small *ngIf="d.stato !== 'ARCHIVIATO' && !documentoImportato(d.id)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
               </td>
             </tr>
             <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
-              <td colspan="8">
+              <td colspan="9">
                 <div class="iva-editor">
                   <div class="section-heading">
                     <div><h3>Revisione registrazione IVA #{{ registrazioneInModifica.id }}</h3><p>Correggi i dati rispetto alla fattura originale. Ogni modifica viene registrata nello storico.</p></div>
@@ -608,6 +627,65 @@
       </div>
     </section>
   </div>
+
+  <div class="confirmation-backdrop" *ngIf="archiviazioneAperta && anteprimaArchiviazione" (click)="annullaArchiviazione()">
+    <section class="confirmation-dialog archive-preview-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="archivePreviewTitle" (click)="$event.stopPropagation()">
+      <h2 id="archivePreviewTitle">Anteprima archiviazione documenti importati</h2>
+      <p>Rimozione logica: non elimina XML, allegati, audit o scritture. Gli elementi collegati a IVA, margine o prima nota sono bloccati.</p>
+      <div class="archive-preview-counts">
+        <strong>{{ anteprimaArchiviazione.documentiRichiesti }} selezionati</strong>
+        <strong>{{ anteprimaArchiviazione.archiviabili }} archiviabili</strong>
+        <strong>{{ anteprimaArchiviazione.bloccati }} bloccati</strong>
+        <strong>{{ anteprimaArchiviazione.giaArchiviati }} già archiviati</strong>
+        <strong>Totale selezione: {{ formattaEuro(anteprimaArchiviazione.totaleAggregato) }}</strong>
+      </div>
+      <p class="helper">Token anteprima: {{ anteprimaArchiviazione.tokenAnteprima }}. Se documento, coda o stato cambia, il server rifiuta l'esecuzione e richiede una nuova anteprima.</p>
+      <div class="archive-preview-list">
+        <article *ngFor="let item of anteprimaArchiviazione.elementi">
+          <strong>#{{ item.documentoId }} · {{ item.numeroDocumento || 'Numero non indicato' }} · {{ item.esito }}</strong>
+          <small>{{ item.tipo }} · {{ item.dataDocumento | date:'dd/MM/yyyy' }} · {{ item.controparte || 'Controparte non indicata' }} · {{ formattaEuro(item.totale) }}</small>
+          <small *ngIf="item.importazioniCollegate">Coda collegata: {{ item.importazioniCollegate }} · allegati conservati: {{ item.allegatiConservati }}</small>
+          <ul *ngIf="item.blocchi?.length"><li *ngFor="let blocco of item.blocchi">{{ blocco }}</li></ul>
+        </article>
+      </div>
+      <label class="iva-reason">Motivo obbligatorio
+        <textarea name="motivoArchiviazione" [(ngModel)]="motivoArchiviazione" rows="3" maxlength="1000"
+          placeholder="Motivo documentale della rimozione del batch importato."></textarea>
+      </label>
+      <label class="iva-reason" *ngIf="anteprimaArchiviazione.archiviabili > 1">
+        Per confermare, digita <strong>ARCHIVIA {{ anteprimaArchiviazione.archiviabili }}</strong>
+        <input name="confermaArchiviazioneTesto" [(ngModel)]="confermaArchiviazioneTesto" autocomplete="off">
+      </label>
+      <label class="iva-reason" *ngIf="anteprimaArchiviazione.archiviabili === 1">
+        Digita <strong>ARCHIVIA</strong>
+        <input name="confermaArchiviazioneTesto" [(ngModel)]="confermaArchiviazioneTesto" autocomplete="off">
+      </label>
+      <p class="iva-warning" *ngIf="erroreArchiviazione" role="alert">{{ erroreArchiviazione }}</p>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" [disabled]="archiviazioneInCorso" (click)="annullaArchiviazione()">Annulla</button>
+        <button type="button" class="primary" [disabled]="archiviazioneInCorso || !anteprimaArchiviazione.archiviabili || !motivoArchiviazione.trim() ||
+          confermaArchiviazioneTesto.trim() !== (anteprimaArchiviazione.archiviabili > 1 ? 'ARCHIVIA ' + anteprimaArchiviazione.archiviabili : 'ARCHIVIA')"
+          (click)="eseguiArchiviazione()">{{ archiviazioneInCorso ? 'Archiviazione…' : 'Archivia selezionati' }}</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="confirmation-backdrop" *ngIf="documentoDaRipristinare" (click)="documentoDaRipristinare = null">
+    <section class="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="restoreTitle" (click)="$event.stopPropagation()">
+      <h2 id="restoreTitle">Ripristino controllato</h2>
+      <p>Il documento tornerà attivo solo se non sono comparsi collegamenti fiscali o contabili. Verifica la revisione prima di procedere.</p>
+      <label class="iva-reason">Motivo obbligatorio
+        <textarea name="motivoRipristino" [(ngModel)]="motivoRipristino" rows="3" maxlength="1000"></textarea>
+      </label>
+      <p *ngIf="erroreRipristino" class="iva-warning" role="alert">{{ erroreRipristino }}</p>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" [disabled]="ripristinoInCorso" (click)="documentoDaRipristinare = null">Annulla</button>
+        <button type="button" class="primary" [disabled]="ripristinoInCorso || !motivoRipristino.trim()" (click)="confermaRipristino()">Ripristina documento</button>
+      </div>
+    </section>
+  </div>
+
   <div class="confirmation-backdrop" *ngIf="documentoTestDaArchiviare" (click)="chiudiArchiviazioneTest()">
     <section class="confirmation-dialog" role="dialog" aria-modal="true"
       aria-labelledby="archiviaTestTitolo" (click)="$event.stopPropagation()">
