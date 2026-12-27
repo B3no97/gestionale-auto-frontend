@@ -257,4 +257,45 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
     expect(window.confirm).toHaveBeenCalledTimes(1);
     http.expectNone(`${apiUrl}/contabilita/prima-nota/51/contabilizza`);
   });
+  
+  it('filtra e pagina la prima nota per stato, data e ricerca', () => {
+    component.primaNota = Array.from({ length: 11 }, (_, i) => ({
+      id: i + 1, dataRegistrazione: `2026-06-${String(i + 1).padStart(2, '0')}`,
+      descrizione: 'Registrazione cliente ' + (i + 1), origine: 'MANUALE',
+      stato: 'BOZZA', totaleDare: 100, totaleAvere: 100, differenza: 0,
+      utenteCreazione: 'test', righe: []
+    })) as any;
+    component.ricercaPrimaNota = '';
+    component.filtroStatoPrimaNota = 'BOZZA';
+    component.primaNotaDal = '2026-01-01';
+    component.primaNotaAl = '2026-12-31';
+    component.paginaPrimaNota = 0;
+    expect(component.primaNotaFiltrata.length).toBe(11);
+    expect(component.primaNotaPaginata.length).toBe(10);
+    expect(component.numeroPaginePrimaNota).toBe(2);
+    component.ricercaPrimaNota = 'Registrazione cliente 11';
+    expect(component.primaNotaFiltrata.map(x => x.id)).toEqual([11]);
+  });
+
+  it('cerca nel partitario anche per riferimento documento e conto', () => {
+    component.partitario = [
+      { data: '2026-06-01', primaNotaId: 5, descrizionePrimaNota: 'Fattura cliente', contoCodice: '110',
+        contoDescrizione: 'Crediti clienti', numeroRiga: 1, descrizioneRiga: 'Fattura', documentoId: 90,
+        numeroDocumento: 'FT-90', dare: 100, avere: 0, saldoProgressivo: 100 },
+      { data: '2026-06-02', primaNotaId: 6, descrizionePrimaNota: 'Pagamento', contoCodice: '100',
+        contoDescrizione: 'Banca', numeroRiga: 1, descrizioneRiga: 'Incasso', documentoId: null,
+        numeroDocumento: null, dare: 0, avere: 100, saldoProgressivo: 0 }
+    ];
+    component.ricercaPartitario = 'FT-90';
+    expect(component.partitarioFiltrato.length).toBe(1);
+    expect(component.partitarioFiltrato[0].documentoId).toBe(90);
+  });
+
+  it('traduce gli stati prima nota senza esporre i codici interni', () => {
+    expect(component.etichettaStatoPrimaNota('BOZZA')).toBe('Bozza');
+    expect(component.etichettaStatoPrimaNota('CONTABILIZZATA')).toBe('Contabilizzata');
+    expect(component.etichettaStatoPrimaNota('STORNATA')).toBe('Stornata');
+    expect(component.etichettaStatoPrimaNota('ANNULLATA')).toBe('Annullata');
+  });
+
 });
