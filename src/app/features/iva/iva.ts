@@ -935,8 +935,11 @@ export class IvaComponent implements OnInit {
     const p = this.anteprimaAggregata;
     if (!p) return null;
     const saldo = p.saldoIvaProposto ?? p.scenariStimati?.margine?.saldoScenarioMargineStimato;
-    if (saldo == null || !Number.isFinite(Number(saldo))) return null;
-    return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, Number(saldo), this.regimeVersamentoTrimestrale,
+    const quartoTrimestreOpzione = this.anteprimaAl.endsWith('-12-31')
+      && this.regimeVersamentoTrimestrale === 'OPZIONE_ART7_DPR542'
+      && this.saldoAnnualeNettoPrimaAcconto != null;
+    if ((saldo == null || !Number.isFinite(Number(saldo))) && !quartoTrimestreOpzione) return null;
+    return propostaF24Trimestrale(this.anteprimaDal, this.anteprimaAl, saldo == null ? 0 : Number(saldo), this.regimeVersamentoTrimestrale,
       this.debitoIvaDifferitoPrecedente, this.saldoAnnualeNettoPrimaAcconto, this.accontoIvaVersato);
   }
 
@@ -948,9 +951,10 @@ export class IvaComponent implements OnInit {
     const proposta = this.propostaF24Iva;
     if (!proposta) return;
     const rows = [
-      ['Periodo', 'Codice tributo', 'Scadenza proposta', 'Importo base', 'Interessi', 'Totale proposto', 'Regime', 'Nota'],
+      ['Periodo', 'Codice tributo', 'Scadenza proposta', 'Base netta', 'Acconto scomputato', 'Credito acconto eccedente', 'Interessi', 'Totale proposto', 'Regime', 'Nota'],
       [`${this.anteprimaDal} - ${this.anteprimaAl}`, proposta.codiceTributo ?? '', proposta.scadenza ?? '',
-        proposta.importoBase.toFixed(2), proposta.interesseTrimestrale.toFixed(2), proposta.totaleProposto.toFixed(2),
+        proposta.importoBase.toFixed(2), proposta.accontoScomputato.toFixed(2), proposta.creditoAccontoEccedente.toFixed(2),
+        proposta.interesseTrimestrale.toFixed(2), proposta.totaleProposto.toFixed(2),
         proposta.regime, proposta.nota]
     ];
     const csv = rows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
