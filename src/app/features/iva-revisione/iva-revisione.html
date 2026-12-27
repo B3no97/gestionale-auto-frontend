@@ -53,7 +53,7 @@
           <button class="link" type="button" *ngIf="rule.stato === 'APPROVATA'" (click)="cambiaStatoRegola(rule, true)">Attiva</button>
           <button class="link" type="button" *ngIf="rule.stato === 'ATTIVA'" (click)="cambiaStatoRegola(rule, false)">Disattiva</button></td></tr>
     </tbody></table></div>
-    <label *ngIf="regoleIva.some(r => r.stato === 'BOZZA')">Conferma esplicita <input [(ngModel)]="approvazioneRegola" placeholder="APPROVO COME SIMONE"></label>
+    <label *ngIf="haBozzeRegole">Conferma esplicita <input [(ngModel)]="approvazioneRegola" placeholder="APPROVO COME SIMONE"></label>
     <div class="notice" *ngIf="regolaImpatto"><strong>Anteprima non mutante:</strong> {{ regolaImpatto.documentiCoinvolti }} documenti, {{ regolaImpatto.righeCoinvolte }} righe.
       <ul><li *ngFor="let item of regolaImpatto.anteprima">Documento #{{ item.documentoId }} · {{ item.righeCoinvolte }} righe · quadratura {{ item.quadraturaOk ? 'OK' : 'da verificare' }} · parser v{{ item.parserVersione }}</li></ul></div>
   </section>

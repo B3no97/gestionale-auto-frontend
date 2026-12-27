@@ -187,6 +187,7 @@ export class IvaRevisioneComponent implements OnInit {
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
   get eleggibiliMassiva(): number { return this.documenti.filter(d => d.eleggibileMassiva === true).length; }
   get documentiConEccezioni(): number { return this.documenti.filter(d => (d.eccezioniEleggibilita || []).length > 0).length; }
+  get haBozzeRegole(): boolean { return this.regoleIva.some(r => r.stato === 'BOZZA'); }
   get prossimaAzione(): string {
     if (this.caricamento || this.salvataggio) return 'Elaborazione in corso';
     if (this.documentiSnapshotObsoleti > 0) return 'Rianalizzare gli snapshot e verificare la quadratura';
