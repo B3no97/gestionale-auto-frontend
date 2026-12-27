@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "npm run check:contract && ng test",
+    "check:contract": "node scripts/check-api-contract-version.mjs"
   },
   "prettier": {
     "printWidth": 100,
