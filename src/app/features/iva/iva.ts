@@ -372,6 +372,7 @@ export class IvaComponent implements OnInit {
   anteprimaInCaricamento = false;
   approvazioneAggregataAnteprima: any | null = null;
   approvazioneAggregata: any | null = null;
+  avvisoApprovazioneAggregata = '';
   ttlApprovazioneAggregataMinuti = 60;
   cleanupTestAnteprima: any | null = null;
   cleanupTestInCaricamento = false;
@@ -790,9 +791,11 @@ export class IvaComponent implements OnInit {
         { params: { dal: this.anteprimaDal, al: this.anteprimaAl } }
       ));
       this.approvazioneAggregata = this.approvazioneAggregataAnteprima;
+      this.avvisoApprovazioneAggregata = '';
     } catch (error: any) {
       this.approvazioneAggregataAnteprima = null;
-      this.errore = error?.error?.message || 'Non è stato possibile verificare lo snapshot approvabile.';
+      this.approvazioneAggregata = null;
+      this.avvisoApprovazioneAggregata = error?.error?.message || 'Endpoint approvazione .19 non disponibile: verificare il deploy backend prima di usare questa funzione.';
     }
   }
 
