@@ -131,10 +131,10 @@ describe('parametri anteprima IVA aggregata', () => {
 
 describe('approvazione aggregata e cleanup TEST', () => {
   it("costruisce un'approvazione limitata a periodo, IDs, hash e scadenza", () => {
-    const preview = { dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
+    const preview = { versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
       snapshotHash: 'abc123', stato: 'DA_APPROVARE', abilitata: true };
     expect(payloadApprovazioneAggregata(preview, 60, '  verifica campione  ')).toEqual({
-      dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
+      versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documentoIds: [4, 8],
       snapshotHash: 'abc123', ttlMinuti: 60, motivo: 'verifica campione'
     });
   });
@@ -143,7 +143,7 @@ describe('approvazione aggregata e cleanup TEST', () => {
     expect(() => payloadApprovazioneAggregata(null, 60, 'ok')).toThrow();
     expect(() => payloadApprovazioneAggregata({ dal: '2026-07-01', al: '2026-09-30',
       documentoIds: [1], snapshotHash: 'h', stato: 'APPROVATA', abilitata: true }, 60, 'ok')).toThrow();
-    const p = { dal: '2026-07-01', al: '2026-09-30', documentoIds: [1],
+    const p = { versioneContratto: '2026-12-27.21', dal: '2026-07-01', al: '2026-09-30', documentoIds: [1],
       snapshotHash: 'h', stato: 'DA_APPROVARE', abilitata: true };
     expect(() => payloadApprovazioneAggregata({ ...p, abilitata: false }, 60, 'ok')).toThrow();
     expect(() => payloadApprovazioneAggregata(p, 4, 'ok')).toThrow();
