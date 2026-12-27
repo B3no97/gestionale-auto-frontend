@@ -49,4 +49,5 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     ],
   },
   { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
+  { title: 'Riferimenti', items: [{ label: 'Glossario', icon: 'book', path: '/admin/glossario' }] },
 ];
