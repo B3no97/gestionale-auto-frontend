@@ -75,6 +75,10 @@ interface ReviewDocument {
   versioneParserCorrente?: number;
   versioneRianalisiSnapshot?: number;
   snapshotStale?: boolean;
+  statoQuadratura?: 'COERENTE' | 'NON_COHERENTE' | 'STALE' | 'NON_RIANALIZZABILE';
+  differenzaConteggioDettaglioRiepilogo?: number;
+  differenzeAnalitiche?: any[];
+  anomalieQuadratura?: string[];
   rianalizzatoIl?: string | null;
   conteggioRigheDettaglio?: number;
   conteggioRiepiloghiIva?: number;
@@ -187,6 +191,11 @@ export class IvaRevisioneComponent implements OnInit {
   get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
   get eleggibiliMassiva(): number { return this.documenti.filter(d => d.eleggibileMassiva === true).length; }
   get documentiConEccezioni(): number { return this.documenti.filter(d => (d.eccezioniEleggibilita || []).length > 0).length; }
+  get quadratureCoerenti(): number { return this.documenti.filter(d => d.statoQuadratura === 'COERENTE').length; }
+  get quadratureNonCoerenti(): number { return this.documenti.filter(d => d.statoQuadratura === 'NON_COHERENTE').length; }
+  get quadratureStale(): number { return this.documenti.filter(d => d.statoQuadratura === 'STALE' || d.snapshotStale).length; }
+  get quadratureNonRianalizzabili(): number { return this.documenti.filter(d => d.statoQuadratura === 'NON_RIANALIZZABILE').length; }
+  get documentiConDifferenzeQuadratura(): number { return this.documenti.filter(d => (d.differenzaConteggioDettaglioRiepilogo || 0) !== 0 || (d.anomalieQuadratura || []).length > 0).length; }
   get haBozzeRegole(): boolean { return this.regoleIva.some(r => r.stato === 'BOZZA'); }
   get prossimaAzione(): string {
     if (this.caricamento || this.salvataggio) return 'Elaborazione in corso';
@@ -231,7 +240,9 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   quadraturaDocumento(doc: ReviewDocument): string {
-    if (doc.snapshotStale) return 'Snapshot parser obsoleto';
+    if (doc.statoQuadratura === 'STALE' || doc.snapshotStale) return 'Snapshot parser obsoleto';
+    if (doc.statoQuadratura === 'NON_RIANALIZZABILE') return 'Non rianalizzabile';
+    if (doc.statoQuadratura === 'NON_COHERENTE') return 'Quadratura non coerente';
     if (doc.righe.some(r => r.calcoloCoerente === false)) return 'Quadratura da verificare';
     if (doc.righe.length > 0 && doc.righe.every(r => r.calcoloCoerente === true)) return 'Quadratura coerente';
     return 'Quadratura non disponibile';
