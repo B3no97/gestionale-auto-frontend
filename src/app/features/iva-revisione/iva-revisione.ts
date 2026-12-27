@@ -488,8 +488,18 @@ export class IvaRevisioneComponent implements OnInit {
       if (!doc.anomalieQuadratura?.length && (doc.differenzeAnalitiche || []).some((g: any) => g?.coerente === false))
         codici.set('GRUPPO_IVA_NON_COHERENTE', (codici.get('GRUPPO_IVA_NON_COHERENTE') || 0) + 1);
     }
+    const documentiConDeltaConteggio = documenti.filter(d => (d.differenzaConteggioDettaglioRiepilogo || 0) !== 0);
+    const documentiConDeltaTotale = documenti.filter(d => d.differenzaTotale != null && Number(d.differenzaTotale) !== 0);
+    const deltaConteggioAggregato = documenti.reduce((sum, d) => sum + Number(d.differenzaConteggioDettaglioRiepilogo || 0), 0);
+    const deltaTotaleAggregato = documenti.reduce((sum, d) => sum + Number(d.differenzaTotale || 0), 0);
     return {
       documenti: documenti.length,
+      differenze: {
+        documentiConDeltaConteggio: documentiConDeltaConteggio.length,
+        deltaConteggioAggregato,
+        documentiConDeltaTotale: documentiConDeltaTotale.length,
+        deltaTotaleAggregato
+      },
       codici: [...codici.entries()].map(([codice, conteggio]) => ({ codice, conteggio })),
       componenti: [...componenti.entries()].map(([componente, conteggio]) => ({ componente, conteggio })),
       gruppiIva: [...gruppi.entries()].map(([chiave, conteggio]) => ({ chiave, conteggio }))
