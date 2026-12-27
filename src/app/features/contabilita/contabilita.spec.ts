@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContabilitaComponent } from './contabilita';
@@ -30,7 +31,7 @@ describe('ContabilitaComponent - prima nota e partitari isolati', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ContabilitaComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
