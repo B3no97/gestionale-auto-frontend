@@ -28,7 +28,7 @@
         </ol>
       </section>
 
-      <section class="fiscal-alert-panel" aria-labelledby="fiscal-alert-title">
+      <section class="fiscal-alert-panel" aria-labelledby="fiscal-alert-title" [attr.aria-busy]="caricamentoFiscale">
         <div class="fiscal-alert-heading">
           <div><p class="eyebrow">FISCALE E IVA</p><h2 id="fiscal-alert-title">Controlli del {{ periodoFiscale.etichetta }}</h2></div>
           <a routerLink="/admin/fiscale/periodo">Apri workspace fiscale →</a>
