@@ -24,7 +24,7 @@
 | IVA · Registrazioni IVA | `/admin/fiscale/registrazioni` | Route canonica; lavorazione collegata alla revisione |
 | IVA · Registro IVA | `/admin/fiscale/registri` | Route canonica |
 | IVA · Registro margine | `/admin/fiscale/registro-margine` | Alias funzionale temporaneo; confluirà nella vista Registri |
-| IVA · Simulazione trimestrale / Anteprima | `/admin/fiscale/liquidazione` | Destinazione UX prevista; API/anteprima preservate |
+| IVA · Simulazione trimestrale / Anteprima | `/admin/fiscale/liquidazione` | Integrata nella stessa pagina della liquidazione; `/admin/fiscale/anteprima` resta alias storico |
 | IVA · Liquidazione IVA | `/admin/fiscale/liquidazione` | Route canonica |
 | IVA · Registro F24 | `/admin/fiscale/f24` | Route canonica |
 | `/admin/iva` | `/admin/fiscale/registri` | Alias conservato |
@@ -37,6 +37,15 @@
 | Dashboard | `/admin/dashboard` | Aggiunto percorso operativo con CTA dirette |
 
 Le route canoniche della PR1 selezionano le sezioni esistenti tramite `route.data.sezione`. Non sono state rimosse API, azioni, enum o componenti di business. Le vecchie route `/admin/iva`, `/admin/iva-revisione`, `/admin/amministrazione` e `/admin/contabilita` restano alias/redirect.
+
+## Avanzamento PR4 — Registri, liquidazione, F24 e configurazione
+
+- Rimossa la barra a 8 tab che mescolava configurazione, registri, simulazione e liquidazione. Lo stepper è la navigazione principale.
+- Nel passo Registri le tre viste preesistenti (registro IVA ordinario, registrazioni IVA, movimenti del margine globale) sono raccolte in una sott navigazione accessibile; gli endpoint restano distinti e invariati.
+- Simulazione aggregata e liquidazione periodica sono ora nello stesso workspace e usano il trimestre condiviso; non esiste più un passaggio separato di anteprima. La route legacy `anteprima` atterra nello stesso workspace.
+- La liquidazione mostra esplicitamente le bozze come stime non ufficiali; il saldo ufficiale e il credito riportabile sono esposti soltanto per liquidazioni confermate.
+- F24: filtro per trimestre collegato / non collegati / tutti, ricerca, stato italiano e paginazione. La registrazione resta manuale e la validazione resta distinta dalla verifica bancaria.
+- Configurazione e classificazione veicoli sono raggiungibili come impostazioni secondarie dal passo Periodo.
 
 ## Avanzamento PR3 — Workspace Fiscale e revisione
 
