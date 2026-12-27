@@ -752,6 +752,41 @@ export class IvaComponent implements OnInit {
   paginaF24Precedente(): void { this.paginaF24 = Math.max(0, this.paginaF24 - 1); }
   paginaF24Successiva(): void { this.paginaF24 = Math.min(this.numeroPagineF24 - 1, this.paginaF24 + 1); }
 
+  etichettaStatoVerifica(stato: 'DA_VERIFICARE' | 'VALIDATO'): string {
+    return stato === 'VALIDATO' ? 'Verificato' : 'Da verificare';
+  }
+
+  etichettaStatoOperazione(stato: OperazioneMargine['stato']): string {
+    if (stato === 'VALIDATA') return 'Validata';
+    if (stato === 'STORNATA') return 'Stornata';
+    return 'Da verificare';
+  }
+
+  etichettaStatoRegistrazione(stato: RegistrazioneIva['stato']): string {
+    if (stato === 'VALIDATA') return 'IVA confermata';
+    if (stato === 'CONTABILIZZATA') return 'Contabilizzata';
+    if (stato === 'STORNATA') return 'Stornata';
+    return 'Da verificare';
+  }
+
+  etichettaTrattamentoIva(trattamento: TrattamentoIva | TrattamentoRigaIva | string | null | undefined): string {
+    if (trattamento === 'REGIME_MARGINE') return 'Regime del margine';
+    if (trattamento === 'ORDINARIO') return 'Ordinario';
+    if (trattamento === 'ESENTE') return 'Esente';
+    if (trattamento === 'NON_IMPONIBILE') return 'Non imponibile';
+    if (trattamento === 'FUORI_CAMPO') return 'Fuori campo IVA';
+    if (trattamento === 'REVERSE_CHARGE') return 'Inversione contabile';
+    if (trattamento === 'ALTRO') return 'Altro';
+    return 'Da verificare';
+  }
+
+  etichettaStatoVeicolo(stato: string): string {
+    if (stato === 'ATTIVO') return 'Attivo';
+    if (stato === 'VENDUTO') return 'Venduto';
+    if (stato === 'DISMESSO') return 'Dismesso';
+    return stato || 'Non specificato';
+  }
+
   etichettaStatoF24(stato: MovimentoF24['stato']): string {
     if (stato === 'DA_VERIFICARE') return 'Da verificare';
     if (stato === 'VALIDATO') return 'Validato';
