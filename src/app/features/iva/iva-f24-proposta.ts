@@ -84,6 +84,6 @@ export function propostaF24Trimestrale(
   return {
     disponibile: true, trimestre: quarter, anno: year, codiceTributo: code, scadenza: iso(due),
     importoBase: amount, interesseTrimestrale: interest, totaleProposto: arrotondaEuro(amount + interest),
-    regime, nota
+    regime, nota: note
   };
 }
