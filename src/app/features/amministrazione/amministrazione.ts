@@ -247,10 +247,10 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
     const primo = elementi[0];
     const ultimo = elementi[elementi.length - 1];
-    if (event.shiftKey && document.activeElement === primo) {
+    if (event.shiftKey && (document.activeElement === primo || document.activeElement === this.dettaglioDrawer.nativeElement)) {
       event.preventDefault();
       ultimo.focus();
-    } else if (!event.shiftKey && document.activeElement === ultimo) {
+    } else if (!event.shiftKey && (document.activeElement === ultimo || document.activeElement === this.dettaglioDrawer.nativeElement)) {
       event.preventDefault();
       primo.focus();
     }
