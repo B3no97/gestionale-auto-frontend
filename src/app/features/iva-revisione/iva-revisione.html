@@ -96,8 +96,9 @@
       <span>{{ anteprimaDelegata.totali.documentiDistinti ?? anteprimaDelegata.totali.documenti }} documenti distinti</span>
       <span>{{ anteprimaDelegata.totali.riepiloghiIva ?? '—' }} riepiloghi IVA distinti</span>
       <span>{{ anteprimaDelegata.totali.righeEconomiche ?? '—' }} righe economiche</span>
-      <span>Imponibile attribuito: {{ anteprimaDelegata.totali.imponibileEconomicoAttribuito | number:'1.2-2' }} €</span>
+      <span>Imponibile attribuito (al netto IVA): {{ anteprimaDelegata.totali.imponibileEconomicoAttribuito | number:'1.2-2' }} €</span>
       <span>IVA attribuita: {{ anteprimaDelegata.totali.impostaEconomicaAttribuita | number:'1.2-2' }} €</span>
+      <span>Totale lordo economico attribuito: {{ anteprimaDelegata.totali.totaleLordoEconomicoAttribuito | number:'1.2-2' }} €</span>
       <span>Totale documenti univoci: {{ anteprimaDelegata.totali.totaleDocumentiUnivoci | number:'1.2-2' }} €</span>
       <span>{{ anteprimaDelegata.totali.documentiConCategorieMultiple ?? '—' }} documenti in più categorie</span>
       <span>{{ anteprimaDelegata.totali.gruppi }} gruppi economici</span>
@@ -111,7 +112,7 @@
     <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Gruppi delegati, trattamento proposto ed effetto economico</h3>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
       <table>
-        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile attribuito €</th><th>IVA attribuita €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
+        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile (netto IVA) €</th><th>IVA attribuita €</th><th>Totale lordo (imponibile + IVA) €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
             <td><strong>{{ gruppo.categoria }}</strong></td>
@@ -123,6 +124,7 @@
             <td>{{ (gruppo.descrizioniNormalizzate || []).join(' · ') || 'non disponibile' }}</td>
             <td>{{ gruppo.imponibileXml | number:'1.2-2' }}</td>
             <td>{{ gruppo.impostaXml | number:'1.2-2' }}</td>
+            <td>{{ gruppo.totaleLordoXml | number:'1.2-2' }}</td>
             <td>{{ gruppo.trattamentoProposto }}</td>
             <td>{{ gruppo.effettoCredito }}</td>
             <td>{{ gruppo.effettoMargine }}</td>
