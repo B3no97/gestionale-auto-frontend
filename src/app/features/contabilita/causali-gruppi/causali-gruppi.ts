@@ -14,6 +14,7 @@ interface GruppoCausale {
   bloccati: number;
   totaleAggregato: number;
   valuta: string;
+  fingerprint: string;
   causaleSuggeritaId: number | null;
   causaleSuggeritaCodice: string | null;
   esempiAggregati: string[];
@@ -110,7 +111,7 @@ export class CausaliGruppiComponent implements OnInit {
     try {
       this.anteprima = await firstValueFrom(this.http.post<Anteprima>(
         this.api + '/causali/gruppi/anteprima',
-        { chiaveGruppo: this.gruppo.chiave, causaleId: causale.id, versioneCausale: causale.versione, documentiAttesi: this.gruppo.documenti }
+        { chiaveGruppo: this.gruppo.chiave, causaleId: causale.id, versioneCausale: causale.versione, documentiAttesi: this.gruppo.documenti, fingerprintGruppo: this.gruppo.fingerprint }
       ));
       this.passo = 2;
       this.decisione = null;
