@@ -1,4 +1,4 @@
-export type RegimeVersamentoTrimestrale = 'DA_CONFERMARE' | 'OPZIONE_ART7_DPR542' | 'SPECIALE_ART74_DPR633';
+export type RegimeVersamentoTrimestrale = 'DA_CONFERMARE' | 'OPZIONE_ART7_DPR542' | 'SPECIALE_ART74_COMMA4';
 
 export interface PropostaF24Iva {
   disponibile: boolean;
@@ -33,7 +33,7 @@ function iso(date: Date): string {
  */
 export function propostaF24Trimestrale(
   dal: string, al: string, importoDaVersare: number | null | undefined,
-  regime: RegimeVersamentoTrimestrale
+  regime: RegimeVersamentoTrimestrale, debitoDifferitoPrecedente = 0
 ): PropostaF24Iva | null {
   if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dal) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(al)) return null;
   const start = new Date(dal + 'T12:00:00');
@@ -46,12 +46,19 @@ export function propostaF24Trimestrale(
   const expectedEnd = new Date(year, firstMonth + 3, 0, 12);
   if (start.getTime() !== expectedStart.getTime() || end.getTime() !== expectedEnd.getTime()) return null;
 
-  const amount = importoDaVersare == null || !Number.isFinite(importoDaVersare)
+  const currentAmount = importoDaVersare == null || !Number.isFinite(importoDaVersare)
     ? 0 : arrotondaEuro(Math.max(0, importoDaVersare));
+  const carried = Number.isFinite(debitoDifferitoPrecedente) ? arrotondaEuro(Math.max(0, debitoDifferitoPrecedente)) : 0;
+  const amount = arrotondaEuro(currentAmount + carried);
   if (regime === 'DA_CONFERMARE') return {
     disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
     importoBase: amount, interesseTrimestrale: 0, totaleProposto: amount, regime,
-    nota: 'Prima di proporre codice e scadenza, il commercialista deve confermare se la periodicità trimestrale deriva dall’opzione ex art. 7 DPR 542/1999 o da un regime speciale ex art. 74 DPR 633/1972.'
+    nota: 'Prima di proporre codice e scadenza, il commercialista deve confermare se la periodicità trimestrale deriva dall’opzione ex art. 7 DPR 542/1999 o da un regime speciale ex art. 74, comma 4, DPR 633/1972.'
+  };
+  if (regime === 'OPZIONE_ART7_DPR542' && quarter <= 2 && amount > 0 && amount <= 100) return {
+    disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
+    importoBase: amount, interesseTrimestrale: 0, totaleProposto: amount, regime,
+    nota: 'Debito non superiore a 100 euro: il versamento è differito al trimestre successivo e comunque entro il 16 novembre. Il prospetto non emette F24; riportare questo importo nel campo debito differito del trimestre successivo.'
   };
   if (amount <= 0) return {
     disponibile: false, trimestre: quarter, anno: year, codiceTributo: null, scadenza: null,
