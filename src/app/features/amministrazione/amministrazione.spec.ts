@@ -184,6 +184,24 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     attiva({});
   });
 
+  it('carica lo storico IVA nel drawer quando il documento ha una registrazione', () => {
+    const documento = {
+      id: 12, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO',
+      dataDocumento: '2026-12-01', valuta: 'EUR'
+    } as any;
+    component.registrazioniIva.set(12, {
+      id: 77, documentoId: 12, dataRegistrazione: '2026-12-01',
+      direzione: 'ACQUISTO', stato: 'DA_VERIFICARE', righe: []
+    } as any);
+    spyOn(component, 'caricaAllegati').and.resolveTo();
+    const storico = spyOn(component, 'caricaEventiIva').and.resolveTo();
+
+    component.apriDettaglioDocumento(documento);
+
+    expect(storico).toHaveBeenCalledOnceWith(77);
+    expect(component.documentoDettaglio).toBe(documento);
+  });
+
   it('filtra e pagina separatamente i documenti attivi e archiviati', () => {
     component.documenti = Array.from({ length: 23 }, (_, i) => ({
       id: i + 1, tipo: 'FATTURA_ACQUISTO', stato: i === 22 ? 'ARCHIVIATO' : 'REGISTRATO',
