@@ -53,7 +53,7 @@ describe('PeriodoFiscaleService', () => {
     expect(service.opzioni.some(option => option.value === '2027-T4' && option.label === 'T4 2027')).toBeTrue();
   });
 
-  it('updates selector only after NavigationEnd confirms the URL change', () => {
+  it('updates the shared selector immediately and reconciles it with NavigationEnd', () => {
     const service = TestBed.inject(PeriodoFiscaleService);
     routerUrl = '/admin/fiscale/revisione-fatture?periodo=2027-T4';
     navigaA(routerUrl);
@@ -63,7 +63,9 @@ describe('PeriodoFiscaleService', () => {
     expect(navigate).toHaveBeenCalledWith([], {
       queryParams: { periodo: '2026-T3' }, queryParamsHandling: 'merge', replaceUrl: true
     });
-    expect(service.periodo()).toBe('2027-T4');
+    expect(service.periodo()).toBe('2026-T3');
+    expect(service.etichetta).toBe('T3 2026');
+    expect(service.intervallo().dal).toBe('2026-07-01');
 
     navigaA('/admin/fiscale/revisione-fatture?periodo=2026-T3');
     expect(service.periodo()).toBe('2026-T3');
