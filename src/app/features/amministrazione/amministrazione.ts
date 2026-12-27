@@ -303,18 +303,22 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
 
+  get codaImportazioniVisibili(): ElementoCodaImportazione[] {
+    const batch = this.filtroBatchCoda.trim().toLowerCase();
+    return this.codaImportazioni.filter(item => !batch || (item.batchId || '').toLowerCase().includes(batch));
+  }
   importazioniPerDocumento(documentoId: number): ImportazioneCodaView[] {
     return this.importazioniPersistenti.filter(item => item.documentoId === documentoId);
   }
   origineDocumento(documento: Documento): 'ZIP' | 'IMPORTAZIONE_STORICA' | 'MANUALE' {
     const coda = this.importazioniPerDocumento(documento.id);
     if (!coda.length) return 'MANUALE';
-    return coda.some(item => item.preview?.campiDocumento?.['_vectoOrigine'] === 'ZIP')
+    return coda.some(item => item.origine === 'ZIP' || item.preview?.campiDocumento?.['_vectoOrigine'] === 'ZIP')
       ? 'ZIP' : 'IMPORTAZIONE_STORICA';
   }
   batchDocumento(documento: Documento): string {
     return this.importazioniPerDocumento(documento.id)
-      .map(item => item.preview?.campiDocumento?.['_vectoBatchId'])
+      .map(item => item.batchId || item.preview?.campiDocumento?.['_vectoBatchId'])
       .find((value): value is string => typeof value === 'string' && !!value) || '';
   }
   private idsArchiviabiliSelezionabili(): number[] {
