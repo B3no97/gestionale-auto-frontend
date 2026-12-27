@@ -1,4 +1,6 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
 
 export interface IntervalloFiscale {
   dal: string;
@@ -10,7 +12,18 @@ export interface IntervalloFiscale {
 @Injectable({ providedIn: 'root' })
 export class PeriodoFiscaleService {
   private readonly storageKey = 'vecto.periodo-fiscale';
+  private readonly router = inject(Router);
   readonly periodo = signal(this.leggiPeriodo());
+
+  constructor() {
+    this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(() => {
+      const daUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodoFiscale');
+      if (daUrl && /^\\d{4}-T[1-4]$/.test(daUrl) && daUrl !== this.periodo()) {
+        this.periodo.set(daUrl);
+        this.salvaPeriodo(daUrl);
+      }
+    });
+  }
   readonly intervallo = computed<IntervalloFiscale>(() => {
     const [annoRaw, trimestreRaw] = this.periodo().split('-T');
     const anno = Number(annoRaw);
@@ -27,11 +40,8 @@ export class PeriodoFiscaleService {
   imposta(valore: string): void {
     if (!/^\d{4}-T[1-4]$/.test(valore)) return;
     this.periodo.set(valore);
-    try {
-      if (typeof localStorage !== 'undefined') localStorage.setItem(this.storageKey, valore);
-    } catch {
-      // La preferenza resta in memoria se lo storage del browser non è disponibile.
-    }
+    this.salvaPeriodo(valore);
+    void this.router.navigate([], { queryParams: { periodoFiscale: valore }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   get etichetta(): string {
@@ -39,7 +49,17 @@ export class PeriodoFiscaleService {
     return `T${trimestre} ${anno}`;
   }
 
+  private salvaPeriodo(valore: string): void {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(this.storageKey, valore);
+    } catch {
+      // La preferenza resta in memoria se lo storage del browser non è disponibile.
+    }
+  }
+
   private leggiPeriodo(): string {
+    const daUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodoFiscale');
+    if (daUrl && /^\\d{4}-T[1-4]$/.test(daUrl)) return daUrl;
     try {
       const salvato = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
       if (salvato && /^\d{4}-T[1-4]$/.test(salvato)) return salvato;
