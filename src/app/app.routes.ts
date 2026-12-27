@@ -114,6 +114,7 @@ export const routes: Routes = [
             { path: 'prima-nota', sezione: 'prima-nota' },
             { path: 'partitari', sezione: 'partitario' },
             { path: 'bilancio', sezione: 'bilancio' },
+            { path: 'scadenze', sezione: 'scadenze' },
             { path: 'periodi', sezione: 'periodi' }
           ].map(({ path, sezione }) => ({
             path,
