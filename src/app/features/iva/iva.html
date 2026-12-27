@@ -97,6 +97,43 @@
         <p class="helper">Conteggi persistenti: prima {{ test.conteggi.prima }} · fixture temporanee {{ test.conteggi.creatiInMemoria }} · dopo {{ test.conteggi.dopo }}. {{ test.nota }}</p>
       </ng-container>
     </section>
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Cleanup reversibile documenti TEST</h2>
+          <p>Anteprima conteggi, blocchi sui collegamenti attivi e hash di controllo prima dell'archiviazione.</p>
+        </div>
+        <button type="button" class="secondary" (click)="anteprimaCleanupTest()" [disabled]="cleanupTestInCaricamento">
+          {{ cleanupTestInCaricamento ? 'Calcolo…' : 'Calcola conteggi TEST' }}
+        </button>
+      </div>
+      <div class="notice warning">Operazione disponibile solo per record il cui numero o descrizione inizia con TEST-. Archiviazione logica e reversibile, non cancellazione fisica. Non esegue cleanup automatico all'apertura della pagina.</div>
+      <ng-container *ngIf="cleanupTestAnteprima as c">
+        <div class="summary-grid">
+          <div><small>Documenti TEST totali</small><strong>{{ c.conteggi.documentiTestTotali }}</strong></div>
+          <div><small>Da archiviare</small><strong>{{ c.conteggi.daArchiviare }}</strong></div>
+          <div><small>Già archiviati</small><strong>{{ c.conteggi.giaArchiviati }}</strong></div>
+          <div><small>Eleggibili</small><strong>{{ c.conteggi.eleggibili }}</strong></div>
+          <div><small>Bloccati</small><strong>{{ c.conteggi.bloccati }}</strong></div>
+          <div><small>Registrazioni / attive</small><strong>{{ c.conteggi.registrazioniCollegate }} / {{ c.conteggi.registrazioniAttive }}</strong></div>
+          <div><small>Operazioni margine / attive</small><strong>{{ c.conteggi.operazioniMargineCollegate }} / {{ c.conteggi.operazioniMargineAttive }}</strong></div>
+          <div><small>Prima nota / attive</small><strong>{{ c.conteggi.primeNoteCollegate }} / {{ c.conteggi.primeNoteAttive }}</strong></div>
+        </div>
+        <p class="helper">Hash conteggi: {{ c.snapshotHash }}</p>
+        <div class="form-actions">
+          <button type="button" class="primary" (click)="eseguiCleanupTest()"
+            [disabled]="salvataggio || !c.documentoIdsEleggibili?.length || c.conteggi.bloccati > 0">
+            Archivia solo TEST eleggibili
+          </button>
+        </div>
+        <h3>Documenti TEST già archiviati</h3>
+        <ul>
+          <li *ngFor="let id of c.documentoIdsArchiviati">
+            Documento TEST #{{ id }}
+            <button type="button" class="file-link" (click)="ripristinaDocumentoTest(id)" [disabled]="salvataggio">Ripristina</button>
+          </li>
+        </ul>
+      </ng-container>
+    </section>
   </ng-container>
 
   <nav class="tabs fiscal-subnav" aria-label="Viste dei registri"
@@ -524,6 +561,40 @@
     </section>
 
     <ng-container *ngIf="anteprimaAggregata as p">
+      <section class="panel">
+        <div class="section-heading">
+          <div><h2>Approvazione esplicita dell'anteprima aggregata</h2>
+            <p>Autorizzazione limitata a periodo, documenti e hash esatti. Scade automaticamente e viene invalidata se cambia un documento incluso.</p>
+          </div>
+        </div>
+        <div class="notice warning">
+          Approvare non valida le fatture: consente solo ai passaggi successivi di verificare uno snapshot approvato. Le registrazioni restano da classificare e validare singolarmente.
+        </div>
+        <div class="summary-grid" *ngIf="approvazioneAggregataAnteprima as a">
+          <div><small>Documenti inclusi</small><strong>{{ a.documenti }}</strong></div>
+          <div><small>Stato</small><strong>{{ a.stato }}</strong></div>
+          <div><small>Hash snapshot</small><strong>{{ a.snapshotHash | slice:0:16 }}…</strong></div>
+          <div><small>Periodo</small><strong>{{ a.dal }} – {{ a.al }}</strong></div>
+        </div>
+        <p class="helper" *ngIf="approvazioneAggregataAnteprima?.dettaglio?.length">
+          Approvazione: {{ approvazioneAggregataAnteprima.dettaglio[0].approvalId || '—' }} ·
+          scadenza: {{ approvazioneAggregataAnteprima.dettaglio[0].expiresAt || 'non approvata' }}
+        </p>
+        <div class="form-actions">
+          <label>Validità (minuti)
+            <input type="number" name="ttlApprovazione" min="5" max="1440" step="5" [(ngModel)]="ttlApprovazioneAggregataMinuti">
+          </label>
+          <button type="button" class="primary" (click)="approvaAnteprimaAggregata()"
+            [disabled]="salvataggio || !approvazioneAggregataAnteprima?.snapshotHash || approvazioneAggregataAnteprima?.stato === 'APPROVATA'">
+            Approva questo snapshot
+          </button>
+          <button type="button" class="secondary" (click)="revocaApprovazioneAggregata()"
+            [disabled]="salvataggio || approvazioneAggregataAnteprima?.stato !== 'APPROVATA'">
+            Revoca approvazione
+          </button>
+        </div>
+        <p class="helper">La motivazione è obbligatoria. Ogni approvazione e revoca viene registrata nell'audit dei documenti inclusi.</p>
+      </section>
       <section class="panel">
         <div class="section-heading"><div><h2>Quadratura e conteggi del periodo</h2><p>{{ p.dal | date:'dd/MM/yyyy' }} – {{ p.al | date:'dd/MM/yyyy' }}</p></div></div>
         <div class="notice" [class.success]="p.quadraturaXmlAggregataCoerente" [class.warning]="!p.quadraturaXmlAggregataCoerente">
