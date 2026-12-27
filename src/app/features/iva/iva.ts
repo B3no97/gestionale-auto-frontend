@@ -28,7 +28,7 @@ export function parametriAnteprimaAggregata(dal: string, al: string, riporto: nu
 }
 
 export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, motivo: string): Record<string, any> {
-  if (preview?.versioneContratto !== '2026-12-27.21' || !preview?.snapshotHash || !preview?.dal || !preview?.al
+  if (preview?.versioneContratto !== environment.apiContractVersion || !preview?.snapshotHash || !preview?.dal || !preview?.al
       || !Array.isArray(preview.documentoIds) || preview.documentoIds.length === 0
       || preview.stato === 'APPROVATA' || preview.abilitata !== true) {
     throw new Error('Anteprima aggregata assente, vuota o già approvata.');
@@ -37,7 +37,7 @@ export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, mo
     throw new Error('La validità deve essere compresa tra 5 e 1440 minuti.');
   }
   if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
-  return { versioneContratto: '2026-12-27.21', dal: preview.dal, al: preview.al, documentoIds: [...preview.documentoIds],
+  return { versioneContratto: environment.apiContractVersion, dal: preview.dal, al: preview.al, documentoIds: [...preview.documentoIds],
     snapshotHash: preview.snapshotHash, ttlMinuti, motivo: motivo.trim() };
 }
 
@@ -297,7 +297,7 @@ export class IvaComponent implements OnInit {
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   readonly versioneFrontend = environment.apiContractVersion;
-  /** Gate deliberatamente chiuso finché Muse e Simone non verificano il runtime .21. */
+  /** Gate deliberatamente chiuso finché Muse e Simone non verificano il runtime backend. */
   readonly approvazioneAggregataVerificaMuseSimone = false;
   private inizializzato = false;
   private ultimoPeriodo = '';
@@ -795,8 +795,8 @@ export class IvaComponent implements OnInit {
         ) }
       ));
       if (generazione !== this.anteprimaGenerazione || periodo !== this.periodoFiscale.periodo()) return;
-      if (risultato?.versioneEndpoint !== '2026-12-27.21'
-          || risultato?.versioneContratto !== '2026-12-27.21'
+      if (risultato?.versioneEndpoint !== environment.apiContractVersion
+          || risultato?.versioneContratto !== environment.apiContractVersion
           || risultato?.dal !== dal || risultato?.al !== al) {
         this.anteprimaAggregata = null;
         this.approvazioneAggregataAnteprima = null;
@@ -830,8 +830,8 @@ export class IvaComponent implements OnInit {
         `${this.apiUrl}/iva/revisione/anteprima-aggregata/approvazione`,
         { params: { dal, al } }
       ));
-      if (risultato?.versioneEndpoint !== '2026-12-27.21'
-          || risultato?.versioneContratto !== '2026-12-27.21'
+      if (risultato?.versioneEndpoint !== environment.apiContractVersion
+          || risultato?.versioneContratto !== environment.apiContractVersion
           || risultato?.dal !== dal || risultato?.al !== al) {
         this.approvazioneAggregataAnteprima = null;
         this.approvazioneAggregata = null;
