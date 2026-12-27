@@ -179,10 +179,34 @@
           <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" step="0.01"></label>
           <label>Valuta<input name="valutaImport" [(ngModel)]="nuovoDocumento.valuta" maxlength="3"></label>
           <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="nuovoDocumento.descrizione" rows="2"></textarea></label>
+          <div class="wide extraction-details">
+            <h3>Struttura fiscale del documento</h3>
+            <p>1 documento distinto · {{ preview.righe.length }} righe <strong>DettaglioLinee</strong> · {{ preview.riepiloghiIva.length }} righe <strong>DatiRiepilogo</strong>. Le due strutture non sono intercambiabili e i conteggi non rappresentano il numero di fatture.</p>
+          </div>
           <div class="wide extraction-details" *ngIf="preview.righe.length">
-            <h3>Righe fattura riconosciute ({{ preview.righe.length }})</h3>
-            <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne"><table><thead><tr><th>Descrizione</th><th>Quantità</th><th>Prezzo</th><th>IVA</th></tr></thead>
-              <tbody><tr *ngFor="let riga of preview.righe"><td>{{ riga['descrizione'] || '—' }}</td><td>{{ riga['quantita'] || '—' }}</td><td>{{ riga['prezzoTotale'] || '—' }}</td><td>{{ riga['aliquotaIva'] || '—' }}%</td></tr></tbody></table></div>
+            <h3>DettaglioLinee XML ({{ preview.righe.length }} righe)</h3>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="DettaglioLinee XML; scorrere orizzontalmente per tutte le colonne">
+              <table><thead><tr><th>Numero linea</th><th>Descrizione</th><th>Quantità</th><th>Prezzo unitario</th><th>Prezzo totale</th><th>Aliquota IVA</th><th>Natura</th></tr></thead>
+                <tbody><tr *ngFor="let riga of preview.righe">
+                  <td>{{ riga['numero'] || '—' }}</td><td>{{ riga['descrizione'] || '—' }}</td>
+                  <td>{{ riga['quantita'] || '—' }}</td><td>{{ riga['prezzoUnitario'] || '—' }}</td>
+                  <td>{{ riga['prezzoTotale'] || '—' }}</td><td>{{ riga['aliquotaIva'] || '—' }}%</td><td>{{ riga['natura'] || '—' }}</td>
+                </tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="wide extraction-details" *ngIf="preview.riepiloghiIva.length">
+            <h3>DatiRiepilogo XML ({{ preview.riepiloghiIva.length }} riepiloghi IVA)</h3>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="DatiRiepilogo XML; scorrere orizzontalmente per tutte le colonne">
+              <table><thead><tr><th>Aliquota IVA</th><th>Natura</th><th>Imponibile</th><th>Imposta</th><th>Spese accessorie</th><th>Arrotondamento</th><th>Riferimento normativo</th></tr></thead>
+                <tbody><tr *ngFor="let riepilogo of preview.riepiloghiIva">
+                  <td>{{ riepilogo['aliquotaIva'] || '—' }}%</td><td>{{ riepilogo['natura'] || '—' }}</td>
+                  <td>{{ riepilogo['imponibile'] || '—' }}</td><td>{{ riepilogo['imposta'] || '—' }}</td>
+                  <td>{{ riepilogo['speseAccessorie'] || '—' }}</td><td>{{ riepilogo['arrotondamento'] || '—' }}</td>
+                  <td>{{ riepilogo['riferimentoNormativo'] || '—' }}</td>
+                </tr></tbody>
+              </table>
+            </div>
           </div>
           <div class="wide extraction-details" *ngIf="preview.pagamenti.length">
             <h3>Pagamenti riconosciuti</h3>
