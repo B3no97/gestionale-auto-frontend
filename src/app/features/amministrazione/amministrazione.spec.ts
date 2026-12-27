@@ -336,8 +336,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.anteprimaArchiviazioneCoda?.archiviabili).toBe(2);
   });
 
-  it('mostra conteggi ZIP prima di acquisire e non persiste se l’utente annulla', async () => {
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
+  it('mostra i conteggi ZIP nella modale interna e non acquisisce prima della conferma', async () => {
     const post = spyOn((component as any).http, 'post').and.returnValue(of({
       sha256Archivio: 'sha-zip', entries: 100, fileXml: 50, metadataIgnorati: 50,
       documentiAnalizzati: 50, errori: 0, elementi: []
@@ -346,9 +345,11 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     const input = document.createElement('input');
     Object.defineProperty(input, 'files', { value: [file] });
     await component.analizzaFileImportazione({ target: input } as any);
-    expect(confirm).toHaveBeenCalled();
-    expect(confirm.calls.mostRecent().args[0]).toContain('50 XML');
-    expect(confirm.calls.mostRecent().args[0]).toContain('50 metadati ignorati');
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.title).toContain('ZIP');
+    expect(options.summary?.find(x => x.label === 'File XML')?.value).toBe('50');
+    expect(options.summary?.find(x => x.label === 'Metadati ignorati')?.value).toBe('50');
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.calls.first().args[0]).toContain('/importazioni/anteprima-zip-riepilogo');
   });
