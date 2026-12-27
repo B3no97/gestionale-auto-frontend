@@ -1,7 +1,7 @@
-import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml } from './iva-revisione';
+import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit } from './iva-revisione';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 
 describe('classificazione IVA XML', () => {
   it('propone il registro margine soltanto per Natura N5', () => {
@@ -33,6 +33,50 @@ describe('periodi revisione IVA', () => {
   });
 });
 
+describe('compatibilità audit legacy', () => {
+  it('accetta un payload legacy valido anche se manca versioneEndpoint', () => {
+    const audit = valutaCompatibilitaAudit({
+      statoAudit: 'COMPLETATO',
+      anomalie: [{ codice: 'TEST', conteggio: 1 }],
+      conteggi: { documenti: 1 }
+    });
+    expect(audit.completato).toBeTrue();
+    expect(audit.compatibilita).toBe('PAYLOAD_LEGACY_COMPATIBILE');
+    expect(audit.versione).toContain('non esposta');
+    expect(audit.anomalie.length).toBe(1);
+  });
+
+  it('accetta una versione precedente se il contratto dati è compatibile', () => {
+    const audit = valutaCompatibilitaAudit({
+      statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.2',
+      anomalie: [], conteggi: { documenti: 0 }
+    });
+    expect(audit.completato).toBeTrue();
+    expect(audit.compatibilita).toBe('VERSIONE_PRECEDENTE_COMPATIBILE');
+  });
+
+  it('rifiuta HTTP 200 con payload strutturalmente incompleto', () => {
+    const audit = valutaCompatibilitaAudit({ statoAudit: 'COMPLETATO', versioneEndpoint: '2026-12-27.3' });
+    expect(audit.completato).toBeFalse();
+    expect(audit.compatibilita).toBe('PAYLOAD_NON_COMPATIBILE');
+    expect(audit.conteggi).toBeNull();
+  });
+});
+
+describe('fallback espliciti preview parser', () => {
+  it('non trasforma campi mancanti del backend legacy in zeri', () => {
+    const componente = Object.create(IvaRevisioneComponent.prototype) as any;
+    const preview = componente.normalizzaPreviewRianalisi({ stale: 50, analizzati: 50 });
+    expect(preview.analizzati).toBe(50);
+    expect(preview.differenzeReali).toBeNull();
+    expect(preview.rumoreTecnico).toBeNull();
+    expect(preview.snapshotParserObsoleti).toBeNull();
+    expect(preview.hashMancantiODiversi).toBeNull();
+    expect(preview.campiNonEsposti).toContain('differenzeReali');
+    expect(preview.staleLegacy).toBe(50);
+  });
+});
+
 describe('pulizia documenti sintetici', () => {
   it('consente l’azione soltanto per identificativi esplicitamente TEST-', () => {
     expect(documentoEsplicitamenteTest('TEST-IVA-20261226-V1')).toBeTrue();
@@ -46,7 +90,8 @@ describe('workspace fiscale trimestrale', () => {
   it('conserva il trimestre selezionato e calcola le date solari corrette', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] });
     const servizio = TestBed.inject(PeriodoFiscaleService);
-    await servizio.imposta('2026-T3');
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/?periodo=2026-T3');
     expect(servizio.periodo()).toBe('2026-T3');
     expect(servizio.intervallo()).toEqual({
       anno: 2026, trimestre: 3, dal: '2026-07-01', al: '2026-09-30'
