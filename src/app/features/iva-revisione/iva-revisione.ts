@@ -477,13 +477,16 @@ export class IvaRevisioneComponent implements OnInit {
         codici.set(codice, (codici.get(codice) || 0) + 1);
       }
       if (doc.differenzaTotale != null && Number(doc.differenzaTotale) !== 0)
-        componenti.set('TOTALE_DOCUMENTO', (componenti.get('TOTALE_DOCUMENTO') || 0) + 1);
+        componenti.set('TOTALE_DOCUMENTO_VS_COMPONENTI', (componenti.get('TOTALE_DOCUMENTO_VS_COMPONENTI') || 0) + 1);
       for (const gruppo of doc.differenzeAnalitiche || []) {
         if (gruppo?.coerente === false) {
+          componenti.set('DETTAGLIO_LINEE_VS_RIEPILOGHI', (componenti.get('DETTAGLIO_LINEE_VS_RIEPILOGHI') || 0) + 1);
           const key = String(gruppo.chiave || 'GRUPPO_IVA_NON_CLASSIFICATO');
           gruppi.set(key, (gruppi.get(key) || 0) + 1);
         }
       }
+      if (!doc.anomalieQuadratura?.length && (doc.differenzeAnalitiche || []).some((g: any) => g?.coerente === false))
+        codici.set('GRUPPO_IVA_NON_COHERENTE', (codici.get('GRUPPO_IVA_NON_COHERENTE') || 0) + 1);
     }
     return {
       documenti: documenti.length,
