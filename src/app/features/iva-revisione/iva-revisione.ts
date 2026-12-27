@@ -226,7 +226,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
       imponibile: Number(group.imponibile.toFixed(2)), imposta: Number(group.imposta.toFixed(2)),
       impostaDetraibileConfermata: group.detraibileConosciuta ? Number(group.detraibile.toFixed(2)) : null,
       righeDetraibilitaDaDecidere: group.righeDetraibilitaDaDecidere,
-      decisioniSimone: group.decisioniSimone, incertezze: group.incertezze, effettoLiquidazione, direzioni
+      decisioniSimone: group.decisioniSimone, incertezze: group.incertezze, effettoLiquidazione, direzioni: directions
     } as GruppoAnteprimaEconomica;
   }).sort((a, b) => a.categoria.localeCompare(b.categoria) || a.tipologiaSpeciale.localeCompare(b.tipologiaSpeciale));
 }
