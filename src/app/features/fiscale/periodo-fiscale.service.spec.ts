@@ -20,6 +20,11 @@ describe('PeriodoFiscaleService', () => {
   });
 
   it('uses a single quarter/year value and persists it in the URL', () => {
+    query.next(convertToParamMap({ periodo: '2027-T4' }));
+    TestBed.overrideProvider(Router, { useValue: {
+      routerState: { root: { queryParamMap: query.asObservable() }, snapshot: { root: { queryParamMap: query.value } } },
+      navigate
+    }});
     const service = TestBed.inject(PeriodoFiscaleService);
     const primaDelCambio = service.periodo();
     service.imposta('2026-T3');
