@@ -480,21 +480,13 @@ describe('contratto UI Campione T3', () => {
     expect(component.anteprimaEconomicaAbilitata).toBeTrue();
   });
 
-  it('invia la conferma esclusivamente alla route campione e mantiene applicato=false', async () => {
+  it('blocca ogni scrittura di esempio da documenti live finché non autorizzata', async () => {
     const { component, http } = creaComponenteConHttp();
     await component.confermaCampioneT3();
-
-    expect(http.post.calls.argsFor(0)[0]).toBe(
-      'https://backend.example/api/iva/campione-t3/documenti/42/conferma-campione'
-    );
-    expect(http.post.calls.argsFor(0)[1]).toEqual(jasmine.objectContaining({
-      ruoloPratica: 'ACQUISTO',
-      classificazione: 'CAMPIONE_T3_DA_VALUTARE',
-      trattamento: 'NON_APPLICATO'
-    }));
-    expect(component.campioneT3Conferma).toEqual({ origine: 'CAMPIONE_T3', applicato: false });
-  });
-});
+    expect(http.post).not.toHaveBeenCalled();
+    expect(component.campioneT3Conferma).toBeNull();
+    expect(component.campioneT3Errore).toContain('disabilitata');
+  });});
 
 
 describe('selezione esplicita documenti rappresentativi Campione T3', () => {
