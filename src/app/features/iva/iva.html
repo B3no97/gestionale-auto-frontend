@@ -588,7 +588,7 @@
             <td>{{ formattaEuro(l.prospetto.ivaDetraibile) }}</td>
             <td>{{ formattaEuro(l.prospetto.creditoPrecedente) }}</td>
             <td><strong>{{ l.stato === 'CONFERMATA' ? formattaEuro(l.prospetto.importoDaVersare) : 'Stima in bozza: ' + formattaEuro(l.prospetto.importoDaVersare) }}</strong></td>
-            <td>{{ l.stato === 'CONFERMATA' ? formattaEuro(l.prospetto.saldo) : '—' }}</td>
+            <td>{{ formattaEuro(saldoUfficialeLiquidazione(l)) }}</td>
             <td>{{ l.stato === 'CONFERMATA' ? formattaEuro(l.prospetto.creditoDaRiportare) : '—' }}</td>
             <td>
               <button type="button" class="file-link" *ngIf="l.stato === 'BOZZA'" (click)="confermaLiquidazionePeriodica(l)" [disabled]="salvataggio">Conferma</button>
