@@ -277,7 +277,12 @@ export class AmministrazioneComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.sezione = this.route?.snapshot.data['sezione'] === 'anagrafiche' ? 'anagrafiche' : 'documenti';
+    const documentoId = Number(this.route?.snapshot.queryParamMap.get('documentoId'));
     await this.caricaTutto();
+    if (Number.isInteger(documentoId) && documentoId > 0) {
+      const documento = this.documenti.find(d => d.id === documentoId);
+      if (documento) this.apriDettaglioDocumento(documento);
+    }
     await this.caricaCodaImportazioni();
   }
 
