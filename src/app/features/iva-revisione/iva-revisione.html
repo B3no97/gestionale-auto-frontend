@@ -239,10 +239,29 @@
 
 <div class="modal-backdrop" *ngIf="massivaConfermaAperta" (click)="chiudiConfermaMassiva()">
   <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-title" (click)="$event.stopPropagation()">
-    <h2 id="bulk-title">Conferma massiva in area staging</h2>
-    <p>Hai selezionato {{ selezionati.size }} fatture di vendita ordinarie. Il backend ricontrollerà direzione, codici Natura, aliquote e coerenza dell'imposta per ogni documento, in blocchi da massimo 5.</p>
-    <p>Le fatture non idonee saranno bloccate e resteranno da revisionare singolarmente. Le conferme non creano registrazioni IVA e non alimentano liquidazioni o F24.</p>
+    <h2 id="bulk-title">Conferma classificazione N5 in staging</h2>
+    <p>Anteprima vincolata al periodo {{ anteprimaMassiva?.dal | date:'dd/MM/yyyy' }} – {{ anteprimaMassiva?.al | date:'dd/MM/yyyy' }}.</p>
+    <div class="summary" *ngIf="anteprimaMassiva as preview">
+      <span>{{ preview.documentiSelezionati }} documenti distinti</span>
+      <span>{{ preview.documentiEleggibili }} eleggibili</span>
+      <span>{{ preview.documentiEsclusi }} esclusi</span>
+      <span>{{ preview.righeEleggibili }} righe</span>
+    </div>
+    <p *ngIf="anteprimaMassiva?.effettiPrevisti">{{ anteprimaMassiva.effettiPrevisti }}</p>
+    <div class="table-wrap" *ngIf="anteprimaMassiva?.gruppi?.length">
+      <table><thead><tr><th>Gruppo aliquota/Natura/trattamento</th><th>Documenti</th><th>Righe</th><th>Imponibile</th><th>Imposta</th></tr></thead>
+        <tbody><tr *ngFor="let g of anteprimaMassiva.gruppi">
+          <td>{{ g.chiave }}</td><td>{{ g.documenti }}</td><td>{{ g.righe }}</td>
+          <td>{{ formatEuro(g.imponibile) }}</td><td>{{ formatEuro(g.imposta) }}</td>
+        </tr></tbody>
+      </table>
+    </div>
+    <div class="notice warning" *ngIf="anteprimaMassiva?.esclusi?.length">
+      <strong>Esclusioni — operazione non eseguibile</strong>
+      <p *ngFor="let item of anteprimaMassiva.esclusi">Documento #{{ item.documentoId }}: {{ item.motivi.join(', ') }}</p>
+    </div>
+    <p>La preview viene riverificata dal backend con lock e token; qualsiasi variazione di snapshot, parser, periodo o stato la invalida. L'operazione è atomica: se un documento è bloccato non viene classificato nessun documento del batch. Non crea registrazioni IVA, registri, liquidazioni, F24 o prima nota.</p>
     <footer><button class="secondary" type="button" (click)="chiudiConfermaMassiva()" [disabled]="salvataggio">Annulla</button>
-      <button class="primary" type="button" (click)="confermaMassiva()" [disabled]="salvataggio">{{ salvataggio ? 'Elaborazione…' : 'Conferma solo fatture idonee' }}</button></footer>
+      <button class="primary" type="button" (click)="confermaMassiva()" [disabled]="salvataggio || anteprimaMassiva?.documentiEleggibili !== selezionati.size || anteprimaMassiva?.documentiEsclusi !== 0">{{ salvataggio ? 'Elaborazione…' : 'Conferma classificazione N5' }}</button></footer>
   </section>
 </div>
