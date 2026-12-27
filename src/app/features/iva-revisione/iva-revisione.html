@@ -94,6 +94,7 @@
     </div>
     <div class="summary" *ngIf="anteprimaDelegata?.totali">
       <span>{{ anteprimaDelegata.totali.documentiDistinti ?? anteprimaDelegata.totali.documenti }} documenti distinti</span>
+      <span>{{ anteprimaDelegata.totali.riepiloghiIva ?? '—' }} riepiloghi IVA distinti</span>
       <span>{{ anteprimaDelegata.totali.righeEconomiche ?? '—' }} righe economiche</span>
       <span>Imponibile attribuito: {{ anteprimaDelegata.totali.imponibileEconomicoAttribuito | number:'1.2-2' }} €</span>
       <span>IVA attribuita: {{ anteprimaDelegata.totali.impostaEconomicaAttribuita | number:'1.2-2' }} €</span>
@@ -110,12 +111,13 @@
     <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Gruppi delegati, trattamento proposto ed effetto economico</h3>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
       <table>
-        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile attribuito €</th><th>IVA attribuita €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
+        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile attribuito €</th><th>IVA attribuita €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
             <td><strong>{{ gruppo.categoria }}</strong></td>
             <td>{{ gruppo.sottogruppo }}</td>
             <td>{{ gruppo.documenti }}</td>
+            <td>{{ gruppo.riepiloghiIva }}</td>
             <td>{{ gruppo.righeEconomiche }}</td>
             <td>{{ (gruppo.fornitoriPiva || []).join(' · ') || 'non disponibile' }}</td>
             <td>{{ (gruppo.descrizioniNormalizzate || []).join(' · ') || 'non disponibile' }}</td>
