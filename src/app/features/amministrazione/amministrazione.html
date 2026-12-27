@@ -572,6 +572,9 @@
           <strong>#{{ item.documentoId }} · {{ item.tipo }} · {{ item.numeroDocumento || 'Numero n.d.' }} · {{ item.dataDocumento | date:'dd/MM/yyyy' }} · {{ item.totale | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong>
           <small>Origine: {{ item.origine }} · Batch: {{ item.batchId || 'non disponibile (record storico)' }} · Coda: {{ item.importazioneIds.join(', ') }} · Allegati: {{ item.allegati }}</small>
           <small>Hash: {{ item.hash.join(', ') || 'non disponibile' }}</small>
+          <div class="archive-links">
+            <small *ngFor="let link of item.collegamenti">{{ link.tipo }} · {{ link.stato }} · {{ link.conteggio }} · {{ link.dettaglio }}</small>
+          </div>
           <small class="queue-error" *ngFor="let blocco of item.blocchi">BLOCCO: {{ blocco }}</small>
           <small *ngFor="let avviso of item.avvisi">Avviso: {{ avviso }}</small>
         </article>
