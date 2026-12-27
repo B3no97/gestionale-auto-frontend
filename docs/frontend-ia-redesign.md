@@ -131,21 +131,43 @@ Implementati nel frontend: filtri e ordinamento della lista documenti, distinzio
 
 La configurazione `environment.pages.ts` mantiene intenzionalmente `https://gestionale-auto-backend.onrender.com/api`, come richiesto per la verifica live autorizzata dello staging GitHub Pages. Il workflow `staging-pages.yml` conserva il trigger su push del branch `staging`, la build Angular, il fallback SPA e il deploy Pages. Non introdurre `STAGING_API_URL` né sostituire l'endpoint con URL fittizi: la pubblicazione Pages è parte della verifica staging autorizzata. Questa autorizzazione riguarda la pubblicazione del frontend e non autorizza conferme IVA, liquidazioni, contabilizzazioni o altre operazioni mutative sui dati reali.
 
-## Checklist di verifica per le PR successive
+## Stato consolidato — 27 dicembre 2026
 
-- [ ] Route canoniche e redirect legacy, refresh diretto e deep-link GitHub Pages.
-- [ ] Nessuna API rimossa o duplicata; verificare metodi HTTP e payload prima/dopo.
-- [x] Lista documenti: ricerca, filtri per tipo/direzione/periodo/stato, ordinamento, paginazione, archiviati e drawer di dettaglio con allegati e passaggi successivi.
-- [ ] Audit completo nel drawer e stato end-to-end consolidato da tutte le lavorazioni collegate.
-- [ ] Importazione: preview, XML, riepiloghi, quadratura, retry, duplicati e conferma solo se backend idoneo.
-- [x] Revisione IVA: coda con ricerca, filtri, paginazione, N5/non-N5 e stato quadratura; dettaglio riga, scelta manuale non-N5, N1/N4, blocchi e conferma massiva limitata ai soli idonei restano preservati.
-- [ ] Registri: viste ordinario/margine senza doppio conteggio.
-- [ ] Liquidazione: trimestre persistente, anteprima, scenari separati, riporto/credito, saldo ufficiale distinto.
-- [ ] F24 collegato al periodo; nessuna generazione implicita.
-- [ ] Contabilità: Prima nota, Partitari, Bilancio, Scadenze e configurazione separata.
-- [ ] Dashboard: KPI skeleton/error/empty e alert dinamici da API, mai zero provvisorio.
-- [ ] Stati italiani; codici tecnici solo in dettaglio/audit.
-- [ ] ARIA tabs/stepper/dialog, focus trap e ritorno focus, tastiera, label, contrasto e aria-live.
-- [ ] Tabelle responsive, filtri accessibili, paginazione e nessun overflow orizzontale globale.
-- [ ] Regressioni fiscali: quadratura XML, N5, non-N5, N1/N4, scenari e archivio.
-- [ ] Build/test unitari, CI PR, CI post-merge su `staging` e verifica live Pages con l'endpoint API Render di produzione preservato.
+Le PR frontend #53, #54, #55, #56, #57 e #58 risultano tutte merged su `staging`. Head attuale dopo PR6: `e92c978d6399f0d1fc3f55890cbe5cea13545ea7`.
+
+| PR | Area | CI post-merge | GitHub Pages |
+|---|---|---:|---:|
+| #53 | Shell, navigazione, dashboard base | #156 success | #27 success |
+| #54 | Amministrazione | #159 success | #28 success |
+| #55 | Stepper fiscale e revisione | #163 success | #29 success |
+| #56 | Registri, liquidazione e F24 | #165 success | #30 success |
+| #57 | Contabilità | #168 success | #31 success |
+| #58 | Responsive, accessibilità, alert e glossario | #172 success | #32 success |
+
+URL pubblicato: https://b3no97.github.io/gestionale-auto-frontend/
+
+La run Pages #32 ha creato il deployment per il commit `e92c978d6399f0d1fc3f55890cbe5cea13545ea7` e ha riportato `Reported success!`. La configurazione su `staging` è verificata e mantiene `https://gestionale-auto-backend.onrender.com/api`. La build e il deploy sono verificati da Actions; la lettura interattiva diretta della pagina pubblicata non è stata completata con il browser disponibile.
+
+### Residui e blocchi reali
+
+1. **Scadenziario — bloccato dal backend.** Non esiste endpoint/modello/DTO per partite aperte, scadenze, residui e incassi/pagamenti. La route è presente ma mostra il blocco esplicito, senza dati simulati.
+2. **Audit end-to-end documento — parziale.** Il drawer mostra allegati, stato IVA e automazione contabile, ma non aggrega ancora in una timeline completa tutti gli eventi di acquisizione, revisione, registrazione, contabilizzazione, archiviazione e anomalie.
+3. **Verifica live interattiva — parziale.** Il deploy Pages è riuscito, ma non è stata eseguita una sessione browser completa con refresh/deep-link e controllo visuale di ogni workspace.
+4. **Regressioni fiscali su dati reali — non eseguite.** Le PR non hanno modificato il backend o gli algoritmi fiscali e la CI copre test frontend/route; non sono state eseguite conferme, liquidazioni o contabilizzazioni reali per verificare i saldi di produzione.
+
+### Checklist finale
+
+- [x] PR1 shell, sidebar, dashboard base e route canoniche.
+- [x] PR2 documenti/anagrafiche, filtri, ordinamento, paginazione e drawer.
+- [x] PR3 periodo trimestrale persistente, stepper e coda revisione filtrabile/paginata.
+- [x] PR4 viste registri unificate, anteprima e liquidazione integrate, F24 per periodo, saldo ufficiale solo confermato.
+- [x] PR5 prima nota, partitari, bilancio, impostazioni separate e collegamenti documento↔scrittura.
+- [ ] Scadenziario operativo: bloccato dall'assenza del contratto API backend.
+- [x] PR6 tabelle responsive con scroll accessibile, focus drawer, stati italiani, dashboard alert e glossario.
+- [x] CI PR e post-merge su staging per PR #53–#58.
+- [x] GitHub Pages deploy #27–#32; endpoint API Render preservato.
+- [ ] Audit timeline completa nel drawer.
+- [ ] Verifica browser interattiva completa di tutti i deep-link/refresh.
+- [ ] Regressione fiscale end-to-end su ambiente dati sintetico isolato.
+
+**Il redesign non è dichiarato concluso:** le aree frontend disponibili sono state migrate, ma lo scadenziario resta bloccato da API mancanti e permangono i residui sopra elencati. Nessuna modifica backend, nessuna operazione fiscale reale, nessun accesso a TiDB e nessun merge frontend `main`.
