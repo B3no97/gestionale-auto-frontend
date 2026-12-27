@@ -5,6 +5,20 @@
       <a class="secondary" routerLink="/admin/iva">Torna a IVA</a>
   </header>
   <app-fiscale-workspace-nav activeStep="revisione"></app-fiscale-workspace-nav>
+  <section class="workflow-progress" aria-label="Avanzamento del processo fiscale">
+    <ol class="workflow-stepper">
+      <li class="done">Acquisito</li><li class="done">Documento registrato</li>
+      <li class="active">Revisione e classificazione IVA</li><li>Registrazione IVA validata</li>
+      <li>Registri ordinario / margine</li><li>Liquidazione trimestrale</li><li>F24</li><li>Prima nota</li>
+    </ol>
+    <div class="summary">
+      <span>{{ eleggibiliMassiva }} eleggibili massiva</span>
+      <span>{{ documentiConEccezioni }} con eccezioni</span>
+      <span>Regole non-N5 attive: nessuna</span>
+    </div>
+    <p><strong>Prossima azione:</strong> {{ prossimaAzione }}.</p>
+    <p class="helper">La conferma della classificazione non valida la registrazione IVA. Le regole per aliquote e Nature diverse da N5 restano inattive finché Simone non approva esplicitamente ciascuna versione.</p>
+  </section>
   <div class="notice warning">Questa è un’area di revisione isolata. Le conferme restano nello snapshot amministrativo e non alimentano registrazioni IVA, registro margine, liquidazioni persistenti o F24. La detraibilità non viene mai dedotta quando è incerta.</div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
