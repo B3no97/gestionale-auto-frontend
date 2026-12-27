@@ -514,7 +514,7 @@
   </ng-container>
 
   <div class="detail-backdrop" *ngIf="documentoDettaglio as dettaglio" (click)="chiudiDettaglioDocumento()">
-    <aside class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="dettaglioTitolo"
+    <aside #dettaglioDrawer class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="dettaglioTitolo" tabindex="-1" (keydown)="gestisciTastieraDettaglio($event)"
       (click)="$event.stopPropagation()">
       <header class="detail-heading">
         <div><p class="eyebrow">SCHEDA DOCUMENTO</p><h2 id="dettaglioTitolo">{{ nomeTipo(dettaglio.tipo) }}</h2>
