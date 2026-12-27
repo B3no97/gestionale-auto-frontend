@@ -183,3 +183,55 @@ La run Pages #32 ha creato il deployment per il commit `e92c978d6399f0d1fc3f5589
 - [ ] Regressione fiscale end-to-end su ambiente dati sintetico isolato.
 
 **Il redesign non è dichiarato concluso:** le aree frontend disponibili sono state migrate, ma lo scadenziario resta bloccato da API mancanti e permangono i residui sopra elencati. Nessuna modifica backend, nessuna operazione fiscale reale, nessun accesso a TiDB e nessun merge frontend `main`.
+
+
+## Checklist collaudo visuale GitHub Pages staging
+
+URL base: `https://b3no97.github.io/gestionale-auto-frontend/`. Il build Pages usa il base-href del progetto e `environment.pages.ts` deve continuare a puntare a `https://gestionale-auto-backend.onrender.com/api`.
+
+### Deep link e refresh
+
+Eseguire da browser autenticato, aprendo direttamente ogni URL e poi aggiornando la pagina (F5):
+
+- `/admin/dashboard`
+- `/admin/amministrazione/documenti`
+- `/admin/amministrazione/documenti?documentoId=<id-sintetico>`
+- `/admin/amministrazione/anagrafiche`
+- `/admin/fiscale/revisione-fatture`
+- `/admin/fiscale/periodo`
+- `/admin/fiscale/registri`
+- `/admin/fiscale/registro-margine`
+- `/admin/fiscale/liquidazione`
+- `/admin/fiscale/f24`
+- `/admin/contabilita/prima-nota`
+- `/admin/contabilita/partitari`
+- `/admin/contabilita/bilancio`
+- `/admin/contabilita/scadenze`
+- `/admin/glossario`
+
+Atteso: nessun 404 del dominio GitHub Pages, nessuna perdita del prefisso `/gestionale-auto-frontend/`, guard autenticazione coerente e query-param documento/scrittura conservati.
+
+### API e read model
+
+- Verificare nel bundle Pages che la base API sia esattamente quella Render indicata sopra.
+- Da sessione autenticata verificare richieste GET documenti, registrazioni IVA, eventi IVA, prima nota e `GET /api/contabilita/scadenziario-documentale`.
+- Per lo scadenziario verificare che totale documento non sia etichettato residuo; residuo resti non determinabile e pagamenti non verificabili.
+- Distinguere 401/403 (sessione/autorizzazione), 404 (deploy endpoint non ancora disponibile) e 5xx (backend); non sostituire i dati mancanti con zero.
+
+### Interazione e accessibilità
+
+- Drawer documento: apertura, focus iniziale, tab/shift-tab intrappolati, Escape, ripristino focus.
+- Timeline: fonti documento, importazione persistente, allegati, eventi IVA e prima nota; verificare ordinamento e messaggio esplicito di audit parziale.
+- Filtri e paginazione: ricerca, stato, archivio, periodo, cambio pagina e azzeramento filtri.
+- Stati: skeleton durante caricamento, empty state dopo risposta vuota, errore con retry; nessun contatore zero prima del completamento.
+- Tastiera: sidebar, tab, stepper, dialoghi, tabelle scrollabili e link di passo successivo.
+- Responsive: viewport 360×800, 768×1024 e desktop 1440×900; nessuna sovrapposizione sidebar/drawer e nessun overflow orizzontale globale.
+- Contrasto, label, focus visibile, nomi accessibili e annunci `aria-live`.
+
+### Protezioni per il collaudo
+
+Usare esclusivamente documenti sintetici o sola lettura. Non premere conferma IVA, conferma massiva, liquidazione, contabilizzazione, storno o azioni che persistono dati reali. Il collaudo visuale non autorizza migrazioni DB o accesso TiDB.
+
+### Evidenze da registrare
+
+Per ogni route: URL aperto, esito refresh, screenshot desktop/mobile, esito console/network, risposta API e account/fixture sintetica usata. Segnare esplicitamente le prove non eseguite; un deployment Actions verde non equivale a un collaudo visuale.
