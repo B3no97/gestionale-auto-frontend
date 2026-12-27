@@ -94,6 +94,10 @@ interface ElementoCodaImportazione {
   preview?: ImportazionePreview;
   errore?: string;
   documentoId?: number;
+  origine?: string;
+  batchId?: string;
+  sha256?: string;
+  creatoIl?: string;
 }
 
 interface ImportazioneCodaView {
@@ -403,7 +407,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
   }
   selezionaErroriCoda(): void {
-    this.codaImportazioni.filter(item => item.id && (item.stato === 'ERRORE' || item.stato === 'IGNORATO'))
+    this.codaImportazioni.filter(item => item.id && (item.stato === 'ERRORE' || item.stato === 'IGNORATO')
+      && (!this.filtroBatchCoda.trim() || item.batchId?.toLowerCase().includes(this.filtroBatchCoda.trim().toLowerCase())))
       .forEach(item => this.importazioniSelezionateArchiviazione.add(item.id!));
     this.anteprimaArchiviazioneCoda = null;
   }
@@ -420,7 +425,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     try {
       this.anteprimaArchiviazioneCoda = await firstValueFrom(this.http.post<AnteprimaArchiviazioneCoda>(
         this.baseUrl + '/importazioni/coda/archiviazione/anteprima',
-        { importazioneIds: ids, batchId: null }
+        { importazioneIds: ids, batchId: this.filtroBatchCoda.trim() || null }
       ));
       this.motivoArchiviazioneCoda = '';
       this.confermaArchiviazioneCoda = '';
@@ -440,7 +445,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     try {
       const result = await firstValueFrom(this.http.post<EsitoArchiviazioneCoda>(
         this.baseUrl + '/importazioni/coda/archiviazione/esegui', {
-          importazioneIds: preview.elementi.map(e => e.importazioneId), batchId: null,
+          importazioneIds: preview.elementi.map(e => e.importazioneId), batchId: this.filtroBatchCoda.trim() || null,
           previewToken: preview.previewToken, motivo: this.motivoArchiviazioneCoda.trim(),
           operazioneId: crypto.randomUUID(), conferma: this.confermaArchiviazioneCoda
         }
@@ -610,6 +615,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   caricamentoAnteprimaArchiviazione = false;
   esitoArchiviazioneBatch: EsitoArchiviazioneDocumenti | null = null;
   importazioniSelezionateArchiviazione = new Set<number>();
+  filtroBatchCoda = '';
   anteprimaArchiviazioneCoda: AnteprimaArchiviazioneCoda | null = null;
   motivoArchiviazioneCoda = '';
   confermaArchiviazioneCoda = '';
@@ -1155,7 +1161,11 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       stato,
       preview: elemento.preview || undefined,
       errore: elemento.errore || undefined,
-      documentoId: elemento.documentoId || undefined
+      documentoId: elemento.documentoId || undefined,
+      origine: elemento.origine || undefined,
+      batchId: elemento.batchId || undefined,
+      sha256: elemento.sha256 || undefined,
+      creatoIl: elemento.creatoIl || undefined
     };
   }
 
