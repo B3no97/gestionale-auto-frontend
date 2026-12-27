@@ -666,8 +666,12 @@
           <select name="regimeVersamentoTrimestrale" [(ngModel)]="regimeVersamentoTrimestrale">
             <option value="DA_CONFERMARE">Da confermare con il commercialista</option>
             <option value="OPZIONE_ART7_DPR542">Trimestrale per opzione — art. 7 DPR 542/1999</option>
-            <option value="SPECIALE_ART74_DPR633">Trimestrale speciale — art. 74 DPR 633/1972</option>
+            <option value="SPECIALE_ART74_COMMA4">Regime speciale ex art. 74, comma 4, DPR 633/1972</option>
           </select>
+        </label>
+        <label>Debito differito dal trimestre precedente (€)
+          <input type="number" name="debitoIvaDifferitoPrecedente" [(ngModel)]="debitoIvaDifferitoPrecedente" min="0" step="0.01">
+          <small>Solo per la soglia di 100 euro del trimestrale per opzione; indicare l'importo effettivamente rinviato.</small>
         </label>
         <div class="form-actions wide">
           <button type="button" class="primary" (click)="calcolaAnteprimaAggregata()" [disabled]="anteprimaInCaricamento">
@@ -702,7 +706,7 @@
             <tr><td>1° trimestre</td><td>6031</td><td>16 maggio</td><td>Per opzione: interesse 1%; per speciale art. 74: verificare esclusione.</td></tr>
             <tr><td>2° trimestre</td><td>6032</td><td>20 agosto</td><td>Per opzione: interesse 1%; per speciale art. 74: verificare esclusione.</td></tr>
             <tr><td>3° trimestre</td><td>6033</td><td>16 novembre</td><td>Per opzione: interesse 1%; per speciale art. 74: verificare esclusione.</td></tr>
-            <tr><td>4° trimestre</td><td>6034</td><td>16 febbraio anno successivo</td><td>Solo per i trimestrali speciali ex art. 74; per opzione ordinaria confluisce nel saldo annuale (6099).</td></tr>
+            <tr><td>4° trimestre</td><td>6034</td><td>16 febbraio anno successivo</td><td>Solo per i trimestrali speciali ex art. 74, c. 4; per opzione ordinaria confluisce nel saldo annuale (6099).</td></tr>
           </tbody>
         </table>
       </div>
