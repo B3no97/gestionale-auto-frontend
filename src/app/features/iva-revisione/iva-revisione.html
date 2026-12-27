@@ -251,6 +251,58 @@
     </div>
   </section>
 
+<section class="panel" aria-labelledby="apprendimento-iva-title">
+    <header class="section-heading">
+      <div><p class="eyebrow">APPRENDIMENTO SUPERVISIONATO · AUDITABILE</p><h2 id="apprendimento-iva-title">Apprendimento dalle conferme di Simone/Muse</h2>
+        <p class="helper">Vengono appresi soltanto esempi derivati da conferme/rettifiche persistite di revisori autorizzati. Proposte, bozze, duplicati, documenti TEST e annullati non addestrano il motore. Nessuna proposta viene applicata.</p></div>
+    </header>
+    <div class="summary" *ngIf="apprendimentoMetriche">
+      <span>{{ apprendimentoMetriche.esempiConfermati }} esempi supervisionati</span>
+      <span>{{ apprendimentoMetriche.pattern }} pattern</span>
+      <span>Accuratezza categoria storica: {{ apprendimentoMetriche.accuratezzaCategoriaStoricaPercentuale === null ? 'campione insufficiente' : (apprendimentoMetriche.accuratezzaCategoriaStoricaPercentuale | number:'1.2-2') + '%' }}</span>
+      <span>Copertura pattern: {{ apprendimentoMetriche.coperturaPatternPercentuale | number:'1.2-2' }}%</span>
+      <span>{{ apprendimentoMetriche.eccezioni }} esempi in pattern da verificare</span>
+    </div>
+    <p class="helper" *ngIf="apprendimentoMetriche">{{ apprendimentoMetriche.notaAccuratezza }}</p>
+    <p class="helper" *ngIf="!apprendimentoMetriche">Metriche non disponibili: verificare che il backend esponga l'API di apprendimento .12.</p>
+    <h3>Candidati regola (mai attivi automaticamente)</h3>
+    <div class="table-wrap" *ngIf="candidatiApprendimento.length">
+      <table><thead><tr><th>Pattern / fornitore</th><th>Esempi</th><th>Coerenza</th><th>Esito prevalente</th><th>Versione candidata</th><th>Azione</th></tr></thead>
+        <tbody><tr *ngFor="let candidate of candidatiApprendimento">
+          <td>{{ candidate.patternKey | slice:0:12 }} · P.IVA controparte {{ candidate.fornitorePiva || 'assente' }}<small>{{ candidate.tipoDocumento }} · {{ candidate.natura }} · {{ candidate.paroleChiave }} · pratica {{ candidate.intestatarioPratica || 'non indicata' }} · veicolo {{ candidate.veicoloId || 'non collegato' }}</small></td>
+          <td>{{ candidate.esempi }}</td><td>{{ candidate.coerenza * 100 | number:'1.0-2' }}%</td>
+          <td>{{ candidate.trattamento }} / {{ candidate.classificazione }}<small>Detraibilità {{ candidate.detraibilita ?? 'non definita' }}%</small></td>
+          <td>{{ candidate.versioneCandidata | slice:0:16 }}</td>
+          <td><button class="link" type="button" [disabled]="!candidate.promozionabile || salvataggio" (click)="apriPromozioneCandidato(candidate)">Crea bozza candidata</button>
+            <small *ngIf="!candidate.promozionabile">Soglia/coerenza non raggiunta o regime escluso</small></td>
+        </tr></tbody>
+      </table>
+    </div>
+    <p class="helper" *ngIf="!candidatiApprendimento.length">Nessun pattern candidato disponibile: il motore attende esempi confermati coerenti.</p>
+    <div class="notice warning" *ngIf="candidatoDaPromuovere">
+      <strong>Promozione in sola BOZZA</strong>
+      <p>{{ candidatoDaPromuovere.esempi }} esempi · coerenza {{ candidatoDaPromuovere.coerenza * 100 | number:'1.0-2' }}% · versione {{ candidatoDaPromuovere.versioneCandidata }}.</p>
+      <p>La creazione non approva né attiva la regola. Dopo la bozza restano obbligatorie anteprima impatto, approvazione configurata e attivazione separata.</p>
+      <label>Conferma esplicita
+        <input [(ngModel)]="confermaPromozione" placeholder="PROMUOVI REGOLA CANDIDATA">
+      </label>
+      <div class="actions">
+        <button class="primary" type="button" (click)="promuoviCandidato()" [disabled]="salvataggio || confermaPromozione !== 'PROMUOVI REGOLA CANDIDATA'">Crea bozza</button>
+        <button class="secondary" type="button" (click)="annullaPromozioneCandidato()">Annulla</button>
+      </div>
+    </div>
+    <div class="notice" *ngIf="bozzaCandidata">Bozza #{{ bozzaCandidata.id }} creata nello stato {{ bozzaCandidata.stato }}. L'anteprima impatto è disponibile nella sezione regole; rollback di una regola attiva tramite disattivazione versionata.</div>
+    <h3>Ultimi apprendimenti</h3>
+    <div class="table-wrap" *ngIf="apprendimentoMetriche?.ultimiApprendimenti?.length">
+      <table><thead><tr><th>Documento / riga</th><th>Categoria</th><th>Classificazione confermata</th><th>Revisore</th><th>Versione esempio</th><th>Data</th></tr></thead>
+        <tbody><tr *ngFor="let sample of apprendimentoMetriche.ultimiApprendimenti">
+          <td>#{{ sample.documentoId }} · riga {{ sample.riga }}</td><td>{{ sample.categoria }}</td>
+          <td>{{ sample.classificazione }}</td><td>{{ sample.revisore }}</td><td>{{ sample.versioneEsempio }}</td><td>{{ sample.confermatoIl | date:'short' }}</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="panel rule-manager">
     <header><div><p class="eyebrow">MOTORE DI CLASSIFICAZIONE</p><h2>Regole IVA non-N5 versionate</h2>
       <p class="helper">Nessuna regola è attiva per impostazione predefinita. L’approvazione richiede la frase esplicita di Simone e l’account autenticato configurato in VECTO_IVA_REGOLE_APPROVATORE_USERNAME; l’attivazione resta separata e richiede un’anteprima impatto aggiornata.</p></div>
@@ -462,10 +514,15 @@
       <label class="wide">Motivo della scelta Simone (obbligatorio per ogni riga non-N5)<input [(ngModel)]="motivo" maxlength="1000"></label>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Riga</th><th>Aliquota / Natura XML</th><th>Imponibile XML</th><th>Imposta XML</th><th>Attesa / differenza</th><th>Scenario margine globale</th><th>Scenario ordinario</th><th>Scelta Simone</th></tr></thead>
+      <thead><tr><th>Riga</th><th>Aliquota / Natura XML</th><th>Imponibile XML</th><th>Imposta XML</th><th>Attesa / differenza</th><th>Scenario margine globale</th><th>Scenario ordinario</th><th>Apprendimento supervisionato</th><th>Scelta Simone</th></tr></thead>
       <tbody><tr *ngFor="let r of righe">
         <td>{{ r.numeroRiga }}</td><td>{{ r.aliquotaIvaXml ?? '—' }}% · {{ r.naturaXml || '—' }}<small>{{ r.esigibilitaIvaXml || 'Esigibilità non indicata' }}</small></td>
         <td>{{ formatEuro(r.imponibileXml) }}<small>Spese accessorie {{ formatEuro(r.speseAccessorieXml) }} · Arrotondamento {{ formatEuro(r.arrotondamentoXml) }}</small><small>{{ r.riferimentoNormativo || 'Riferimento normativo assente' }}</small></td><td>{{ formatEuro(r.impostaXml) }}</td><td>{{ formatEuro(impostaAttesa(r)) }}<small>Differenza XML − attesa: {{ formatEuro(differenzaAttesa(r)) }}</small></td><td>{{ scenarioMargine(r) }}</td><td>{{ scenarioOrdinario(r) }}</td>
+        <td><strong>{{ r.apprendimento?.stato || 'ECCEZIONE' }} · {{ r.apprendimento?.confidenza || 'BASSA' }}</strong>
+          <small>{{ r.apprendimento?.spiegazione || 'Nessuna proposta supervisionata.' }}</small>
+          <small *ngIf="r.apprendimento?.classificazioneProposta">Proposta: {{ r.apprendimento.categoriaProposta }} · {{ r.apprendimento.regimeProposto }} / {{ r.apprendimento.classificazioneProposta }} · detraibilità {{ r.apprendimento.detraibilitaProposta ?? 'non definita' }}%</small>
+          <small *ngFor="let caso of (r.apprendimento?.casiSimili || [])">Caso #{{ caso.esempioId }} · similarità {{ caso.similarita }}% · {{ caso.classificazione }} · {{ caso.motivazione }}</small>
+        </td>
         <td>
           <label *ngIf="sceltaRegimeObbligatoria(r)" class="helper">Decisione manuale obbligatoria</label>
           <label *ngIf="r.classificazione.includes('MARGINE')" class="helper eligibility-check">
