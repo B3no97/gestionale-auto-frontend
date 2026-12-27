@@ -40,6 +40,16 @@ describe('jwtInterceptor', () => {
     expect(auth.logout).not.toHaveBeenCalled();
   }));
 
+  it('applica timeout GET e concede un solo retry dopo 70 secondi', fakeAsync(() => {
+    let value: any;
+    http.get(`${environment.apiUrl}/permute`).subscribe(result => value = result);
+    backend.expectOne(`${environment.apiUrl}/permute`);
+    tick(70000);
+    tick(1500);
+    backend.expectOne(`${environment.apiUrl}/permute`).flush({ ok: true });
+    expect(value).toEqual({ ok: true });
+  }));
+
   it('non ripete mai una POST dopo un errore 503', fakeAsync(() => {
     http.post(`${environment.apiUrl}/iva/registrazioni`, {}).subscribe({ error: () => {} });
     backend.expectOne(`${environment.apiUrl}/iva/registrazioni`).flush({}, { status: 503, statusText: 'Unavailable' });
