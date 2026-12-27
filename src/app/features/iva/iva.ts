@@ -795,6 +795,14 @@ export class IvaComponent implements OnInit {
         ) }
       ));
       if (generazione !== this.anteprimaGenerazione || periodo !== this.periodoFiscale.periodo()) return;
+      if (risultato?.versioneEndpoint !== '2026-12-27.21'
+          || risultato?.versioneContratto !== '2026-12-27.21'
+          || risultato?.dal !== dal || risultato?.al !== al) {
+        this.anteprimaAggregata = null;
+        this.approvazioneAggregataAnteprima = null;
+        this.avvisoApprovazioneAggregata = 'Anteprima non compatibile: richiesta API .21 e periodo condiviso identico.';
+        throw new Error(this.avvisoApprovazioneAggregata);
+      }
       this.anteprimaAggregata = risultato;
       await this.caricaApprovazioneAggregata();
       this.mostraSuccesso(`Anteprima IVA calcolata per ${this.periodoFiscale.etichetta}. Nessun dato fiscale è stato registrato.`);
