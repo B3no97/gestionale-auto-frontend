@@ -105,7 +105,7 @@ export class CausaliGruppiComponent implements OnInit {
     try {
       this.anteprima = await firstValueFrom(this.http.post<Anteprima>(
         this.api + '/causali/gruppi/anteprima',
-        { chiaveGruppo: this.gruppo.chiave, causaleId: causale.id, versioneCausale: causale.versione }
+        { chiaveGruppo: this.gruppo.chiave, causaleId: causale.id, versioneCausale: causale.versione, documentiAttesi: this.gruppo.documenti }
       ));
       this.passo = 2;
       this.decisione = null;
