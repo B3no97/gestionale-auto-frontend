@@ -119,7 +119,7 @@ interface ImportazioneCodaView {
 interface AnteprimaArchiviazioneDocumenti {
   previewToken: string; selezionati: number; archiviabili: number; bloccati: number; totaleArchiviabile: number;
   elementi: { documentoId: number; tipo: string; numeroDocumento?: string; dataDocumento?: string;
-    totale?: number; valuta?: string; stato: string; origine: string; batchId?: string | null;
+    totale?: number; valuta?: string; stato: string; origine: string; batchId?: string | null; percursoEntry?: string | null;
     importazioneIds: number[]; hash: string[]; allegati: number; collegamenti: { tipo: string; stato: string; conteggio: number; dettaglio: string }[]; blocchi: string[]; avvisi: string[]; fingerprint: string }[];
   anagrafiche: { anagraficaId: number; documentiAttiviFuoriSelezione: number; esito: string }[];
 }
