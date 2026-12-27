@@ -105,6 +105,35 @@ interface EditableRow extends ReviewRow {
   aliquotaMargine: number | null;
   documentoOrigineId: string;
 }
+export function valutaCompatibilitaAudit(payload: any): {
+  completato: boolean;
+  compatibilita: string;
+  versione: string;
+  anomalie: any[];
+  conteggi: any;
+  build: any;
+} {
+  const compatibile = Array.isArray(payload?.anomalie)
+    && payload?.conteggi !== null && typeof payload?.conteggi === 'object';
+  const statoCompatibile = payload?.statoAudit == null || payload.statoAudit === 'COMPLETATO';
+  const versione = payload?.versioneEndpoint || 'non esposta (backend legacy)';
+  return {
+    completato: compatibile && statoCompatibile,
+    compatibilita: !compatibile || !statoCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
+      : !payload?.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
+      : payload.versioneEndpoint === '2026-12-27.3' ? 'VERSIONE_ATTESA'
+      : 'VERSIONE_PRECEDENTE_COMPATIBILE',
+    versione,
+    anomalie: compatibile ? payload.anomalie : [],
+    conteggi: compatibile ? payload.conteggi : null,
+    build: payload?.build || {
+      commit: payload?.backendCommit || 'non esposto',
+      versione: payload?.backendBuildVersion || 'non esposta',
+      fonteCommit: 'CONTRATTO_LEGACY'
+    }
+  };
+}
+
 @Component({
   selector: 'app-iva-revisione',
   standalone: true,
@@ -311,25 +340,15 @@ export class IvaRevisioneComponent implements OnInit {
       if (regoleResult.status === 'fulfilled') this.regoleIva = regoleResult.value || [];
       else this.avvisiCaricamento.push('Regole IVA non disponibili: le classificazioni automatiche non sono aggiornate.');
       if (auditResult.status === 'fulfilled') {
-        const payload = auditResult.value || {};
-        const payloadCompatibile = Array.isArray(payload.anomalie)
-          && payload.conteggi !== null && typeof payload.conteggi === 'object';
-        const statoCompatibile = payload.statoAudit == null || payload.statoAudit === 'COMPLETATO';
-        this.auditAnomalie = payloadCompatibile ? payload.anomalie : [];
-        this.auditConteggi = payloadCompatibile ? payload.conteggi : null;
-        this.auditCompletato = payloadCompatibile && statoCompatibile;
-        this.auditVersioneEndpoint = payload.versioneEndpoint || 'non esposta (backend legacy)';
-        this.auditBuildInfo = payload.build || {
-          commit: payload.backendCommit || 'non esposto',
-          versione: payload.backendBuildVersion || 'non esposta',
-          fonteCommit: 'CONTRATTO_LEGACY'
-        };
+        const audit = valutaCompatibilitaAudit(auditResult.value || {});
+        this.auditAnomalie = audit.anomalie;
+        this.auditConteggi = audit.conteggi;
+        this.auditCompletato = audit.completato;
+        this.auditVersioneEndpoint = audit.versione;
+        this.auditBuildInfo = audit.build;
         this.auditHttpStatus = 200;
-        this.auditCompatibilita = !payloadCompatibile ? 'PAYLOAD_NON_COMPATIBILE'
-          : !payload.versioneEndpoint ? 'PAYLOAD_LEGACY_COMPATIBILE'
-          : payload.versioneEndpoint === '2026-12-27.3' ? 'VERSIONE_ATTESA'
-          : 'VERSIONE_PRECEDENTE_COMPATIBILE';
-        if (!payloadCompatibile || !statoCompatibile) {
+        this.auditCompatibilita = audit.compatibilita;
+        if (!audit.completato) {
           this.avvisiCaricamento.push('Audit HTTP 200 ma payload non compatibile: anomalie e conteggi non vengono considerati verificati.');
         } else if (this.auditCompatibilita !== 'VERSIONE_ATTESA') {
           this.avvisiCaricamento.push('Audit HTTP 200 con contratto compatibile, ma versione/build backend non pienamente verificata: ' + this.auditCompatibilita + '.');
