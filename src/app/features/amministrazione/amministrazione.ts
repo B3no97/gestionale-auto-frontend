@@ -933,6 +933,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
 
     this.analisiInCorso = true;
+    let acquisizionePersistita = false;
     try {
       for (const file of files) {
         const nome = file.name.toLowerCase();
@@ -958,6 +959,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
               `${this.baseUrl}/importazioni/acquisisci-zip`, form
             ));
             this.codaImportazioni.push(...elementi.map(elemento => this.mappaElementoCoda(elemento)));
+            acquisizionePersistita = true;
           } else if (nome.endsWith('.xml') || nome.endsWith('.pdf')) {
             if (file.size > 15 * 1024 * 1024) {
               this.codaImportazioni.push({ nomeFile: file.name, stato: 'ERRORE', errore: 'Il file supera il limite di 15 MB.' });
@@ -967,6 +969,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
               `${this.baseUrl}/importazioni/acquisisci`, form
             ));
             this.codaImportazioni.push(this.mappaElementoCoda(elemento));
+            acquisizionePersistita = true;
           } else {
             this.codaImportazioni.push({ nomeFile: file.name, stato: 'ERRORE', errore: 'Formato non supportato: seleziona XML, PDF o ZIP.' });
           }
@@ -979,6 +982,10 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         }
       }
 
+      if (acquisizionePersistita) {
+        this.periodoFiscale.notificaModificaDati();
+        await this.caricaCodaImportazioni();
+      }
       const primoPronto = this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
       if (primoPronto >= 0) this.attivaImportazione(primoPronto);
       else if (!this.codaImportazioni.some(item => item.stato === 'PRONTO')) {
