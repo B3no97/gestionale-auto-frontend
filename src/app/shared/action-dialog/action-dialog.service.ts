@@ -9,7 +9,7 @@ export class ActionDialogService {
 
   open(options: ActionDialogOptions): void {
     this.modal.create({
-      nzTitle: null,
+      nzTitle: '',
       nzContent: ActionDialogComponent,
       nzData: options,
       nzFooter: null,
