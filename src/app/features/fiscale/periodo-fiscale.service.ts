@@ -30,7 +30,7 @@ export class PeriodoFiscaleService {
   constructor() {
     this.router.routerState.root.queryParamMap.subscribe(params => {
       const daUrl = params.get('periodo');
-      if (daUrl && /^\\d{4}-T[1-4]$/.test(daUrl) && daUrl !== this.periodo()) {
+      if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl) && daUrl !== this.periodo()) {
         this.impostaDaUrl(daUrl);
       }
     });
@@ -54,7 +54,7 @@ export class PeriodoFiscaleService {
   }
 
   imposta(valore: string): void {
-    if (!/^\\d{4}-T[1-4]$/.test(valore) || valore === this.periodo()) return;
+    if (!/^\d{4}-T[1-4]$/.test(valore) || valore === this.periodo()) return;
     this.impostaDaUrl(valore);
     void this.router.navigate([], { queryParams: { periodo: valore }, queryParamsHandling: 'merge', replaceUrl: true });
   }
@@ -80,7 +80,7 @@ export class PeriodoFiscaleService {
   private leggiPeriodo(): string {
     try {
       const salvato = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
-      if (salvato && /^\\d{4}-T[1-4]$/.test(salvato)) return salvato;
+      if (salvato && /^\d{4}-T[1-4]$/.test(salvato)) return salvato;
     } catch {
       // Fallback al trimestre corrente.
     }
