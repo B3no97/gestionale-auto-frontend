@@ -10,6 +10,7 @@ import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 import { propostaF24Trimestrale, propostaAccontoIva as calcolaPropostaAccontoIva, RegimeVersamentoTrimestrale, PropostaF24Iva } from './iva-f24-proposta';
+import { eseguiScenarioCollaudoIvaTest, ScenarioCollaudoIvaTest } from './iva-collaudo-test';
 
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
@@ -259,6 +260,13 @@ interface RegistroIva {
   styleUrl: './iva.scss'
 })
 export class IvaComponent implements OnInit {
+  collaudoTest: ScenarioCollaudoIvaTest | null = null;
+
+  eseguiCollaudoTest(): void {
+    // Percorso UI deliberatamente in memoria: non usa HttpClient né servizi persistenti.
+    this.collaudoTest = eseguiScenarioCollaudoIvaTest();
+  }
+
   private readonly http = inject(HttpClient);
   private readonly actionDialog = inject(ActionDialogService);
   private readonly route = inject(ActivatedRoute, { optional: true });
