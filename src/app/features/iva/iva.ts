@@ -764,6 +764,10 @@ export class IvaComponent implements OnInit {
     return 'Annullata';
   }
 
+  saldoUfficialeLiquidazione(liquidazione: LiquidazionePeriodicaIvaSalvata): number | null {
+    return liquidazione.stato === 'CONFERMATA' ? liquidazione.prospetto.saldo : null;
+  }
+
   async caricaMovimentiF24(): Promise<void> {
     this.caricamentoF24 = true;
     try {
