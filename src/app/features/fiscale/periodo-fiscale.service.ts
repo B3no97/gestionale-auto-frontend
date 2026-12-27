@@ -50,13 +50,13 @@ export class PeriodoFiscaleService {
     const valori: { value: string; label: string }[] = [];
     for (let anno = annoCorrente - 2; anno <= annoCorrente + 1; anno++) {
       for (let trimestre = 1; trimestre <= 4; trimestre++) {
-        valori.push({ value: \`\${anno}-T\${trimestre}\`, label: \`T\${trimestre} \${anno}\` });
+        valori.push({ value: `${anno}-T${trimestre}`, label: `T${trimestre} ${anno}` });
       }
     }
     const selected = this.periodo();
     if (!valori.some(o => o.value === selected)) {
       const [anno, trimestre] = selected.split('-T');
-      valori.push({ value: selected, label: \`T\${trimestre} \${anno}\` });
+      valori.push({ value: selected, label: `T${trimestre} ${anno}` });
     }
     return valori.sort((a, b) => b.value.localeCompare(a.value));
   }
@@ -75,7 +75,7 @@ export class PeriodoFiscaleService {
 
   get etichetta(): string {
     const { anno, trimestre } = this.intervallo();
-    return \`T\${trimestre} \${anno}\`;
+    return `T${trimestre} ${anno}`;
   }
 
   private sincronizzaDaUrl(): void {
@@ -103,7 +103,7 @@ export class PeriodoFiscaleService {
 
   private trimestreCorrente(): string {
     const oggi = new Date();
-    return \`\${oggi.getFullYear()}-T\${Math.floor(oggi.getMonth() / 3) + 1}\`;
+    return `${oggi.getFullYear()}-T${Math.floor(oggi.getMonth() / 3) + 1}`;
   }
 
   private impostaDaUrl(valore: string): void {
@@ -116,6 +116,6 @@ export class PeriodoFiscaleService {
   }
 
   private iso(data: Date): string {
-    return \`\${data.getFullYear()}-\${String(data.getMonth() + 1).padStart(2, '0')}-\${String(data.getDate()).padStart(2, '0')}\`;
+    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
   }
 }
