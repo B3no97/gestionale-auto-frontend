@@ -338,6 +338,7 @@ export class IvaComponent implements OnInit {
   private anteprimaGenerazione = 0;
   private liquidazioniGenerazione = 0;
   private margineGenerazione = 0;
+  private margineCalcoloGenerazione = 0;
   private f24Generazione = 0;
   ricercaF24 = '';
   filtroStatoF24: 'TUTTI' | 'DA_VERIFICARE' | 'VALIDATO' | 'ANNULLATO' = 'TUTTI';
@@ -651,8 +652,8 @@ export class IvaComponent implements OnInit {
       await firstValueFrom(this.http.post<LiquidazioneMargineSalvata>(
         `${this.apiUrl}/iva/margine/liquidazioni/bozza`,
         {
-          dal: this.liquidazioneMargineDal,
-          al: this.liquidazioneMargineAl,
+          dal: this.periodoFiscale.intervallo().dal,
+          al: this.periodoFiscale.intervallo().al,
           riportoNegativoIniziale: this.riportoNegativoIniziale
         }
       ));
@@ -723,15 +724,23 @@ export class IvaComponent implements OnInit {
   }
 
   async calcolaMargineGlobale(): Promise<void> {
-    this.errore = '';
+    const generazione = ++this.margineCalcoloGenerazione;
+    const periodo = this.periodoFiscale.periodo();
+    const { dal, al } = this.periodoFiscale.intervallo();
     this.liquidazioneMargine = null;
+    this.errore = '';
     try {
-      this.liquidazioneMargine = await firstValueFrom(this.http.get<LiquidazioneMargineGlobale>(
-        `${this.apiUrl}/iva/margine/liquidazione`,
-        { params: { dal: this.liquidazioneMargineDal, al: this.liquidazioneMargineAl } }
+      const risultato = await firstValueFrom(this.http.get<LiquidazioneMargineGlobale>(
+        `${this.apiUrl}/iva/margine/liquidazione`, { params: { dal, al } }
       ));
+      if (generazione === this.margineCalcoloGenerazione && periodo === this.periodoFiscale.periodo()) {
+        this.liquidazioneMargine = risultato;
+        this.mostraSuccesso(`Prospetto del margine calcolato per ${this.periodoFiscale.etichetta}.`);
+      }
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile calcolare il prospetto del margine globale.';
+      if (generazione === this.margineCalcoloGenerazione && periodo === this.periodoFiscale.periodo()) {
+        this.errore = error?.error?.message || 'Non è stato possibile calcolare il prospetto del margine globale.';
+      }
     }
   }
 
@@ -780,8 +789,8 @@ export class IvaComponent implements OnInit {
       await firstValueFrom(this.http.post<LiquidazionePeriodicaIvaSalvata>(
         `${this.apiUrl}/iva/liquidazioni-periodiche/bozza`,
         {
-          dal: this.liquidazioneMargineDal,
-          al: this.liquidazioneMargineAl,
+          dal: this.periodoFiscale.intervallo().dal,
+          al: this.periodoFiscale.intervallo().al,
           creditoPrecedente: this.creditoIvaPrecedente
         }
       ));
