@@ -51,11 +51,11 @@
       <ng-container *ngIf="collaudoTest as test">
         <div class="summary-grid">
           <div><small>Documenti TEST</small><strong>{{ test.riepilogo.documenti }}</strong></div>
-          <div><small>Margine lordo simulato</small><strong>{{ formattaEuroSeguro(test.riepilogo.margineLordo) }}</strong></div>
-          <div><small>IVA margine simulata</small><strong>{{ formattaEuroSeguro(test.riepilogo.ivaMargine) }}</strong></div>
-          <div><small>IVA detraibile simulata</small><strong>{{ formattaEuroSeguro(test.riepilogo.ivaDetraibile) }}</strong></div>
-          <div><small>Credito iniziale TEST</small><strong>{{ formattaEuroSeguro(test.riepilogo.creditoIniziale) }}</strong></div>
-          <div><small>Saldo bozza TEST</small><strong>{{ formattaEuroSeguro(test.riepilogo.saldoBozza) }}</strong></div>
+          <div><small>Margine lordo simulato</small><strong>{{ formattaEuro(test.riepilogo.margineLordo) }}</strong></div>
+          <div><small>IVA margine simulata</small><strong>{{ formattaEuro(test.riepilogo.ivaMargine) }}</strong></div>
+          <div><small>IVA detraibile simulata</small><strong>{{ formattaEuro(test.riepilogo.ivaDetraibile) }}</strong></div>
+          <div><small>Credito iniziale TEST</small><strong>{{ formattaEuro(test.riepilogo.creditoIniziale) }}</strong></div>
+          <div><small>Saldo bozza TEST</small><strong>{{ formattaEuro(test.riepilogo.saldoBozza) }}</strong></div>
         </div>
         <p class="helper">{{ test.periodo }} · chiamate API: {{ test.chiamateApi }} · scritture persistenti: {{ test.scritturePersistite }}</p>
         <h3>Documenti sintetici e classificazione riga per riga</h3>
@@ -65,7 +65,7 @@
             <tbody>
               <tr *ngFor="let r of test.documenti">
                 <td>{{ r.documento }}</td><td>{{ r.pratica }}</td><td>{{ r.riga }}</td>
-                <td>{{ formattaEuroSeguro(r.imponibile) }}</td><td>{{ formattaEuroSeguro(r.iva) }}</td>
+                <td>{{ formattaEuro(r.imponibile) }}</td><td>{{ formattaEuro(r.iva) }}</td>
                 <td>{{ r.trattamento }}</td><td>{{ r.detraibilita == null ? '—' : (r.detraibilita + '%') }}</td>
                 <td>{{ r.protocolloProposto }}</td>
               </tr>
@@ -74,19 +74,19 @@
         </div>
         <h3>Registri e liquidazione trimestrale TEST</h3>
         <div class="summary-grid">
-          <div><small>Acquisto margine</small><strong>{{ formattaEuroSeguro(test.riepilogo.acquistiMargine) }}</strong></div>
-          <div><small>Riparazione collegata</small><strong>{{ formattaEuroSeguro(test.riepilogo.riparazioniMargine) }}</strong></div>
-          <div><small>Vendita margine</small><strong>{{ formattaEuroSeguro(test.riepilogo.venditeMargine) }}</strong></div>
-          <div><small>Base acquisti ordinari</small><strong>{{ formattaEuroSeguro(test.riepilogo.baseAcquistiOrdinari) }}</strong></div>
-          <div><small>IVA acquisti ordinari</small><strong>{{ formattaEuroSeguro(test.riepilogo.ivaAcquistiOrdinari) }}</strong></div>
-          <div><small>IVA detraibile</small><strong>{{ formattaEuroSeguro(test.riepilogo.ivaDetraibile) }}</strong></div>
+          <div><small>Acquisto margine</small><strong>{{ formattaEuro(test.riepilogo.acquistiMargine) }}</strong></div>
+          <div><small>Riparazione collegata</small><strong>{{ formattaEuro(test.riepilogo.riparazioniMargine) }}</strong></div>
+          <div><small>Vendita margine</small><strong>{{ formattaEuro(test.riepilogo.venditeMargine) }}</strong></div>
+          <div><small>Base acquisti ordinari</small><strong>{{ formattaEuro(test.riepilogo.baseAcquistiOrdinari) }}</strong></div>
+          <div><small>IVA acquisti ordinari</small><strong>{{ formattaEuro(test.riepilogo.ivaAcquistiOrdinari) }}</strong></div>
+          <div><small>IVA detraibile</small><strong>{{ formattaEuro(test.riepilogo.ivaDetraibile) }}</strong></div>
         </div>
         <section class="notice">
           <h3>F24 TEST predisposto — non registrato</h3>
           <p *ngIf="test.f24 as f24">
-            Codice tributo <strong>{{ f24.codiceTributo }}</strong> · base {{ formattaEuroSeguro(f24.importoBase) }} ·
-            maggiorazione 1% {{ formattaEuroSeguro(f24.interesseTrimestrale) }} ·
-            totale proposto <strong>{{ formattaEuroSeguro(f24.totaleProposto) }}</strong>.
+            Codice tributo <strong>{{ f24.codiceTributo }}</strong> · base {{ formattaEuro(f24.importoBase) }} ·
+            maggiorazione 1% {{ formattaEuro(f24.interesseTrimestrale) }} ·
+            totale proposto <strong>{{ formattaEuro(f24.totaleProposto) }}</strong>.
           </p>
           <p *ngIf="!test.f24?.disponibile">Nessun versamento proposto per questo scenario.</p>
         </section>
