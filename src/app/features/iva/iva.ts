@@ -288,8 +288,10 @@ export class IvaComponent implements OnInit {
         this.anteprimaGenerazione++;
         this.registro = null;
         this.registroSuccesso = '';
+        this.registroInCaricamento = false;
         this.anteprimaAggregata = null;
         this.anteprimaInCaricamento = false;
+        this.liquidazioneMargine = null;
         this.anteprimaDal = intervallo.dal;
         this.anteprimaAl = intervallo.al;
         void this.carica();
