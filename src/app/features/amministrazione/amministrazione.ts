@@ -98,7 +98,7 @@ interface ElementoCodaImportazione {
 interface ImportazioneCodaView {
   id: number;
   nomeOriginale: string;
-  stato: 'DA_REVISIONARE' | 'REGISTRATA' | 'IGNORATA' | 'ERRORE';
+  stato: 'DA_REVISIONARE' | 'REGISTRATA' | 'IGNORATA' | 'ERRORE' | 'ARCHIVIATA';
   preview: ImportazionePreview | null;
   errore: string | null;
   documentoId: number | null;
@@ -184,6 +184,18 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   filtroDirezione: 'TUTTE' | 'ACQUISTO' | 'VENDITA' = 'TUTTE';
   filtroPeriodo = '';
   filtroStato: 'TUTTI' | 'BOZZA' | 'REGISTRATO' | 'IVA_DA_VERIFICARE' | 'IVA_CONFERMATA' | 'CONTABILIZZATO' = 'TUTTI';
+  filtroOrigine: 'TUTTE' | 'IMPORTATE' = 'TUTTE';
+  documentiSelezionatiArchiviazione = new Set<number>();
+  anteprimaArchiviazione: any | null = null;
+  motivoArchiviazione = '';
+  confermaArchiviazioneTesto = '';
+  archiviazioneAperta = false;
+  archiviazioneInCorso = false;
+  erroreArchiviazione = '';
+  documentoDaRipristinare: Documento | null = null;
+  motivoRipristino = '';
+  ripristinoInCorso = false;
+  erroreRipristino = '';
   ordinamentoDocumenti: 'DATA_DESC' | 'DATA_ASC' | 'IMPORTO_DESC' = 'DATA_DESC';
   documentoDettaglio: Documento | null = null;
   @ViewChild('dettaglioDrawer') dettaglioDrawer?: ElementRef<HTMLElement>;
@@ -211,7 +223,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         && (this.filtroTipo === 'TUTTI' || d.tipo === this.filtroTipo)
         && (this.filtroDirezione === 'TUTTE' || direzione === this.filtroDirezione)
         && (!this.filtroPeriodo || (d.dataDocumento || '').startsWith(this.filtroPeriodo))
-        && statoCompatibile;
+        && statoCompatibile
+        && (this.filtroOrigine === 'TUTTE' || this.documentoImportato(d.id));
     });
     return filtrati.sort((a, b) => this.ordinamentoDocumenti === 'DATA_ASC'
       ? a.dataDocumento.localeCompare(b.dataDocumento)
@@ -238,6 +251,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.filtroDirezione = 'TUTTE';
     this.filtroPeriodo = '';
     this.filtroStato = 'TUTTI';
+    this.filtroOrigine = 'TUTTE';
     this.ordinamentoDocumenti = 'DATA_DESC';
     this.paginaDocumenti = 0;
   }
@@ -429,6 +443,122 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
       this.caricamento = false;
+    }
+  }
+
+
+  documentoImportazioni(documentoId: number): ImportazioneCodaView[] {
+    return this.importazioniPersistenti.filter(item => item.documentoId === documentoId);
+  }
+
+  documentoImportato(documentoId: number): boolean {
+    return this.documentoImportazioni(documentoId).some(item => item.stato === 'REGISTRATA');
+  }
+
+  get documentiImportatiFiltrati(): Documento[] {
+    return this.documentiFiltrati.filter(d => d.stato !== 'ARCHIVIATO' && this.documentoImportato(d.id));
+  }
+
+  isSelezionatoArchiviazione(id: number): boolean {
+    return this.documentiSelezionatiArchiviazione.has(id);
+  }
+
+  impostaSelezioneArchiviazione(id: number, selezionato: boolean): void {
+    if (this.archiviazioneInCorso) return;
+    if (selezionato) this.documentiSelezionatiArchiviazione.add(id);
+    else this.documentiSelezionatiArchiviazione.delete(id);
+    this.anteprimaArchiviazione = null;
+  }
+
+  selezionaImportatiFiltrati(): void {
+    if (this.archiviazioneInCorso) return;
+    this.documentiSelezionatiArchiviazione = new Set(this.documentiImportatiFiltrati.map(d => d.id));
+    this.anteprimaArchiviazione = null;
+  }
+
+  pulisciSelezioneArchiviazione(): void {
+    if (this.archiviazioneInCorso) return;
+    this.documentiSelezionatiArchiviazione.clear();
+    this.anteprimaArchiviazione = null;
+  }
+
+  async apriAnteprimaArchiviazione(): Promise<void> {
+    const ids = [...this.documentiSelezionatiArchiviazione].sort((a,b) => a-b);
+    if (!ids.length || this.archiviazioneInCorso) return;
+    this.archiviazioneInCorso = true;
+    this.erroreArchiviazione = '';
+    try {
+      this.anteprimaArchiviazione = await firstValueFrom(this.http.post<any>(`${this.baseUrl}/documenti/archiviazione/anteprima`, { documentoIds: ids }));
+      this.motivoArchiviazione = '';
+      this.confermaArchiviazioneTesto = '';
+      this.archiviazioneAperta = true;
+    } catch (error) {
+      const e = error as HttpErrorResponse;
+      this.erroreArchiviazione = e.error?.message || 'Impossibile generare l’anteprima di archiviazione.';
+    } finally {
+      this.archiviazioneInCorso = false;
+    }
+  }
+
+  async eseguiArchiviazione(): Promise<void> {
+    const preview = this.anteprimaArchiviazione;
+    const motivo = this.motivoArchiviazione.trim();
+    const ids = [...this.documentiSelezionatiArchiviazione].sort((a,b) => a-b);
+    const archiviabili = Number(preview?.archiviabili || 0);
+    const testoRichiesto = archiviabili > 1 ? `ARCHIVIA ${archiviabili}` : 'ARCHIVIA';
+    if (!preview?.tokenAnteprima || !motivo || !archiviabili || this.confermaArchiviazioneTesto.trim() !== testoRichiesto || this.archiviazioneInCorso) return;
+    this.archiviazioneInCorso = true;
+    this.erroreArchiviazione = '';
+    try {
+      const esito = await firstValueFrom(this.http.post<any>(`${this.baseUrl}/documenti/archiviazione/esegui`, {
+        documentoIds: ids, tokenAnteprima: preview.tokenAnteprima, motivo
+      }));
+      this.archiviazioneAperta = false;
+      this.documentiSelezionatiArchiviazione.clear();
+      this.anteprimaArchiviazione = null;
+      await Promise.all([this.caricaTutto(), this.caricaCodaImportazioni()]);
+      this.mostraSuccesso(`Archiviazione logica completata: ${esito.archiviati} documenti archiviati, ${esito.bloccati} bloccati. Nessun file o scrittura è stato cancellato.`);
+    } catch (error) {
+      const e = error as HttpErrorResponse;
+      this.erroreArchiviazione = e.error?.message || 'Archiviazione non completata. Ricarica l’anteprima prima di riprovare.';
+    } finally {
+      this.archiviazioneInCorso = false;
+    }
+  }
+
+  annullaArchiviazione(): void {
+    if (this.archiviazioneInCorso) return;
+    this.archiviazioneAperta = false;
+    this.anteprimaArchiviazione = null;
+    this.motivoArchiviazione = '';
+    this.confermaArchiviazioneTesto = '';
+  }
+
+  apriRipristino(documento: Documento): void {
+    if (documento.stato !== 'ARCHIVIATO' || !this.documentoImportazioni(documento.id).some(i => i.stato === 'ARCHIVIATA')) return;
+    this.documentoDaRipristinare = documento;
+    this.motivoRipristino = '';
+    this.erroreRipristino = '';
+  }
+
+  async confermaRipristino(): Promise<void> {
+    const documento = this.documentoDaRipristinare;
+    const motivo = this.motivoRipristino.trim();
+    if (!documento || !motivo || !documento.modificatoIl || this.ripristinoInCorso) return;
+    this.ripristinoInCorso = true;
+    this.erroreRipristino = '';
+    try {
+      await firstValueFrom(this.http.post(`${this.baseUrl}/documenti/${documento.id}/ripristina`, {
+        motivo, versioneAttesa: new Date(documento.modificatoIl).getTime()
+      }));
+      this.documentoDaRipristinare = null;
+      await Promise.all([this.caricaTutto(), this.caricaCodaImportazioni()]);
+      this.mostraSuccesso('Documento ripristinato. La revisione deve essere ricontrollata prima di qualsiasi operazione fiscale.');
+    } catch (error) {
+      const e = error as HttpErrorResponse;
+      this.erroreRipristino = e.error?.message || 'Ripristino bloccato: verifica versione e collegamenti.';
+    } finally {
+      this.ripristinoInCorso = false;
     }
   }
 
