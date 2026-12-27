@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 
 export interface IntervalloFiscale {
   dal: string;
@@ -12,7 +13,7 @@ export interface IntervalloFiscale {
 export class PeriodoFiscaleService {
   private readonly storageKey = 'vecto.periodo-fiscale';
   private readonly router = inject(Router);
-  readonly periodo = signal(this.leggiPeriodo());
+  readonly periodo = signal(this.leggiPeriodoIniziale());
   readonly versioneDati = signal(0);
   readonly intervallo = computed<IntervalloFiscale>(() => {
     const [annoRaw, trimestreRaw] = this.periodo().split('-T');
@@ -28,14 +29,15 @@ export class PeriodoFiscaleService {
   });
 
   constructor() {
-    this.router.routerState.root.queryParamMap.subscribe(params => {
-      const daUrl = params.get('periodo');
-      if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl) && daUrl !== this.periodo()) {
-        this.impostaDaUrl(daUrl);
-      }
-    });
-    const periodoUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodo');
-    if (!periodoUrl || !/^\d{4}-T[1-4]$/.test(periodoUrl)) {
+    // The complete URL, not a possibly stale root ActivatedRoute snapshot, is authoritative.
+    this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(() => this.sincronizzaDaUrl());
+
+    const daUrl = this.leggiPeriodoDaUrl();
+    if (daUrl) {
+      this.impostaDaUrl(daUrl);
+    } else {
+      // If the URL has no valid period, migrate the preference into the URL once.
       void this.router.navigate([], {
         queryParams: { periodo: this.periodo() }, queryParamsHandling: 'merge', replaceUrl: true
       });
@@ -48,25 +50,23 @@ export class PeriodoFiscaleService {
     const valori: { value: string; label: string }[] = [];
     for (let anno = annoCorrente - 2; anno <= annoCorrente + 1; anno++) {
       for (let trimestre = 1; trimestre <= 4; trimestre++) {
-        valoresPush(valori, anno, trimestre);
+        valori.push({ value: \`\${anno}-T\${trimestre}\`, label: \`T\${trimestre} \${anno}\` });
       }
     }
     const selected = this.periodo();
     if (!valori.some(o => o.value === selected)) {
       const [anno, trimestre] = selected.split('-T');
-      valori.push({ value: selected, label: `T${trimestre} ${anno}` });
+      valori.push({ value: selected, label: \`T\${trimestre} \${anno}\` });
     }
     return valori.sort((a, b) => b.value.localeCompare(a.value));
   }
 
-  async imposta(valore: string): Promise<void> {
+  imposta(valore: string): void {
     if (!/^\d{4}-T[1-4]$/.test(valore) || valore === this.periodo()) return;
-    // URL is the single source of truth: update the signal only after successful navigation.
-    const navigata = await this.router.navigate([], {
+    // Do not update the selected value optimistically: NavigationEnd will hydrate it from URL.
+    void this.router.navigate([], {
       queryParams: { periodo: valore }, queryParamsHandling: 'merge', replaceUrl: true
     });
-    const periodoUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodo');
-    if (navigata && periodoUrl === valore && this.periodo() !== valore) this.impostaDaUrl(valore);
   }
 
   notificaModificaDati(): void {
@@ -75,36 +75,47 @@ export class PeriodoFiscaleService {
 
   get etichetta(): string {
     const { anno, trimestre } = this.intervallo();
-    return `T${trimestre} ${anno}`;
+    return \`T\${trimestre} \${anno}\`;
+  }
+
+  private sincronizzaDaUrl(): void {
+    const daUrl = this.leggiPeriodoDaUrl();
+    if (daUrl) this.impostaDaUrl(daUrl);
+  }
+
+  private leggiPeriodoDaUrl(): string | null {
+    const valore = this.router.parseUrl(this.router.url).queryParams['periodo'];
+    return typeof valore === 'string' && /^\d{4}-T[1-4]$/.test(valore) ? valore : null;
+  }
+
+  private leggiPeriodoIniziale(): string {
+    return this.leggiPeriodoDaUrl() || this.leggiPreferenza() || this.trimestreCorrente();
+  }
+
+  private leggiPreferenza(): string | null {
+    try {
+      const salvato = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
+      return salvato && /^\d{4}-T[1-4]$/.test(salvato) ? salvato : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private trimestreCorrente(): string {
+    const oggi = new Date();
+    return \`\${oggi.getFullYear()}-T\${Math.floor(oggi.getMonth() / 3) + 1}\`;
   }
 
   private impostaDaUrl(valore: string): void {
-    this.periodo.set(valore);
+    if (this.periodo() !== valore) this.periodo.set(valore);
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem(this.storageKey, valore);
     } catch {
-      // La preferenza resta in memoria se lo storage del browser non è disponibile.
+      // URL and in-memory state remain authoritative if browser storage is unavailable.
     }
-  }
-
-  private leggiPeriodo(): string {
-    const daUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodo');
-    if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl)) return daUrl;
-    try {
-      const salvato = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
-      if (salvato && /^\d{4}-T[1-4]$/.test(salvato)) return salvato;
-    } catch {
-      // Fallback al trimestre corrente.
-    }
-    const oggi = new Date();
-    return `${oggi.getFullYear()}-T${Math.floor(oggi.getMonth() / 3) + 1}`;
   }
 
   private iso(data: Date): string {
-    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+    return \`\${data.getFullYear()}-\${String(data.getMonth() + 1).padStart(2, '0')}-\${String(data.getDate()).padStart(2, '0')}\`;
   }
-}
-
-function valoresPush(target: { value: string; label: string }[], anno: number, trimestre: number): void {
-  target.push({ value: `${anno}-T${trimestre}`, label: `T${trimestre} ${anno}` });
 }
