@@ -408,8 +408,8 @@ describe('contratto UI Campione T3', () => {
     component.apiUrl = 'https://backend.example/api';
     component.dal = '2026-07-01';
     component.al = '2026-09-30';
-    component.campioneT3Documenti = [];
-    component.campioneT3Selezionati = new Set<number>([42, 43]);
+    component.campioneT3Documenti = Array.from({ length: 8 }, (_, index) => ({ documentoId: 42 + index }));
+    component.campioneT3Selezionati = new Set<number>([42, 43, 44, 45, 46, 47, 48, 49]);
     component.campioneT3Dettaglio = { documentoId: 42 };
     component.campioneT3Caricamento = false;
     component.campioneT3Errore = '';
@@ -451,7 +451,7 @@ describe('contratto UI Campione T3', () => {
     ]);
     expect(http.post.calls.argsFor(0)).toEqual([
       'https://backend.example/api/iva/campione-t3/anteprima-aggregata',
-      { documentoIds: [42, 43] }
+      { dal: '2026-07-01', al: '2026-09-30', documentoIds: [42, 43, 44, 45, 46, 47, 48, 49] }
     ]);
   });
 
@@ -545,5 +545,28 @@ describe('veicolo proposto nel dettaglio Campione T3', () => {
     component.campioneT3ConfermaVeicoloManuale = false;
     await component.dettaglioCampioneT3(42);
     expect(component.campioneT3VeicoloId).toBeNull();
+  });
+});
+
+describe('campione T3 .20 — selezione runtime esatta', () => {
+  it('abilita anteprima soltanto con 8 ID distinti tutti presenti tra i candidati', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.campioneT3Documenti = Array.from({ length: 37 }, (_, i) => ({ documentoId: i + 1 }));
+    component.campioneT3Selezionati = new Set<number>([1,2,3,4,5,6,7,8]);
+    expect(component.campioneT3SelezioneValida).toBeTrue();
+    component.campioneT3Selezionati.delete(8);
+    expect(component.campioneT3SelezioneValida).toBeFalse();
+    component.campioneT3Selezionati.add(99);
+    expect(component.campioneT3SelezioneValida).toBeFalse();
+  });
+
+  it('non consente di superare gli otto ID scelti manualmente', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.campioneT3Selezionati = new Set<number>([1,2,3,4,5,6,7,8]);
+    component.campioneT3Errore = '';
+    component.campioneT3Aggregata = { precedente: true };
+    component.toggleCampioneT3(9, true);
+    expect(component.campioneT3Selezionati.size).toBe(8);
+    expect(component.campioneT3Errore).toContain('limitato a 8');
   });
 });
