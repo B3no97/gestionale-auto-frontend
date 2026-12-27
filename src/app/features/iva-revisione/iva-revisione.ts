@@ -510,7 +510,10 @@ export class IvaRevisioneComponent implements OnInit {
       if (contratto?.versioneEndpoint !== '2026-12-27.21'
           || contratto?.versioneContratto !== '2026-12-27.21'
           || contratto?.solaLettura !== true) {
-        throw new Error('Contratto Campione T3 non compatibile: richiesta API .21. Ricaricare dopo il deploy backend .21.');
+        this.campioneT3Documenti = [];
+        this.campioneT3Selezionati.clear();
+        this.campioneT3Errore = 'Contratto Campione T3 non compatibile: richiesta API .21. Ricaricare dopo il deploy backend .21.';
+        return;
       }
       const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/campione-t3/documenti', {
         params: { dal: intervallo.dal, al: intervallo.al }
