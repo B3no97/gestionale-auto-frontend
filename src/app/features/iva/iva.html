@@ -122,16 +122,22 @@
           <div><small>Prima nota / attive</small><strong>{{ c.conteggi.primeNoteCollegate }} / {{ c.conteggi.primeNoteAttive }}</strong></div>
         </div>
         <p class="helper">Hash conteggi: {{ c.snapshotHash }}</p>
+        <label>Cerca ID documento TEST (attivi e archiviati)
+          <input type="search" name="cleanupTestRicerca" [(ngModel)]="cleanupTestRicerca" placeholder="ID documento">
+        </label>
+        <h3>Documenti TEST attivi ({{ cleanupTestIdsAttiviFiltrati.length }} trovati)</h3>
+        <ul><li *ngFor="let id of cleanupTestIdsAttiviFiltrati">Documento TEST #{{ id }} · attivo</li></ul>
+        <p class="helper" *ngIf="cleanupTestRicerca && !cleanupTestIdsAttiviFiltrati.length">Nessun TEST attivo corrisponde alla ricerca.</p>
         <div class="form-actions">
           <button type="button" class="primary" (click)="eseguiCleanupTest()"
             [disabled]="salvataggio || !c.documentoIdsEleggibili?.length">
             Archivia solo TEST eleggibili
           </button>
         </div>
-        <h3>Documenti TEST già archiviati ({{ c.documentoIdsArchiviati?.length || 0 }})</h3>
-        <p class="helper" *ngIf="!c.documentoIdsArchiviati?.length">Nessun TEST archiviato nel perimetro corrente. Gli archiviati restano ricercabili qui e non rientrano nel batch di cleanup.</p>
+        <h3>Documenti TEST già archiviati ({{ cleanupTestIdsArchiviatiFiltrati.length }} trovati)</h3>
+        <p class="helper" *ngIf="!c.documentoIdsArchiviati?.length">Nessun TEST archiviato corrisponde al perimetro/ricerca corrente. Gli archiviati restano separati dagli attivi e non rientrano nel batch di cleanup.</p>
         <ul>
-          <li *ngFor="let id of c.documentoIdsArchiviati">
+          <li *ngFor="let id of cleanupTestIdsArchiviatiFiltrati">
             Documento TEST #{{ id }}
             <button type="button" class="file-link" (click)="ripristinaDocumentoTest(id)" [disabled]="salvataggio">Ripristina</button>
           </li>
