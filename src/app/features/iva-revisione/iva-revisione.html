@@ -29,6 +29,7 @@
     <strong>Caricamento revisione: </strong>
     <span *ngIf="statoCaricamento === 'IN_CARICAMENTO'">in corso…</span>
     <span *ngIf="statoCaricamento === 'COMPLETATA'">completato · {{ documenti.length }} documenti restituiti per {{ periodoFiscale.etichetta }}</span>
+    <span *ngIf="statoCaricamento === 'COMPLETATA_CON_ANOMALIE'">elenco caricato · quadratura/conteggi da verificare · {{ documenti.length }} documenti</span>
     <span *ngIf="statoCaricamento === 'ERRORE'">non completato · i conteggi precedenti non vengono presentati come risultati correnti</span>
   </div>
   <p class="helper" *ngFor="let avviso of avvisiCaricamento">{{ avviso }}</p>

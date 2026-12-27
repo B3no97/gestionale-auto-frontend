@@ -118,7 +118,7 @@ export class IvaRevisioneComponent implements OnInit {
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   private inizializzato = false;
   private richiestaCaricamento = 0;
-  statoCaricamento: 'IN_CARICAMENTO' | 'COMPLETATA' | 'ERRORE' = 'IN_CARICAMENTO';
+  statoCaricamento: 'IN_CARICAMENTO' | 'COMPLETATA' | 'COMPLETATA_CON_ANOMALIE' | 'ERRORE' = 'IN_CARICAMENTO';
   avvisiCaricamento: string[] = [];
   auditAnomalie: any[] = [];
   auditConteggi: any = null;
@@ -225,6 +225,9 @@ export class IvaRevisioneComponent implements OnInit {
   isDocumentoTest(numero: string | null): boolean { return documentoEsplicitamenteTest(numero); }
 
   ngOnInit(): void {
+    const intervallo = this.periodoFiscale.intervallo();
+    this.dal = intervallo.dal;
+    this.al = intervallo.al;
     this.inizializzato = true;
     void this.carica();
   }
@@ -287,8 +290,11 @@ export class IvaRevisioneComponent implements OnInit {
         throw new Error('Risposta revisione IVA incompleta: il backend non ha restituito l’elenco documenti.');
       }
       this.documenti = result.documenti;
-      this.statoCaricamento = result.statoElaborazione === 'INCOMPLETA' ? 'ERRORE' : 'COMPLETATA';
-      if (this.statoCaricamento === 'ERRORE') this.errore = 'Elaborazione incompleta: controllare gli esiti e i conteggi restituiti dal backend.';
+      this.statoCaricamento = result.erroreTecnico === true ? 'ERRORE'
+        : (result.statoElaborazione === 'INCOMPLETA' || result.conteggiQuadraturaCoerenti === false
+          ? 'COMPLETATA_CON_ANOMALIE' : 'COMPLETATA');
+      if (this.statoCaricamento === 'COMPLETATA_CON_ANOMALIE')
+        this.errore = 'Caricamento completato, ma i conteggi di quadratura richiedono verifica: il completamento tecnico non equivale a validazione fiscale.';
       if (veicoliResult.status === 'fulfilled') this.veicoli = veicoliResult.value || [];
       else this.avvisiCaricamento.push('Elenco veicoli non disponibile: la revisione documentale è stata caricata, ma le proposte N5 non sono aggiornate.');
       if (regoleResult.status === 'fulfilled') this.regoleIva = regoleResult.value || [];
