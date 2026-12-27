@@ -10,6 +10,7 @@
     "src/app/features/amministrazione/importazione-sicurezza.spec.ts",
     "src/app/features/amministrazione/amministrazione.spec.ts",
     "src/app/features/amministrazione/automazione-contabile.spec.ts",
+    "src/app/features/contabilita/causali-gruppi/causali-gruppi.spec.ts",
     "src/app/features/iva-revisione/iva-revisione.spec.ts",
     "src/app/features/iva/iva.spec.ts",
     "src/app/features/fiscale/periodo-fiscale.service.spec.ts",
