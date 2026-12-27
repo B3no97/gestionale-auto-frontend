@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, effect, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -50,11 +50,34 @@ export class DashboardComponent implements OnInit {
   avvisiFiscali: AvvisoFiscaleDashboard[] = [];
   caricamentoFiscale = true;
   erroreFiscale = false;
+  private ultimoPeriodoFiscale = '';
+  private ultimaVersioneDati = -1;
 
   loading = true;
   errore = false;
   dati: DatiDashboard | null = null;
   oggi = new Date();
+
+  constructor() {
+    effect(() => {
+      const periodo = this.periodoFiscale.periodo();
+      const versione = this.periodoFiscale.versioneDati();
+      if (this.ultimoPeriodoFiscale === '') {
+        this.ultimoPeriodoFiscale = periodo;
+        this.ultimaVersioneDati = versione;
+        return;
+      }
+      if (periodo !== this.ultimoPeriodoFiscale || versione !== this.ultimaVersioneDati) {
+        this.ultimoPeriodoFiscale = periodo;
+        this.ultimaVersioneDati = versione;
+        void this.caricaAvvisiFiscali();
+      }
+    });
+  }
+
+  cambiaPeriodoFiscale(valore: string): void {
+    this.periodoFiscale.imposta(valore);
+  }
 
   ngOnInit(): void {
     void this.carica();
@@ -100,6 +123,7 @@ export class DashboardComponent implements OnInit {
       ]);
       const documenti = revisione?.documenti || [];
       const daRevisionare = documenti.filter((d: any) => d.statoRevisione === 'DA_CONFERMARE').length;
+      const snapshotObsoleti = documenti.filter((d: any) => d.snapshotStale === true).length;
       const righeNonQuadrate = documenti.reduce((totale: number, d: any) =>
         totale + (d.righe || []).filter((r: any) => r.calcoloCoerente === false).length, 0);
       const liquidazioniPeriodo = (liquidazioni || []).filter((l: any) =>
@@ -111,6 +135,11 @@ export class DashboardComponent implements OnInit {
           || (m.periodoDal === periodo.dal && m.periodoAl === periodo.al))).length;
 
       const avvisi: AvvisoFiscaleDashboard[] = [];
+      if (snapshotObsoleti) avvisi.push({
+        id: 'snapshot-obsoleto', titolo: 'Snapshot IVA da rianalizzare',
+        descrizione: \`${snapshotObsoleti} documenti usano una versione parser/snapshot obsoleta. La revisione e gli scenari non devono trattarli come quadrati.\`,
+        livello: 'critico', azione: 'Rianalizza gli XML archiviati', link: '/admin/fiscale/revisione-fatture', conteggio: snapshotObsoleti
+      });
       if (righeNonQuadrate) avvisi.push({
         id: 'quadratura', titolo: 'Quadrature IVA da verificare',
         descrizione: `${righeNonQuadrate} righe del periodo presentano una differenza tra dettaglio e riepilogo.`,
