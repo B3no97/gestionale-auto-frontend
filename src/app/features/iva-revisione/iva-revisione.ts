@@ -436,7 +436,7 @@ export class IvaRevisioneComponent implements OnInit {
     return this.documenti.filter(d => (d.anomalieQuadratura || []).length > 0).length;
   }
   get documentiDaRianalizzare(): number {
-    return this.quadratureStale + this.quadratureNonRianalizzabili;
+    return this.documenti.filter(d => d.statoQuadratura === "STALE" || d.snapshotStale === true || d.statoQuadratura === "NON_RIANALIZZABILE").length;
   }
   get haBozzeRegole(): boolean { return this.regoleIva.some(r => r.stato === 'BOZZA'); }
   get regoleAttiveCount(): number { return this.regoleIva.filter(r => r.stato === 'ATTIVA').length; }
