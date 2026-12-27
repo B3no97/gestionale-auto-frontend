@@ -81,16 +81,18 @@
     <div class="summary" *ngIf="documenti.length">
       <span>{{ anteprimaEconomicaTotali.documenti }} documenti</span>
       <span>{{ anteprimaEconomicaTotali.righe }} righe IVA</span>
-      <span>Imponibile XML/confermato: {{ anteprimaEconomicaTotali.imponibile | number:'1.2-2' }} €</span>
-      <span>Imposta XML/confermata: {{ anteprimaEconomicaTotali.imposta | number:'1.2-2' }} €</span>
+      <span>Imponibile XML: {{ anteprimaEconomicaTotali.imponibileXml | number:'1.2-2' }} €</span>
+      <span>Imponibile confermato: {{ anteprimaEconomicaTotali.imponibileConfermato === null ? 'Non determinato' : (anteprimaEconomicaTotali.imponibileConfermato | number:'1.2-2') + ' €' }}</span>
+      <span>Imposta XML: {{ anteprimaEconomicaTotali.impostaXml | number:'1.2-2' }} €</span>
+      <span>Imposta confermata: {{ anteprimaEconomicaTotali.impostaConfermata === null ? 'Non determinata' : (anteprimaEconomicaTotali.impostaConfermata | number:'1.2-2') + ' €' }}</span>
       <span>Decisioni Simone: {{ anteprimaEconomicaTotali.decisioni }}</span>
       <span>Incertezze: {{ anteprimaEconomicaTotali.incertezze }}</span>
     </div>
     <div class="summary" *ngIf="documenti.length">
-      <span>Scenario margine: {{ anteprimaScenarioEffetti.documentiMargine }} documenti proposti</span>
-      <span>Scenario ordinario: imponibile vendite {{ anteprimaScenarioEffetti.imponibileVenditeOrdinarie | number:'1.2-2' }} €</span>
-      <span>IVA a debito ordinaria proposta: {{ anteprimaScenarioEffetti.ivaDebitoOrdinariaProposta | number:'1.2-2' }} €</span>
-      <span>Credito detraibile solo già esplicito: {{ anteprimaScenarioEffetti.creditoDetraibileConfermato | number:'1.2-2' }} €</span>
+      <span>Scenario margine: {{ anteprimaScenarioEffetti.documentiMargineCandidati }} candidati · {{ anteprimaScenarioEffetti.documentiMargineConfermati }} confermati in staging</span>
+      <span>Scenario ordinario: imponibile vendite confermato {{ anteprimaScenarioEffetti.imponibileVenditeOrdinarieConfermato | number:'1.2-2' }} €</span>
+      <span>IVA a debito ordinaria confermata: {{ anteprimaScenarioEffetti.ivaDebitoOrdinariaConfermata | number:'1.2-2' }} €</span>
+      <span>Credito detraibile confermato: {{ anteprimaScenarioEffetti.creditoDetraibileConfermato === null ? 'Non determinato' : (anteprimaScenarioEffetti.creditoDetraibileConfermato | number:'1.2-2') + ' €' }}</span>
       <span>Reverse charge: {{ anteprimaScenarioEffetti.reverseChargeDocumenti }} documenti</span>
       <span>Note/acconti: {{ anteprimaScenarioEffetti.noteEAcconti }} documenti</span>
     </div>
@@ -99,7 +101,7 @@
     </p>
     <div class="table-wrap" *ngIf="anteprimaGruppiEconomici.length">
       <table>
-        <thead><tr><th>Natura economica proposta</th><th>Documento speciale</th><th>Trattamento</th><th>Detraibilità</th><th>Documenti / righe</th><th>Imponibile €</th><th>Imposta €</th><th>Credito detraibile confermato €</th><th>Effetto scenario</th><th>Decisioni / incertezze</th></tr></thead>
+        <thead><tr><th>Natura economica proposta</th><th>Documento speciale</th><th>Trattamento</th><th>Detraibilità</th><th>Documenti / righe</th><th>Imponibile XML €</th><th>Imponibile confermato €</th><th>Imposta XML €</th><th>Imposta confermata €</th><th>Credito detraibile confermato €</th><th>Effetto scenario</th><th>Decisioni / incertezze</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaGruppiEconomici">
             <td><strong>{{ gruppo.categoria }}</strong></td>
@@ -107,8 +109,10 @@
             <td>{{ gruppo.trattamento }}</td>
             <td>{{ gruppo.detraibilita }}</td>
             <td>{{ gruppo.documenti }} / {{ gruppo.righe }}</td>
-            <td>{{ gruppo.imponibile | number:'1.2-2' }}</td>
-            <td>{{ gruppo.imposta | number:'1.2-2' }}</td>
+            <td>{{ gruppo.imponibileXml | number:'1.2-2' }}</td>
+            <td>{{ gruppo.imponibileConfermato === null ? '—' : (gruppo.imponibileConfermato | number:'1.2-2') }}</td>
+            <td>{{ gruppo.impostaXml | number:'1.2-2' }}</td>
+            <td>{{ gruppo.impostaConfermata === null ? '—' : (gruppo.impostaConfermata | number:'1.2-2') }}</td>
             <td>{{ gruppo.impostaDetraibileConfermata === null ? 'Non determinato' : (gruppo.impostaDetraibileConfermata | number:'1.2-2') }}</td>
             <td>{{ gruppo.effettoLiquidazione }}</td>
             <td>{{ gruppo.decisioniSimone }} / {{ gruppo.incertezze }}</td>
