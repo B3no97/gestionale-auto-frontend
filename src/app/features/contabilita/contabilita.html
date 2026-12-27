@@ -513,9 +513,9 @@
         </table>
       </div>
       <div class="pagination" *ngIf="scadenzeFiltrate.length > dimensionePaginaScadenziario">
-        <button type="button" class="secondary" (click)="paginaScadenziario = Math.max(0, paginaScadenziario - 1)" [disabled]="paginaScadenziario === 0">Precedente</button>
+        <button type="button" class="secondary" (click)="paginaScadenziarioPrecedente()" [disabled]="paginaScadenziario === 0">Precedente</button>
         <span>Pagina {{ paginaScadenziario + 1 }} di {{ numeroPagineScadenziario }} · {{ scadenzeFiltrate.length }} documenti</span>
-        <button type="button" class="secondary" (click)="paginaScadenziario = Math.min(numeroPagineScadenziario - 1, paginaScadenziario + 1)" [disabled]="paginaScadenziario + 1 >= numeroPagineScadenziario">Successiva</button>
+        <button type="button" class="secondary" (click)="paginaScadenziarioSuccessiva()" [disabled]="paginaScadenziario + 1 >= numeroPagineScadenziario">Successiva</button>
       </div>
       <a routerLink="/admin/contabilita/partitari">Consulta i partitari clienti e fornitori →</a>
     </section>
