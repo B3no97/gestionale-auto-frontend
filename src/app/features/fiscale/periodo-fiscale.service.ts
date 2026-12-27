@@ -30,7 +30,7 @@ export class PeriodoFiscaleService {
   constructor() {
     this.router.routerState.root.queryParamMap.subscribe(params => {
       const daUrl = params.get('periodo');
-      if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl)) return daUrl;
+      if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl) && daUrl !== this.periodo()) {
         this.impostaDaUrl(daUrl);
       }
     });
@@ -54,7 +54,7 @@ export class PeriodoFiscaleService {
     const selected = this.periodo();
     if (!valori.some(o => o.value === selected)) {
       const [anno, trimestre] = selected.split('-T');
-      valori.push({ value: selected, label: `T${trimestre} ${anno}` });
+      valori.push({ value: selected, label: \`T\${trimestre} \${anno}\` });
     }
     return valori.sort((a, b) => b.value.localeCompare(a.value));
   }
@@ -71,7 +71,7 @@ export class PeriodoFiscaleService {
 
   get etichetta(): string {
     const { anno, trimestre } = this.intervallo();
-    return `T${trimestre} ${anno}`;
+    return \`T\${trimestre} \${anno}\`;
   }
 
   private impostaDaUrl(valore: string): void {
@@ -85,7 +85,7 @@ export class PeriodoFiscaleService {
 
   private leggiPeriodo(): string {
     const daUrl = this.router.routerState.snapshot.root.queryParamMap.get('periodo');
-    if (daUrl && /^\\d{4}-T[1-4]$/.test(daUrl)) return daUrl;
+    if (daUrl && /^\d{4}-T[1-4]$/.test(daUrl)) return daUrl;
     try {
       const salvato = typeof localStorage !== 'undefined' ? localStorage.getItem(this.storageKey) : null;
       if (salvato && /^\d{4}-T[1-4]$/.test(salvato)) return salvato;
@@ -93,14 +93,14 @@ export class PeriodoFiscaleService {
       // Fallback al trimestre corrente.
     }
     const oggi = new Date();
-    return `${oggi.getFullYear()}-T${Math.floor(oggi.getMonth() / 3) + 1}`;
+    return \`\${oggi.getFullYear()}-T\${Math.floor(oggi.getMonth() / 3) + 1}\`;
   }
 
   private iso(data: Date): string {
-    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+    return \`\${data.getFullYear()}-\${String(data.getMonth() + 1).padStart(2, '0')}-\${String(data.getDate()).padStart(2, '0')}\`;
   }
 }
 
 function valoresPush(target: { value: string; label: string }[], anno: number, trimestre: number): void {
-  target.push({ value: `${anno}-T${trimestre}`, label: `T${trimestre} ${anno}` });
+  target.push({ value: \`\${anno}-T\${trimestre}\`, label: \`T\${trimestre} \${anno}\` });
 }
