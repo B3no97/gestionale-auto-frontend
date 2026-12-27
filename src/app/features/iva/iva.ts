@@ -387,7 +387,7 @@ export class IvaComponent implements OnInit {
         : 'La registrazione VALIDATA sarà marcata STORNATA. Lo storico e gli snapshot restano consultabili.',
       summary: [
         { label: 'Documento', value: (registrazione.numeroDocumento || ('#' + registrazione.documentoId)) },
-        { label: 'Periodo', value: registrazione.dataDocumento || registrazione.dataRegistrazione },
+        { label: 'Periodo', value: registrazione.dataDocumento || registrazione.dataRegistrazione || 'Non indicata' },
         { label: 'Imponibile riepiloghi', value: formattaEuroSeguro(totale) },
         { label: 'IVA riepiloghi', value: formattaEuroSeguro(imposta) },
         { label: 'Stato prima', value: registrazione.stato },
