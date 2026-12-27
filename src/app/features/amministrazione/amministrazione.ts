@@ -987,13 +987,16 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       CREAZIONE_BOZZA: 'Bozza creata',
       MODIFICA_DATI: 'Dati modificati',
       VALIDAZIONE: 'Validazione',
-      RIAPERTURA: 'Riapertura'
+      RIAPERTURA: 'Riapertura',
+      ANNULLAMENTO: 'Annullamento logico',
+      STORNO: 'Storno'
     } as Record<EventoRegistrazioneIva['tipo'], string>)[tipo];
   }
 
   nomeStatoRegistrazioneIva(stato: RegistrazioneIva['stato']): string {
     return ({
       DA_VERIFICARE: 'Da verificare',
+      ANNULLATA: 'Annullata',
       VALIDATA: 'Validata',
       CONTABILIZZATA: 'Contabilizzata',
       STORNATA: 'Stornata'
