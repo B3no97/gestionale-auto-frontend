@@ -3,7 +3,7 @@ import { HttpInterceptorFn, HttpErrorResponse, HttpEvent } from '@angular/common
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../environments/environment';
-import { catchError, Observable, throwError } from 'rxjs';
+import { catchError, Observable, retry, throwError, timer } from 'rxjs';
 
 /**
  * ✅ Interceptor JWT - Aggiunge token alle richieste e gestisce logout automatico
@@ -11,6 +11,9 @@ import { catchError, Observable, throwError } from 'rxjs';
 export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEvent<unknown>> => {
   const authService = inject(AuthService);
   
+  // Health/version sono endpoint pubblici leggeri: nessun JWT e nessuna query DB.
+  if (req.url.includes('/auth/health') || req.url.includes('/auth/version')) return next(req);
+
   // ✅ Skip per richieste di autenticazione (NON aggiungere token)
   if (req.url.includes('/auth/login') || 
       req.url.includes('/auth/register')) {
@@ -45,6 +48,21 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
   
   // ✅ Gestisci errori (solo 401 - token scaduto/non valido)
   return next(clonedReq).pipe(
+    // Retry limitato alle sole GET idempotenti: mai ripetere POST/PUT/PATCH/DELETE.
+    // status 0 resta ambiguo (CORS, timeout/rete, browser abort o cold start): si ritenta
+    // al massimo due volte, poi il chiamante mostra la diagnosi senza simulare un successo.
+    retry({
+      count: req.method === 'GET' ? 2 : 0,
+      delay: (error, retryCount) => {
+        const transient = error instanceof HttpErrorResponse
+          && [0, 502, 503, 504].includes(error.status);
+        if (!transient) return throwError(() => error);
+        console.warn('GET temporaneamente non disponibile; retry sicuro', {
+          url: req.url, status: error.status, attempt: retryCount
+        });
+        return timer(retryCount === 1 ? 900 : 2600);
+      }
+    }),
     catchError((error: HttpErrorResponse) => {
       
       // ⚠️ 401 Unauthorized - Token scaduto o non valido
