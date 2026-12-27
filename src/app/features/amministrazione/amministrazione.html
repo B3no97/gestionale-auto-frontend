@@ -474,7 +474,7 @@
                 </button>
                 <button *ngIf="vistaArchivio === 'ARCHIVIATI' && !isDocumentoTest(d)" type="button" class="file-link"
                   (click)="ripristinaDocumento(d)">Ripristina</button>
-                <small *ngIf="vistaArchivio === 'ATTIVI' && isDocumentoTest(d) && !puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
+                <small *ngIf="vistaArchivio === 'ATTIVI' && !puoArchiviareDocumentoTest(d)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
               </td>
             </tr>
             <tr *ngIf="registrazioneInModifica && registrazioneInModifica.documentoId === d.id">
