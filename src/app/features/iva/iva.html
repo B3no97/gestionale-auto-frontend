@@ -166,7 +166,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Veicoli classificati</h2><p>Solo i veicoli validati con trattamento margine possono avere operazioni del margine validate.</p></div></div>
       <div class="empty" *ngIf="regimi.length === 0">Nessun veicolo classificato.</div>
-      <div class="table-wrap" *ngIf="regimi.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="regimi.length">
         <table>
           <thead><tr><th>Veicolo</th><th>Provenienza</th><th>Trattamento</th><th>Metodo</th><th>Verifica</th></tr></thead>
           <tbody><tr *ngFor="let r of regimi">
@@ -239,7 +239,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Movimenti del margine globale</h2><p>Le operazioni validate sono pronte per il successivo motore di calcolo, ma non producono ancora liquidazioni.</p></div></div>
       <div class="empty" *ngIf="operazioni.length === 0">Nessuna operazione inserita.</div>
-      <div class="table-wrap" *ngIf="operazioni.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="operazioni.length">
         <table>
           <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo lordo</th><th>Aliquota</th><th>Stato</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let op of operazioni">
@@ -290,7 +290,7 @@
           <div><small>Operazioni considerate</small><strong>{{ lm.operazioniConsiderate }}</strong></div>
         </div>
         <p class="warning-text">{{ lm.avvertenza }}</p>
-        <div class="table-wrap" *ngIf="lm.ripartizioneAliquote?.length">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="lm.ripartizioneAliquote?.length">
           <h3>Ripartizione del margine per aliquota</h3>
           <table>
             <thead><tr><th>Aliquota</th><th>Corrispettivi</th><th>Quota %</th><th>Margine lordo</th><th>Imponibile</th><th>IVA</th></tr></thead>
@@ -301,7 +301,7 @@
             </tr></tbody>
           </table>
         </div>
-        <div class="table-wrap" *ngIf="lm.dettagli.length">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="lm.dettagli.length">
           <table>
             <thead><tr><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo</th><th>Aliquota</th><th>Effetto</th></tr></thead>
             <tbody><tr *ngFor="let d of lm.dettagli">
@@ -322,7 +322,7 @@
       <div class="section-heading"><div><h2>Chiusure periodiche del margine</h2><p>Le bozze restano modificabili tramite le operazioni ancora aperte. La conferma congela definitivamente il periodo.</p></div></div>
       <div class="notice warning">La prima chiusura richiede il saldo negativo iniziale riconciliato con la contabilità precedente. I periodi successivi ereditano automaticamente il riporto dalla chiusura immediatamente precedente. Una volta confermato, il periodo non può essere modificato o stornato.</div>
       <div class="empty" *ngIf="liquidazioniMargine.length === 0">Nessuna chiusura periodica salvata.</div>
-      <div class="table-wrap" *ngIf="liquidazioniMargine.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="liquidazioniMargine.length">
         <table>
           <thead><tr><th>Periodo</th><th>Stato</th><th>Margine periodo</th><th>Riporto iniziale</th><th>Margine positivo</th><th>Negativo da riportare</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let l of liquidazioniMargine">
@@ -411,7 +411,7 @@
         <p class="warning-text">TD04 richiede importi negativi; TD05 richiede importi positivi. Per TD02/TD03 la bozza resta bloccata alla verifica finché l'acconto non è collegato alla fattura finale.</p>
       </section>
       <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Puoi creare una bozza manuale qui sopra o generarla da un documento XML.</div>
-      <div class="table-wrap" *ngIf="registrazioni.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="registrazioni.length">
         <table>
           <thead><tr><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th></tr></thead>
           <tbody><tr *ngFor="let r of registrazioni">
@@ -469,7 +469,7 @@
           <div><small>IVA credito detraibile ufficiale</small><strong>{{ formattaEuro(p.ivaCreditoDetraibile) }}</strong></div>
           <div><small>Saldo ufficiale</small><strong>{{ p.saldoUfficialeDisponibile !== true || p.saldoIvaProposto == null ? '— non disponibile' : formattaEuro(p.saldoIvaProposto) }}</strong></div>
         </div>
-        <div class="table-wrap" *ngIf="p.gruppiIva?.length">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="p.gruppiIva?.length">
           <table>
             <thead><tr><th>Gruppo IVA</th><th>Documenti distinti</th><th>Riepiloghi</th><th>Righe dettaglio</th><th>Imponibile XML</th><th>Imposta XML</th><th>Imposta calcolata</th><th>Differenza</th></tr></thead>
             <tbody><tr *ngFor="let g of p.gruppiIva">
@@ -577,7 +577,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Storico liquidazioni IVA</h2><p>Ogni periodo deve essere confermato in sequenza, senza salti.</p></div></div>
       <div class="empty" *ngIf="liquidazioniPeriodiche.length === 0">Nessuna liquidazione IVA salvata.</div>
-      <div class="table-wrap" *ngIf="liquidazioniPeriodiche.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="liquidazioniPeriodiche.length">
         <table>
           <thead><tr><th>Periodo</th><th>Stato</th><th>IVA vendite ordinarie</th><th>IVA margine</th><th>IVA detraibile</th><th>Credito precedente</th><th>Importo proposto / confermato</th><th>Saldo ufficiale</th><th>Credito da riportare</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let l of liquidazioniPeriodiche">
@@ -622,7 +622,7 @@
         <div><small>Riepiloghi vendite margine</small><strong>{{ formattaEuro(registro.totaleRiepiloghiVenditeMargine) }}</strong></div>
       </div>
       <div class="empty" *ngIf="registro && registro.righe.length === 0">Nessuna registrazione validata nel periodo.</div>
-      <div class="table-wrap" *ngIf="registro?.righe?.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="registro?.righe?.length">
         <table>
           <thead><tr><th>Data reg.</th><th>Documento</th><th>Direzione</th><th>Riga</th><th>Aliquota/Natura</th><th>Trattamento</th><th>Imponibile</th><th>IVA</th><th>Detraibile</th></tr></thead>
           <tbody><tr *ngFor="let r of registro?.righe">
@@ -709,7 +709,7 @@
       <div class="empty" *ngIf="!caricamentoF24 && !movimentiF24Filtrati.length">
         {{ movimentiF24.length ? 'Nessun movimento corrisponde ai filtri.' : 'Nessun movimento F24 registrato.' }}
       </div>
-      <div class="table-wrap" *ngIf="!caricamentoF24 && movimentiF24Paginati.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!caricamentoF24 && movimentiF24Paginati.length">
         <table>
           <thead><tr><th>Pagamento</th><th>Protocollo</th><th>Codice / anno</th><th>Debito</th><th>Credito</th><th>Saldo</th><th>Liquidazione</th><th>Stato</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let m of movimentiF24Paginati">
