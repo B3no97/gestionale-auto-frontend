@@ -698,6 +698,19 @@
           </button>
         </div>
       </div>
+      <div class="form-grid">
+        <label>Acconto IVA da simulare (€)
+          <input type="number" name="accontoIvaDaVersare" [(ngModel)]="accontoIvaDaVersare" min="0" step="0.01">
+          <small>Proposta separata con codice 6035, scadenza 27 dicembre, senza interesse dell’1%. Non è un F24 reale.</small>
+        </label>
+      </div>
+      <div class="summary-grid" *ngIf="propostaAccontoF24 as acconto">
+        <div><small>Acconto — codice tributo</small><strong>{{ acconto.codiceTributo }}</strong></div>
+        <div><small>Scadenza</small><strong>{{ acconto.scadenza }}</strong></div>
+        <div><small>Interessi</small><strong>{{ formattaEuro(acconto.interesseTrimestrale) }}</strong></div>
+        <div><small>Totale acconto proposto</small><strong>{{ formattaEuro(acconto.totaleProposto) }}</strong></div>
+        <p class="notice warning wide">{{ acconto.nota }}</p>
+      </div>
       <p class="helper" *ngIf="!anteprimaAggregata">Prima calcola l’anteprima aggregata sul trimestre selezionato. Nessun dato viene salvato.</p>
     </section>
     <section class="panel" *ngIf="propostaF24Iva as f24">
