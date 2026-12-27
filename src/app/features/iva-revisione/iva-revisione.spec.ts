@@ -401,7 +401,7 @@ describe('contratto UI Campione T3', () => {
   function creaComponenteConHttp(): { component: any; http: jasmine.SpyObj<any> } {
     const component = Object.create(IvaRevisioneComponent.prototype) as any;
     const http = jasmine.createSpyObj('HttpClient', ['get', 'post']);
-    http.get.and.returnValue(of({ documenti: [{ documentoId: 42 }] }));
+    http.get.and.returnValue(of({ documentoId: 42, documenti: [{ documentoId: 42 }] }));
     http.post.and.returnValue(of({ origine: 'CAMPIONE_T3', applicato: false }));
     component.http = http;
     // environment.apiUrl termina già con /api: i path delle feature non devono ripeterlo.
