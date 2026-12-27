@@ -563,7 +563,12 @@
         <div><strong>{{ preview.bloccati }}</strong><span>Bloccati</span></div>
         <div><strong>{{ preview.totaleArchiviabile | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong><span>Totale aggregato</span></div>
       </div>
-      <p>Esclusi dalla selezione: {{ documentiAttivi.length - preview.selezionati }} documenti attivi; {{ documentiArchiviati.length }} già archiviati (incluso TEST se presente). La selezione non è stata estesa automaticamente.</p>
+      <p>Documenti attivi esclusi dalla selezione ({{ documentiEsclusiDaSelezione.length }}):</p>
+      <ul class="archive-excluded-list"><li *ngFor="let escluso of documentiEsclusiDaSelezione">
+        #{{ escluso.id }} · {{ nomeTipo(escluso.tipo) }} · {{ escluso.numeroDocumento || 'Numero n.d.' }} · {{ origineDocumento(escluso) }}
+      </li></ul>
+      <p>TEST già archiviati, sempre esclusi ({{ documentiTestArchiviati.length }}):</p>
+      <ul class="archive-excluded-list"><li *ngFor="let test of documentiTestArchiviati">#{{ test.id }} · {{ test.numeroDocumento || test.descrizione || 'TEST' }}</li></ul>
       <div class="confirmation-details">
         <article class="massive-row" *ngFor="let item of preview.elementi">
           <strong>#{{ item.documentoId }} · {{ item.tipo }} · {{ item.numeroDocumento || 'Numero n.d.' }} · {{ item.dataDocumento | date:'dd/MM/yyyy' }} · {{ item.totale | currency:'EUR':'symbol':'1.2-2':'it-IT' }}</strong>
