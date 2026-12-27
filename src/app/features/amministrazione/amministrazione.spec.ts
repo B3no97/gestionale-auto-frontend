@@ -207,7 +207,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
       id: 12, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR',
       creatoIl: '2026-12-01T08:00:00Z', modificatoIl: '2026-12-02T09:00:00Z'
     } as any;
-    component.codaImportazioni = [{ id: 4, nomeOriginale: 'fattura.xml', stato: 'REGISTRATA', preview: null,
+    component.importazioniPersistenti = [{ id: 4, nomeOriginale: 'fattura.xml', stato: 'REGISTRATA', preview: null,
       errore: null, documentoId: 12, creatoIl: '2026-12-01T07:55:00Z', sha256: null, dimensioneBytes: 100 }];
     component.allegati.set(12, [{ id: 3, nomeOriginale: 'originale.xml', tipoContenuto: 'application/xml',
       dimensioneBytes: 100, sha256: 'abc', caricatoIl: '2026-12-01T07:56:00Z' }]);
