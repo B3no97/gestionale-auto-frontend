@@ -317,9 +317,9 @@
         </table>
       </div>
       <div class="pagination" *ngIf="primaNotaFiltrata.length > dimensionePaginaPrimaNota">
-        <button type="button" class="secondary" (click)="paginaPrimaNota = Math.max(0, paginaPrimaNota - 1)" [disabled]="paginaPrimaNota === 0">Precedente</button>
+        <button type="button" class="secondary" (click)="paginaPrimaNotaPrecedente()" [disabled]="paginaPrimaNota === 0">Precedente</button>
         <span>Pagina {{ paginaPrimaNota + 1 }} di {{ numeroPaginePrimaNota }} · {{ primaNotaFiltrata.length }} scritture</span>
-        <button type="button" class="secondary" (click)="paginaPrimaNota = Math.min(numeroPaginePrimaNota - 1, paginaPrimaNota + 1)" [disabled]="paginaPrimaNota + 1 >= numeroPaginePrimaNota">Successiva</button>
+        <button type="button" class="secondary" (click)="paginaPrimaNotaSuccessiva()" [disabled]="paginaPrimaNota + 1 >= numeroPaginePrimaNota">Successiva</button>
       </div>
     </section>
   </ng-container>
@@ -475,9 +475,9 @@
         </table>
       </div>
       <div class="pagination" *ngIf="partitarioFiltrato.length > dimensionePaginaPartitario">
-        <button type="button" class="secondary" (click)="paginaPartitario = Math.max(0, paginaPartitario - 1)" [disabled]="paginaPartitario === 0">Precedente</button>
+        <button type="button" class="secondary" (click)="paginaPartitarioPrecedente()" [disabled]="paginaPartitario === 0">Precedente</button>
         <span>Pagina {{ paginaPartitario + 1 }} di {{ numeroPaginePartitario }} · {{ partitarioFiltrato.length }} righe</span>
-        <button type="button" class="secondary" (click)="paginaPartitario = Math.min(numeroPaginePartitario - 1, paginaPartitario + 1)" [disabled]="paginaPartitario + 1 >= numeroPaginePartitario">Successiva</button>
+        <button type="button" class="secondary" (click)="paginaPartitarioSuccessiva()" [disabled]="paginaPartitario + 1 >= numeroPaginePartitario">Successiva</button>
       </div>
     </section>
   </ng-container>
