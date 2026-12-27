@@ -27,23 +27,7 @@ export class FiscaleWorkspaceNavComponent {
     return this.passi.findIndex(p => p.id === this.activeStep);
   }
 
-  get opzioniPeriodo(): { value: string; label: string }[] {
-    const corrente = new Date();
-    const annoCorrente = corrente.getFullYear();
-    const trimestreCorrente = Math.floor(corrente.getMonth() / 3) + 1;
-    const opzioni: { value: string; label: string }[] = [];
-    for (let anno = annoCorrente - 2; anno <= annoCorrente + 1; anno++) {
-      for (let trimestre = 1; trimestre <= 4; trimestre++) {
-        opzioni.push({ value: `${anno}-T${trimestre}`, label: `T${trimestre} ${anno}` });
-      }
-    }
-    const selezionato = this.periodo.periodo();
-    if (!opzioni.some(o => o.value === selezionato)) {
-      const [anno, trimestre] = selezionato.split('-T');
-      opzioni.push({ value: selezionato, label: `T${trimestre} ${anno}` });
-    }
-    return opzioni.reverse();
-  }
+  get opzioniPeriodo(): { value: string; label: string }[] { return this.periodo.opzioni; }
 
   cambiaPeriodo(valore: string): void {
     this.periodo.imposta(valore);
