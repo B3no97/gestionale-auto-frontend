@@ -19,6 +19,26 @@ type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | '
 type FonteImporto = 'TOTALE_DOCUMENTO' | 'TOTALE_DOCUMENTO_MENO_RITENUTE' | 'IMPONIBILE_DOCUMENTO' | 'IMPOSTA_DOCUMENTO' | 'RITENUTA_DOCUMENTO' | 'IMPORTO_ATTO' | 'RIEPILOGO_IVA_IMPONIBILE' | 'RIEPILOGO_IVA_IMPOSTA';
 type VersoContabile = 'DARE' | 'AVERE';
 
+interface ScadenzaDocumentale {
+  documentoId: number;
+  numeroDocumento: string | null;
+  tipoDocumento: TipoDocumento;
+  statoDocumento: string;
+  dataDocumento: string;
+  dataScadenza: string | null;
+  controparte: string | null;
+  totaleDocumento: number | null;
+  valuta: string;
+  primaNotaId: number | null;
+  statoPrimaNota: StatoPrimaNota | null;
+  darePartitarioCollegato: number;
+  averePartitarioCollegato: number;
+  residuoCerto: boolean;
+  residuoIncerto: boolean;
+  statoPagamenti: string;
+  notaAffidabilita: string;
+}
+
 interface AnagraficaAmministrativa {
   id: number;
   denominazione: string;
@@ -176,6 +196,12 @@ export class ContabilitaComponent implements OnInit {
   partitario: RigaPartitario[] = [];
   partitarioCaricato = false;
   caricamentoPartitario = false;
+  scadenzeDocumentali: ScadenzaDocumentale[] = [];
+  caricamentoScadenziario = false;
+  scadenziarioCaricato = false;
+  ricercaScadenziario = '';
+  paginaScadenziario = 0;
+  readonly dimensionePaginaScadenziario = 20;
   primaNota: PrimaNota[] = [];
   periodi: PeriodoContabile[] = [];
   bilancio: RigaBilancio[] = [];
@@ -255,6 +281,39 @@ export class ContabilitaComponent implements OnInit {
     const primaNotaId = Number(this.route?.snapshot.queryParamMap.get('primaNotaId'));
     this.primaNotaDettaglioId = Number.isInteger(primaNotaId) && primaNotaId > 0 ? primaNotaId : null;
     await this.carica();
+    if (this.sezione === 'scadenze') await this.caricaScadenziario();
+  }
+
+  get scadenzeFiltrate(): ScadenzaDocumentale[] {
+    const q = this.ricercaScadenziario.trim().toLocaleLowerCase('it-IT');
+    return this.scadenzeDocumentali.filter(r => !q || [r.numeroDocumento || '', r.controparte || '', this.nomeTipoDocumento(r.tipoDocumento), String(r.documentoId)]
+      .some(v => v.toLocaleLowerCase('it-IT').includes(q)));
+  }
+
+  get scadenzePaginata(): ScadenzaDocumentale[] {
+    const start = this.paginaScadenziario * this.dimensionePaginaScadenziario;
+    return this.scadenzeFiltrate.slice(start, start + this.dimensionePaginaScadenziario);
+  }
+
+  get numeroPagineScadenziario(): number {
+    return Math.max(1, Math.ceil(this.scadenzeFiltrate.length / this.dimensionePaginaScadenziario));
+  }
+
+  async caricaScadenziario(): Promise<void> {
+    if (this.caricamentoScadenziario) return;
+    this.caricamentoScadenziario = true;
+    this.scadenziarioCaricato = false;
+    this.scadenzeDocumentali = [];
+    this.errore = '';
+    try {
+      this.scadenzeDocumentali = await firstValueFrom(this.http.get<ScadenzaDocumentale[]>(`${this.apiUrl}/contabilita/scadenziario-documentale`));
+      this.scadenziarioCaricato = true;
+      this.paginaScadenziario = 0;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile caricare lo scadenziario documentale.';
+    } finally {
+      this.caricamentoScadenziario = false;
+    }
   }
 
   get primaNotaFiltrata(): PrimaNota[] {
