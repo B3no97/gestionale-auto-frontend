@@ -462,6 +462,40 @@ export class IvaRevisioneComponent implements OnInit {
   get trimestreCompleto(): boolean { return periodoTrimestraleCompleto(this.dal, this.al); }
   isDocumentoTest(numero: string | null): boolean { return documentoEsplicitamenteTest(numero); }
 
+  campioneT3Documenti: any[] = [];
+  campioneT3Selezionati = new Set<number>();
+  campioneT3Dettaglio: any = null;
+  campioneT3Anteprima: any = null;
+  campioneT3Errore = '';
+  campioneT3Caricamento = false;
+  async caricaCampioneT3(): Promise<void> {
+    this.campioneT3Caricamento = true; this.campioneT3Errore = '';
+    try {
+      const result = await firstValueFrom(this.http.get<any>(this.apiUrl + '/api/iva/campione-t3/documenti', {
+        params: { dal: this.dal, al: this.al }
+      }));
+      this.campioneT3Documenti = result?.documenti || [];
+      this.campioneT3Selezionati.clear(); this.campioneT3Dettaglio = null; this.campioneT3Anteprima = null;
+    } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
+    finally { this.campioneT3Caricamento = false; }
+  }
+  async dettaglioCampioneT3(id: number): Promise<void> {
+    this.campioneT3Errore = ''; this.campioneT3Anteprima = null;
+    try { this.campioneT3Dettaglio = await firstValueFrom(this.http.get<any>(this.apiUrl + '/api/iva/campione-t3/documenti/' + id)); }
+    catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
+  }
+  async anteprimaCampioneT3(): Promise<void> {
+    if (!this.campioneT3Dettaglio?.documentoId) return;
+    this.campioneT3Errore = '';
+    try {
+      this.campioneT3Anteprima = await firstValueFrom(this.http.get<any>(
+        this.apiUrl + '/api/iva/campione-t3/documenti/' + this.campioneT3Dettaglio.documentoId + '/anteprima'));
+    } catch (error: any) { this.campioneT3Errore = diagnosiErroreHttp(error); }
+  }
+  toggleCampioneT3(id: number, checked: boolean): void {
+    if (checked) this.campioneT3Selezionati.add(id); else this.campioneT3Selezionati.delete(id);
+  }
+
   ngOnInit(): void {
     void this.caricaBuildInfo();
     void this.caricaCacheDiagnostics();
