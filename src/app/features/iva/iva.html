@@ -413,13 +413,18 @@
       <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Puoi creare una bozza manuale qui sopra o generarla da un documento XML.</div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="registrazioni.length">
         <table>
-          <thead><tr><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th></tr></thead>
+          <thead><tr><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th><th>Azioni</th></tr></thead>
           <tbody><tr *ngFor="let r of registrazioni">
             <td><strong>#{{ r.documentoId }}</strong><small>{{ r.numeroDocumento || 'Numero non indicato' }}</small></td>
             <td>{{ r.dataDocumento | date:'dd/MM/yyyy' }}</td>
             <td>{{ r.direzione }}</td>
             <td>{{ etichettaStatoRegistrazione(r.stato) }}</td>
             <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ etichettaTrattamentoIva(riga.trattamento) }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}<ng-container *ngIf="r.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container></small></td>
+            <td>
+              <button type="button" class="file-link danger-link" *ngIf="r.stato === 'DA_VERIFICARE'" (click)="azioneRegistrazioneIva(r, 'annulla')" [disabled]="salvataggio">Annulla</button>
+              <button type="button" class="file-link danger-link" *ngIf="r.stato === 'VALIDATA'" (click)="azioneRegistrazioneIva(r, 'storna')" [disabled]="salvataggio">Storna</button>
+              <small *ngIf="r.stato === 'ANNULLATA' || r.stato === 'STORNATA'">Storico conservato</small>
+            </td>
           </tr></tbody>
         </table>
       </div>
