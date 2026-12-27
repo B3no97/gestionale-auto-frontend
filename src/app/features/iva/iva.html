@@ -35,13 +35,13 @@
     </section>
   </ng-container>
 
-  <nav class="tabs fiscal-subnav" role="tablist" aria-label="Viste dei registri"
+  <nav class="tabs fiscal-subnav" aria-label="Viste dei registri"
     *ngIf="sezione === 'registro' || sezione === 'registrazioni' || sezione === 'margine'">
-    <a role="tab" routerLink="/admin/fiscale/registri" [attr.aria-selected]="sezione === 'registro'"
+    <a  routerLink="/admin/fiscale/registri" 
       [attr.aria-current]="sezione === 'registro' ? 'page' : null">Registro IVA ordinario</a>
-    <a role="tab" routerLink="/admin/fiscale/registrazioni" [attr.aria-selected]="sezione === 'registrazioni'"
+    <a  routerLink="/admin/fiscale/registrazioni" 
       [attr.aria-current]="sezione === 'registrazioni' ? 'page' : null">Registrazioni IVA</a>
-    <a role="tab" routerLink="/admin/fiscale/registro-margine" [attr.aria-selected]="sezione === 'margine'"
+    <a  routerLink="/admin/fiscale/registro-margine" 
       [attr.aria-current]="sezione === 'margine' ? 'page' : null">Movimenti margine globale</a>
   </nav>
 
