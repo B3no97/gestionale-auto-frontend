@@ -171,6 +171,7 @@ interface RigaMastro {
   selector: 'app-contabilita',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, NzModalModule, ContabilitaWorkspaceNavComponent],
+  providers: [ActionDialogService],
   templateUrl: './contabilita.html',
   styleUrl: './contabilita.scss'
 })
