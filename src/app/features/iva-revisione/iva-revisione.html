@@ -86,7 +86,7 @@
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.11 e il motore Q3-DELEGATO-7. Nessuna categoria economica viene dedotta da un contratto legacy.
+      Anteprima non attiva: il backend raggiunto non espone ancora la versione API 2026-12-27.13 e il motore Q3-DELEGATO-7. Nessuna categoria economica viene dedotta da un contratto legacy.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">
@@ -115,11 +115,28 @@
       <span>Credito riconosciuto: {{ anteprimaDelegata.totali.creditoConfermato | number:'1.2-2' }} €</span>
       <span>Applicato: NO</span>
     </div>
-    <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Gruppi delegati, trattamento proposto ed effetto economico</h3>
-    <p class="helper" *ngIf="anteprimaDelegata?.gruppi?.length">I conteggi dei sottogruppi possono sovrapporsi: uno stesso documento può avere più riepiloghi IVA. Per la partizione usare i conteggi univoci per categoria nel riepilogo, non la somma della colonna dei sottogruppi.</p>
+    <h3 *ngIf="anteprimaDelegata?.categoriePrimarie?.length">Totali per categoria primaria (univoci e riconciliabili)</h3>
+    <p class="helper" *ngIf="anteprimaDelegata?.categoriePrimarie?.length">Questa tabella è la partizione ufficiale: ogni riepilogo IVA e ogni documento appartengono a una sola categoria primaria. I sottogruppi sotto descrivono trattamento e Natura; non sostituiscono né ridefiniscono il totale della categoria.</p>
+    <div class="table-wrap" *ngIf="anteprimaDelegata?.categoriePrimarie?.length">
+      <table>
+        <thead><tr><th>Categoria primaria</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Imponibile XML €</th><th>IVA XML €</th><th>Totale lordo €</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let categoria of anteprimaDelegata.categoriePrimarie">
+            <td><strong>{{ categoria.categoria }}</strong></td>
+            <td>{{ categoria.documentiDistinti }}</td>
+            <td>{{ categoria.riepiloghiIva }}</td>
+            <td>{{ categoria.imponibileXml | number:'1.2-2' }}</td>
+            <td>{{ categoria.impostaXml | number:'1.2-2' }}</td>
+            <td>{{ categoria.totaleLordoXml | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Dettaglio sottogruppi, trattamento proposto ed effetto economico</h3>
+    <p class="helper" *ngIf="anteprimaDelegata?.gruppi?.length">I sottogruppi sono una vista analitica per Natura e trattamento. I loro conteggi documentali non sono sommabili; gli importi vanno sempre letti insieme al totale primario sopra e devono riconciliarsi con esso.</p>
     <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
       <table>
-        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti nel sottogruppo (non sommabili)</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile (netto IVA) €</th><th>IVA attribuita €</th><th>Totale lordo (imponibile + IVA) €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
+        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti nel sottogruppo (non sommabili)</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile (netto IVA) €</th><th>IVA attribuita €</th><th>Totale lordo (imponibile + IVA) €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
         <tbody>
           <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
             <td><strong>{{ gruppo.categoria }}</strong></td>
