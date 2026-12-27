@@ -58,7 +58,7 @@ describe('presentazione anteprima IVA', () => {
 describe('registro F24 per periodo fiscale', () => {
   it('separa movimenti collegati al trimestre, non collegati e tutti', () => {
     const componente = Object.create(IvaComponent.prototype) as IvaComponent;
-    componente.periodoFiscale = {
+    (componente as any).periodoFiscale = {
       intervallo: () => ({ anno: 2026, trimestre: 3, dal: '2026-07-01', al: '2026-09-30' })
     } as any;
     componente.liquidazioniPeriodiche = [
