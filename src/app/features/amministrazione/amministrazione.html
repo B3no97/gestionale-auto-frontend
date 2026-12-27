@@ -407,7 +407,7 @@
               <td class="iva-cell test-archive-cell">
                 <button *ngIf="puoArchiviareDocumentoTest(d)" type="button" class="file-link"
                   (click)="apriArchiviazioneTest(d)" [disabled]="archiviazioneTestInCorso">Archivia TEST</button>
-                <button *ngIf="d.stato === 'ARCHIVIATO' && documentoImportazioni(d.id).some(i => i.stato === 'ARCHIVIATA')"
+                <button *ngIf="d.stato === 'ARCHIVIATO' && puoRipristinareDocumento(d)"
                   type="button" class="file-link" (click)="apriRipristino(d)">Ripristina</button>
                 <small *ngIf="d.stato !== 'ARCHIVIATO' && !documentoImportato(d.id)">{{ motivoBloccoArchiviazioneTest(d) }}</small>
               </td>
