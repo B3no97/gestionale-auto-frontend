@@ -137,7 +137,7 @@ export class DashboardComponent implements OnInit {
       const avvisi: AvvisoFiscaleDashboard[] = [];
       if (snapshotObsoleti) avvisi.push({
         id: 'snapshot-obsoleto', titolo: 'Snapshot IVA da rianalizzare',
-        descrizione: \`\${snapshotObsoleti} documenti usano una versione parser/snapshot obsoleta. La revisione e gli scenari non devono trattarli come quadrati.\`,
+        descrizione: `${snapshotObsoleti} documenti usano una versione parser/snapshot obsoleta. La revisione e gli scenari non devono trattarli come quadrati.`,
         livello: 'critico', azione: 'Rianalizza gli XML archiviati', link: '/admin/fiscale/revisione-fatture', conteggio: snapshotObsoleti
       });
       if (righeNonQuadrate) avvisi.push({
