@@ -473,13 +473,17 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(body['tokenAnteprima']).toBeUndefined();
   });
 
-  it('ripristina senza versioneAttesa secondo il DTO backend', async () => {
-    const documento = { id: 44, stato: 'ARCHIVIATO' } as any;
-    spyOn(window, 'prompt').and.returnValue('Ripristino verificato');
+  it('ripristina senza versioneAttesa usando motivo dalla modale', async () => {
+    const documento = { id: 44, stato: 'ARCHIVIATO', numeroDocumento: 'FT-44',
+      dataDocumento: '2026-10-10', valuta: 'EUR' } as any;
     spyOn(component, 'caricaTutto').and.resolveTo();
     spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
     const post = spyOn((component as any).http, 'post').and.returnValue(of(void 0));
-    await component.ripristinaDocumento(documento);
+    component.ripristinaDocumento(documento);
+    expect(actionDialog.open).toHaveBeenCalledTimes(1);
+    const options = actionDialog.open.calls.mostRecent().args[0];
+    expect(options.reasonRequired).toBeTrue();
+    await options.execute({ reason: 'Ripristino verificato', date: '' });
     expect(post.calls.mostRecent().args[0]).toContain('/documenti/44/ripristina');
     expect(post.calls.mostRecent().args[1]).toEqual({ motivo: 'Ripristino verificato' });
     expect((post.calls.mostRecent().args[1] as Record<string, unknown>)['versioneAttesa']).toBeUndefined();
