@@ -43,16 +43,21 @@
       <div class="import-queue" tabindex="-1" *ngIf="codaImportazioni.length">
         <strong>Coda importazioni ({{ codaImportazioni.length }} file)</strong>
         <div class="queue-item" *ngFor="let item of codaImportazioni; let i = index" [class.active]="i === indiceImportazioneAttiva">
+          <input *ngIf="item.stato === 'ERRORE' && item.id" type="checkbox"
+            [checked]="isErroreCodaSelezionato(item.id)" [disabled]="archiviaErroriInCorso"
+            (change)="impostaSelezioneErroreCoda(item.id, $any($event.target).checked)"
+            [attr.aria-label]="'Seleziona errore ' + item.nomeFile">
           <input *ngIf="item.stato === 'PRONTO' && item.id" type="checkbox"
             [checked]="isSelezionatoMassivo(item.id)"
             [disabled]="confermaMassivaInCorso"
             (change)="impostaSelezioneMassiva(item.id, $any($event.target).checked)"
             [attr.aria-label]="'Seleziona ' + item.nomeFile">
           <span>{{ item.nomeFile }}</span>
-          <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : 'Ignorato' }}</small>
+          <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : item.stato === 'ARCHIVIATA' ? 'Archiviato' : 'Ignorato' }}</small>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
         <div class="massive-actions">
+          <button type="button" class="secondary" (click)="dialogoArchiviaErroriAperto = true" [disabled]="archiviaErroriInCorso || !erroriCodaSelezionati.size">Archivia errori/metadati selezionati ({{ erroriCodaSelezionati.size }})</button>
           <button type="button" class="secondary" (click)="riepilogaSelezioneMassiva(true)" [disabled]="confermaMassivaInCorso">Seleziona validi</button>
           <button type="button" class="secondary" (click)="riepilogaSelezioneMassiva()" [disabled]="confermaMassivaInCorso || selezionatiMassivi.size === 0">Riepilogo selezionati ({{ selezionatiMassivi.size }})</button>
         </div>
@@ -624,6 +629,22 @@
           (click)="eseguiConfermaMassiva()">
           {{ confermaMassivaInCorso ? 'Registrazione in corso…' : 'Conferma registrazione' }}
         </button>
+      </div>
+    </section>
+  </div>
+
+
+  <div class="confirmation-backdrop" *ngIf="dialogoArchiviaErroriAperto" (click)="dialogoArchiviaErroriAperto = false">
+    <section class="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="archiveQueueErrorTitle" (click)="$event.stopPropagation()">
+      <h2 id="archiveQueueErrorTitle">Archivia errori/metadati della coda</h2>
+      <p>{{ erroriCodaSelezionati.size }} elementi selezionati. Questa operazione riguarda esclusivamente la coda ERRORE: non archivia documenti, non cancella storage e non modifica fatture attive.</p>
+      <label class="iva-reason">Motivo obbligatorio
+        <textarea name="motivoArchiviazioneErrori" [(ngModel)]="motivoArchiviazioneErrori" rows="3" maxlength="1000"></textarea>
+      </label>
+      <p *ngIf="erroreArchiviazioneErrori" class="iva-warning" role="alert">{{ erroreArchiviazioneErrori }}</p>
+      <div class="confirmation-actions">
+        <button type="button" class="secondary" [disabled]="archiviaErroriInCorso" (click)="dialogoArchiviaErroriAperto = false">Annulla</button>
+        <button type="button" class="primary" [disabled]="archiviaErroriInCorso || !motivoArchiviazioneErrori.trim()" (click)="archiviaErroriCoda()">Archivia solo errori</button>
       </div>
     </section>
   </div>
