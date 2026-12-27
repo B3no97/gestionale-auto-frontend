@@ -54,6 +54,7 @@ interface PrimaNotaAudit {
   stato: 'BOZZA' | 'CONTABILIZZATA' | 'STORNATA' | 'ANNULLATA';
   utenteCreazione?: string | null;
   utenteContabilizzazione?: string | null;
+  utenteAnnullamento?: string | null;
   contabilizzataIl?: string | null;
   annullataIl?: string | null;
   motivoAnnullamento?: string | null;
