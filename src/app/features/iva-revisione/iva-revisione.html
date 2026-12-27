@@ -26,8 +26,8 @@
       <span>{{ totaleRigheDettaglio }} righe DettaglioLinee</span>
       <span>{{ confermatiStaging }} revisioni confermate in staging</span>
       <span>{{ daConfermare }} da revisionare</span>
-      <span>{{ documenti.filter(d => d.eleggibileMassiva).length }} eleggibili massiva</span>
-      <span>{{ documenti.filter(d => (d.eccezioniEleggibilita || []).length > 0).length }} con eccezioni</span>
+      <span>{{ eleggibiliMassiva }} eleggibili massiva</span>
+      <span>{{ documentiConEccezioni }} con eccezioni</span>
       <span [class.error-text]="documentiSnapshotObsoleti > 0">{{ documentiSnapshotObsoleti }} snapshot parser obsoleti</span>
     </div>
     <div class="summary skeleton-summary" *ngIf="caricamento" role="status" aria-live="polite">
