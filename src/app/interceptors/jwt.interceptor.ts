@@ -47,10 +47,14 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next): Observable<HttpEve
   });
   
   // ✅ Gestisci errori (solo 401 - token scaduto/non valido)
-  return next(clonedReq).pipe(
+  const response$ = next(clonedReq);
+  const boundedResponse$ = req.method === 'GET'
+    ? response$.pipe(timeout({ each: 70000 }))
+    : response$;
+
+  return boundedResponse$.pipe(
     // Limite per le GET: 70s lascia spazio al cold start Render (circa 1 min).
     // Il timeout viene ritentato una sola volta; status 0/502/503/504 al massimo due.
-    ...(req.method === 'GET' ? [timeout({ each: 70000 })] : []),
     retry({
       count: req.method === 'GET' ? 2 : 0,
       delay: (error, retryCount) => {
