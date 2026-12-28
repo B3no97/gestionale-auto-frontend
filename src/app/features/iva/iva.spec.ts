@@ -357,7 +357,7 @@ describe('periodo fiscale atomico e approvazione aggregata protetta', () => {
 });
 
 
-describe('contratto .27 delle anteprime aggregate IVA', () => {
+describe('contratto .28 delle anteprime aggregate IVA', () => {
   it('accetta solo risposta API .21 sul periodo condiviso T3 2026', async () => {
     const c = Object.create(IvaComponent.prototype) as any;
     const dal = '2026-07-01', al = '2026-09-30';
