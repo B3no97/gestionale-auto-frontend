@@ -11,3 +11,7 @@ export function resolveStagingApiUrl(config?: VectoRuntimeConfig): string {
     return '';
   }
 }
+
+export function isStagingEnvironment(name: string): boolean {
+  return name === 'STAGING';
+}
