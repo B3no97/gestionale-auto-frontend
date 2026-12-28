@@ -36,7 +36,10 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     if (environment.deploymentEnvironment !== 'STAGING' || !environment.apiUrl) return;
     this.http.get<RuntimeInfo>(environment.apiUrl + '/auth/version').subscribe({
-      next: value => {\n        this.backendVersion.set(value.buildVersion || value.apiVersion || 'SCONOSCIUTA');\n        this.backendEnvironment.set(value.environment || 'NON DICHIARATO');\n      },
+      next: value => {
+        this.backendVersion.set(value.buildVersion || value.apiVersion || 'SCONOSCIUTA');
+        this.backendEnvironment.set(value.environment || 'NON DICHIARATO');
+      },
       error: () => { this.backendVersion.set('NON RAGGIUNGIBILE'); this.backendEnvironment.set('NON RAGGIUNGIBILE'); }
     });
     this.http.get<RuntimeInfo>(environment.apiUrl + '/auth/health').subscribe({
