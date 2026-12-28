@@ -11,3 +11,5 @@ Do not put credentials, JWT keys, database URLs, storage keys, or other secrets 
 The application banner shows STAGING, frontend contract version, backend version, and lightweight API health. With an empty URL it reports API NON CONFIGURATA and makes no request. Production builds continue to use `environment.prod.ts` and do not display the staging banner.
 
 CI verification: the active frontend suite covers the staging banner environment gate and public API URL validation.
+
+The staging banner also displays the backend environment returned by `/api/auth/version`.
