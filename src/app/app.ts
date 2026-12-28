@@ -1,16 +1,44 @@
-// src/app/app.ts - VERSIONE SENZA PWA
-import { Component } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { RouterOutlet } from '@angular/router';
+import { environment } from '../environments/environment';
 
+interface RuntimeInfo { status?: string; apiVersion?: string; buildVersion?: string; commit?: string; }
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [RouterOutlet],
-  template: '<router-outlet></router-outlet>',
-  styles: []
+  template: `
+    @if (environment.deploymentEnvironment === 'STAGING') {
+      <section class="vecto-env-banner" role="status" aria-label="Ambiente di test">
+        <strong>AMBIENTE STAGING — DATI DI TEST</strong>
+        <span>Frontend {{ environment.apiContractVersion }}</span>
+        <span>Backend: {{ backendVersion() }}</span>
+        <span class="health" [class.ok]="health() === 'UP'">{{ health() }}</span>
+      </section>
+    }
+    <router-outlet></router-outlet>
+  `,
+  styles: [`
+    .vecto-env-banner{position:relative;z-index:10000;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 16px;background:#fff0c2;color:#593d00;border-bottom:1px solid #d6a52a;font:600 12px/1.4 system-ui,sans-serif}
+    .vecto-env-banner .health{font-weight:800}.vecto-env-banner .health.ok{color:#176b36}
+  `]
 })
-export class AppComponent {
-  constructor() {
-    console.log('✅ App inizializzata (NO PWA)');
+export class AppComponent implements OnInit {
+  readonly environment = environment;
+  readonly backendVersion = signal('NON CONFIGURATO');
+  readonly health = signal('API NON CONFIGURATA');
+  private readonly http = inject(HttpClient);
+
+  ngOnInit(): void {
+    if (environment.deploymentEnvironment !== 'STAGING' || !environment.apiUrl) return;
+    this.http.get<RuntimeInfo>(environment.apiUrl + '/auth/version').subscribe({
+      next: value => this.backendVersion.set(value.buildVersion || value.apiVersion || 'SCONOSCIUTA'),
+      error: () => this.backendVersion.set('NON RAGGIUNGIBILE')
+    });
+    this.http.get<RuntimeInfo>(environment.apiUrl + '/auth/health').subscribe({
+      next: value => this.health.set(value.status || 'UNKNOWN'),
+      error: () => this.health.set('DOWN')
+    });
   }
 }
