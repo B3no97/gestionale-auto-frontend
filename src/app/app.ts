@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { RouterOutlet } from '@angular/router';
 import { environment } from '../environments/environment';
+import { isStagingEnvironment } from '../environments/staging-runtime-config';
 
 interface RuntimeInfo { status?: string; apiVersion?: string; buildVersion?: string; commit?: string; }
 @Component({
@@ -9,7 +10,7 @@ interface RuntimeInfo { status?: string; apiVersion?: string; buildVersion?: str
   standalone: true,
   imports: [RouterOutlet],
   template: `
-    @if (environment.deploymentEnvironment === 'STAGING') {
+    @if (showStagingBanner) {
       <section class="vecto-env-banner" role="status" aria-label="Ambiente di test">
         <strong>AMBIENTE STAGING — DATI DI TEST</strong>
         <span>Frontend {{ environment.apiContractVersion }}</span>
@@ -26,6 +27,7 @@ interface RuntimeInfo { status?: string; apiVersion?: string; buildVersion?: str
 })
 export class AppComponent implements OnInit {
   readonly environment = environment;
+  readonly showStagingBanner = isStagingEnvironment(environment.deploymentEnvironment);
   readonly backendVersion = signal('NON CONFIGURATO');
   readonly health = signal('API NON CONFIGURATA');
   private readonly http = inject(HttpClient);
