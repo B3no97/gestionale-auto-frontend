@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { routes } from './app.routes';
+import { resolveStagingApiUrl } from '../environments/staging-runtime-config';
 
 function findRoute(path: string): any {
   const admin = routes.find(route => route.path === 'admin');
@@ -49,5 +50,17 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('iva-revisione')?.redirectTo).toBe('fiscale/revisione-fatture');
     expect(findRoute('amministrazione')?.children?.[0]?.redirectTo).toBe('documenti');
     expect(findRoute('contabilita')?.children?.[0]?.redirectTo).toBe('prima-nota');
+  });
+});
+
+
+describe('VECTO staging runtime API configuration', () => {
+  it('accepts only a public HTTPS API base URL', () => {
+    expect(resolveStagingApiUrl({ apiUrl: 'https://vecto-stage.onrender.com/api/' }))
+      .toBe('https://vecto-stage.onrender.com/api');
+    expect(resolveStagingApiUrl()).toBe('');
+    expect(resolveStagingApiUrl({ apiUrl: 'http://localhost:8080/api' })).toBe('');
+    expect(resolveStagingApiUrl({ apiUrl: 'https://user:pass@stage.example/api' })).toBe('');
+    expect(resolveStagingApiUrl({ apiUrl: 'not-a-url' })).toBe('');
   });
 });
