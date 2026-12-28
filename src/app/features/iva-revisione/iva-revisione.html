@@ -77,10 +77,10 @@
           <tbody><tr *ngFor="let doc of stima.dettaglioDocumenti">
             <td>{{ doc.numeroDocumento }}</td><td>{{ doc.diagnostica?.categoriaEconomica }}</td><td>{{ doc.classificazioneProposta || doc.contestoEconomico }}</td>
             <td>{{ doc.statoProposta }}<small *ngIf="doc.diagnostica?.condizioni?.length">Condizioni: {{ doc.diagnostica.condizioni.join(" · ") }}</small></td>
-            <td>Targa: {{ doc.diagnostica?.veicolo?.targaPresente ? "sì" : "no" }} · VIN: {{ doc.diagnostica?.veicolo?.vinPresente ? "sì" : "no" }} · candidati: {{ doc.diagnostica?.veicolo?.candidati }} · univoco: {{ doc.diagnostica?.veicolo?.univoco }}</td>
+            <td>Targa: {{ doc.diagnostica?.veicolo?.targaPresente ? "sì" : "no" }} · VIN: {{ doc.diagnostica?.veicolo?.vinPresente ? "sì" : "no" }} · candidati: {{ doc.diagnostica?.veicolo?.candidati }} · univoco: {{ doc.diagnostica?.veicolo?.univoco }}<small>Fonti: {{ (doc.diagnostica?.veicolo?.fonti || []).join(" · ") || "nessuna" }} · targhe: {{ (doc.diagnostica?.veicolo?.targheEstratte || []).join(", ") || "nessuna" }} · VIN: {{ (doc.diagnostica?.veicolo?.vinEstratti || []).length }}</small></td>
             <td>{{ doc.diagnostica?.regimeVeicolo?.stato }}</td>
-            <td>Esplicito: {{ doc.diagnostica?.intestatario?.esplicitoPresente }} · anagrafica: {{ doc.diagnostica?.intestatario?.anagraficaCollegata }} · ruolo: {{ doc.diagnostica?.intestatario?.ruolo }} · evidenza: {{ doc.diagnostica?.intestatario?.evidenza }} · conflitto: {{ doc.diagnostica?.intestatario?.conflitto }}</td>
-            <td>Documento: {{ doc.diagnostica?.descrizioni?.documentoPresente }} · righe XML: {{ doc.diagnostica?.descrizioni?.righeXml }}</td>
+            <td>Esplicito: {{ doc.diagnostica?.intestatario?.esplicitoPresente }} · anagrafica: {{ doc.diagnostica?.intestatario?.anagraficaCollegata }} · ruolo: {{ doc.diagnostica?.intestatario?.ruolo }} · evidenza: {{ doc.diagnostica?.intestatario?.evidenza }} · conflitto: {{ doc.diagnostica?.intestatario?.conflitto }}<small>Fonti: {{ (doc.diagnostica?.intestatario?.fonti || []).join(" · ") || "nessuna" }}</small></td>
+            <td>Documento: {{ doc.diagnostica?.descrizioni?.documentoPresente }} · righe: {{ doc.diagnostica?.descrizioni?.righeXml }} · XML completo: {{ doc.diagnostica?.descrizioni?.xmlCompletoPresente }}<small>Campi descrittivi: {{ doc.diagnostica?.descrizioni?.campiDescrittiviPresenti }} · fallback: {{ doc.diagnostica?.descrizioni?.fallbackUsato }}</small></td>
             <td>{{ (doc.diagnostica?.motivi || []).join(" · ") || "Nessun blocco" }}</td>
           </tr></tbody></table></div>
 
@@ -226,7 +226,7 @@
       </div>
     </header>
     <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone il contratto API .25 e il motore Q3-DELEGATO-8. Nessun fallback .19/.16 è accettato.
+      Anteprima non attiva: il backend raggiunto non espone il contratto API .28 e il motore Q3-DELEGATO-8. Nessun fallback .19/.16 è accettato.
     </p>
     <ng-container *ngIf="anteprimaEconomicaAbilitata">
     <div class="notice warning" *ngIf="anteprimaDelegata">
