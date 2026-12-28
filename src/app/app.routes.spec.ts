@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { routes } from './app.routes';
-import { resolveStagingApiUrl } from '../environments/staging-runtime-config';
+import { isStagingEnvironment, resolveStagingApiUrl } from '../environments/staging-runtime-config';
 
 function findRoute(path: string): any {
   const admin = routes.find(route => route.path === 'admin');
@@ -64,3 +64,11 @@ describe('VECTO staging runtime API configuration', () => {
     expect(resolveStagingApiUrl({ apiUrl: 'not-a-url' })).toBe('');
   });
 });
+
+  describe('staging environment banner', () => {
+    it('is visible only in the staging deployment', () => {
+      expect(isStagingEnvironment('STAGING')).toBeTrue();
+      expect(isStagingEnvironment('PRODUCTION')).toBeFalse();
+      expect(isStagingEnvironment('LOCAL')).toBeFalse();
+    });
+  });
