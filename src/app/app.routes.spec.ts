@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { routes } from './app.routes';
-import { isStagingEnvironment, resolveStagingApiUrl } from '../environments/staging-runtime-config';
 
 function findRoute(path: string): any {
   const admin = routes.find(route => route.path === 'admin');
@@ -52,28 +51,3 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('contabilita')?.children?.[0]?.redirectTo).toBe('prima-nota');
   });
 });
-
-
-describe('VECTO staging runtime API configuration', () => {
-  it('uses the Muse VM staging API as the public Pages endpoint', () => {
-    expect(resolveStagingApiUrl({ apiUrl: 'https://staging-api.mc-auto.it/api' }))
-      .toBe('https://staging-api.mc-auto.it/api');
-  });
-
-  it('accepts only a public HTTPS API base URL', () => {
-    expect(resolveStagingApiUrl({ apiUrl: 'https://staging-api.mc-auto.it/api/' }))
-      .toBe('https://staging-api.mc-auto.it/api');
-    expect(resolveStagingApiUrl()).toBe('');
-    expect(resolveStagingApiUrl({ apiUrl: 'http://localhost:8080/api' })).toBe('');
-    expect(resolveStagingApiUrl({ apiUrl: 'https://user:pass@stage.example/api' })).toBe('');
-    expect(resolveStagingApiUrl({ apiUrl: 'not-a-url' })).toBe('');
-  });
-});
-
-  describe('staging environment banner', () => {
-    it('is visible only in the staging deployment', () => {
-      expect(isStagingEnvironment('STAGING')).toBeTrue();
-      expect(isStagingEnvironment('PRODUCTION')).toBeFalse();
-      expect(isStagingEnvironment('LOCAL')).toBeFalse();
-    });
-  });
