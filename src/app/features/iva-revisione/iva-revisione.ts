@@ -1233,7 +1233,7 @@ export class IvaRevisioneComponent implements OnInit {
           aliquotaMargine: r.aliquotaMargine, documentoOrigineId: r.documentoOrigineId || null
         }))
       };
-      await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/documenti/' + this.attivo.documentoId + '/conferma-iva', body));
+      await firstValueFrom(this.http.put(this.apiUrl + '/iva/revisione/documenti/' + this.attivo.documentoId + '/conferma', body));
       localStorage.removeItem('vecto-iva-draft-' + documentoCorrenteId);
       this.successo = 'Fattura confermata.';
       this.modaleAperta = false; this.attivo = null;
