@@ -75,6 +75,10 @@ export const routes: Routes = [
             loadComponent: () => import('./features/amministrazione/atti-manuali').then(m => m.AttiManualiComponent)
           },
           {
+            path: 'strumenti-avanzati/reset-documenti',
+            loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
+          },
+          {
             path: 'anagrafiche',
             data: { sezione: 'anagrafiche' },
             loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)

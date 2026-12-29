@@ -29,6 +29,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
       { label: 'Documenti', icon: 'file-text', path: '/admin/amministrazione/documenti' },
       { label: 'Atti manuali', icon: 'file-add', path: '/admin/amministrazione/atti-manuali' },
       { label: 'Anagrafiche', icon: 'contacts', path: '/admin/amministrazione/anagrafiche' },
+      { label: 'Strumenti avanzati', icon: 'setting', path: '/admin/amministrazione/strumenti-avanzati/reset-documenti' },
     ],
   },
   {
