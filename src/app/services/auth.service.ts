@@ -254,6 +254,6 @@ export class AuthService {
   }
 
   isAdmin(): boolean {
-    return this.currentUser()?.role === 'admin' || this.canResetDocuments();
+    return this.canResetDocuments();
   }
 }
