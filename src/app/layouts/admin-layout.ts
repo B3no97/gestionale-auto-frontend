@@ -49,7 +49,7 @@ export class AdminLayoutComponent {
 
   readonly username = computed(() => this.authService.currentUser()?.username || 'Utente');
   readonly role = computed(() =>
-    this.authService.currentUser()?.role === 'admin' ? 'Amministratore' : 'Utente',
+    this.authService.canResetDocuments() ? 'Amministratore' : 'Utente',
   );
 
   constructor() {
