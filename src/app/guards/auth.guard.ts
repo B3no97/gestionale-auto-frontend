@@ -52,6 +52,24 @@ export const adminGuard: CanActivateFn = (route, state) => {
 };
 
 /**
+ * Il reset documentale è visibile solo dopo verifica server-side del permesso.
+ * Il controllo UI è difesa in profondità: le API applicano lo stesso gate.
+ */
+export const resetAdminGuard: CanActivateFn = async (_route, state) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (!authService.isAuthenticated()) {
+    await router.navigate(['/login'], { queryParams: { returnUrl: state.url } });
+    return false;
+  }
+
+  if (await authService.refreshResetAdminAccess()) return true;
+  await router.navigate(['/unauthorized']);
+  return false;
+};
+
+/**
  * Guard per le pagine pubbliche (es. login)
  * Reindirizza alla dashboard se già autenticato
  */
