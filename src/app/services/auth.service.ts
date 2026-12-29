@@ -3,7 +3,7 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { catchError, tap, throwError } from 'rxjs';
+import { catchError, tap, throwError, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface User {
@@ -49,9 +49,12 @@ export class AuthService {
   currentUser = signal<User | null>(null);
   isAuthenticated = signal<boolean>(false);
   isLoading = signal<boolean>(false);
+  canResetDocuments = signal<boolean>(false);
+  resetAdminChecked = signal<boolean>(false);
 
   constructor() {
     this.loadUserFromStorage();
+    if (this.isAuthenticated()) void this.refreshResetAdminAccess();
   }
 
   private loadUserFromStorage(): void {
@@ -147,13 +150,14 @@ export class AuthService {
       username: response.username,
       email: response.email,
       nomeCompleto: response.nomeCompleto,
-      role: 'admin'
+      role: undefined
     };
     
     localStorage.setItem(this.USER_KEY, JSON.stringify(user));
     
     this.currentUser.set(user);
     this.isAuthenticated.set(true);
+    void this.refreshResetAdminAccess();
     
     console.log('✅ Login effettuato con successo:', user.username);
     console.log('🕒 Token scadrà tra:', this.formatExpirationTime(response.expiresIn));
@@ -216,6 +220,8 @@ export class AuthService {
     
     this.currentUser.set(null);
     this.isAuthenticated.set(false);
+    this.canResetDocuments.set(false);
+    this.resetAdminChecked.set(true);
     
     console.log('🚪 Logout completato (storage pulito)');
     
@@ -226,8 +232,28 @@ export class AuthService {
     return localStorage.getItem(this.TOKEN_KEY);
   }
 
+  async refreshResetAdminAccess(): Promise<boolean> {
+    if (!this.isAuthenticated()) {
+      this.canResetDocuments.set(false);
+      this.resetAdminChecked.set(true);
+      return false;
+    }
+    try {
+      const result = await firstValueFrom(this.http.get<{ admin: boolean }>(
+        `${environment.apiUrl}/amministrazione/reset-fisico-documenti/accesso`
+      ));
+      const allowed = result?.admin === true;
+      this.canResetDocuments.set(allowed);
+      this.resetAdminChecked.set(true);
+      return allowed;
+    } catch {
+      this.canResetDocuments.set(false);
+      this.resetAdminChecked.set(true);
+      return false;
+    }
+  }
+
   isAdmin(): boolean {
-    const user = this.currentUser();
-    return user?.role === 'admin' || !user?.role;
+    return this.currentUser()?.role === 'admin' || this.canResetDocuments();
   }
 }
