@@ -30,10 +30,6 @@ export function periodoAnnualeCompleto(dal: string, al: string): boolean {
     end.getMonth() === 11 && end.getDate() === 31;
 }
 
-export function documentoEsplicitamenteTest(numero: string | null): boolean {
-  return (numero || '').trim().toUpperCase().startsWith('TEST-');
-}
-
 export function trattamentoDaNaturaXml(natura: string | null): Treatment {
   return (natura || '').trim().toUpperCase() === 'N5' ? 'REGIME_MARGINE' : 'DA_VERIFICARE';
 }
@@ -67,6 +63,7 @@ export interface ReviewDocument {
   tipo: string;
   tipoDocumentoXml?: string | null;
   numeroDocumento: string | null;
+  controparte?: string | null;
   dataDocumento: string;
   direzioneSuggerita: string | null;
   statoRevisione: string;
@@ -226,7 +223,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
     const directions = [...group.direzioni];
     let effettoLiquidazione = 'Solo proposta: non alimenta la liquidazione';
     if (group.righeConfermate > 0 && group.trattamento === 'REGIME_MARGINE')
-      effettoLiquidazione = 'Trattamento confermato in staging: concorre al prospetto margine, non equivale a liquidazione';
+      effettoLiquidazione = 'Trattamento confermato: concorre al prospetto del margine, non equivale a liquidazione';
     else if (group.righeConfermate > 0 && group.trattamento === 'ORDINARIO' && directions.includes('VENDITA'))
       effettoLiquidazione = 'Base confermata: IVA a debito ordinaria in anteprima';
     else if (group.righeConfermate > 0 && group.trattamento === 'ORDINARIO' && directions.includes('ACQUISTO'))
@@ -356,15 +353,14 @@ export class IvaRevisioneComponent implements OnInit {
   successo = '';
   progresso = '';
   modaleAperta = false;
+  correggiImporti = false;
+  mostraSoloDocumento = false;
   massivaConfermaAperta = false;
   anteprimaMassiva: any = null;
   richiestaMassiva: any = null;
   azioneDoc: ReviewDocument | null = null;
   azioneTipo: 'RIAPRI' | 'STORNA' | null = null;
   motivoAzione = '';
-  archiviazioneAperta = false;
-  documentoDaArchiviare: ReviewDocument | null = null;
-  motivoArchiviazione = '';
 
   get anteprimaEconomicaAbilitata(): boolean {
     return environment.apiContractVersion === environment.apiContractVersion
@@ -430,7 +426,7 @@ export class IvaRevisioneComponent implements OnInit {
     return this.documentiFiltrati.slice(inizio, inizio + this.dimensionePagina);
   }
   get numeroPagine(): number { return Math.max(1, Math.ceil(this.documentiFiltrati.length / this.dimensionePagina)); }
-  get confermatiStaging(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
+  get confermate(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA_STAGING').length; }
   get eleggibiliMassiva(): number { return this.documenti.filter(d => d.eleggibileMassiva === true).length; }
   get documentiConEccezioni(): number { return this.documenti.filter(d => (d.eccezioniEleggibilita || []).length > 0).length; }
   get quadratureCoerenti(): number { return this.documenti.filter(d => d.statoQuadratura === 'COERENTE').length; }
@@ -459,11 +455,9 @@ export class IvaRevisioneComponent implements OnInit {
   get documentiSnapshotObsoleti(): number { return this.documenti.filter(d => d.snapshotStale === true).length; }
   get totaleRiepiloghiIva(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRiepiloghiIva ?? d.righe.length), 0); }
   get totaleRigheDettaglio(): number { return this.documenti.reduce((n, d) => n + (d.conteggioRigheDettaglio ?? 0), 0); }
-  get daConfermare(): number { return this.documenti.length - this.confermatiStaging; }
+  get daConfermare(): number { return this.documenti.length - this.confermate; }
   get annualeInformativa(): boolean { return periodoAnnualeCompleto(this.dal, this.al); }
   get trimestreCompleto(): boolean { return periodoTrimestraleCompleto(this.dal, this.al); }
-  isDocumentoTest(numero: string | null): boolean { return documentoEsplicitamenteTest(numero); }
-
   campioneT3Documenti: any[] = [];
   campioneT3Selezionati = new Set<number>();
   campioneT3Ricerca = '';
@@ -669,10 +663,10 @@ export class IvaRevisioneComponent implements OnInit {
   }
 
   etichettaStato(doc: ReviewDocument): string {
-    if (doc.statoRevisione === 'DA_CONFERMARE') return 'Da revisionare';
-    if (doc.statoRevisione === 'CONFERMATA_STAGING') return 'Revisione confermata';
-    if (doc.statoRevisione === 'STORNATA_STAGING') return 'Stornata';
-    return 'Stato da verificare';
+    if (doc.statoRevisione === 'DA_CONFERMARE') return 'Da controllare';
+    if (doc.statoRevisione === 'CONFERMATA_STAGING' || doc.statoRevisione === 'CONFERMATA') return 'Confermata';
+    if (doc.statoRevisione === 'STORNATA_STAGING' || doc.statoRevisione === 'STORNATA') return 'Problema';
+    return 'Problema';
   }
 
   async carica(): Promise<void> {
@@ -933,6 +927,78 @@ export class IvaRevisioneComponent implements OnInit {
     };
   }
 
+  get posizioneAttiva(): number {
+    if (!this.attivo) return 0;
+    const index = this.documentiFiltrati.findIndex(d => d.documentoId === this.attivo?.documentoId);
+    return index < 0 ? 0 : index + 1;
+  }
+  get confermaDisabilitata(): boolean {
+    const nonN5SenzaMotivo = this.righe.some(r => r.naturaXml?.toUpperCase() !== 'N5') && !this.motivo.trim();
+    const margineSenzaVeicolo = this.righe.some(r => r.classificazione.includes('MARGINE') && !r.veicoloId);
+    const detraibilitaMancante = this.direzione === 'ACQUISTO' && this.righe.some(r =>
+      r.classificazione === 'SPESA_DETRAIBILE' && r.trattamento === 'ORDINARIO' && r.percentualeDetraibilita == null);
+    const aliquotaMargineMancante = this.direzione === 'VENDITA' && this.righe.some(r =>
+      r.classificazione.startsWith('VENDITA_VEICOLO') && (r.aliquotaMargine == null || r.aliquotaMargine <= 0 || r.aliquotaMargine >= 100));
+    const n5NonPrevalidata = this.righe.some(r => r.naturaXml?.toUpperCase() === 'N5') && !this.attivo?.ammessaAlMargineDocumentata;
+    return this.salvataggio || this.righe.length === 0 ||
+      this.righe.some(r => r.trattamento === 'DA_VERIFICARE') ||
+      margineSenzaVeicolo || detraibilitaMancante || aliquotaMargineMancante ||
+      nonN5SenzaMotivo || n5NonPrevalidata;
+  }
+  get totaleDaRevisionare(): number {
+    return this.documentiFiltrati.filter(d => d.statoRevisione === 'DA_CONFERMARE').length;
+  }
+  precedente(): void {
+    if (!this.attivo) return;
+    const list = this.documentiFiltrati;
+    const index = list.findIndex(d => d.documentoId === this.attivo?.documentoId);
+    if (index > 0) this.apri(list[index - 1]);
+  }
+  successiva(): void {
+    if (!this.attivo) return;
+    const list = this.documentiFiltrati;
+    const index = list.findIndex(d => d.documentoId === this.attivo?.documentoId);
+    if (index >= 0 && index < list.length - 1) this.apri(list[index + 1]);
+  }
+  saltaFattura(): void { this.successiva(); }
+  solaVistaDocumento(): void { this.mostraSoloDocumento = !this.mostraSoloDocumento; }
+  decisioneSemplice(row: EditableRow): string {
+    if (row.classificazione?.includes('MARGINE')) return 'MARGINE';
+    if (row.classificazione === 'SPESA_DETRAIBILE') return 'ORDINARIO_DETRAIBILE';
+    if (row.classificazione === 'SPESA_INDETRAIBILE') return 'NON_DETRAIBILE';
+    return 'DA_VERIFICARE';
+  }
+  impostaDecisioneSemplice(row: EditableRow, decisione: string): void {
+    if (decisione === 'ORDINARIO_DETRAIBILE') {
+      row.classificazione = this.direzione === 'VENDITA' ? 'VENDITA_ORDINARIA' : 'SPESA_DETRAIBILE';
+      row.trattamento = 'ORDINARIO';
+      if (this.direzione === 'VENDITA') row.percentualeDetraibilita = null;
+      row.ammessaAlMargine = false; row.veicoloId = '';
+    } else if (decisione === 'MARGINE') {
+      row.classificazione = this.direzione === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'ACQUISTO_VEICOLO_MARGINE';
+      row.trattamento = 'REGIME_MARGINE'; row.percentualeDetraibilita = 0;
+      row.ammessaAlMargine = true;
+      if (!row.veicoloId && this.attivo?.veicoloMarginePrevalidatoId) row.veicoloId = this.attivo.veicoloMarginePrevalidatoId;
+    } else if (decisione === 'NON_DETRAIBILE') {
+      row.classificazione = 'SPESA_INDETRAIBILE'; row.trattamento = 'ORDINARIO';
+      row.percentualeDetraibilita = 0; row.ammessaAlMargine = false; row.veicoloId = '';
+    } else {
+      row.classificazione = 'DA_VERIFICARE'; row.trattamento = 'DA_VERIFICARE';
+      row.percentualeDetraibilita = null; row.ammessaAlMargine = false; row.veicoloId = '';
+    }
+  }
+  salvaBozzaLocale(): void {
+    if (!this.attivo) return;
+    const draft = { documentoId: this.attivo.documentoId, direzione: this.direzione, motivo: this.motivo,
+      righe: this.righe.map(r => ({ numeroRiga: r.numeroRiga, trattamento: r.trattamento,
+        classificazione: r.classificazione, imponibileConfermato: r.imponibileConfermato,
+        impostaConfermata: r.impostaConfermata, percentualeDetraibilita: r.percentualeDetraibilita,
+        aliquotaMargine: r.aliquotaMargine, tipoSpesa: r.tipoSpesa,
+        ammessaAlMargine: r.ammessaAlMargine, veicoloId: r.veicoloId })) };
+    localStorage.setItem('vecto-iva-draft-' + this.attivo.documentoId, JSON.stringify(draft));
+    this.successo = 'Bozza salvata su questo dispositivo.';
+  }
+
   apri(doc: ReviewDocument): void {
     this.attivo = doc;
     this.direzione = doc.direzioneSuggerita === 'VENDITA' ? 'VENDITA' : doc.direzioneSuggerita === 'ACQUISTO' ? 'ACQUISTO' : 'DA_VERIFICARE';
@@ -973,6 +1039,19 @@ export class IvaRevisioneComponent implements OnInit {
       };
     });
     this.modaleAperta = true;
+    this.correggiImporti = false;
+    this.mostraSoloDocumento = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem('vecto-iva-draft-' + doc.documentoId) || 'null');
+      if (saved && saved.documentoId === doc.documentoId && Array.isArray(saved.righe)) {
+        this.direzione = saved.direzione || this.direzione;
+        this.motivo = saved.motivo || '';
+        for (const draftRow of saved.righe) {
+          const row = this.righe.find(r => r.numeroRiga === draftRow.numeroRiga);
+          if (row) Object.assign(row, draftRow);
+        }
+      }
+    } catch { /* Bozza locale non leggibile: si usa il contenuto XML corrente. */ }
   }
 
   soloN5(doc: ReviewDocument | null): boolean {
@@ -1128,8 +1207,9 @@ export class IvaRevisioneComponent implements OnInit {
 
   async confermaFattura(): Promise<void> {
     if (!this.attivo || this.salvataggio) return;
+    const documentoCorrenteId = this.attivo.documentoId;
     if (this.righe.some(r => r.naturaXml?.toUpperCase() !== 'N5') && !this.motivo.trim()) {
-      this.errore = 'Motiva la scelta manuale di Simone per tutte le righe non-N5.';
+      this.errore = 'Indica la motivazione della scelta per tutte le righe diverse da N5.';
       return;
     }
     if (this.righe.some(r => r.classificazione.includes('MARGINE') && !r.ammessaAlMargine)) {
@@ -1154,9 +1234,12 @@ export class IvaRevisioneComponent implements OnInit {
         }))
       };
       await firstValueFrom(this.http.put(this.apiUrl + '/iva/revisione/documenti/' + this.attivo.documentoId + '/conferma', body));
-      this.successo = 'Revisione salvata nell’area staging. Nessuna liquidazione è stata alimentata.';
+      localStorage.removeItem('vecto-iva-draft-' + documentoCorrenteId);
+      this.successo = 'Fattura confermata.';
       this.modaleAperta = false; this.attivo = null;
       await this.carica();
+      const successiva = this.documenti.find(doc => doc.documentoId !== documentoCorrenteId && doc.statoRevisione === 'DA_CONFERMARE');
+      if (successiva) this.apri(successiva);
     } catch (e: any) {
       this.errore = e?.error?.message || 'La revisione non è stata confermata. Verifica classificazione e calcolo.';
     } finally { this.salvataggio = false; }
@@ -1228,7 +1311,7 @@ export class IvaRevisioneComponent implements OnInit {
         this.errore = 'Preflight fallito: nessun documento del batch è stato modificato. ' +
           (result.elementi || []).map((x: any) => x.motivo).join(' · ');
       } else {
-        this.successo = (result.confermatiStaging || 0) + ' classificazioni N5 confermate in staging. Nessuna registrazione IVA validata.';
+        this.successo = (result.confermate || 0) + ' classificazioni N5 confermate. Nessuna registrazione IVA validata.';
         this.massivaConfermaAperta = false;
         this.anteprimaMassiva = null;
         this.richiestaMassiva = null;
@@ -1254,30 +1337,6 @@ export class IvaRevisioneComponent implements OnInit {
     } catch (e: any) {
       this.errore = e?.error?.message || 'Rianalisi snapshot non riuscita.';
     } finally { this.salvataggio = false; }
-  }
-
-  apriArchiviazione(doc: ReviewDocument): void {
-    if (!documentoEsplicitamenteTest(doc.numeroDocumento) || this.salvataggio) return;
-    this.documentoDaArchiviare = doc; this.motivoArchiviazione = ''; this.archiviazioneAperta = true;
-  }
-
-  async eseguiArchiviazioneTest(): Promise<void> {
-    if (!this.documentoDaArchiviare || !this.motivoArchiviazione.trim() || this.salvataggio) return;
-    this.salvataggio = true; this.errore = '';
-    try {
-      await firstValueFrom(this.http.post(this.apiUrl + '/iva/documenti/' + this.documentoDaArchiviare.documentoId + '/archivia-test', {
-        motivo: this.motivoArchiviazione.trim()
-      }));
-      this.successo = 'Documento TEST archiviato logicamente con audit. Nessun dato è stato cancellato.';
-      this.archiviazioneAperta = false; this.documentoDaArchiviare = null; this.motivoArchiviazione = '';
-      await this.carica();
-    } catch (e: any) {
-      this.errore = e?.error?.message || 'Archiviazione TEST rifiutata. Verifica eventuali registrazioni attive.';
-    } finally { this.salvataggio = false; }
-  }
-
-  chiudiArchiviazione(): void {
-    if (!this.salvataggio) { this.archiviazioneAperta = false; this.documentoDaArchiviare = null; this.motivoArchiviazione = ''; }
   }
 
   nuovaRegola(): void {
@@ -1401,7 +1460,7 @@ export class IvaRevisioneComponent implements OnInit {
         this.azioneDoc.documentoId + '/' + endpoint, { motivo: this.motivoAzione.trim() }));
       this.successo = this.azioneTipo === 'RIAPRI'
         ? 'Revisione riaperta con audit. Non alimenta la liquidazione.'
-        : 'Revisione stornata in staging con audit.';
+        : 'Revisione stornata con audit.';
       this.azioneDoc = null; this.azioneTipo = null; this.motivoAzione = '';
       await this.carica();
     } catch (e: any) {

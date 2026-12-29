@@ -67,128 +67,79 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.eventiIva.get(77)?.[0].utente).toBe('operatore-test');
   });
 
-  it('mantiene la selezione e invalida il riepilogo quando cambia', () => {
-    component.riepilogoMassivo = { ...riepilogo, elementi: [] };
-    component.impostaSelezioneMassiva(12, false);
-    expect(component.isSelezionatoMassivo(12)).toBeFalse();
-    expect(component.riepilogoMassivo).toBeNull();
-    component.impostaSelezioneMassiva(12, true);
-    expect(component.isSelezionatoMassivo(12)).toBeTrue();
-  });
-
-  it('non modifica la selezione durante una conferma in corso', () => {
-    component.confermaMassivaInCorso = true;
-    component.impostaSelezioneMassiva(13, true);
-    component.impostaSelezioneMassiva(12, false);
-    expect(component.isSelezionatoMassivo(12)).toBeTrue();
-    expect(component.isSelezionatoMassivo(13)).toBeTrue();
-  });
-
-  it('apre la modale accessibile con conteggi, direzioni e avvisi', async () => {
-    component.confermaSelezionatiMassivo();
+  it('non espone conferma massiva nel percorso principale', () => {
     fixture.detectChanges();
-    await fixture.whenStable();
-
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog).not.toBeNull();
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(dialog.textContent).toContain('2');
-    expect(dialog.textContent).toContain('Selezionati');
-    expect(dialog.textContent).toContain('Validi');
-    expect(dialog.textContent).toContain('Bloccati');
-    expect(dialog.textContent).toContain('Duplicati');
-    expect(dialog.textContent).toContain('1 acquisti');
-    expect(dialog.textContent).toContain('Controllare la data');
-    expect(document.activeElement?.textContent).toContain('Annulla');
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Conferma documenti selezionati');
+    expect(fixture.nativeElement.textContent).not.toContain('Conferma classificazione N5 eleggibili');
   });
 
-  it('annulla con il pulsante senza inviare richieste', () => {
-    const post = spyOn((component as any).http, 'post');
-    component.confermaSelezionatiMassivo();
-    fixture.detectChanges();
-    component.annullaConfermaMassiva();
-
-    expect(component.confermaMassivaAperta).toBeFalse();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it('chiude con Esc senza inviare richieste', () => {
-    const post = spyOn((component as any).http, 'post');
-    component.confermaSelezionatiMassivo();
-    fixture.detectChanges();
-    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
-    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-
-    expect(component.confermaMassivaAperta).toBeFalse();
-    expect(post).not.toHaveBeenCalled();
-  });
-
-  it('invia una sola richiesta per il blocco e ignora il doppio click', async () => {
-    const item = {
-      id: 12, nomeFile: 'acquisto.xml', stato: 'PRONTO',
-      preview: {
-        tipoSuggerito: 'FATTURA_ACQUISTO',
-        campiDocumento: {
-          direzioneSuggerita: 'ACQUISTO', importoTotaleDocumento: '122,00',
-          data: '2026-12-01', numero: '1'
-        },
-        riepiloghiIva: [{ imponibile: '100,00', imposta: '22,00' }],
-        avvisi: []
-      }
-    };
-    component.codaImportazioni = [item as any];
-    component.selezionatiMassivi = new Set([12]);
-    component.riepilogoMassivo = { ...riepilogo, selezionati: 1, validi: 1, bloccati: 0,
-      duplicati: 0, acquisto: 1, vendita: 0, daVerificare: 0, anomalie: 0,
-      elementi: [riepilogo.elementi[0]] };
-    spyOn(component, 'caricaTutto').and.resolveTo();
-    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
-    const post = spyOn((component as any).http, 'post').and.returnValue(of({
-      richiesti: 1, registrati: 1, giaRegistrati: 0, bloccati: 0, errori: 0,
-      elementi: [{ id: 12, esito: 'REGISTRATO', documentoId: 99, motivazione: '' }]
+  it('salva la bozza fattura con versione e origine campo', async () => {
+    component.importazioneIdAttiva = 12;
+    component.bozzaFatturaVersione = 0;
+    component.bozzaFatturaDirty = true;
+    component.direzioneDocumento = 'ACQUISTO';
+    component.nuovoDocumento = { ...component.nuovoDocumento, tipo: 'FATTURA_ACQUISTO',
+      dataDocumento: '2026-12-01', imponibile: 100, imposta: 22, totale: 122 } as any;
+    component.originiCampo = { dataDocumento: 'XML', totale: 'MANUALE' };
+    const patch = spyOn((component as any).http, 'patch').and.returnValue(of({
+      importazioneId: 12, versione: 1, documento: component.nuovoDocumento,
+      direzione: 'ACQUISTO', originiCampo: component.originiCampo
     }));
 
-    component.confermaSelezionatiMassivo();
-    const first = component.eseguiConfermaMassiva();
-    const second = component.eseguiConfermaMassiva();
-    await Promise.all([first, second]);
+    const saved = await component.salvaBozzaFattura();
+
+    expect(saved).toBeTrue();
+    expect(patch).toHaveBeenCalledOnceWith(jasmine.stringMatching('/importazioni/12/bozza-fattura'),
+      jasmine.objectContaining({ versioneAttesa: 0, direzione: 'ACQUISTO',
+        originiCampo: jasmine.objectContaining({ dataDocumento: 'XML', totale: 'MANUALE' }) }));
+    expect(component.bozzaFatturaVersione).toBe(1);
+    expect(component.bozzaFatturaDirty).toBeFalse();
+  });
+
+  it('conferma solo la bozza server-side e non invia JSON fiscale arbitrario', async () => {
+    component.importazioneIdAttiva = 13;
+    component.anteprimaImportazione = { formato: 'XML_FATTURAPA', riepiloghiIva: [{ natura: 'N1', aliquotaIva: '0', imponibile: '100', imposta: '0' }], righe: [],
+      campiDocumento: {}, avvisi: [] } as any;
+    component.nuovoDocumento = { ...component.nuovoDocumento, tipo: 'FATTURA_ACQUISTO',
+      dataDocumento: '2026-12-01', imponibile: 100, imposta: 22, totale: 122 } as any;
+    component.direzioneDocumento = 'ACQUISTO';
+    component.decisioneIvaClassificazioni = ['FUORI_CAMPO'];
+    component.decisioneIvaMotivo = 'Operazione fuori campo verificata';
+    component.bozzaFatturaVersione = 1;
+    component.bozzaFatturaDirty = false;
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    spyOn((component as any).http, 'patch').and.returnValue(of({
+      importazioneId: 13, versione: 1, documento: component.nuovoDocumento,
+      direzione: 'ACQUISTO', originiCampo: {}
+    }));
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({ id: 99 }));
+
+    await component.confermaFatturaUnificata();
 
     expect(post).toHaveBeenCalledTimes(1);
-    expect(post.calls.mostRecent().args[0]).toContain('/importazioni/conferma-massiva');
-    expect(component.esitoMassivo?.registrati).toBe(1);
-    expect(component.confermaMassivaInCorso).toBeFalse();
-    expect(component.confermaMassivaAperta).toBeFalse();
+    expect(post.calls.mostRecent().args[0]).toContain('/importazioni/13/conferma-unificata');
+    expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ versioneAttesa: 1,
+      decisioneIva: jasmine.objectContaining({ direzione: 'ACQUISTO', righe: jasmine.arrayContaining([
+        jasmine.objectContaining({ classificazione: 'FUORI_CAMPO', imponibileConfermato: 100 })
+      ]) }) }));
   });
 
-  it('suddivide 50 documenti in dieci richieste sequenziali da cinque', async () => {
-    const makeItem = (id: number) => ({
-      id, nomeFile: 'fattura-' + id + '.xml', stato: 'PRONTO',
-      preview: {
-        tipoSuggerito: 'FATTURA_ACQUISTO',
-        campiDocumento: { direzioneSuggerita: 'ACQUISTO', importoTotaleDocumento: '122,00', data: '2026-12-01' },
-        riepiloghiIva: [{ imponibile: '100,00', imposta: '22,00' }], avvisi: []
-      }
-    });
-    component.codaImportazioni = Array.from({ length: 50 }, (_, i) => makeItem(i + 20) as any);
-    component.selezionatiMassivi = new Set(component.codaImportazioni.map(item => item.id!));
-    component.riepilogoMassivo = { ...riepilogo, selezionati: 50, validi: 50, bloccati: 0,
-      duplicati: 0, acquisto: 50, vendita: 0, daVerificare: 0, anomalie: 0,
-      elementi: [] };
+  it('dopo la conferma marca la fattura corrente e apre la successiva pronta', async () => {
+    component.importazioneIdAttiva = 13;
+    component.indiceImportazioneAttiva = 0;
+    component.codaImportazioni = [
+      { id: 13, nomeFile: 'prima.xml', stato: 'PRONTO' } as any,
+      { id: 14, nomeFile: 'seconda.xml', stato: 'PRONTO' } as any
+    ];
     spyOn(component, 'caricaTutto').and.resolveTo();
-    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
-    const post = spyOn((component as any).http, 'post').and.returnValue(of({
-      richiesti: 5, registrati: 5, giaRegistrati: 0, bloccati: 0, errori: 0, elementi: []
-    }));
+    const attiva = spyOn(component as any, 'attivaImportazione');
 
-    component.confermaSelezionatiMassivo();
-    await component.eseguiConfermaMassiva();
+    await (component as any).completaImportazioneConfermata();
 
-    expect(post).toHaveBeenCalledTimes(10);
-    for (let i = 0; i < 10; i++) {
-      expect((post.calls.argsFor(i)[1] as { elementi: unknown[] }).elementi.length).toBe(5);
-    }
-    expect(component.esitoMassivo?.registrati).toBe(50);
-    expect(component.progressoMassivo).toBe(50);
+    expect(component.codaImportazioni[0].stato).toBe('COMPLETATO');
+    expect(attiva).toHaveBeenCalledOnceWith(1);
   });
 
   it('normalizza snapshot completo, incompleto e legacy senza undefined o NaN', () => {
@@ -265,7 +216,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
   it('filtra e pagina separatamente i documenti attivi e archiviati', () => {
     component.documenti = Array.from({ length: 23 }, (_, i) => ({
       id: i + 1, tipo: 'FATTURA_ACQUISTO', stato: i === 22 ? 'ARCHIVIATO' : 'REGISTRATO',
-      numeroDocumento: i === 22 ? 'TEST-ARCHIVIATO' : 'DOC-' + (i + 1),
+      numeroDocumento: 'DOC-' + (i + 1),
       descrizione: 'Fattura sintetica ' + (i + 1), dataDocumento: '2026-12-01', valuta: 'EUR'
     } as any));
     expect(component.documentiAttivi.length).toBe(22);
@@ -291,7 +242,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     component.documenti = Array.from({ length: 54 }, (_, i) => ({
       id: i + 1, tipo: 'FATTURA_ACQUISTO',
       stato: i === 53 ? 'ARCHIVIATO' : 'REGISTRATO',
-      numeroDocumento: i === 53 ? 'TEST-ARCHIVIATO' : 'DOC-' + (i + 1),
+      numeroDocumento: 'DOC-' + (i + 1),
       dataDocumento: '2026-06-01', valuta: 'EUR'
     } as any));
     component.importazioniPersistenti = Array.from({ length: 50 }, (_, i) => ({
@@ -357,7 +308,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
   it('separa conteggi e consultazione dei documenti attivi e archiviati', () => {
     component.documenti = [
       { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-12-01', valuta: 'EUR' },
-      { id: 2, tipo: 'FATTURA_ACQUISTO', stato: 'ARCHIVIATO', numeroDocumento: 'TEST-ARCHIVIATO',
+      { id: 2, tipo: 'FATTURA_ACQUISTO', stato: 'ARCHIVIATO', numeroDocumento: 'FT-ARCHIVIATO',
         dataDocumento: '2026-12-01', valuta: 'EUR' }
     ];
     expect(component.documentiAttivi.length).toBe(1);
@@ -367,57 +318,6 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(component.documentiVisibili.map(d => d.id)).toEqual([2]);
   });
 
-  it('mostra l’azione TEST solo per numero o descrizione con prefisso TEST-', () => {
-    component.documenti = [
-      { id: 71, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'TEST-IVA-1',
-        dataDocumento: '2026-12-01', valuta: 'EUR' },
-      { id: 72, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'FT-2',
-        descrizione: 'TEST- record sintetico', dataDocumento: '2026-12-01', valuta: 'EUR' },
-      { id: 73, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', numeroDocumento: 'FT-3',
-        dataDocumento: '2026-12-01', valuta: 'EUR' }
-    ];
-    fixture.detectChanges();
-    const rows = fixture.nativeElement.querySelectorAll('tbody > ng-container tr');
-    expect(component.puoArchiviareDocumentoTest(component.documenti[0])).toBeTrue();
-    expect(component.puoArchiviareDocumentoTest(component.documenti[1])).toBeTrue();
-    expect(component.puoArchiviareDocumentoTest(component.documenti[2])).toBeFalse();
-    expect(component.motivoBloccoArchiviazioneTest(component.documenti[2])).toContain('TEST-');
-    const actionButtons = fixture.nativeElement.querySelectorAll('.test-archive-cell button');
-    expect(actionButtons.length).toBe(2);
-    expect(fixture.nativeElement.textContent).toContain('numero e descrizione devono riportare il prefisso TEST-');
-  });
-
-  it('apre la modale audit con motivo obbligatorio per un documento TEST', () => {
-    const documento = { id: 77, tipo: 'FATTURA_ACQUISTO' as const, stato: 'REGISTRATO' as const,
-      numeroDocumento: 'TEST-IVA-20261226-V1', dataDocumento: '2026-12-01', valuta: 'EUR' };
-    component.documenti = [documento];
-    fixture.detectChanges();
-    const button = fixture.nativeElement.querySelector('.test-archive-cell button') as HTMLButtonElement;
-    expect(button).not.toBeNull();
-    button.click();
-    fixture.detectChanges();
-    const dialog = fixture.nativeElement.querySelector('[aria-labelledby="archiviaTestTitolo"]') as HTMLElement;
-    expect(dialog).not.toBeNull();
-    expect(dialog.textContent).toContain('Motivo obbligatorio');
-    expect(dialog.textContent).toContain('TEST-IVA-20261226-V1');
-  });
-
-  it('invia il motivo all’endpoint IVA e aggiorna la lista dopo archiviazione TEST', async () => {
-    const documento = { id: 77, tipo: 'FATTURA_ACQUISTO' as const, stato: 'REGISTRATO' as const,
-      numeroDocumento: 'TEST-IVA-20261226-V1', dataDocumento: '2026-12-01', valuta: 'EUR' };
-    component.documenti = [documento];
-    spyOn(component, 'caricaTutto').and.resolveTo();
-    const post = spyOn((component as any).http, 'post').and.returnValue(of({ documentoId: 77, stato: 'ARCHIVIATO', eliminato: false }));
-    component.apriArchiviazioneTest(documento);
-    component.motivoArchiviazioneTest = 'Pulizia test sintetico dopo verifica';
-    await component.confermaArchiviazioneTest();
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post.calls.mostRecent().args[0]).toContain('/iva/documenti/77/archivia-test');
-    expect(post.calls.mostRecent().args[1]).toEqual({ motivo: 'Pulizia test sintetico dopo verifica' });
-    expect(component.documentoTestDaArchiviare).toBeNull();
-    expect(component.successo).toContain('archiviato logicamente');
-  });
-  
   it('filtra documenti per tipologia, direzione e periodo senza alterare gli originali', () => {
     component.documenti = [
       { id: 1, tipo: 'FATTURA_ACQUISTO', stato: 'REGISTRATO', dataDocumento: '2026-10-12', valuta: 'EUR', totale: 120 } as any,

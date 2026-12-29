@@ -1,0 +1,61 @@
+<main class="manual-page">
+  <header class="heading"><div><p class="eyebrow">AMMINISTRAZIONE · ATTI</p><h1>Atti di acquisto</h1><p>Inserisci i dati manualmente. Il PDF è facoltativo e può essere allegato anche in seguito.</p></div><button type="button" class="primary" (click)="nuovoAttoManuale()" [disabled]="uploadInCorso">Nuovo atto manuale</button></header>
+  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
+  <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+  <section class="upload panel">
+    <label for="atto-pdf">Carica PDF dell'atto di acquisto</label>
+    <div class="upload-row"><input id="atto-pdf" type="file" accept="application/pdf,.pdf" (change)="selezionaFile($event)">
+      <button type="button" (click)="acquisisci()" [disabled]="!fileSelezionato || uploadInCorso">{{ uploadInCorso ? 'Acquisizione…' : 'Acquisisci senza OCR' }}</button></div>
+    <small>Massimo 15 MB. L'originale resta nello storage privato e viene mostrato subito dopo l'acquisizione.</small>
+  </section>
+  <div class="workspace">
+    <aside class="queue panel" aria-label="Coda atti da revisionare"><h2>Coda importazioni</h2><p *ngIf="caricamento">Caricamento…</p>
+      <button type="button" class="queue-row" *ngFor="let item of coda" [class.selected]="attivo?.id === item.id" (click)="apri(item)">
+        <strong>{{ item.nomeOriginale }}</strong><small>#{{ item.id }} · {{ item.stato === 'DA_REVISIONARE' ? 'Da revisionare' : 'Documento confermato' }}</small>
+      </button>
+      <p *ngIf="!caricamento && !coda.length">Nessun atto in coda.</p>
+    </aside>
+    <section class="editor" *ngIf="attivo; else empty">
+      <div class="mobile-tabs" role="tablist" aria-label="Schede atto">
+        <button type="button" role="tab" [attr.aria-selected]="pannelloMobile === 'documento'" (click)="pannelloMobile='documento'">Documento</button>
+        <button type="button" role="tab" [attr.aria-selected]="pannelloMobile === 'dati'" (click)="pannelloMobile='dati'">Dati</button>
+      </div>
+      <div class="split">
+        <section class="pdf-panel panel" [class.mobile-hidden]="pannelloMobile !== 'documento'"><h2>Documento originale</h2>
+          <iframe *ngIf="pdfUrl" [src]="pdfSafeUrl" title="PDF originale dell'atto"></iframe>
+          <p *ngIf="!pdfUrl">Nessun PDF allegato. Puoi completare e confermare l'atto senza caricare file.</p>
+        </section>
+        <section class="form-panel panel" [class.mobile-hidden]="pannelloMobile !== 'dati'">
+          <div class="form-heading"><div><h2>{{ attivo.nomeOriginale }}</h2><small>Salvataggio automatico: {{ salvataggio }}</small></div>
+            <button type="button" class="quiet" (click)="ricaricaBozza()">Ricarica</button></div>
+          <div class="upload-row" *ngIf="!pdfUrl && attivo.stato === 'DA_REVISIONARE'">
+            <label for="atto-pdf-bozza">Allega PDF (facoltativo)</label>
+            <input id="atto-pdf-bozza" type="file" accept="application/pdf,.pdf" (change)="selezionaFile($event)">
+            <button type="button" class="secondary" (click)="allegaPdfAllaBozza()" [disabled]="!fileSelezionato || uploadInCorso">Allega senza OCR</button>
+          </div>
+          <form (ngSubmit)="conferma()" #form="ngForm">
+            <label for="targa">Targa *</label><input id="targa" [ngModel]="campi['targa']" (ngModelChange)="cambiaCampo('targa',$event)" name="targa" maxlength="7" required>
+            <div class="inline-state" *ngIf="campi['targa']">{{ veicoloTrovato ? 'Veicolo trovato: #' + veicoloTrovato.id + ' · ' + (veicoloTrovato.marca || '') + ' ' + (veicoloTrovato.modello || '') : 'Veicolo non trovato. Nessun veicolo verrà creato automaticamente.' }}</div>
+            <div class="candidates" *ngFor="let c of candidati['targa']"><button type="button" (click)="selezionaCandidato('targa',c)">OCR {{ c.valore }} · {{ c.confidenza ?? 'confidenza n.d.' }}</button></div>
+            <label for="dataAtto">Data atto *</label><input id="dataAtto" type="date" [ngModel]="campi['dataAtto']" (ngModelChange)="cambiaCampo('dataAtto',$event)" name="dataAtto" required>
+            <label for="prezzo">Prezzo (€) *</label><input id="prezzo" type="number" min="0.01" step="0.01" [ngModel]="campi['prezzo']" (ngModelChange)="cambiaCampo('prezzo',$event)" name="prezzo" required>
+            <label for="regime">Regime IVA atto *</label><select id="regime" [ngModel]="campi['regimeIvaAtto']" (ngModelChange)="cambiaCampo('regimeIvaAtto',$event)" name="regimeIvaAtto" required><option value="">Seleziona…</option><option value="MARGINE_GLOBALE">Margine globale</option><option value="ORDINARIO">Ordinario</option><option value="DA_VERIFICARE">Da verificare</option></select>
+            <label for="pratica">Riferimento pratica *</label><input id="pratica" [ngModel]="campi['riferimentoPratica']" (ngModelChange)="cambiaCampo('riferimentoPratica',$event)" name="riferimentoPratica" required>
+            <label for="denominazione">Venditore *</label><input id="denominazione" [ngModel]="campi['denominazioneVenditore']" (ngModelChange)="cambiaCampo('denominazioneVenditore',$event)" name="denominazioneVenditore" required>
+            <label for="acquirente">Acquirente *</label><input id="acquirente" [ngModel]="campi['denominazioneAcquirente']" (ngModelChange)="cambiaCampo('denominazioneAcquirente',$event)" name="denominazioneAcquirente" required>
+            <label for="qualita">Qualità venditore *</label><select id="qualita" [ngModel]="campi['qualitaVenditore']" (ngModelChange)="cambiaCampo('qualitaVenditore',$event)" name="qualitaVenditore" required><option value="">Seleziona…</option><option value="PRIVATO">Privato</option><option value="IMPRESA">Impresa</option><option value="COMMERCIANTE">Commerciante</option><option value="ALTRO">Altro</option></select>
+            <details [open]="mostraFacoltativi" (toggle)="mostraFacoltativi=$any($event.target).open"><summary>Importi versati e note</summary>
+              <label for="note">Note</label><textarea id="note" rows="3" [ngModel]="campi['note']" (ngModelChange)="cambiaCampo('note',$event)" name="note"></textarea>
+              <label for="pagamento">Importi versati (facoltativo)</label><textarea id="pagamento" rows="3" [ngModel]="campi['importiVersatiTesto']" (ngModelChange)="aggiornaImporti($event)" name="importiVersatiTesto" placeholder='{"emolumenti":13.5,"bollo":32,"totale":45.5}'></textarea>
+              
+              <p class="inline-state" *ngIf="quadratura" [class.warning]="!quadratura.coerente">Componenti {{ quadratura.componenti | number:'1.2-2' }} € · totale {{ quadratura.totale | number:'1.2-2' }} € · differenza {{ quadratura.differenza | number:'1.2-2' }} €</p>
+            </details>
+            <div class="warning-box">La classificazione fiscale sarà <strong>DA_VERIFICARE</strong>. Nessuna ammissione automatica al regime del margine.</div>
+            <div class="actions"><button type="button" class="quiet" (click)="ignora()">Ignora</button><button type="button" class="secondary" (click)="salvaBozza()">Salva bozza</button><button type="submit" [disabled]="!valido || confermaInCorso || attivo.stato !== 'DA_REVISIONARE'">{{ confermaInCorso ? 'Conferma…' : 'Conferma atto' }}</button></div>
+          </form>
+        </section>
+      </div>
+    </section>
+    <ng-template #empty><section class="panel empty">Seleziona un atto dalla coda o carica un nuovo PDF.</section></ng-template>
+  </div>
+</main>

@@ -71,6 +71,10 @@ export const routes: Routes = [
             loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
           },
           {
+            path: 'atti-manuali',
+            loadComponent: () => import('./features/amministrazione/atti-manuali').then(m => m.AttiManualiComponent)
+          },
+          {
             path: 'anagrafiche',
             data: { sezione: 'anagrafiche' },
             loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
