@@ -2,9 +2,9 @@ name: Frontend CI
 
 on:
   push:
-    branches: [main, staging, staging-pages-pr29-pr31, "release/**"]
+    branches: [main, "release/**"]
   pull_request:
-    branches: [main, staging]
+    branches: [main]
 
 permissions:
   contents: read
@@ -34,6 +34,3 @@ jobs:
           fi
       - name: Build Angular application
         run: npm run build
-      - name: Build GitHub Pages staging configuration
-        if: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
-        run: npm run build -- --configuration pages
