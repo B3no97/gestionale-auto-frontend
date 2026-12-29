@@ -12,7 +12,7 @@
     </div>
 
     <nav aria-label="Navigazione principale">
-      @for (group of nav; track $index) {
+      @for (group of nav(); track $index) {
         <div class="group">
           @if (group.title) {
             <p class="title">{{ group.title }}</p>

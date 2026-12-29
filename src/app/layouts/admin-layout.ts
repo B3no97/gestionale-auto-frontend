@@ -22,7 +22,11 @@ export class AdminLayoutComponent {
   private drawerQuery = window.matchMedia('(max-width: 1023px)');
 
   readonly brand = BRAND;
-  readonly nav = NAV;
+  readonly nav = computed(() => NAV.map(group => ({
+    ...group,
+    items: group.items.filter(item => item.path !== '/admin/amministrazione/strumenti-avanzati/reset-documenti'
+      || this.authService.canResetDocuments())
+  })).filter(group => group.items.length > 0));
 
   @ViewChild('sidebar') private sidebar?: ElementRef<HTMLElement>;
   @ViewChild('menuButton') private menuButton?: ElementRef<HTMLButtonElement>;
@@ -45,7 +49,7 @@ export class AdminLayoutComponent {
 
   readonly username = computed(() => this.authService.currentUser()?.username || 'Utente');
   readonly role = computed(() =>
-    this.authService.currentUser()?.role === 'admin' ? 'Amministratore' : 'Utente',
+    this.authService.canResetDocuments() ? 'Amministratore' : 'Utente',
   );
 
   constructor() {

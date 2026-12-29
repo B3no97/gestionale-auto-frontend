@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AdminLayoutComponent } from './layouts/admin-layout';
 import { PublicLayoutComponent } from './layouts/public-layout';
-import { authGuard, publicGuard } from './guards/auth.guard';
+import { authGuard, publicGuard, resetAdminGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   // ==========================================
@@ -73,6 +73,11 @@ export const routes: Routes = [
           {
             path: 'atti-manuali',
             loadComponent: () => import('./features/amministrazione/atti-manuali').then(m => m.AttiManualiComponent)
+          },
+          {
+            path: 'strumenti-avanzati/reset-documenti',
+            canActivate: [resetAdminGuard],
+            loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
           },
           {
             path: 'anagrafiche',
