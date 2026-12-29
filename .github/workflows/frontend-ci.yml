@@ -35,4 +35,5 @@ jobs:
       - name: Build Angular application
         run: npm run build
       - name: Build GitHub Pages staging configuration
+        if: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
         run: npm run build -- --configuration pages
