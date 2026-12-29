@@ -197,3 +197,14 @@ details pre { max-height: 260px; overflow: auto; padding: 10px; white-space: pre
 .archive-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 12px; margin: 6px 0; padding: 8px; border-left: 2px solid var(--line); background: var(--surface-subtle); }
 .archive-links small { overflow-wrap: anywhere; }
 @media (max-width: 640px) { .archive-links { grid-template-columns: 1fr; } }
+
+
+.simple-status { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.simple-status > div { display:flex; flex-direction:column; gap:3px; padding:12px 14px; border:1px solid #dfe6e8; border-radius:9px; background:#fff; }
+.simple-status strong { font-size:22px; color:#17323d; }
+.simple-status span { font-size:12px; color:#64757d; }
+.advanced-tools { margin:12px 0; padding:12px; border:1px solid #dfe6e8; border-radius:8px; background:#fbfcfc; }
+.advanced-tools summary { cursor:pointer; font-weight:700; color:#435861; }
+@media (max-width: 760px) { .simple-status { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+.field-origin { display:block; margin-top:3px; font-size:11px; color:#65777f; font-weight:500; }

@@ -1,11 +1,194 @@
-<main class="page review-page">
+<main class="page review-page simple-review">
   <header class="page-heading">
-    <div><p class="eyebrow">FISCALITÀ · REVISIONE DOCUMENTI</p><h1>Revisione IVA fatture</h1>
-      <p class="subtitle">Controllo dei riepiloghi XML, classificazione e anteprima aggregata trimestrale.</p></div>
-      <a class="secondary" routerLink="/admin/iva">Torna a IVA</a>
+    <div>
+      <p class="eyebrow">FISCALITÀ</p>
+      <h1>Revisione IVA fatture</h1>
+      <p class="subtitle">{{ periodoFiscale.etichetta }} · Una fattura alla volta</p>
+    </div>
+    <a class="secondary" routerLink="/admin/iva">Torna a IVA</a>
   </header>
   <app-fiscale-workspace-nav activeStep="revisione"></app-fiscale-workspace-nav>
-  <section class="panel" aria-labelledby="campione-t3-title">
+
+  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
+  <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+
+  <section class="panel list-panel" *ngIf="!attivo">
+    <div class="section-heading">
+      <div>
+        <h2>Fatture da controllare</h2>
+        <p>{{ totaleDaRevisionare }} da controllare · {{ documenti.length }} nel periodo</p>
+      </div>
+      <button type="button" class="secondary" (click)="carica()" [disabled]="caricamento">Aggiorna elenco</button>
+    </div>
+    <div class="filters simple-filters">
+      <label>Periodo dal
+        <input type="date" name="dal" [(ngModel)]="dal" (change)="carica()">
+      </label>
+      <label>al
+        <input type="date" name="al" [(ngModel)]="al" (change)="carica()">
+      </label>
+      <label class="search-field">Cerca fattura
+        <input type="search" name="ricerca" [(ngModel)]="ricerca" placeholder="Fornitore, numero o data">
+      </label>
+      <label>Stato
+        <select name="stato" [(ngModel)]="filtroStato">
+          <option value="TUTTI">Tutti</option>
+          <option value="DA_CONFERMARE">Da controllare</option>
+          <option value="CONFERMATA_STAGING">Confermata</option>
+          <option value="STORNATA_STAGING">Problema</option>
+        </select>
+      </label>
+    </div>
+    <p class="helper" *ngIf="caricamento">Caricamento fatture…</p>
+    <div class="invoice-list" *ngIf="!caricamento">
+      <article class="invoice-row" *ngFor="let doc of documentiFiltrati">
+        <div class="invoice-main">
+          <strong>{{ doc.numeroDocumento || ('Documento #' + doc.documentoId) }}</strong>
+          <span>{{ doc.tipo === 'FATTURA_ACQUISTO' ? 'Acquisto' : doc.tipo === 'FATTURA_VENDITA' ? 'Vendita' : doc.tipo }}</span>
+          <small>{{ doc.dataDocumento | date:'dd/MM/yyyy' }} · {{ doc.righe.length }} voci</small>
+        </div>
+        <div class="invoice-counterparty">
+          <span>{{ doc.direzioneSuggerita === 'VENDITA' ? 'Cliente' : 'Fornitore' }}</span>
+          <strong>{{ doc.controparte || 'Controparte da verificare' }}</strong>
+        </div>
+        <div class="invoice-total">
+          <span>Totale</span>
+          <strong>{{ formatEuro(doc.totaleDocumento) }}</strong>
+        </div>
+        <div class="invoice-status" [class.problem]="etichettaStato(doc) === 'Problema'">
+          {{ etichettaStato(doc) }}
+        </div>
+        <button type="button" class="primary" (click)="apri(doc)">Apri fattura</button>
+      </article>
+      <p class="empty" *ngIf="!documentiFiltrati.length">Nessuna fattura corrisponde ai filtri selezionati.</p>
+    </div>
+  </section>
+
+  <section class="invoice-detail" *ngIf="attivo">
+    <header class="detail-heading panel">
+      <div>
+        <p class="eyebrow">FATTURA {{ posizioneAttiva }} / {{ documentiFiltrati.length }}</p>
+        <h2>{{ attivo.numeroDocumento || ('Documento #' + attivo.documentoId) }}</h2>
+        <p>{{ attivo.controparte || 'Controparte da verificare' }} · {{ attivo.dataDocumento | date:'dd/MM/yyyy' }} · {{ attivo.direzioneSuggerita === 'VENDITA' ? 'Vendita' : 'Acquisto' }}</p>
+      </div>
+      <div class="detail-total">
+        <span>Totale fattura</span>
+        <strong>{{ formatEuro(attivo.totaleDocumento) }}</strong>
+      </div>
+      <div class="detail-navigation">
+        <button type="button" class="secondary" (click)="precedente()" [disabled]="posizioneAttiva <= 1">Precedente</button>
+        <button type="button" class="secondary" (click)="successiva()" [disabled]="posizioneAttiva >= documentiFiltrati.length">Successiva</button>
+      </div>
+    </header>
+
+    <section class="panel exception-panel" *ngIf="(attivo.eccezioniEleggibilita?.length || 0) > 0 || (attivo.anomalieQuadratura?.length || 0) > 0 || attivo.snapshotStale">
+      <h3>Da verificare</h3>
+      <ul>
+        <li *ngFor="let issue of attivo.eccezioniEleggibilita">{{ issue }}</li>
+        <li *ngFor="let issue of attivo.anomalieQuadratura">{{ issue }}</li>
+        <li *ngIf="attivo.snapshotStale">I dati della fattura sono cambiati dopo l'ultima analisi. Aggiorna la revisione prima di confermare.</li>
+      </ul>
+    </section>
+
+    <section class="panel document-summary" *ngIf="!mostraSoloDocumento">
+      <div class="section-heading">
+        <div><h3>Riepilogo fattura</h3><p>Importi letti dal documento. Restano invariati finché non scegli di correggerli.</p></div>
+        <button type="button" class="secondary" (click)="correggiImporti = !correggiImporti">
+          {{ correggiImporti ? 'Annulla correzione' : 'Correggi importi' }}
+        </button>
+      </div>
+      <div class="tax-lines">
+        <article class="tax-line" *ngFor="let row of righe">
+          <div class="tax-line-title"><strong>Voce {{ row.numeroRiga }}</strong><span *ngIf="row.naturaXml">Natura {{ row.naturaXml }}</span><span *ngIf="row.aliquotaIvaXml != null">IVA {{ row.aliquotaIvaXml }}%</span></div>
+          <div class="amounts" *ngIf="!correggiImporti">
+            <span>Imponibile <strong>{{ formatEuro(row.imponibileXml) }}</strong></span>
+            <span>IVA <strong>{{ formatEuro(row.impostaXml) }}</strong></span>
+          </div>
+          <div class="amounts editable-amounts" *ngIf="correggiImporti">
+            <label>Imponibile
+              <input type="number" step="0.01" [ngModel]="row.imponibileConfermato" (ngModelChange)="row.imponibileConfermato = $event" [ngModelOptions]="{standalone:true}">
+            </label>
+            <label>IVA
+              <input type="number" step="0.01" [ngModel]="row.impostaConfermata" (ngModelChange)="row.impostaConfermata = $event" [ngModelOptions]="{standalone:true}">
+            </label>
+          </div>
+          <fieldset class="decision-cards">
+            <legend>Come va trattata questa voce?</legend>
+            <label class="decision-card" [class.selected]="decisioneSemplice(row) === 'ORDINARIO_DETRAIBILE'">
+              <input type="radio" [name]="'decisione-' + row.numeroRiga" [disabled]="row.naturaXml?.toUpperCase() === 'N5'" [checked]="decisioneSemplice(row) === 'ORDINARIO_DETRAIBILE'" (change)="impostaDecisioneSemplice(row,'ORDINARIO_DETRAIBILE')">
+              <span><strong>{{ direzione === 'VENDITA' ? 'Ordinario' : 'Ordinario detraibile' }}</strong><small>{{ direzione === 'VENDITA' ? 'IVA a debito secondo le regole ordinarie' : 'IVA detraibile secondo la percentuale scelta' }}</small></span>
+            </label>
+            <label class="decision-card" [class.selected]="decisioneSemplice(row) === 'MARGINE'">
+              <input type="radio" [name]="'decisione-' + row.numeroRiga" [checked]="decisioneSemplice(row) === 'MARGINE'" (change)="impostaDecisioneSemplice(row,'MARGINE')">
+              <span><strong>Nel margine</strong><small>Solo per acquisto/vendita del veicolo; richiede veicolo e requisiti documentali. Per riparazioni e spese accessorie usa gli strumenti avanzati.</small></span>
+            </label>
+            <label class="decision-card" *ngIf="direzione !== 'VENDITA'" [class.selected]="decisioneSemplice(row) === 'NON_DETRAIBILE'">
+              <input type="radio" [name]="'decisione-' + row.numeroRiga" [disabled]="row.naturaXml?.toUpperCase() === 'N5'" [checked]="decisioneSemplice(row) === 'NON_DETRAIBILE'" (change)="impostaDecisioneSemplice(row,'NON_DETRAIBILE')">
+              <span><strong>Non detraibile</strong><small>L'IVA non viene portata in detrazione</small></span>
+            </label>
+            <label class="decision-card" [class.selected]="decisioneSemplice(row) === 'DA_VERIFICARE'">
+              <input type="radio" [name]="'decisione-' + row.numeroRiga" [checked]="decisioneSemplice(row) === 'DA_VERIFICARE'" (change)="impostaDecisioneSemplice(row,'DA_VERIFICARE')">
+              <span><strong>Da verificare</strong><small>La fattura resta in sospeso finché non è chiarita</small></span>
+            </label>
+          </fieldset>
+          <label class="vehicle-select" *ngIf="direzione === 'ACQUISTO' && row.classificazione === 'SPESA_DETRAIBILE'">Percentuale IVA detraibile
+            <input type="number" min="0" max="100" step="0.01" [(ngModel)]="row.percentualeDetraibilita" [ngModelOptions]="{standalone:true}">
+          </label>
+          <label class="vehicle-select" *ngIf="direzione === 'VENDITA' && row.classificazione.startsWith('VENDITA_VEICOLO')">Aliquota di ripartizione del margine (%)
+            <input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="row.aliquotaMargine" [ngModelOptions]="{standalone:true}">
+          </label>
+          <label class="vehicle-select" *ngIf="row.classificazione.includes('MARGINE')">Veicolo collegato
+            <select [(ngModel)]="row.veicoloId" [ngModelOptions]="{standalone:true}">
+              <option value="">Seleziona targa…</option>
+              <option *ngFor="let vehicle of veicoli" [value]="vehicle.id">{{ vehicle.targa }} · {{ vehicle.marca || '' }} {{ vehicle.modello || '' }}</option>
+            </select>
+          </label>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" *ngIf="!mostraSoloDocumento">
+      <label class="reason-field">Nota sulla decisione
+        <textarea [(ngModel)]="motivo" rows="2" placeholder="Per le righe diverse da N5, indica brevemente il motivo della scelta"></textarea>
+      </label>
+    </section>
+
+    <section class="panel document-only" *ngIf="mostraSoloDocumento">
+      <h3>Dettaglio documento</h3>
+      <p>{{ attivo.tipo }} · {{ attivo.numeroDocumento || 'Numero non presente' }} · {{ attivo.dataDocumento | date:'dd/MM/yyyy' }}</p>
+      <p>Totale {{ formatEuro(attivo.totaleDocumento) }} · imponibile/IVA valorizzati dai dati XML.</p>
+      <p class="helper">La visualizzazione non conferma né modifica la classificazione IVA.</p>
+    </section>
+
+    <details class="advanced-tools panel" *ngIf="soloN5(attivo)">
+      <summary>Verifica avanzata fattura N5</summary>
+      <p>Prima di confermare una fattura N5 occorre documentare provenienza, mancata detrazione e veicolo. La sola natura N5 non basta.</p>
+      <label class="vehicle-select">Veicolo
+        <select [(ngModel)]="veicoloIdN5"><option value="">Seleziona targa…</option><option *ngFor="let vehicle of veicoli" [value]="vehicle.id">{{ vehicle.targa }} · {{ vehicle.marca || '' }} {{ vehicle.modello || '' }}</option></select>
+      </label>
+      <label>Aliquota margine <input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="aliquotaMargineN5"></label>
+      <label>Tipologia cedente <select [(ngModel)]="tipologiaCedenteN5"><option value="PRIVATO">Privato</option><option value="RIVENDITORE_MARGINE">Rivenditore in margine</option><option value="ALTRO">Altro</option></select></label>
+      <label><input type="checkbox" [(ngModel)]="provenienzaVerificataN5"> Provenienza verificata</label>
+      <label><input type="checkbox" [(ngModel)]="mancataDetrazioneDocumentataN5"> Mancata detrazione documentata</label>
+      <label>Riferimento prova <input [(ngModel)]="riferimentoProvaN5"></label>
+      <label>Motivazione <textarea [(ngModel)]="motivoN5"></textarea></label>
+      <button type="button" class="secondary" (click)="prevalidaN5()" [disabled]="salvataggio">Registra verifica N5</button>
+    </details>
+    <footer class="sticky-actions">
+      <button type="button" class="secondary" (click)="salvaBozzaLocale()">Salva bozza</button>
+      <button type="button" class="secondary" (click)="saltaFattura()">Salta</button>
+      <button type="button" class="secondary" (click)="solaVistaDocumento()">{{ mostraSoloDocumento ? 'Torna alla revisione' : 'Solo documento' }}</button>
+      <button *ngIf="!mostraSoloDocumento" type="button" class="primary confirm-next" (click)="confermaFattura()" [disabled]="confermaDisabilitata">
+        {{ salvataggio ? 'Conferma…' : 'Conferma fattura e passa alla successiva' }}
+      </button>
+      <button type="button" class="quiet" (click)="attivo = null">Torna all'elenco</button>
+    </footer>
+  </section>
+
+  <details class="advanced-tools panel">
+    <summary>Strumenti avanzati</summary>
+    <p>Le funzioni di controllo e analisi non sono necessarie per la revisione ordinaria.</p>
+<section class="panel" aria-labelledby="campione-t3-title">
     <header class="section-heading">
       <div><p class="eyebrow">PERCORSO SEPARATO · SOLA LETTURA</p><h2 id="campione-t3-title">Campione T3 supervisionato</h2>
         <p class="helper">Seleziona documenti del periodo a runtime. Dettaglio XML, suggerimenti veicolo e anteprima sono isolati dalla revisione IVA ordinaria: nessuna validazione o liquidazione.</p></div>
@@ -143,626 +326,17 @@
       </section>
       <pre *ngIf="campioneT3Anteprima">{{ campioneT3Anteprima | json }}</pre>
     </article>
-    <p class="helper">La conferma alimenta esclusivamente gli esempi supervisionati CAMPIONE_T3, con revisore admin e applicato=false; non attiva regole né modifica registrazioni fiscali.</p>
+    <p class="helper">La registrazione di un esempio resta separata dalla conferma IVA e non modifica registrazioni fiscali.</p>
   </section>
-  <section class="workflow-progress" aria-label="Avanzamento del processo fiscale">
-    <ol class="workflow-stepper">
-      <li class="done">Acquisito</li><li class="done">Documento registrato</li>
-      <li class="active">Revisione e classificazione IVA</li><li>Registrazione IVA validata</li>
-      <li>Registri ordinario / margine</li><li>Liquidazione trimestrale</li><li>F24 proposto</li>
-    </ol>
-    <div class="summary">
-      <span>{{ eleggibiliMassiva }} eleggibili massiva</span>
-      <span>{{ documentiConEccezioni }} con eccezioni</span>
-      <span>{{ quadratureCoerenti }} coerenti</span>
-      <span>{{ quadratureStale }} stale</span><span>{{ quadratureNonRianalizzabili }} non rianalizzabili</span>
-      <span>{{ documentiConDifferenzeQuadratura }} con differenze reali di quadratura</span>
-      <span>{{ documentiConAvvisiAnalitici }} con avvisi analitici (non equivalgono a differenze reali)</span>
-      <span>Regole non-N5 attive: {{ regoleAttiveCount }}</span>
-    </div>
-    <p><strong>Prossima azione:</strong> {{ prossimaAzione }}.</p>
-    <p class="helper">La conferma della classificazione non valida la registrazione IVA. Le regole per aliquote e Nature diverse da N5 restano inattive finché Simone non approva esplicitamente ciascuna versione. Anche N5 richiede metodo globale confermato e valido alla data documento.</p>
-  </section>
-  <div class="notice warning">Questa è un’area di revisione isolata. Le conferme restano nello snapshot amministrativo e non alimentano registrazioni IVA, registro margine, liquidazioni persistenti o F24. La detraibilità non viene mai dedotta quando è incerta.</div>
-  <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
-  <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
-  <div class="notice" role="status" aria-live="polite">
-    <strong>Caricamento revisione: </strong>
-    <span *ngIf="statoCaricamento === 'IN_CARICAMENTO'">in corso…</span>
-    <span *ngIf="statoCaricamento === 'COMPLETATA'">completato · {{ documenti.length }} documenti restituiti per {{ periodoFiscale.etichetta }}</span>
-    <span *ngIf="statoCaricamento === 'COMPLETATA_CON_ANOMALIE'">elenco caricato · quadratura/conteggi da verificare · {{ documenti.length }} documenti</span>
-    <span *ngIf="statoCaricamento === 'ERRORE'">non completato · i conteggi precedenti non vengono presentati come risultati correnti</span>
-  </div>
-  <p class="helper" *ngFor="let avviso of avvisiCaricamento">{{ avviso }}</p>
-  <section class="panel" aria-labelledby="audit-anomalie-title">
-    <header class="section-heading">
-      <div><p class="eyebrow">CONTROLLO TRASVERSALE</p><h2 id="audit-anomalie-title">Audit anomalie e raccordi</h2>
-        <p class="helper" *ngIf="auditCompletato">Audit in sola lettura per {{ periodoFiscale.etichetta }} · endpoint {{ auditVersioneEndpoint }} · HTTP {{ auditHttpStatus }} · {{ auditCompatibilita }}. Le anomalie IVA/documentali non vengono corrette automaticamente. La contabilità generale e le causali sono fuori da questo percorso e non ne bloccano l'avanzamento.</p>
-        <p class="helper" *ngIf="!auditCompletato">Audit non verificato{{ auditHttpStatus !== null ? ' · HTTP ' + auditHttpStatus : '' }} · {{ auditCompatibilita }}: non considerare verificati i raccordi documenti/IVA/contabilità.</p>
-        <div class="summary">
-          <span>Frontend commit: {{ frontendBuildInfo?.commit || 'non esposto' }}</span>
-          <span>Pages run: {{ frontendBuildInfo?.runNumber || 'non disponibile' }}</span>
-          <span>Build frontend: {{ frontendBuildInfo?.builtAt || 'non disponibile' }}</span>
-          <span>Backend commit: {{ auditBuildInfo?.commit || 'non esposto dal runtime' }}</span>
-          <span>Backend build: {{ auditBuildInfo?.versione || 'non esposta' }}</span>
-          <span>Backend health: {{ backendHealthInfo?.status || backendProbeDiagnostic }}</span>
-          <span>Backend API version: {{ backendVersionInfo?.apiVersion || 'non raggiunta' }}</span>
-          <span>Backend deploy ID: {{ backendVersionInfo?.deployId || 'non esposto' }}</span>
-          <span>Service Worker registrati: {{ cacheDiagnostics.serviceWorkerRegistrations ?? 'non verificato' }}</span>
-          <span>Cache Storage: {{ cacheDiagnostics.cacheStorageEntries ?? 'non verificato' }}</span>
-          <span>Asset: {{ cacheDiagnostics.assetHashing }}</span>
-          <span>HTML shell: {{ cacheDiagnostics.htmlShell }}</span>
-        </div>
-      </div>
-    </header>
-    <div class="summary" *ngIf="auditConteggi">
-      <span>{{ auditConteggi.documenti }} documenti</span><span>{{ auditConteggi.registrazioniIva }} registrazioni IVA</span>
-      <span>{{ auditConteggi.operazioniMargine }} operazioni margine</span>
-      <span>{{ auditConteggi.anagraficheClienti }} anagrafiche cliente</span>
-    </div>
-    <div class="summary" *ngIf="conteggiRevisione">
-      <span>Documenti elaborati: {{ conteggiRevisione.elaborati }}</span>
-      <span>Documenti coerenti: {{ conteggiRevisione.coerenti === null ? 'non esposto' : conteggiRevisione.coerenti }}</span>
-      <span>Documenti con anomalie: {{ conteggiRevisione.anomalie === null ? 'non esposto' : conteggiRevisione.anomalie }}</span>
-      <span>Somma stati quadratura: {{ conteggiRevisione.quadraturaConteggiCoerenti === null ? 'non verificata' : (conteggiRevisione.quadraturaConteggiCoerenti ? 'OK' : 'DISALLINEATA') }}</span>
-    </div>
-    <div class="table-wrap" *ngIf="auditAnomalie.length">
-      <table><thead><tr><th>Ambito</th><th>Priorità</th><th>Anomalia</th><th>Elementi</th><th>Descrizione</th></tr></thead>
-        <tbody><tr *ngFor="let anomalia of auditAnomalie">
-          <td>{{ anomalia.ambito || 'IVA_DOCUMENTALE' }}</td><td><strong>{{ anomalia.severita }}</strong></td><td>{{ anomalia.codice }}</td>
-          <td>{{ anomalia.conteggio }}</td><td>{{ anomalia.messaggio }}</td>
-        </tr></tbody>
-      </table>
-    </div>
-    <p class="helper" *ngIf="auditCompletato && !auditAnomalie.length">Nessuna anomalia rilevata nell'ambito del controllo.</p>
-  </section>
-
-  <section class="panel" aria-labelledby="preview-classificazione-title">
-    <header class="section-heading">
-      <div>
-        <p class="eyebrow">PROPOSTA READ-ONLY · NESSUNA APPLICAZIONE</p>
-        <h2 id="preview-classificazione-title">Anteprima economica raggruppata dei documenti</h2>
-        <p class="helper">Una categoria economica primaria per documento, determinata da fornitore/P.IVA e insieme delle descrizioni XML. Aliquote e Nature sono attribuite separatamente alle righe e ai riepiloghi IVA: N1/N4 non spostano il documento in una categoria neutra. I conflitti tra pattern diventano eccezioni da verificare; gli importi sono riconciliati al centesimo. Nessuna proposta modifica documenti, registrazioni, regole o liquidazioni.</p>
-      </div>
-    </header>
-    <p class="notice" *ngIf="!anteprimaEconomicaAbilitata">
-      Anteprima non attiva: il backend raggiunto non espone il contratto API .28 e il motore Q3-DELEGATO-8. Nessun fallback .19/.16 è accettato.
-    </p>
-    <ng-container *ngIf="anteprimaEconomicaAbilitata">
-    <div class="notice warning" *ngIf="anteprimaDelegata">
-      <strong>Motore delegato {{ anteprimaDelegata.versioneMotore }} · sola anteprima.</strong>
-      {{ anteprimaDelegata.nota }} Il credito confermato resta zero: nessuna classificazione fiscale è stata applicata.
-    </div>
-    <div class="summary" *ngIf="anteprimaDelegata?.totali">
-      <span>{{ anteprimaDelegata.totali.documentiDistinti ?? anteprimaDelegata.totali.documenti }} documenti distinti</span>
-      <span>{{ anteprimaDelegata.totali.riepiloghiIva ?? '—' }} riepiloghi IVA distinti</span>
-      <span>{{ anteprimaDelegata.totali.righeEconomiche ?? '—' }} righe economiche</span>
-      <span>Imponibile attribuito (al netto IVA): {{ anteprimaDelegata.totali.imponibileEconomicoAttribuito | number:'1.2-2' }} €</span>
-      <span>IVA attribuita: {{ anteprimaDelegata.totali.impostaEconomicaAttribuita | number:'1.2-2' }} €</span>
-      <span>Totale lordo economico attribuito: {{ anteprimaDelegata.totali.totaleLordoEconomicoAttribuito | number:'1.2-2' }} €</span>
-      <span>Totale documenti univoci: {{ anteprimaDelegata.totali.totaleDocumentiUnivoci | number:'1.2-2' }} €</span>
-      <span>{{ anteprimaDelegata.totali.documentiConCategorieMultiple ?? '—' }} documenti in più categorie</span>
-      <span>Somma documenti per categoria: {{ anteprimaDelegata.totali.documentiPerCategoriaSomma ?? '—' }} / {{ anteprimaDelegata.totali.documentiDistinti ?? '—' }}</span>
-      <span>Partizione categorie: {{ anteprimaDelegata.totali.categorieDocumentoDisgiunte === true ? 'DISGIUNTA' : (anteprimaDelegata.totali.categorieDocumentoDisgiunte === false ? 'SOVRAPPOSIZIONI' : 'NON VERIFICATA') }}</span>
-      <span>Quadratura importi: {{ anteprimaDelegata.totali.quadraturaImportiCoerente === true ? 'OK' : (anteprimaDelegata.totali.quadraturaImportiCoerente === false ? 'DISALLINEATA' : 'INCOMPLETA') }}</span>
-      <span>Quadratura economica complessiva: {{ anteprimaDelegata.totali.quadraturaEconomicaCoerente === true ? 'OK' : 'DA VERIFICARE' }}</span>
-      <span>Differenza lordo documenti/riepiloghi: {{ anteprimaDelegata.totali.differenzaLordoDocumentiRiepiloghi == null ? 'non calcolabile' : (anteprimaDelegata.totali.differenzaLordoDocumentiRiepiloghi | number:'1.2-2') + ' €' }}</span>
-      <span>{{ anteprimaDelegata.totali.gruppi }} gruppi economici</span>
-      <span *ngFor="let item of (anteprimaDelegata.totali.documentiPerCategoria | keyvalue)">{{ item.key }}: {{ item.value }} documenti distinti</span>
-      <span>IVA XML: {{ anteprimaDelegata.totali.ivaXml | number:'1.2-2' }} €</span>
-      <span>Credito potenziale non validato: {{ anteprimaDelegata.totali.creditoPotenzialeNonValidato | number:'1.2-2' }} €</span>
-      <span>Credito sospeso / da verificare: {{ anteprimaDelegata.totali.creditoSospeso | number:'1.2-2' }} €</span>
-      <span>Credito riconosciuto: {{ anteprimaDelegata.totali.creditoConfermato | number:'1.2-2' }} €</span>
-      <span>Applicato: NO</span>
-    </div>
-    <h3 *ngIf="anteprimaDelegata?.categoriePrimarie?.length">Totali per categoria primaria (univoci e riconciliabili)</h3>
-    <p class="helper" *ngIf="anteprimaDelegata?.categoriePrimarie?.length">Questa tabella è la partizione ufficiale: ogni riepilogo IVA e ogni documento appartengono a una sola categoria primaria. I sottogruppi sotto descrivono trattamento e Natura; non sostituiscono né ridefiniscono il totale della categoria.</p>
-    <div class="table-wrap" *ngIf="anteprimaDelegata?.categoriePrimarie?.length">
-      <table>
-        <thead><tr><th>Categoria primaria</th><th>Documenti distinti</th><th>Riepiloghi IVA</th><th>Imponibile XML €</th><th>IVA XML €</th><th>Totale lordo €</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let categoria of anteprimaDelegata.categoriePrimarie">
-            <td><strong>{{ categoria.categoria }}</strong></td>
-            <td>{{ categoria.documentiDistinti }}</td>
-            <td>{{ categoria.riepiloghiIva }}</td>
-            <td>{{ categoria.imponibileXml | number:'1.2-2' }}</td>
-            <td>{{ categoria.impostaXml | number:'1.2-2' }}</td>
-            <td>{{ categoria.totaleLordoXml | number:'1.2-2' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <h3 *ngIf="anteprimaDelegata?.gruppi?.length">Dettaglio sottogruppi, trattamento proposto ed effetto economico</h3>
-    <p class="helper" *ngIf="anteprimaDelegata?.gruppi?.length">I sottogruppi sono una vista analitica per Natura e trattamento. I loro conteggi documentali non sono sommabili; gli importi vanno sempre letti insieme al totale primario sopra e devono riconciliarsi con esso.</p>
-    <div class="table-wrap" *ngIf="anteprimaDelegata?.gruppi?.length">
-      <table>
-        <thead><tr><th>Categoria economica</th><th>Sottogruppo / eccezione</th><th>Documenti distinti nel sottogruppo (non sommabili)</th><th>Riepiloghi IVA</th><th>Righe economiche</th><th>P.IVA fornitori (normalizzate)</th><th>Descrizioni normalizzate</th><th>Imponibile (netto IVA) €</th><th>IVA attribuita €</th><th>Totale lordo (imponibile + IVA) €</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione / eccezione</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let gruppo of anteprimaDelegata.gruppi">
-            <td><strong>{{ gruppo.categoria }}</strong></td>
-            <td>{{ gruppo.sottogruppo }}</td>
-            <td>{{ gruppo.documenti }}</td>
-            <td>{{ gruppo.riepiloghiIva }}</td>
-            <td>{{ gruppo.righeEconomiche }}</td>
-            <td>{{ (gruppo.fornitoriPiva || []).join(' · ') || 'non disponibile' }}</td>
-            <td>{{ (gruppo.descrizioniNormalizzate || []).join(' · ') || 'non disponibile' }}</td>
-            <td>{{ gruppo.imponibileXml | number:'1.2-2' }}</td>
-            <td>{{ gruppo.impostaXml | number:'1.2-2' }}</td>
-            <td>{{ gruppo.totaleLordoXml | number:'1.2-2' }}</td>
-            <td>{{ gruppo.trattamentoProposto }}</td>
-            <td>{{ gruppo.effettoCredito }}</td>
-            <td>{{ gruppo.effettoMargine }}</td>
-            <td>{{ gruppo.motivazione }}<small *ngIf="gruppo.eccezione">{{ gruppo.eccezione }}</small></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <h3 *ngIf="anteprimaDelegata?.eccezioni?.length">Eccezioni da verificare da Simone/Muse</h3>
-    <ul *ngIf="anteprimaDelegata?.eccezioni?.length">
-      <li *ngFor="let eccezione of anteprimaDelegata.eccezioni">
-        <strong>{{ eccezione.categoria }} · {{ eccezione.sottogruppo }}</strong> — {{ eccezione.documenti }} documenti: {{ eccezione.motivo }}
-      </li>
+    <ul>
+      <li><a routerLink="/admin/iva">Regole di classificazione e apprendimento</a></li>
+      <li><a routerLink="/admin/iva">Registri, liquidazioni e scenari di simulazione</a></li>
+      <li><a routerLink="/admin/iva">Strumenti di controllo e diagnostica</a></li>
     </ul>
-    <h3 *ngIf="anteprimaDelegata?.campione5?.length">Campione rappresentativo di 5 verifiche</h3>
-    <div class="table-wrap" *ngIf="anteprimaDelegata?.campione5?.length">
-      <table><thead><tr><th>Categoria</th><th>Sottogruppo</th><th>Trattamento proposto</th><th>Effetto credito</th><th>Effetto margine</th><th>Motivazione</th><th>Verifica richiesta</th></tr></thead>
-        <tbody><tr *ngFor="let item of anteprimaDelegata.campione5">
-          <td>{{ item.categoria }}</td><td>{{ item.sottogruppo }}</td><td>{{ item.trattamentoProposto }}</td>
-          <td>{{ item.effettoCredito }}</td><td>{{ item.effettoMargine }}</td><td>{{ item.motivazione }}</td><td>{{ item.verifiche.join(' · ') || 'Controllo documentale' }}</td>
-        </tr></tbody>
-      </table>
-    </div>
-    <p class="helper" *ngIf="!anteprimaDelegata?.gruppi?.length">Il motore non ha ricevuto righe XML classificabili per questo intervallo.</p>
-    <div class="summary" *ngIf="documenti.length">
-      <span>{{ anteprimaEconomicaTotali.documenti }} documenti</span>
-      <span>{{ anteprimaEconomicaTotali.righe }} righe IVA</span>
-      <span>Imponibile XML: {{ anteprimaEconomicaTotali.imponibileXml | number:'1.2-2' }} €</span>
-      <span>Imponibile confermato: {{ anteprimaEconomicaTotali.imponibileConfermato === null ? 'Non determinato' : (anteprimaEconomicaTotali.imponibileConfermato | number:'1.2-2') + ' €' }}</span>
-      <span>Imposta XML: {{ anteprimaEconomicaTotali.impostaXml | number:'1.2-2' }} €</span>
-      <span>Imposta confermata: {{ anteprimaEconomicaTotali.impostaConfermata === null ? 'Non determinata' : (anteprimaEconomicaTotali.impostaConfermata | number:'1.2-2') + ' €' }}</span>
-      <span>Decisioni Simone: {{ anteprimaEconomicaTotali.decisioni }}</span>
-      <span>Incertezze: {{ anteprimaEconomicaTotali.incertezze }}</span>
-    </div>
-    <div class="summary" *ngIf="documenti.length">
-      <span>Scenario margine: {{ anteprimaScenarioEffetti.documentiMargineCandidati }} candidati · {{ anteprimaScenarioEffetti.documentiMargineConfermati }} confermati in staging</span>
-      <span>Scenario ordinario: imponibile vendite confermato {{ anteprimaScenarioEffetti.imponibileVenditeOrdinarieConfermato | number:'1.2-2' }} €</span>
-      <span>IVA a debito ordinaria confermata: {{ anteprimaScenarioEffetti.ivaDebitoOrdinariaConfermata | number:'1.2-2' }} €</span>
-      <span>Credito detraibile confermato: {{ anteprimaScenarioEffetti.creditoDetraibileConfermato === null ? 'Non determinato' : (anteprimaScenarioEffetti.creditoDetraibileConfermato | number:'1.2-2') + ' €' }}</span>
-      <span>Reverse charge: {{ anteprimaScenarioEffetti.reverseChargeDocumenti }} documenti</span>
-      <span>Note/acconti: {{ anteprimaScenarioEffetti.noteEAcconti }} documenti</span>
-    </div>
-    <p class="notice" *ngIf="documenti.length">
-      Effetto indicativo, non saldo fiscale: il margine richiede la riconciliazione delle operazioni e del riporto; il reverse charge va ricalcolato con aliquota e detraibilità confermate; export, permute, note e acconti richiedono collegamenti specifici. Nessuna cifra qui mostrata alimenta la liquidazione.
-    </p>
-    <div class="table-wrap" *ngIf="anteprimaGruppiEconomici.length">
-      <table>
-        <thead><tr><th>Natura economica proposta</th><th>Documento speciale</th><th>Trattamento</th><th>Detraibilità</th><th>Documenti / righe</th><th>Imponibile XML €</th><th>Imponibile confermato €</th><th>Imposta XML €</th><th>Imposta confermata €</th><th>Credito detraibile confermato €</th><th>Effetto scenario</th><th>Decisioni / incertezze</th></tr></thead>
-        <tbody>
-          <tr *ngFor="let gruppo of anteprimaGruppiEconomici">
-            <td><strong>{{ gruppo.categoria }}</strong></td>
-            <td>{{ gruppo.tipologiaSpeciale }}</td>
-            <td>{{ gruppo.trattamento }}</td>
-            <td>{{ gruppo.detraibilita }}</td>
-            <td>{{ gruppo.documenti }} / {{ gruppo.righe }}</td>
-            <td>{{ gruppo.imponibileXml | number:'1.2-2' }}</td>
-            <td>{{ gruppo.imponibileConfermato === null ? '—' : (gruppo.imponibileConfermato | number:'1.2-2') }}</td>
-            <td>{{ gruppo.impostaXml | number:'1.2-2' }}</td>
-            <td>{{ gruppo.impostaConfermata === null ? '—' : (gruppo.impostaConfermata | number:'1.2-2') }}</td>
-            <td>{{ gruppo.impostaDetraibileConfermata === null ? 'Non determinato' : (gruppo.impostaDetraibileConfermata | number:'1.2-2') }}</td>
-            <td>{{ gruppo.effettoLiquidazione }}</td>
-            <td>{{ gruppo.decisioniSimone }} / {{ gruppo.incertezze }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="helper" *ngIf="!documenti.length">Nessun documento caricato: l'anteprima economica non è disponibile.</p>
-    </ng-container>
-  </section>
-
-  <section class="panel" aria-labelledby="preview-rianalisi-title">
-    <header class="section-heading">
-      <div>
-        <p class="eyebrow">DIAGNOSTICA NON MUTANTE</p>
-        <h2 id="preview-rianalisi-title">Preview parser, differenze e quadratura</h2>
-        <p class="helper">La preview legge gli snapshot e l'XML già archiviato, non modifica documenti, registrazioni IVA o contabilità.</p>
-      </div>
-      <button class="secondary" type="button" (click)="aggiornaPreviewRianalisi()">Aggiorna preview</button>
-    </header>
-    <p class="helper" *ngIf="previewRianalisi?.motivoFallback">{{ previewRianalisi.motivoFallback }}</p>
-    <div class="summary" *ngIf="previewRianalisi">
-      <span>Documenti analizzati: {{ valorePreview(previewRianalisi.analizzati) }}</span>
-      <span>Differenze reali: {{ valorePreview(previewRianalisi.differenzeReali) }}</span>
-      <span>Rumore tecnico: {{ valorePreview(previewRianalisi.rumoreTecnico) }}</span>
-      <span>Parser snapshot obsoleti: {{ valorePreview(previewRianalisi.snapshotParserObsoleti) }}</span>
-      <span>Metadati rianalisi obsoleti: {{ valorePreview(previewRianalisi.snapshotRianalisiObsoleti) }}</span>
-      <span>Snapshot obsoleti totali: {{ valorePreview(previewRianalisi.snapshotObsoleti) }}</span>
-      <span>Aggiornamenti solo tecnici: {{ valorePreview(previewRianalisi.aggiornamentiTecnici) }}</span>
-      <span>Hash mancanti/diversi: {{ valorePreview(previewRianalisi.hashMancantiODiversi) }}</span>
-      <span>Da aggiornare: {{ valorePreview(previewRianalisi.documentiDaAggiornare) }}</span>
-      <span>Quadrature coerenti: {{ valorePreview(previewRianalisi.quadratureCoerenti) }}</span>
-      <span>Quadrature non coerenti: {{ valorePreview(previewRianalisi.quadratureNonCoerenti) }}</span>
-      <span *ngIf="previewRianalisi.staleLegacy !== null">Stale legacy (semantica precedente): {{ previewRianalisi.staleLegacy }}</span>
-    </div>
-    <p class="helper" *ngIf="previewRianalisi?.campiNonEsposti?.length">
-      Compatibilità backend parziale: {{ previewRianalisi.campiNonEsposti.join(', ') }} non sono esposti dalla versione raggiunta; non vengono sostituiti con zero.
-    </p>
-    <div *ngIf="previewRianalisi?.codiciAnomaliaAggregati">
-      <h3>Codici anomalia aggregati</h3>
-      <ul><li *ngFor="let item of previewRianalisi.codiciAnomaliaAggregati | keyvalue">{{ item.key }} · {{ item.value }}</li></ul>
-    </div>
-    <div *ngIf="previewRianalisi?.componentiNonCoerentiAggregati">
-      <h3>Componenti non coerenti</h3>
-      <ul><li *ngFor="let item of previewRianalisi.componentiNonCoerentiAggregati | keyvalue">{{ item.key }} · {{ item.value }}</li></ul>
-    </div>
-    <div *ngIf="previewRianalisi?.gruppiIvaNonCoerentiAggregati">
-      <h3>Gruppi IVA non coerenti</h3>
-      <ul><li *ngFor="let item of previewRianalisi.gruppiIvaNonCoerentiAggregati | keyvalue">{{ item.key }} · {{ item.value }}</li></ul>
-    </div>
-    <div *ngIf="diagnosticaQuadratureNonCoerenti.documenti > 0">
-      <h3>Documento/i con quadratura non coerente — dettaglio aggregato</h3>
-      <p>{{ diagnosticaQuadratureNonCoerenti.documenti }} documento/i. Nessun numero fattura, controparte, targa, telaio o identificativo documento viene mostrato.</p>
-      <p>Differenze aggregate: {{ diagnosticaQuadratureNonCoerenti.differenze.documentiConDeltaConteggio }} con delta conteggio (totale {{ diagnosticaQuadratureNonCoerenti.differenze.deltaConteggioAggregato }}); {{ diagnosticaQuadratureNonCoerenti.differenze.documentiConDeltaTotale }} con delta totale (aggregato {{ diagnosticaQuadratureNonCoerenti.differenze.deltaTotaleAggregato | number:'1.2-2' }} €).</p>
-      <p *ngIf="diagnosticaQuadratureNonCoerenti.codici.length">Codici: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.codici">{{ item.codice }} ({{ item.conteggio }}) </span></p>
-      <p *ngIf="diagnosticaQuadratureNonCoerenti.componenti.length">Componenti: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.componenti">{{ item.componente }} ({{ item.conteggio }}) </span></p>
-      <p *ngIf="diagnosticaQuadratureNonCoerenti.gruppiIva.length">Gruppi: <span *ngFor="let item of diagnosticaQuadratureNonCoerenti.gruppiIva">{{ item.chiave }} ({{ item.conteggio }}) </span></p>
-    </div>
-  </section>
-
-<section class="panel" aria-labelledby="apprendimento-iva-title">
-    <header class="section-heading">
-      <div><p class="eyebrow">APPRENDIMENTO SUPERVISIONATO · AUDITABILE</p><h2 id="apprendimento-iva-title">Apprendimento dalle conferme di Simone/Muse</h2>
-        <p class="helper">Vengono appresi soltanto esempi derivati da conferme/rettifiche persistite di revisori autorizzati. Proposte, bozze, duplicati, documenti TEST e annullati non addestrano il motore. Nessuna proposta viene applicata.</p></div>
-    </header>
-    <div class="summary" *ngIf="apprendimentoMetriche">
-      <span>{{ apprendimentoMetriche.esempiConfermati }} esempi supervisionati</span>
-      <span>{{ apprendimentoMetriche.pattern }} pattern</span>
-      <span>Accuratezza categoria storica: {{ apprendimentoMetriche.accuratezzaCategoriaStoricaPercentuale === null ? 'campione insufficiente' : (apprendimentoMetriche.accuratezzaCategoriaStoricaPercentuale | number:'1.2-2') + '%' }}</span>
-      <span>Copertura pattern: {{ apprendimentoMetriche.coperturaPatternPercentuale | number:'1.2-2' }}%</span>
-      <span>{{ apprendimentoMetriche.eccezioni }} esempi in pattern da verificare</span>
-    </div>
-    <p class="helper" *ngIf="apprendimentoMetriche">{{ apprendimentoMetriche.notaAccuratezza }}</p>
-    <p class="helper" *ngIf="!apprendimentoMetriche">Metriche non disponibili: verificare che il backend esponga l'API di apprendimento .12.</p>
-    <h3>Candidati regola (mai attivi automaticamente)</h3>
-    <div class="table-wrap" *ngIf="candidatiApprendimento.length">
-      <table><thead><tr><th>Pattern / fornitore</th><th>Esempi</th><th>Coerenza</th><th>Esito prevalente</th><th>Versione candidata</th><th>Azione</th></tr></thead>
-        <tbody><tr *ngFor="let candidate of candidatiApprendimento">
-          <td>{{ candidate.patternKey | slice:0:12 }} · P.IVA controparte {{ candidate.fornitorePiva || 'assente' }}<small>{{ candidate.tipoDocumento }} · {{ candidate.natura }} · {{ candidate.paroleChiave }} · pratica {{ candidate.intestatarioPratica || 'non indicata' }} · veicolo {{ candidate.veicoloId || 'non collegato' }}</small></td>
-          <td>{{ candidate.esempi }}</td><td>{{ candidate.coerenza * 100 | number:'1.0-2' }}%</td>
-          <td>{{ candidate.trattamento }} / {{ candidate.classificazione }}<small>Detraibilità {{ candidate.detraibilita ?? 'non definita' }}%</small></td>
-          <td>{{ candidate.versioneCandidata | slice:0:16 }}</td>
-          <td><button class="link" type="button" [disabled]="!candidate.promozionabile || salvataggio" (click)="apriPromozioneCandidato(candidate)">Crea bozza candidata</button>
-            <small *ngIf="!candidate.promozionabile">Soglia/coerenza non raggiunta o regime escluso</small></td>
-        </tr></tbody>
-      </table>
-    </div>
-    <p class="helper" *ngIf="!candidatiApprendimento.length">Nessun pattern candidato disponibile: il motore attende esempi confermati coerenti.</p>
-    <div class="notice warning" *ngIf="candidatoDaPromuovere">
-      <strong>Promozione in sola BOZZA</strong>
-      <p>{{ candidatoDaPromuovere.esempi }} esempi · coerenza {{ candidatoDaPromuovere.coerenza * 100 | number:'1.0-2' }}% · versione {{ candidatoDaPromuovere.versioneCandidata }}.</p>
-      <p>La creazione non approva né attiva la regola. Dopo la bozza restano obbligatorie anteprima impatto, approvazione configurata e attivazione separata.</p>
-      <label>Conferma esplicita
-        <input [(ngModel)]="confermaPromozione" placeholder="PROMUOVI REGOLA CANDIDATA">
-      </label>
-      <div class="actions">
-        <button class="primary" type="button" (click)="promuoviCandidato()" [disabled]="salvataggio || confermaPromozione !== 'PROMUOVI REGOLA CANDIDATA'">Crea bozza</button>
-        <button class="secondary" type="button" (click)="annullaPromozioneCandidato()">Annulla</button>
-      </div>
-    </div>
-    <div class="notice" *ngIf="bozzaCandidata">Bozza #{{ bozzaCandidata.id }} creata nello stato {{ bozzaCandidata.stato }}. L'anteprima impatto è disponibile nella sezione regole; rollback di una regola attiva tramite disattivazione versionata.</div>
-    <h3>Ultimi apprendimenti</h3>
-    <div class="table-wrap" *ngIf="apprendimentoMetriche?.ultimiApprendimenti?.length">
-      <table><thead><tr><th>Documento / riga</th><th>Categoria</th><th>Classificazione confermata</th><th>Revisore</th><th>Versione esempio</th><th>Data</th></tr></thead>
-        <tbody><tr *ngFor="let sample of apprendimentoMetriche.ultimiApprendimenti">
-          <td>#{{ sample.documentoId }} · riga {{ sample.riga }}</td><td>{{ sample.categoria }}</td>
-          <td>{{ sample.classificazione }}</td><td>{{ sample.revisore }}</td><td>{{ sample.versioneEsempio }}</td><td>{{ sample.confermatoIl | date:'short' }}</td>
-        </tr></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="panel rule-manager">
-    <header><div><p class="eyebrow">MOTORE DI CLASSIFICAZIONE</p><h2>Regole IVA non-N5 versionate</h2>
-      <p class="helper">Nessuna regola è attiva per impostazione predefinita. L’approvazione richiede la frase esplicita di Simone e l’account autenticato configurato in VECTO_IVA_REGOLE_APPROVATORE_USERNAME; l’attivazione resta separata e richiede un’anteprima impatto aggiornata.</p></div>
-      <button class="secondary" type="button" (click)="nuovaRegola()">Nuova bozza</button></header>
-    <div class="edit-grid">
-      <label>Nome regola <input [(ngModel)]="regolaDraft.nome" maxlength="120"></label>
-      <label>P.IVA fornitore <input [(ngModel)]="regolaDraft.pivaFornitore" maxlength="16"></label>
-      <label>Direzione <select [(ngModel)]="regolaDraft.direzione"><option value="">Qualsiasi</option><option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option></select></label>
-      <label>Tipo documento <input [(ngModel)]="regolaDraft.tipoDocumento" maxlength="8"></label>
-      <label>Natura <input [(ngModel)]="regolaDraft.natura" maxlength="8"></label>
-      <label>Aliquota <input type="number" step="0.001" [(ngModel)]="regolaDraft.aliquota"></label>
-      <label>Descrizione contiene <input [(ngModel)]="regolaDraft.descrizioneContiene" maxlength="160"></label>
-      <label>Veicolo ID <input type="number" [(ngModel)]="regolaDraft.veicoloId"></label>
-      <label>Trattamento <select [(ngModel)]="regolaDraft.trattamento"><option>ORDINARIO</option><option>ESENTE</option><option>NON_IMPONIBILE</option><option>FUORI_CAMPO</option><option>REVERSE_CHARGE</option><option>ALTRO</option></select></label>
-      <label>Classificazione <select [(ngModel)]="regolaDraft.classificazione"><option>VENDITA_ORDINARIA</option><option>SPESA_DETRAIBILE</option><option>SPESA_INDETRAIBILE</option><option>SPESA_PARZIALE</option><option>ESENTE</option><option>NON_IMPONIBILE</option><option>FUORI_CAMPO</option><option>REVERSE_CHARGE</option><option>ALTRO</option></select></label>
-      <label>Detraibilità % <input type="number" min="0" max="100" step="0.001" [(ngModel)]="regolaDraft.percentualeDetraibilita"></label>
-      <label>Priorità <input type="number" min="1" [(ngModel)]="regolaDraft.priorita"></label>
-      <label>Valida dal <input type="date" [(ngModel)]="regolaDraft.validaDal"></label>
-      <label>Valida al <input type="date" [(ngModel)]="regolaDraft.validaAl"></label>
-    </div>
-    <div class="actions"><button class="primary" type="button" (click)="salvaRegola()" [disabled]="salvataggio || !regolaDraft.nome">Salva solo bozza</button><span *ngIf="modificaRegolaId">Modifica bozza #{{ modificaRegolaId }}</span></div>
-    <div class="table-wrap"><table><thead><tr><th>Regola/versione</th><th>Criteri</th><th>Esito</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>
-      <tr *ngFor="let rule of regoleIva"><td>{{ rule.nome }}<small>{{ rule.codiceRegola }} · v{{ rule.versione }} · priorità {{ rule.priorita }}</small></td>
-        <td>{{ rule.pivaFornitore || 'Ogni fornitore' }} · {{ rule.direzione || 'Entrambe' }} · {{ rule.tipoDocumento || 'Ogni TD' }} · {{ rule.natura || 'Ogni Natura' }} · {{ rule.aliquota ?? 'Ogni aliquota' }}</td>
-        <td>{{ rule.trattamento }} / {{ rule.classificazione }}<small>Detraibilità {{ rule.percentualeDetraibilita ?? 'non impostata' }}%</small></td><td>{{ rule.stato }}<small *ngIf="rule.approvataDa">Approvata da {{ rule.approvataDa }}</small></td>
-        <td><button class="link" type="button" (click)="anteprimaImpattoRegola(rule.id)">Anteprima impatto</button>
-          <button class="link" type="button" *ngIf="rule.stato === 'BOZZA'" (click)="modificaBozza(rule)">Modifica</button>
-          <button class="link" type="button" *ngIf="rule.stato !== 'BOZZA'" (click)="creaNuovaVersioneRegola(rule)">Nuova versione</button>
-          <button class="link" type="button" *ngIf="rule.stato === 'BOZZA'" (click)="approvaRegola(rule)">Approva</button>
-          <button class="link" type="button" *ngIf="rule.stato === 'APPROVATA' && regolaImpatto?.regolaId === rule.id" (click)="cambiaStatoRegola(rule, true)">Attiva dopo preview</button>
-          <button class="link" type="button" *ngIf="rule.stato === 'ATTIVA'" (click)="cambiaStatoRegola(rule, false)">Disattiva</button></td></tr>
-    </tbody></table></div>
-    <label *ngIf="haBozzeRegole">Conferma esplicita <input [(ngModel)]="approvazioneRegola" placeholder="APPROVO COME SIMONE"></label>
-    <div class="notice" *ngIf="regolaImpatto"><strong>Anteprima non mutante:</strong> {{ regolaImpatto.documentiCoinvolti }} documenti, {{ regolaImpatto.righeCoinvolte }} righe.
-      <ul><li *ngFor="let item of regolaImpatto.anteprima">Documento #{{ item.documentoId }} · {{ item.righeCoinvolte }} righe · quadratura {{ item.quadraturaOk ? 'OK' : 'da verificare' }} · parser v{{ item.parserVersione }}</li></ul></div>
-  </section>
-
-  <section class="panel">
-    <div class="filters">
-      <div class="period-summary"><strong>Periodo {{ periodoFiscale.etichetta }}</strong><small>{{ dal | date:'dd/MM/yyyy' }} – {{ al | date:'dd/MM/yyyy' }}</small></div>
-      <button class="primary" type="button" (click)="carica()" [disabled]="caricamento || salvataggio">Aggiorna anteprima degli XML registrati</button>
-      <button class="secondary" type="button" (click)="rianalizzaSnapshot()" [disabled]="caricamento || salvataggio">Rianalizza parser obsoleto e recupera riepiloghi XML</button>
-      <label>Riporto negativo margine iniziale (€) <input type="number" min="0" step="0.01" [(ngModel)]="riportoNegativoIniziale" placeholder="Da riconciliare"></label>
-      <label>Credito IVA precedente (€) <input type="number" min="0" step="0.01" [(ngModel)]="creditoIvaPrecedente" placeholder="Da riconciliare"></label>
-      <button class="secondary" type="button" (click)="caricaAnteprimaAggregata()" [disabled]="salvataggio || !trimestreCompleto">Anteprima aggregata trimestrale</button>
-    </div>
-    <p class="notice" *ngIf="annualeInformativa">Intervallo annuale: questo elenco è una revisione informativa. Le simulazioni e le liquidazioni IVA sono esclusivamente trimestrali.</p>
-    <p class="helper" *ngIf="caricamento">Lettura degli snapshot XML nel periodo…</p>
-    <div class="helper" *ngIf="progresso">{{ progresso }}</div>
-    <div class="summary" *ngIf="!caricamento" aria-live="polite">
-      <span>{{ documenti.length }} documenti distinti</span>
-      <span>{{ totaleRiepiloghiIva }} riepiloghi DatiRiepilogo</span>
-      <span>{{ totaleRigheDettaglio }} righe DettaglioLinee</span>
-      <span>{{ confermatiStaging }} revisioni confermate in staging</span>
-      <span>{{ daConfermare }} da revisionare</span>
-      <span>{{ eleggibiliMassiva }} eleggibili massiva</span>
-      <span>{{ documentiConEccezioni }} con eccezioni</span>
-      <span [class.error-text]="documentiSnapshotObsoleti > 0">{{ documentiSnapshotObsoleti }} snapshot parser obsoleti</span>
-    </div>
-    <div class="summary skeleton-summary" *ngIf="caricamento" role="status" aria-live="polite">
-      <span>Caricamento documenti…</span><span class="skeleton-line"></span><span class="skeleton-line"></span>
-    </div>
-    <div class="review-filters">
-      <label>Ricerca documento
-        <input type="search" [(ngModel)]="ricerca" (ngModelChange)="cambiaFiltri()" placeholder="Numero o identificativo">
-      </label>
-      <label>Direzione
-        <select [(ngModel)]="filtroDirezione" (ngModelChange)="pagina = 0">
-          <option value="TUTTE">Tutte</option><option value="ACQUISTO">Acquisti</option><option value="VENDITA">Vendite</option>
-        </select>
-      </label>
-      <label>Stato revisione
-        <select [(ngModel)]="filtroStato" (ngModelChange)="pagina = 0">
-          <option value="TUTTI">Tutti</option><option value="DA_CONFERMARE">Da revisionare</option>
-          <option value="CONFERMATA_STAGING">Revisione confermata</option><option value="STORNATA_STAGING">Stornata</option>
-        </select>
-      </label>
-      <label>Eccezione fiscale
-        <select [(ngModel)]="filtroEccezione" (ngModelChange)="pagina = 0">
-          <option value="TUTTE">Tutte</option>
-          <option *ngFor="let code of ['QUADRATURA','SNAPSHOT_STALE','DIREZIONE','TIPO_DOCUMENTO','VEICOLO','PROVENIENZA','DETRAIBILITA','REVERSE_CHARGE','NOTE_CREDITO_DEBITO','PERMUTA','ACCONTO','UE_EXTRAUE','PERIODO_CHIUSO','DUPLICATO','METODO_MARGINE_NON_CONFERMATO','REGOLA_ASSENTE','REGOLA_CONFLITTO','NATURA_NON_COHERENTE','ESIGIBILITA']" [value]="code">{{ code }}</option>
-        </select>
-      </label>
-      <button class="secondary" type="button" (click)="azzeraFiltri()">Azzera filtri</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th></th><th>Documento distinto</th><th>Direzione</th><th>Percorso fiscale</th><th>Quadratura</th><th>Parser / snapshot</th><th>Idoneità massiva</th><th>IVA XML</th><th>IVA attesa</th><th>Stato</th><th></th></tr></thead>
-        <tbody>
-          <tr *ngFor="let d of documentiPaginati">
-            <td><input *ngIf="selezionabile(d)" type="checkbox" [checked]="selezionati.has(d.documentoId)" (change)="toggle(d.documentoId, $any($event.target).checked)" aria-label="Seleziona per conferma massiva"></td>
-            <td><strong>{{ d.tipo }}</strong><small>#{{ d.documentoId }} · {{ d.numeroDocumento || 'Numero assente' }} · {{ d.dataDocumento | date:'dd/MM/yyyy' }}</small></td>
-            <td>{{ d.direzioneSuggerita === 'ACQUISTO' ? 'Acquisto' : d.direzioneSuggerita === 'VENDITA' ? 'Vendita' : 'Da verificare' }}</td>
-            <td>{{ percorsoDocumento(d) }}<small *ngIf="d.proposteClassificazione?.length">{{ d.proposteClassificazione?.[0]?.certezza }} · {{ d.proposteClassificazione?.[0]?.motivazione }}</small></td><td>{{ quadraturaDocumento(d) }}<small *ngIf="d.differenzaConteggioDettaglioRiepilogo">Dettaglio − riepiloghi: {{ d.differenzaConteggioDettaglioRiepilogo }}</small><small *ngIf="d.differenzeAnalitiche?.length"><span *ngFor="let gruppo of d.differenzeAnalitiche">Gruppo {{ gruppo.chiave }}: dettaglio {{ gruppo.dettaglioLinee }} · spese accessorie {{ gruppo.speseAccessorie }} · riepilogo {{ gruppo.imponibileRiepilogo }} · delta prima spese {{ gruppo.differenzaPrimaDelleSpeseAccessorie }} · delta finale {{ gruppo.differenza }} · {{ gruppo.coerente ? 'coerente' : 'non coerente' }}; </span></small>
-              <small *ngIf="d.totaleDichiarato !== null && d.totaleDichiarato !== undefined">Totale dichiarato {{ d.totaleDichiarato }} · calcolato {{ d.totaleCalcolato }} · delta {{ d.differenzaTotale }}</small>
-              <small *ngIf="d.anomalieQuadratura?.length">{{ d.anomalieQuadratura?.join(' · ') }}</small></td>
-            <td><strong>Parser v{{ d.versioneParserSnapshot ?? 0 }}</strong><small>Snapshot v{{ d.versioneRianalisiSnapshot ?? 0 }} · target v3</small>
-              <small *ngIf="d.snapshotStale" class="error-text">Da rianalizzare</small>
-              <small *ngIf="!d.snapshotStale" class="success-text">Aggiornato</small></td>
-            <td><strong [class.success-text]="d.eleggibileMassiva" [class.error-text]="!d.eleggibileMassiva">{{ d.eleggibileMassiva ? 'Eleggibile' : 'Eccezione' }}</strong><small *ngIf="d.eccezioniEleggibilita?.length">{{ d.eccezioniEleggibilita?.join(', ') }}</small></td>
-            <td>{{ formatEuro(d.totaleImpostaXml) }}</td><td>{{ formatEuro(d.totaleImpostaAttesa) }}</td>
-            <td>{{ etichettaStato(d) }}</td>
-            <td><button class="link" type="button" (click)="apri(d)">Apri revisione</button>
-              <button class="link" type="button" *ngIf="isDocumentoTest(d.numeroDocumento)" (click)="apriArchiviazione(d)">Archivia TEST…</button>
-              <button class="link" type="button" *ngIf="d.statoRevisione === 'CONFERMATA_STAGING' || d.statoRevisione === 'STORNATA_STAGING'" (click)="apriAzione(d, 'RIAPRI')">Riapri</button>
-              <button class="link" type="button" *ngIf="d.statoRevisione === 'CONFERMATA_STAGING'" (click)="apriAzione(d, 'STORNA')">Storna</button></td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="empty" *ngIf="!caricamento && !documentiFiltrati.length">
-        {{ documenti.length ? 'Nessun documento corrisponde ai filtri.' : 'Nessun documento XML nel periodo selezionato.' }}
-      </p>
-    </div>
-    <div class="pagination" *ngIf="documentiFiltrati.length > dimensionePagina">
-      <button class="secondary" type="button" (click)="paginaPrecedente()" [disabled]="pagina === 0">Precedente</button>
-      <span>Pagina {{ pagina + 1 }} di {{ numeroPagine }} · {{ documentiFiltrati.length }} risultati</span>
-      <button class="secondary" type="button" (click)="paginaSuccessiva()" [disabled]="pagina + 1 >= numeroPagine">Successiva</button>
-    </div>
-    <div class="actions"><button class="primary" type="button" (click)="apriConfermaMassiva()" [disabled]="!selezionati.size || salvataggio">Conferma classificazione N5 eleggibili ({{ selezionati.size }})</button></div>
-    <p class="helper">La conferma massiva riguarda soltanto la classificazione in staging (non la validazione della registrazione IVA), in blocchi di 5. Il backend ricontrolla snapshot, quadratura, veicolo, provenienza e mancata detrazione documentate. Ogni non-N5 resta manuale finché non esistono regole versionate approvate esplicitamente da Simone.</p>
-  </section>
-
-  <section class="panel" *ngIf="aggregata as a">
-    <h2>Anteprima aggregata — {{ a.dal | date:'dd/MM/yyyy' }} – {{ a.al | date:'dd/MM/yyyy' }}</h2>
-    <p class="helper">{{ a.anteprimaCompleta ? 'Tutti i documenti XML sono confermati e non risultano blocchi.' : 'Anteprima parziale: non usare il saldo come liquidazione finché documenti e anomalie non sono risolti.' }}</p>
-    <div class="summary">
-      <span>{{ a.documentiConfermati }} confermati in staging</span><span>{{ a.documentiDaConfermare }} da confermare</span>
-      <span>{{ a.quadraturaDocumenti?.totale }} documenti nel periodo</span><span>Lista ↔ aggregato: {{ documenti.length === a.documentiAnalizzati ? "OK" : "DISALLINEAMENTO" }}</span><span [class.success-text]="a.quadraturaDocumenti?.coerente" [class.error-text]="!a.quadraturaDocumenti?.coerente">Quadratura conteggi: {{ a.quadraturaDocumenti?.coerente ? "OK" : "ERRORE" }}</span>
-      <span>IVA a debito {{ formatEuro(a.ivaDebitoOrdinariaEReverse) }}</span>
-      <span>IVA detraibile {{ formatEuro(a.ivaCreditoDetraibile) }}</span>
-      <span>Credito IVA precedente {{ formatEuro(a.creditoIvaPrecedente) }}</span>
-      <span>Riporto negativo margine {{ formatEuro(a.riportoNegativoIniziale) }}</span>
-      <span>Saldo proposto {{ formatEuro(a.saldoIvaProposto) }}</span><span>F24 proposto {{ formatEuro(a.f24Proposto) }}</span>
-    </div>
-
-    <div class="table-wrap"><table><thead><tr><th>Gruppo IVA</th><th>Imponibile XML</th><th>Imposta XML</th><th>Imposta calcolata</th><th>Differenza XML − calcolata</th><th>Imponibile confermato</th><th>Imposta confermata</th></tr></thead><tbody>
-      <tr *ngFor="let g of a.gruppiIva"><td>{{ g.chiave }}</td><td>{{ formatEuro(g.imponibileXml) }}</td><td>{{ formatEuro(g.impostaXml) }}</td><td>{{ formatEuro(g.impostaCalcolata) }}</td><td>{{ formatEuro(g.differenzaImpostaXmlCalcolata) }}</td><td>{{ formatEuro(g.imponibileConfermato) }}</td><td>{{ formatEuro(g.impostaConfermata) }}</td></tr>
-    </tbody></table></div>
-    <p class="helper">Totali XML: imposta {{ formatEuro(a.totaleImpostaXml) }} · calcolata {{ formatEuro(a.totaleImpostaCalcolata) }} · differenza {{ formatEuro(a.differenzaImpostaXmlCalcolata) }}.</p>
-    <div class="notice warning" *ngIf="a.margineGlobale">
-      <strong>Simulazione margine globale</strong>
-      <p>Vendite {{ formatEuro(a.margineGlobale.venditeLorde) }} · Acquisti {{ formatEuro(a.margineGlobale.acquistiVeicoli) }} · Spese ammesse {{ formatEuro(a.margineGlobale.speseAmmesse) }}</p>
-      <p>Margine dopo riporto {{ formatEuro(a.margineGlobale.margineCompensato) }} · IVA margine {{ formatEuro(a.margineGlobale.ivaSuMargine) }} · Riporto negativo {{ formatEuro(a.margineGlobale.riportoNegativoFinale) }}</p>
-      <p *ngIf="a.margineGlobale.bloccato">Simulazione bloccata: {{ a.margineGlobale.anomalie.length }} anomalie da risolvere. Saldo e F24 non sono proposti finché i blocchi non vengono risolti.</p>
-    </div>
-    <section class="notice warning" *ngIf="a.scenariStimati as st">
-      <h3>Scenari comparativi — stime non confermate</h3>
-      <p>{{ st.avvertenza }}</p>
-      <div class="summary">
-        <div><strong>Ipotesi margine globale</strong>
-          <p>Acquisti lordi {{ formatEuro(st.margine.acquistiLordi) }} · vendite lorde {{ formatEuro(st.margine.venditeLorde) }}</p>
-          <p>Margine prima del riporto {{ formatEuro(st.margine.marginePrimaDelRiporto) }} · riporto {{ formatEuro(st.margine.riportoNegativoIniziale) }}</p>
-          <p>IVA stimata sul margine {{ formatEuro(st.margine.ivaStimataSulMargine) }} · saldo stimato {{ formatEuro(st.margine.saldoStimatoDopoCredito) }}</p>
-          <small>{{ st.margine.ipotesi }}</small>
-        </div>
-        <div><strong>Ipotesi ordinario per non-N5</strong>
-          <p>IVA debito {{ formatEuro(st.ordinario.ivaDebitoStimata) }} · credito massimo {{ formatEuro(st.ordinario.ivaCreditoMassimaStimata) }}</p>
-          <p>IVA margine N5/confermati {{ formatEuro(st.ordinario.ivaMargineN5EConfermati) }}</p>
-          <p>Credito precedente {{ formatEuro(st.ordinario.creditoIvaPrecedente) }} · saldo stimato {{ formatEuro(st.ordinario.saldoStimatoDopoCredito) }}</p>
-          <small>{{ st.ordinario.detraibilitaAcquistiAssunta }}. {{ st.ordinario.ipotesi }}</small>
-        </div>
-      </div>
-      <p>Queste stime non modificano il saldo ufficiale, non confermano documenti e non alimentano la liquidazione. Righe escluse: margine {{ st.margine.righeEscluse }}, ordinario {{ st.ordinario.righeEscluse }}.</p>
+    <section class="advanced-audit" *ngIf="auditCompletato || auditAnomalie.length">
+      <h3>Controlli del periodo</h3>
+      <p>{{ auditAnomalie.length }} segnalazioni rilevate · {{ auditCompatibilita }}</p>
+      <ul><li *ngFor="let item of auditAnomalie">{{ item.messaggio || item.codice }}</li></ul>
     </section>
-    <ul class="helper" *ngIf="a.anomalie?.length"><li *ngFor="let anomaly of a.anomalie">{{ anomaly }}</li></ul>
-    <p class="helper">{{ a.nota }}</p>
-    <p class="helper">Questo prospetto non viene salvato come liquidazione e non genera F24.</p>
-  </section>
+  </details>
 </main>
-
-<div class="modal-backdrop" *ngIf="modaleAperta && attivo" (click)="chiudiModale()">
-  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="review-title" (click)="$event.stopPropagation()">
-    <header><div><p class="eyebrow">REVISIONE SINGOLA</p><h2 id="review-title">{{ attivo.tipo }} · {{ attivo.tipoDocumentoXml || 'Tipo documento non rilevato' }} · {{ attivo.numeroDocumento || ('#' + attivo.documentoId) }}</h2><p>{{ attivo.dataDocumento | date:'dd/MM/yyyy' }} · Totale {{ formatEuro(attivo.totaleDocumento) }} · IVA XML {{ formatEuro(attivo.totaleImpostaXml) }} · IVA attesa {{ formatEuro(attivo.totaleImpostaAttesa) }}</p><p>Parser snapshot v{{ attivo.versioneParserSnapshot ?? 0 }} · rianalisi v{{ attivo.versioneRianalisiSnapshot ?? 0 }} · DettaglioLinee {{ attivo.conteggioRigheDettaglio ?? 0 }} · DatiRiepilogo {{ attivo.conteggioRiepiloghiIva ?? attivo.righe.length }}</p></div>
-      <button class="secondary" type="button" (click)="chiudiModale()">Chiudi</button></header>
-    <div class="notice warning" *ngIf="attivo.snapshotStale">Snapshot obsoleto: il parser IVA corrente è v{{ attivo.versioneParserCorrente ?? 3 }}, mentre il documento conserva v{{ attivo.versioneParserSnapshot ?? 0 }}. La conferma è bloccata finché non viene rianalizzato lo snapshot e verificata la quadratura XML.</div>
-    <section class="notice" *ngIf="soloN5(attivo)">
-      <h3>Prevalidazione N5 — prova documentale obbligatoria</h3>
-      <p>N5 non dimostra da solo l'ammissibilità al margine. Questa prevalidazione raccoglie attestazioni e riferimenti probatori; non conferma IVA, non valida registrazioni e non alimenta registri o liquidazioni.</p>
-      <div class="notice" *ngIf="attivo.propostaVeicoloN5">
-        <strong>Match identificativo veicolo:</strong> {{ attivo.propostaVeicoloN5.motivo }}
-        <span *ngIf="attivo.propostaVeicoloN5.stato === 'PROPOSTA_UNIVOCA'"> Proposta: {{ attivo.propostaVeicoloN5.targa }} · VIN {{ attivo.propostaVeicoloN5.numeroTelaio || 'non censito' }} · {{ attivo.propostaVeicoloN5.marca }} {{ attivo.propostaVeicoloN5.modello }}.</span>
-        <button class="link" type="button" *ngIf="attivo.propostaVeicoloN5.stato === 'PROPOSTA_UNIVOCA'" (click)="usaPropostaVeicolo(attivo)">Seleziona proposta (non collega automaticamente)</button>
-      </div>
-      <div class="edit-grid">
-        <label>Veicolo già presente in VECTO
-          <select [(ngModel)]="veicoloIdN5" name="veicoloN5">
-            <option value="">Seleziona veicolo</option>
-            <option *ngFor="let v of veicoli" [value]="v.id">{{ v.targa || ('Veicolo #' + v.id) }} · VIN {{ v.numeroTelaio || 'non censito' }} · {{ v.marca || '' }} {{ v.modello || '' }}</option>
-          </select>
-        </label>
-        <label>Aliquota applicabile al margine (%) <input type="number" min="0.01" max="99.99" step="0.01" [(ngModel)]="aliquotaMargineN5" name="aliquotaMargineN5"></label>
-        <label>Tipologia cedente
-          <select [(ngModel)]="tipologiaCedenteN5" name="tipologiaCedenteN5">
-            <option value="PRIVATO">Privato</option><option value="RIVENDITORE_MARGINE">Rivenditore regime margine</option>
-            <option value="FRANCHIGIA_UE">Soggetto UE in franchigia</option><option value="ESENTE_NON_DETRAIBILITA">Esente con mancata detrazione a monte</option><option value="ALTRO">Altro — richiede verifica</option>
-          </select>
-        </label>
-        <label>Riferimento documentale verificabile <input [(ngModel)]="riferimentoProvaN5" name="riferimentoProvaN5" maxlength="500" placeholder="ID documento, protocollo o riferimento fascicolo"></label>
-      </div>
-      <label class="eligibility-check"><input type="checkbox" [(ngModel)]="provenienzaVerificataN5" name="provenienzaVerificataN5"> Ho verificato la provenienza del veicolo e la relativa documentazione.</label>
-      <label class="eligibility-check"><input type="checkbox" [(ngModel)]="mancataDetrazioneDocumentataN5" name="mancataDetrazioneDocumentataN5"> Ho verificato e documentato il presupposto di mancata detrazione IVA a monte.</label>
-      <label>Motivazione della verifica <textarea rows="2" maxlength="1000" [(ngModel)]="motivoN5" name="motivoN5"></textarea></label>
-      <button type="button" class="secondary" (click)="prevalidaN5()" [disabled]="salvataggio || !veicoloIdN5 || !motivoN5.trim() || !riferimentoProvaN5.trim() || !provenienzaVerificataN5 || !mancataDetrazioneDocumentataN5 || aliquotaMargineN5 == null">
-        {{ salvataggio ? 'Salvataggio…' : 'Registra prevalidazione documentale' }}
-      </button>
-    </section>
-    <div class="filters">
-      <label>Direzione <select [(ngModel)]="direzione"><option value="DA_VERIFICARE">Da verificare</option><option value="ACQUISTO">Acquisto</option><option value="VENDITA">Vendita</option></select></label>
-      <label class="wide">Motivo della scelta Simone (obbligatorio per ogni riga non-N5)<input [(ngModel)]="motivo" maxlength="1000"></label>
-    </div>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Riga</th><th>Aliquota / Natura XML</th><th>Imponibile XML</th><th>Imposta XML</th><th>Attesa / differenza</th><th>Scenario margine globale</th><th>Scenario ordinario</th><th>Apprendimento supervisionato</th><th>Scelta Simone</th></tr></thead>
-      <tbody><tr *ngFor="let r of righe">
-        <td>{{ r.numeroRiga }}</td><td>{{ r.aliquotaIvaXml ?? '—' }}% · {{ r.naturaXml || '—' }}<small>{{ r.esigibilitaIvaXml || 'Esigibilità non indicata' }}</small></td>
-        <td>{{ formatEuro(r.imponibileXml) }}<small>Spese accessorie {{ formatEuro(r.speseAccessorieXml) }} · Arrotondamento {{ formatEuro(r.arrotondamentoXml) }}</small><small>{{ r.riferimentoNormativo || 'Riferimento normativo assente' }}</small></td><td>{{ formatEuro(r.impostaXml) }}</td><td>{{ formatEuro(impostaAttesa(r)) }}<small>Differenza XML − attesa: {{ formatEuro(differenzaAttesa(r)) }}</small></td><td>{{ scenarioMargine(r) }}</td><td>{{ scenarioOrdinario(r) }}</td>
-        <td><strong>{{ r.apprendimento?.stato || 'ECCEZIONE' }} · {{ r.apprendimento?.confidenza || 'BASSA' }}</strong>
-          <small>{{ r.apprendimento?.spiegazione || 'Nessuna proposta supervisionata.' }}</small>
-          <small *ngIf="r.apprendimento?.classificazioneProposta">Proposta: {{ r.apprendimento.categoriaProposta }} · {{ r.apprendimento.regimeProposto }} / {{ r.apprendimento.classificazioneProposta }} · detraibilità {{ r.apprendimento.detraibilitaProposta ?? 'non definita' }}%</small>
-          <small *ngFor="let caso of (r.apprendimento?.casiSimili || [])">Caso #{{ caso.esempioId }} · similarità {{ caso.similarita }}% · {{ caso.classificazione }} · {{ caso.motivazione }}</small>
-        </td>
-        <td>
-          <label *ngIf="sceltaRegimeObbligatoria(r)" class="helper">Decisione manuale obbligatoria</label>
-          <label *ngIf="r.classificazione.includes('MARGINE')" class="helper eligibility-check">
-            <input type="checkbox" [(ngModel)]="r.ammessaAlMargine" [name]="'ammessaAlMargine' + r.numeroRiga">
-            Ammissibilità documentata (provenienza, veicolo e presupposti verificati)
-          </label>
-          <select [(ngModel)]="r.classificazione" (ngModelChange)="aggiornaClassificazione(r)">
-          <optgroup label="Regime ordinario"><option value="DA_VERIFICARE">Da verificare</option><option value="VENDITA_ORDINARIA">Vendita ordinaria</option>
-          <option value="SPESA_DETRAIBILE">Spesa detraibile (100%)</option><option value="SPESA_INDETRAIBILE">Spesa indetraibile (0%)</option>
-          <option value="SPESA_PARZIALE">Spesa parzialmente detraibile</option><option value="ESENTE">Esente</option><option value="NON_IMPONIBILE">Non imponibile</option><option value="FUORI_CAMPO">Fuori campo</option><option value="REVERSE_CHARGE">Reverse charge</option><option value="ALTRO">Altro</option></optgroup><optgroup label="Registro margine globale"><option value="ACQUISTO_VEICOLO_MARGINE">Acquisto veicolo — margine</option>
-          <option value="VENDITA_VEICOLO_MARGINE">Vendita veicolo — margine</option><option value="SPESA_RIPARAZIONE_MARGINE">Riparazione ammessa al margine</option>
-          <option value="SPESA_ACCESSORIA_MARGINE">Spesa accessoria ammessa al margine</option><option value="NOTA_CREDITO_ACQUISTO_MARGINE">Nota credito acquisto margine</option>
-          <option value="NOTA_CREDITO_VENDITA_MARGINE">Nota credito vendita margine</option><option value="NOTA_DEBITO_ACQUISTO_MARGINE">Nota debito acquisto margine</option>
-          <option value="NOTA_DEBITO_VENDITA_MARGINE">Nota debito vendita margine</option></optgroup>
-        </select></td>
-      </tr></tbody>
-    </table></div>
-    <div class="edit-grid">
-      <div *ngFor="let r of righe" class="line-editor">
-        <strong>Riga {{ r.numeroRiga }} · valori da confermare/correggere</strong>
-        <label>Imponibile confermato <input type="number" step="0.01" [(ngModel)]="r.imponibileConfermato" (ngModelChange)="aggiornaImpostaCalcolata(r)"></label>
-        <label>Imposta confermata <input type="number" step="0.01" [(ngModel)]="r.impostaConfermata"></label>
-        <label *ngIf="direzione === 'ACQUISTO' && r.trattamento === 'ORDINARIO' && !r.classificazione.includes('MARGINE')">Detraibilità % <input type="number" min="0" max="100" step="0.01" [(ngModel)]="r.percentualeDetraibilita"></label>
-        <label *ngIf="direzione === 'ACQUISTO' && r.classificazione.includes('MARGINE')" class="helper">IVA su acquisto/riparazione nel margine: indetraibile (0%)</label>
-        <label *ngIf="r.trattamento === 'REVERSE_CHARGE'">Aliquota di integrazione % <input type="number" min="0.01" max="100" step="0.01" [(ngModel)]="r.aliquotaConfermata" (ngModelChange)="aggiornaImpostaCalcolata(r)"></label>
-        <label *ngIf="direzione === 'ACQUISTO' && r.trattamento === 'REVERSE_CHARGE'">Detraibilità reverse charge % <input type="number" min="0" max="100" step="0.01" [(ngModel)]="r.percentualeDetraibilita"></label>
-        <label *ngIf="r.classificazione.includes('MARGINE')">Veicolo ID <input [(ngModel)]="r.veicoloId"></label>
-        <label *ngIf="r.classificazione.includes('MARGINE') && r.classificazione.includes('VENDITA')">Aliquota margine % <input type="number" step="0.01" [(ngModel)]="r.aliquotaMargine"></label>
-        <label *ngIf="r.classificazione.startsWith('NOTA_')">Documento origine ID <input [(ngModel)]="r.documentoOrigineId"></label>
-      </div>
-    </div>
-    <div class="notice warning">Originale XML, imposta attesa e differenza restano conservati. La classificazione delle spese e la percentuale di detraibilità richiedono evidenza documentale; nessuna detraibilità viene presunta.</div>
-    <footer><button class="secondary" type="button" (click)="chiudiModale()" [disabled]="salvataggio">Annulla</button>
-      <button class="primary" type="button" (click)="confermaFattura()" [disabled]="salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Conferma revisione in staging' }}</button></footer>
-  </section>
-</div>
-
-<div class="modal-backdrop" *ngIf="azioneDoc && azioneTipo" (click)="chiudiAzione()">
-  <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="action-title" (click)="$event.stopPropagation()">
-    <h2 id="action-title">{{ azioneTipo === 'RIAPRI' ? 'Riapertura controllata' : 'Storno della revisione staging' }}</h2>
-    <p>Documento #{{ azioneDoc.documentoId }} · {{ azioneDoc.numeroDocumento || 'Numero non indicato' }}</p>
-    <label>Motivo obbligatorio <textarea rows="3" maxlength="1000" [(ngModel)]="motivoAzione"></textarea></label>
-    <footer><button class="secondary" type="button" (click)="chiudiAzione()" [disabled]="salvataggio">Annulla</button>
-      <button class="primary" type="button" (click)="eseguiAzione()" [disabled]="salvataggio || !motivoAzione.trim()">{{ salvataggio ? 'Elaborazione…' : (azioneTipo === 'RIAPRI' ? 'Riapri revisione' : 'Storna revisione') }}</button></footer>
-  </section>
-</div>
-
-<div class="modal-backdrop" *ngIf="archiviazioneAperta && documentoDaArchiviare" (click)="chiudiArchiviazione()">
-  <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="archive-test-title" (click)="$event.stopPropagation()">
-    <h2 id="archive-test-title">Archiviazione controllata documento TEST</h2>
-    <p>Documento #{{ documentoDaArchiviare.documentoId }} · {{ documentoDaArchiviare.numeroDocumento }}.</p>
-    <p>L’operazione imposta lo stato ARCHIVIATO e conserva il documento e l’audit. Il backend blocca l’azione se esistono registrazioni IVA o operazioni margine attive.</p>
-    <label>Motivo obbligatorio <textarea rows="3" maxlength="1000" [(ngModel)]="motivoArchiviazione"></textarea></label>
-    <footer><button class="secondary" type="button" (click)="chiudiArchiviazione()" [disabled]="salvataggio">Annulla</button>
-      <button class="primary" type="button" (click)="eseguiArchiviazioneTest()" [disabled]="salvataggio || !motivoArchiviazione.trim()">{{ salvataggio ? 'Archiviazione…' : 'Conferma soft-archive TEST' }}</button></footer>
-  </section>
-</div>
-
-<div class="modal-backdrop" *ngIf="massivaConfermaAperta" (click)="chiudiConfermaMassiva()">
-  <section class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-title" (click)="$event.stopPropagation()">
-    <h2 id="bulk-title">Conferma classificazione N5 in staging</h2>
-    <p>Anteprima vincolata al periodo {{ anteprimaMassiva?.dal | date:'dd/MM/yyyy' }} – {{ anteprimaMassiva?.al | date:'dd/MM/yyyy' }}.</p>
-    <div class="summary" *ngIf="anteprimaMassiva as preview">
-      <span>{{ preview.documentiSelezionati }} documenti distinti</span>
-      <span>{{ preview.documentiEleggibili }} eleggibili</span>
-      <span>{{ preview.documentiEsclusi }} esclusi</span>
-      <span>{{ preview.righeEleggibili }} righe</span>
-    </div>
-    <p *ngIf="anteprimaMassiva?.effettiPrevisti">{{ anteprimaMassiva.effettiPrevisti }}</p>
-    <div class="table-wrap" *ngIf="anteprimaMassiva?.gruppi?.length">
-      <table><thead><tr><th>Gruppo aliquota/Natura/trattamento</th><th>Documenti</th><th>Righe</th><th>Imponibile</th><th>Imposta</th></tr></thead>
-        <tbody><tr *ngFor="let g of anteprimaMassiva.gruppi">
-          <td>{{ g.chiave }}</td><td>{{ g.documenti }}</td><td>{{ g.righe }}</td>
-          <td>{{ formatEuro(g.imponibile) }}</td><td>{{ formatEuro(g.imposta) }}</td>
-        </tr></tbody>
-      </table>
-    </div>
-    <div class="notice warning" *ngIf="anteprimaMassiva?.esclusi?.length">
-      <strong>Esclusioni — operazione non eseguibile</strong>
-      <p *ngFor="let item of anteprimaMassiva.esclusi">Documento #{{ item.documentoId }}: {{ item.motivi.join(', ') }}</p>
-    </div>
-    <p>La preview viene riverificata dal backend con lock e token; qualsiasi variazione di snapshot, parser, periodo o stato la invalida. L'operazione è atomica: se un documento è bloccato non viene classificato nessun documento del batch. Non crea registrazioni IVA, registri, liquidazioni, F24 o prima nota.</p>
-    <footer><button class="secondary" type="button" (click)="chiudiConfermaMassiva()" [disabled]="salvataggio">Annulla</button>
-      <button class="primary" type="button" (click)="confermaMassiva()" [disabled]="salvataggio || anteprimaMassiva?.documentiEleggibili !== selezionati.size || anteprimaMassiva?.documentiEsclusi !== 0">{{ salvataggio ? 'Elaborazione…' : 'Conferma classificazione N5' }}</button></footer>
-  </section>
-</div>

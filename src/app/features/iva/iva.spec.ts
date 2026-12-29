@@ -1,7 +1,6 @@
 import { of, Subject } from 'rxjs';
-import { conteggioGruppo, formattaEuroSeguro, IvaComponent, isTestF24Label, parametriAnteprimaAggregata, payloadApprovazioneAggregata, payloadCleanupTest } from './iva';
+import { conteggioGruppo, formattaEuroSeguro, IvaComponent, parametriAnteprimaAggregata, payloadApprovazioneAggregata } from './iva';
 import { propostaF24Trimestrale, propostaAccontoIva } from './iva-f24-proposta';
-import { eseguiScenarioCollaudoIvaTest } from './iva-collaudo-test';
 
 
 describe('proposta F24 trimestrale per opzione e regime speciale', () => {
@@ -95,20 +94,6 @@ describe('proposta F24 trimestrale per opzione e regime speciale', () => {
   });
 });
 
-describe('pulizia F24 di test', () => {
-  it('riconosce solo protocollo o nota con prefisso TEST-', () => {
-    expect(isTestF24Label('TEST-20261226', null)).toBeTrue();
-    expect(isTestF24Label(null, 'TEST-IVA-20261226')).toBeTrue();
-    expect(isTestF24Label(' test-20261226 ', null)).toBeTrue();
-  });
-
-  it('non considera test i movimenti senza prefisso esplicito', () => {
-    expect(isTestF24Label('PROT-REALE', 'Pagamento IVA')).toBeFalse();
-    expect(isTestF24Label(null, 'Riferimento TEST-20261226')).toBeFalse();
-    expect(isTestF24Label(null, null)).toBeFalse();
-  });
-});
-
 describe('parametri anteprima IVA aggregata', () => {
   it('invia periodo, riporto e credito precedente alla sola anteprima GET', () => {
     expect(parametriAnteprimaAggregata('2026-07-01', '2026-09-30', 100, 200)).toEqual({
@@ -151,16 +136,6 @@ describe('approvazione aggregata e cleanup TEST', () => {
     expect(() => payloadApprovazioneAggregata(p, 60, '  ')).toThrow();
   });
 
-  it('il cleanup richiede hash e solo IDs TEST eleggibili; non richiede cancellazione fisica', () => {
-    const preview = { snapshotHash: 'cleanup-hash', documentoIdsEleggibili: [10, 11],
-      documentoIdsBloccati: [12] };
-    expect(payloadCleanupTest(preview, 'archiviazione TEST')).toEqual({
-      documentoIds: [10, 11], snapshotHash: 'cleanup-hash', motivo: 'archiviazione TEST'
-    });
-    expect(() => payloadCleanupTest({ documentoIdsEleggibili: [10] }, 'motivo')).toThrow();
-    expect(() => payloadCleanupTest({ snapshotHash: 'h', documentoIdsEleggibili: [] }, 'motivo')).toThrow();
-    expect(() => payloadCleanupTest({ snapshotHash: 'h', documentoIdsEleggibili: [10] }, '')).toThrow();
-  });
 });
 
 describe('presentazione anteprima IVA', () => {
@@ -276,133 +251,5 @@ describe('isolamento richieste IVA al cambio periodo', () => {
 
     expect((component as any).registro?.righe[0].documentoId).toBe(4);
     expect(component.registroSuccesso).toContain('T4 2026');
-  });
-});
-
-
-describe('collaudo IVA TEST isolato in memoria', () => {
-  it('esegue il percorso sintetico completo senza API o scritture persistenti', () => {
-    const scenario = eseguiScenarioCollaudoIvaTest();
-    expect(scenario.ambiente).toBe('SOLO_MEMORIA');
-    expect(scenario.documenti.length).toBe(6);
-    expect(scenario.chiamateApi).toBe(0);
-    expect(scenario.scritturePersistite).toBe(0);
-    expect(scenario.conteggi).toEqual({ prima: 0, creatiInMemoria: 6, dopo: 0 });
-    expect(scenario.documenti.find(d => d.documento === 'TEST-CARBURANTE-001')?.detraibilita).toBe(40);
-    expect(scenario.riepilogo.margineLordo).toBe(1100);
-    expect(scenario.riepilogo.ivaMargine).toBe(198.36);
-    expect(scenario.riepilogo.ivaDetraibile).toBe(74.8);
-    expect(scenario.riepilogo.saldoBozza).toBe(73.56);
-  });
-
-  it('predispone solo la proposta F24 T3: codice 6033, 1% e totale arrotondato', () => {
-    const f24 = eseguiScenarioCollaudoIvaTest().f24;
-    expect(f24?.disponibile).toBeTrue();
-    expect(f24?.codiceTributo).toBe('6033');
-    expect(f24?.importoBase).toBe(73.56);
-    expect(f24?.interesseTrimestrale).toBe(0.74);
-    expect(f24?.totaleProposto).toBe(74.30);
-    expect(f24?.tipoVersamento).toBe('PERIODICO');
-  });
-});
-
-
-describe('periodo fiscale atomico e approvazione aggregata protetta', () => {
-  function component(periodo = { dal: '2026-07-01', al: '2026-09-30' }): any {
-    const c = Object.create(IvaComponent.prototype) as any;
-    c.periodoFiscale = { intervallo: () => periodo };
-    c.anteprimaAggregata = { dal: periodo.dal, al: periodo.al };
-    c.approvazioneAggregataAnteprima = { snapshotHash: 'hash', documentoIds: [1], abilitata: true, stato: 'DA_APPROVARE' };
-    c.approvazioneAggregata = null;
-    c.avvisoApprovazioneAggregata = '';
-    c.salvataggio = false;
-    c.configurazione = {
-      stato: 'CONFERMATA', periodicita: 'TRIMESTRALE', metodoMargine: 'GLOBALE', validaDal: '2026-07-01'
-    };
-    c.approvazioneAggregataVerificaMuseSimone = false;
-    c.anteprimaDal = '';
-    c.anteprimaAl = '';
-    c.liquidazioneMargineDal = '';
-    c.liquidazioneMargineAl = '';
-    c.liquidazioneMargine = { stale: true };
-    return c;
-  }
-
-  it('usa lo stesso T3 2026 per margine, anteprima e liquidazione senza calcolare il trimestre corrente', () => {
-    const c = component();
-    c.inizializzaPeriodoMargine();
-    expect(c.anteprimaDal).toBe('2026-07-01');
-    expect(c.anteprimaAl).toBe('2026-09-30');
-    expect(c.liquidazioneMargineDal).toBe('2026-07-01');
-    expect(c.liquidazioneMargineAl).toBe('2026-09-30');
-    expect(c.liquidazioneMargine).toBeNull();
-  });
-
-  it('mantiene chiusa l’approvazione anche con configurazione trimestrale esplicita finché Muse/Simone non verificano', () => {
-    const c = component();
-    expect(c.configurazionePeriodoSicura).toBeTrue();
-    expect(c.approvazioneAggregataConsentita).toBeFalse();
-    c.approvaAnteprimaAggregata();
-    expect(c.avvisoApprovazioneAggregata).toContain('Muse/Simone');
-  });
-
-  it('non considera sicura una configurazione senza decorrenza o stato confermato', () => {
-    const c = component();
-    c.configurazione.validaDal = null;
-    expect(c.configurazionePeriodoSicura).toBeFalse();
-    c.configurazione.validaDal = '2026-07-01';
-    c.configurazione.stato = 'DA_CONFERMARE';
-    expect(c.configurazionePeriodoSicura).toBeFalse();
-  });
-});
-
-
-describe('contratto .28 delle anteprime aggregate IVA', () => {
-  it('accetta solo risposta API .21 sul periodo condiviso T3 2026', async () => {
-    const c = Object.create(IvaComponent.prototype) as any;
-    const dal = '2026-07-01', al = '2026-09-30';
-    const preview = { versioneEndpoint: '2026-12-28.29', versioneContratto: '2026-12-28.29', dal, al, soloAnteprima: true };
-    const approval = { versioneEndpoint: '2026-12-28.29', versioneContratto: '2026-12-28.29', dal, al,
-      documentoIds: [1], snapshotHash: 'hash', stato: 'DA_APPROVARE', abilitata: false };
-    const http = jasmine.createSpyObj('HttpClient', ['get']);
-    http.get.and.returnValues(of(preview), of(approval));
-    c.http = http;
-    c.apiUrl = 'https://backend.example/api';
-    c.periodoFiscale = { periodo: () => '2026-T3', intervallo: () => ({ dal, al }), etichetta: 'T3 2026' };
-    c.anteprimaGenerazione = 0;
-    c.anteprimaInCaricamento = false;
-    c.anteprimaRiportoNegativoIniziale = 0;
-    c.anteprimaCreditoIvaPrecedente = 0;
-    c.anteprimaAggregata = null;
-    c.approvazioneAggregataAnteprima = null;
-    c.approvazioneAggregata = null;
-    c.avvisoApprovazioneAggregata = '';
-    c.errore = '';
-    c.successo = '';
-    c.mostraSuccesso = () => {};
-    await c.calcolaAnteprimaAggregata();
-    expect(c.anteprimaAggregata).toEqual(preview);
-    expect(c.approvazioneAggregataAnteprima).toEqual(approval);
-    expect(http.get.calls.argsFor(0)[1].params).toEqual({
-      dal, al, riportoNegativoIniziale: '0', creditoIvaPrecedente: '0'
-    });
-  });
-
-  it('rifiuta una risposta .19 anche se l endpoint HTTP risponde 200', async () => {
-    const c = Object.create(IvaComponent.prototype) as any;
-    const dal = '2026-07-01', al = '2026-09-30';
-    const http = jasmine.createSpyObj('HttpClient', ['get']);
-    http.get.and.returnValue(of({ versioneEndpoint: '2026-12-27.19', versioneContratto: '2026-12-27.19', dal, al }));
-    c.http = http; c.apiUrl = '/api';
-    c.periodoFiscale = { periodo: () => '2026-T3', intervallo: () => ({ dal, al }), etichetta: 'T3 2026' };
-    c.anteprimaGenerazione = 0; c.anteprimaInCaricamento = false;
-    c.anteprimaRiportoNegativoIniziale = 0; c.anteprimaCreditoIvaPrecedente = 0;
-    c.anteprimaAggregata = null; c.approvazioneAggregataAnteprima = null;
-    c.avvisoApprovazioneAggregata = ''; c.errore = ''; c.successo = '';
-    c.mostraSuccesso = () => {};
-    await c.calcolaAnteprimaAggregata();
-    expect(c.anteprimaAggregata).toBeNull();
-    expect(c.errore).toContain('API .21');
-    expect(http.get).toHaveBeenCalledTimes(1);
   });
 });

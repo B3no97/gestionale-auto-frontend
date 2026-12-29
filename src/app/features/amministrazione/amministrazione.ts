@@ -101,6 +101,13 @@ interface ElementoCodaImportazione {
   creatoIl?: string;
 }
 
+interface ImportazioneBozzaFatturaView {
+  importazioneId: number;
+  versione: number;
+  documento: any | null;
+  direzione: string | null;
+  originiCampo: Record<string, string>;
+}
 interface ImportazioneCodaView {
   id: number;
   nomeOriginale: string;
@@ -346,8 +353,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     return batches.length === 1 && batches[0] ? batches[0] : null;
   }
   private idsArchiviabiliSelezionabili(): number[] {
-    // Tutti i documenti filtrati (tranne TEST) sono selezionabili; la preview server-side blocca manuali e non importati.
-    return this.documentiFiltrati.filter(d => d.stato !== 'ARCHIVIATO' && !this.isDocumentoTest(d)).map(d => d.id);
+    // La preview server-side determina i documenti effettivamente archiviabili.
+    return this.documentiFiltrati.filter(d => d.stato !== 'ARCHIVIATO').map(d => d.id);
   }
   onFiltriDocumentiCambiati(): void {
     this.paginaDocumenti = 0;
@@ -375,7 +382,6 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   get documentiEsclusiDaSelezione(): Documento[] {
     return this.documentiAttivi.filter(d => !this.documentiSelezionatiArchiviazione.has(d.id));
   }
-  get documentiTestArchiviati(): Documento[] { return this.documentiArchiviati.filter(d => this.isDocumentoTest(d)); }
   get selezionatiArchiviazioneVisibili(): number {
     return this.documentiFiltrati.filter(d => this.documentiSelezionatiArchiviazione.has(d.id)).length;
   }
@@ -610,10 +616,6 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   automazioniContabili = new Map<number, AutomazioneContabileView>();
   automazioniNonDisponibili = new Set<number>();
   documentoAutomazioneInCorso: number | null = null;
-  documentoTestDaArchiviare: Documento | null = null;
-  motivoArchiviazioneTest = '';
-  archiviazioneTestInCorso = false;
-  erroreArchiviazioneTest = '';
   registrazioniIva = new Map<number, RegistrazioneIva>();
   documentoIvaInCorso: number | null = null;
   registrazioneInModifica: RegistrazioneIva | null = null;
@@ -640,6 +642,22 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   analisiInCorso = false;
   pdfVerificaInCorso = false;
   direzioneDocumento: DirezioneImportazione = 'DA_VERIFICARE';
+  bozzaFatturaVersione = 0;
+  bozzaFatturaDirty = false;
+  bozzaFatturaLoading = false;
+  bozzaFatturaSaving = false;
+  decisioneIvaMotivo = '';
+  decisioneIvaClassificazioni: string[] = [];
+  n5VeicoloId = '';
+  n5AliquotaMargine = 22;
+  n5Motivo = '';
+  n5TipologiaCedente = 'PRIVATO';
+  n5ProvenienzaVerificata = false;
+  n5MancataDetrazioneDocumentata = false;
+  n5RiferimentoProva = '';
+  n5IdentitaVeicoloVerificata = false;
+  n5Attestazione = '';
+  originiCampo: Record<string, string> = {};
   selezionatiMassivi = new Set<number>();
   riepilogoMassivo: RiepilogoMassivo | null = null;
   esitoMassivo: EsitoMassivo | null = null;
@@ -709,61 +727,6 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.errore = 'Non è stato possibile caricare i dati amministrativi. Riprova.';
     } finally {
       this.caricamento = false;
-    }
-  }
-
-  isDocumentoTest(documento: Documento): boolean {
-    const numero = (documento.numeroDocumento || '').trim().toUpperCase();
-    const descrizione = (documento.descrizione || '').trim().toUpperCase();
-    return numero.startsWith('TEST-') || descrizione.startsWith('TEST-');
-  }
-
-  puoArchiviareDocumentoTest(documento: Documento): boolean {
-    return this.isDocumentoTest(documento) && documento.stato !== 'ARCHIVIATO';
-  }
-
-  motivoBloccoArchiviazioneTest(documento: Documento): string {
-    if (!this.isDocumentoTest(documento)) return 'Non archiviabile: numero e descrizione devono riportare il prefisso TEST-.';
-    if (documento.stato === 'ARCHIVIATO') return 'Documento già archiviato.';
-    return 'Archiviazione consentita solo a utenti autenticati con ruolo ROLE_USER e se non esistono registrazioni IVA, movimenti margine o scritture di prima nota attivi.';
-  }
-
-  apriArchiviazioneTest(documento: Documento): void {
-    if (!this.puoArchiviareDocumentoTest(documento)) return;
-    this.documentoTestDaArchiviare = documento;
-    this.motivoArchiviazioneTest = '';
-    this.erroreArchiviazioneTest = '';
-  }
-
-  chiudiArchiviazioneTest(): void {
-    if (this.archiviazioneTestInCorso) return;
-    this.documentoTestDaArchiviare = null;
-    this.motivoArchiviazioneTest = '';
-    this.erroreArchiviazioneTest = '';
-  }
-
-  async confermaArchiviazioneTest(): Promise<void> {
-    const documento = this.documentoTestDaArchiviare;
-    const motivo = this.motivoArchiviazioneTest.trim();
-    if (!documento || !this.puoArchiviareDocumentoTest(documento) || !motivo || this.archiviazioneTestInCorso) return;
-    this.archiviazioneTestInCorso = true;
-    this.erroreArchiviazioneTest = '';
-    try {
-      await firstValueFrom(this.http.post(
-        `${environment.apiUrl}/iva/documenti/${documento.id}/archivia-test`,
-        { motivo }
-      ));
-      this.documentoTestDaArchiviare = null;
-      this.motivoArchiviazioneTest = '';
-      await this.caricaTutto();
-      this.mostraSuccesso('Documento TEST archiviato logicamente. Audit conservato; nessun file o record è stato eliminato fisicamente.');
-    } catch (error) {
-      const httpError = error as HttpErrorResponse;
-      this.erroreArchiviazioneTest = httpError.error?.message
-        || httpError.error?.error
-        || 'Archiviazione non consentita. Verifica ruolo, etichetta TEST- e collegamenti contabili attivi.';
-    } finally {
-      this.archiviazioneTestInCorso = false;
     }
   }
 
@@ -991,6 +954,44 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       ANNULLAMENTO: 'Annullamento logico',
       STORNO: 'Storno'
     } as Record<EventoRegistrazioneIva['tipo'], string>)[tipo];
+  }
+
+  get conteggiStatiSemplificati(): { daConfermare: number; documentoConfermato: number; ivaDaConfermare: number; ivaConfermata: number; errore: number } {
+    const daConfermare = this.codaImportazioni.filter(item => item.stato === 'PRONTO').length;
+    const errore = this.codaImportazioni.filter(item => item.stato === 'ERRORE').length;
+    let documentoConfermato = 0, ivaDaConfermare = 0, ivaConfermata = 0;
+    for (const documento of this.documentiAttivi) {
+      const iva = this.registrazioniIva.get(documento.id);
+      if (iva?.stato === 'VALIDATA') ivaConfermata++;
+      else if (iva?.stato === 'DA_VERIFICARE') ivaDaConfermare++;
+      else if (documento.stato === 'REGISTRATO') documentoConfermato++;
+    }
+    return { daConfermare, documentoConfermato, ivaDaConfermare, ivaConfermata, errore };
+  }
+
+  async vediOriginaleImportazione(item: ElementoCodaImportazione): Promise<void> {
+    if (!item.id) return;
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) { this.errore = 'Il browser ha bloccato la nuova scheda: consentire i popup per aprire l’originale.'; return; }
+    try {
+      const blob = await firstValueFrom(this.http.get(this.baseUrl + '/importazioni/' + item.id + '/originale', { responseType: 'blob' }));
+      const url = URL.createObjectURL(blob);
+      tab.location.href = url;
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error: any) {
+      tab.close();
+      this.errore = error?.error?.message || 'Originale non disponibile per questa importazione.';
+    }
+  }
+
+  statoUtenteDocumento(documento: Documento): string {
+    if (documento.stato === 'ARCHIVIATO') return 'Errore';
+    if (documento.stato === 'BOZZA') return 'Da confermare';
+    const iva = this.registrazioniIva.get(documento.id);
+    if (iva?.stato === 'VALIDATA') return 'IVA confermata';
+    if (iva?.stato === 'DA_VERIFICARE') return 'IVA da confermare';
+    if (iva?.stato === 'ANNULLATA' || iva?.stato === 'STORNATA') return 'Errore';
+    return 'Documento confermato';
   }
 
   nomeStatoRegistrazioneIva(stato: RegistrazioneIva['stato']): string {
@@ -1324,9 +1325,77 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       descrizione: fields['causale'] || (preview.formato === 'PDF_ATTO_PRIVATO' ? 'Atto di acquisto da privato' : '')
     };
     this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
+    const origine = preview.formato === 'XML_FATTURAPA' ? 'XML' : 'OCR';
+    this.originiCampo = {
+      tipo: preview.tipoSuggerito ? 'REGOLA' : 'NON_DOCUMENTATO',
+      numeroDocumento: fields['numero'] ? origine : 'NON_DOCUMENTATO',
+      dataDocumento: fields['data'] ? origine : 'NON_DOCUMENTATO',
+      dataScadenza: fields['primaScadenzaPagamento'] ? origine : 'NON_DOCUMENTATO',
+      anagraficaId: controparte ? 'INVENTARIO' : 'NON_DOCUMENTATO',
+      imponibile: preview.riepiloghiIva.length ? origine : 'NON_DOCUMENTATO',
+      imposta: preview.riepiloghiIva.length ? origine : 'NON_DOCUMENTATO',
+      totale: fields['importoTotaleDocumento'] ? origine : 'NON_DOCUMENTATO',
+      valuta: fields['divisa'] ? origine : 'REGOLA',
+      descrizione: fields['causale'] ? origine : 'NON_DOCUMENTATO',
+      direzione: direzione ? 'REGOLA' : 'NON_DOCUMENTATO'
+    };
+    this.bozzaFatturaVersione = 0;
+    this.bozzaFatturaDirty = false;
+    this.decisioneIvaMotivo = '';
+    this.decisioneIvaClassificazioni = preview.riepiloghiIva.map(() => 'DA_VERIFICARE');
+    this.n5VeicoloId = ''; this.n5AliquotaMargine = 22; this.n5Motivo = '';
+    this.n5TipologiaCedente = 'PRIVATO'; this.n5ProvenienzaVerificata = false;
+    this.n5MancataDetrazioneDocumentata = false; this.n5RiferimentoProva = '';
+    this.n5IdentitaVeicoloVerificata = false; this.n5Attestazione = '';
+    if (elemento.id) void this.caricaBozzaFattura(elemento.id);
+  }
+
+  private async caricaBozzaFattura(id: number): Promise<void> {
+    this.bozzaFatturaLoading = true;
+    try {
+      const draft = await firstValueFrom(this.http.get<ImportazioneBozzaFatturaView>(
+        this.baseUrl + '/importazioni/' + id + '/bozza-fattura'));
+      if (this.importazioneIdAttiva !== id) return;
+      this.bozzaFatturaVersione = draft.versione || 0;
+      if (draft.documento) this.nuovoDocumento = { ...this.formDocumentoVuoto(), ...draft.documento };
+      if (draft.direzione) this.direzioneDocumento = draft.direzione as DirezioneImportazione;
+      if (draft.originiCampo) this.originiCampo = { ...this.originiCampo, ...draft.originiCampo };
+      this.bozzaFatturaDirty = false;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Non è stato possibile recuperare la bozza della fattura.';
+    } finally { this.bozzaFatturaLoading = false; }
+  }
+
+  aggiornaOrigineCampo(campo: string, origine = 'MANUALE'): void {
+    this.originiCampo[campo] = origine;
+    this.bozzaFatturaDirty = true;
+  }
+
+  async salvaBozzaFattura(): Promise<boolean> {
+    if (!this.importazioneIdAttiva || this.bozzaFatturaSaving || this.bozzaFatturaLoading) return false;
+    if (!this.bozzaFatturaDirty && this.bozzaFatturaVersione > 0) return true;
+    this.bozzaFatturaSaving = true;
+    this.errore = '';
+    try {
+      const response = await firstValueFrom(this.http.patch<ImportazioneBozzaFatturaView>(
+        this.baseUrl + '/importazioni/' + this.importazioneIdAttiva + '/bozza-fattura', {
+          versioneAttesa: this.bozzaFatturaVersione,
+          documento: { ...this.nuovoDocumento, stato: 'REGISTRATO' },
+          direzione: this.direzioneDocumento,
+          originiCampo: this.originiCampo
+        }));
+      this.bozzaFatturaVersione = response.versione;
+      this.bozzaFatturaDirty = false;
+      this.mostraSuccesso('Bozza fattura salvata.');
+      return true;
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Salvataggio bozza non riuscito. Ricaricare la versione corrente.';
+      return false;
+    } finally { this.bozzaFatturaSaving = false; }
   }
 
   aggiornaControparteDaDirezione(): void {
+    this.aggiornaOrigineCampo('direzione');
     if (!this.anteprimaImportazione) return;
     const tipoXml = this.anteprimaImportazione.campiDocumento?.['tipoDocumento'];
     if (this.nuovoDocumento.tipo === 'ALTRO' && tipoXml !== 'TD04' && tipoXml !== 'TD05'
@@ -1336,6 +1405,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const soggetto = soggettoPerDirezione(this.anteprimaImportazione, this.direzioneDocumento);
     if (!soggetto) {
       this.nuovoDocumento.anagraficaId = null;
+      this.aggiornaOrigineCampo('anagraficaId', 'NON_DOCUMENTATO');
       return;
     }
     const partitaIva = soggetto?.['partitaIva'];
@@ -1345,6 +1415,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       (codiceFiscale && a.codiceFiscale?.toUpperCase() === codiceFiscale.toUpperCase())
     );
     this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
+    this.aggiornaOrigineCampo('anagraficaId', controparte ? 'INVENTARIO' : 'NON_DOCUMENTATO');
   }
 
   async passaAllaProssimaImportazione(): Promise<void> {
@@ -1406,41 +1477,106 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   async confermaImportazione(): Promise<void> {
     if (!this.anteprimaImportazione || !this.nuovoDocumento.dataDocumento || !this.importazioneIdAttiva) return;
-    this.salvataggio = true;
-    this.errore = '';
-    const documento = {
-      ...this.nuovoDocumento,
-      dataScadenza: this.nuovoDocumento.dataScadenza || null,
-      anagraficaId: this.nuovoDocumento.anagraficaId || null
-    };
-    const snapshot = {
-      ...this.anteprimaImportazione,
-      direzioneConfermata: this.direzioneDocumento,
-      verificatoDallUtenteIl: new Date().toISOString()
-    };
-    const payload = { documento, datiEstratti: JSON.stringify(snapshot) };
+    if (this.nuovoDocumento.tipo === 'FATTURA_ACQUISTO' || this.nuovoDocumento.tipo === 'FATTURA_VENDITA') {
+      await this.confermaFatturaUnificata();
+      return;
+    }
+    await this.confermaSoloDocumento();
+  }
+
+  get contieneRigheN5(): boolean {
+    return !!this.anteprimaImportazione?.riepiloghiIva?.some(r => String(r['natura'] || '').toUpperCase() === 'N5');
+  }
+
+  async confermaFatturaUnificata(): Promise<void> {
+    if (!this.anteprimaImportazione || !this.importazioneIdAttiva || this.salvataggio) return;
+    if (!['ACQUISTO', 'VENDITA'].includes(this.direzioneDocumento)) {
+      this.errore = 'Seleziona la direzione IVA prima della conferma.'; return;
+    }
+    if (!this.decisioneIvaMotivo.trim() && this.anteprimaImportazione.riepiloghiIva.some(r => String(r['natura'] || '').toUpperCase() !== 'N5')) {
+      this.errore = 'Motiva la classificazione IVA manuale delle righe non-N5.'; return;
+    }
+    const richiedeN5 = this.anteprimaImportazione.riepiloghiIva.some(r => String(r['natura'] || '').toUpperCase() === 'N5');
+    const classificazioneN5 = this.decisioneIvaClassificazioni.some(x => x.includes('MARGINE'));
+    const tutteRigheN5 = this.anteprimaImportazione.riepiloghiIva.every(r => String(r['natura'] || '').toUpperCase() === 'N5');
+    if (richiedeN5 && classificazioneN5 && !tutteRigheN5) {
+      this.errore = 'Documento con riepiloghi misti N5/non-N5: la prevalidazione N5 non può essere applicata all’intero documento. Lascia l’IVA da verificare.'; return;
+    }
+    if (richiedeN5 && classificazioneN5 && (!this.n5VeicoloId.trim() || !this.n5Motivo.trim() ||
+        !this.n5RiferimentoProva.trim() || !this.n5Attestazione.trim() || !this.n5ProvenienzaVerificata ||
+        !this.n5MancataDetrazioneDocumentata || !this.n5IdentitaVeicoloVerificata || !this.n5AliquotaMargine)) {
+      this.errore = 'Per N5 servono veicolo, aliquota, provenienza, mancata detrazione, identità, riferimento prova e attestazione.'; return;
+    }
+    if (this.decisioneIvaClassificazioni.length !== this.anteprimaImportazione.riepiloghiIva.length ||
+        this.decisioneIvaClassificazioni.some(x => !x || x === 'DA_VERIFICARE')) {
+      this.errore = 'Classifica ogni riepilogo IVA prima della conferma unificata.'; return;
+    }
+    if (!(await this.salvaBozzaFattura())) return;
+    this.salvataggio = true; this.errore = '';
     const id = this.importazioneIdAttiva;
     try {
-      await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/importazioni/${id}/conferma`, payload));
-      this.periodoFiscale.notificaModificaDati();
-      const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
-      if (corrente) corrente.stato = 'COMPLETATO';
-      this.nuovoDocumento = this.formDocumentoVuoto();
-      await this.caricaTutto();
-      this.mostraSuccesso('Documento registrato; originale e dati di estrazione sono stati archiviati.');
-      const prossimo = this.codaImportazioni.findIndex((item, index) => index > this.indiceImportazioneAttiva && item.stato === 'PRONTO');
-      const primoDisponibile = prossimo >= 0 ? prossimo : this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
-      if (primoDisponibile >= 0) this.attivaImportazione(primoDisponibile);
-      else {
-        this.importazioneIdAttiva = null;
-        this.nomeFileImportazione = '';
-        this.anteprimaImportazione = null;
-        this.indiceImportazioneAttiva = -1;
-      }
+      const righe = this.anteprimaImportazione.riepiloghiIva.map((r: any, i: number) => {
+        const classificazione = this.decisioneIvaClassificazioni[i];
+        const margine = classificazione.includes('MARGINE');
+        const imponibile = parseImportoEstratto(r['imponibile']) ?? 0;
+        const imposta = parseImportoEstratto(r['imposta']) ?? 0;
+        const aliquota = parseImportoEstratto(r['aliquotaIva']);
+        return {
+          numeroRiga: i + 1,
+          trattamento: margine ? 'REGIME_MARGINE' : (classificazione === 'REVERSE_CHARGE' ? 'REVERSE_CHARGE' : ['ESENTE','NON_IMPONIBILE','FUORI_CAMPO'].includes(classificazione) ? classificazione : 'ORDINARIO'),
+          imponibileConfermato: imponibile, impostaConfermata: imposta,
+          percentualeDetraibilita: this.direzioneDocumento === 'ACQUISTO' && !margine && ['SPESA_DETRAIBILE','SPESA_INDETRAIBILE','SPESA_PARZIALE'].includes(classificazione)
+            ? (classificazione === 'SPESA_DETRAIBILE' ? 100 : classificazione === 'SPESA_INDETRAIBILE' ? 0 : null) : null,
+          aliquotaConfermata: aliquota, classificazione, ammessaAlMargine: margine && !!this.n5VeicoloId,
+          tipoSpesa: 'ACCESSORIA_ACQUISTO', veicoloId: margine ? this.n5VeicoloId : null,
+          aliquotaMargine: margine ? this.n5AliquotaMargine : aliquota,
+          documentoOrigineId: null
+        };
+      });
+      await firstValueFrom(this.http.post(this.baseUrl + '/importazioni/' + id + '/conferma-unificata', {
+        versioneAttesa: this.bozzaFatturaVersione,
+        decisioneIva: { direzione: this.direzioneDocumento, motivo: this.decisioneIvaMotivo || null, righe },
+        prevalidazioneN5: richiedeN5 && classificazioneN5 ? {
+          veicoloId: this.n5VeicoloId, aliquotaMargine: this.n5AliquotaMargine, motivo: this.n5Motivo,
+          tipologiaCedente: this.n5TipologiaCedente, provenienzaVerificata: this.n5ProvenienzaVerificata,
+          mancataDetrazioneDocumentata: this.n5MancataDetrazioneDocumentata, riferimentoProva: this.n5RiferimentoProva,
+          identitaVeicoloVerificata: this.n5IdentitaVeicoloVerificata, attestazione: this.n5Attestazione
+        } : null
+      }));
+      await this.completaImportazioneConfermata();
+      this.mostraSuccesso('Fattura e decisione IVA confermate insieme. Nessuna registrazione contabile automatica.');
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Registrazione dell’importazione non riuscita.';
-    } finally {
-      this.salvataggio = false;
+      this.errore = error?.error?.message || 'Conferma unificata non riuscita: documento e IVA non sono stati confermati.';
+    } finally { this.salvataggio = false; }
+  }
+
+  async confermaSoloDocumento(): Promise<void> {
+    if (!this.importazioneIdAttiva || this.salvataggio || !(await this.salvaBozzaFattura())) return;
+    this.salvataggio = true; this.errore = '';
+    try {
+      await firstValueFrom(this.http.post<Documento>(
+        this.baseUrl + '/importazioni/' + this.importazioneIdAttiva + '/conferma-fattura',
+        { versioneAttesa: this.bozzaFatturaVersione }));
+      await this.completaImportazioneConfermata();
+      this.mostraSuccesso('Solo documento confermato. IVA lasciata da verificare.');
+    } catch (error: any) {
+      this.errore = error?.error?.message || 'Conferma del solo documento non riuscita.';
+    } finally { this.salvataggio = false; }
+  }
+
+  private async completaImportazioneConfermata(): Promise<void> {
+    this.periodoFiscale.notificaModificaDati();
+    const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
+    if (corrente) corrente.stato = 'COMPLETATO';
+    this.nuovoDocumento = this.formDocumentoVuoto();
+    await this.caricaTutto();
+    this.bozzaFatturaVersione = 0; this.bozzaFatturaDirty = false;
+    const prossimo = this.codaImportazioni.findIndex((item, index) => index > this.indiceImportazioneAttiva && item.stato === 'PRONTO');
+    const primoDisponibile = prossimo >= 0 ? prossimo : this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
+    if (primoDisponibile >= 0) this.attivaImportazione(primoDisponibile);
+    else {
+      this.importazioneIdAttiva = null; this.nomeFileImportazione = '';
+      this.anteprimaImportazione = null; this.indiceImportazioneAttiva = -1;
     }
   }
 

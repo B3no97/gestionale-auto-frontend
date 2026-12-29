@@ -1,4 +1,4 @@
-import { documentoEsplicitamenteTest, IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit, anomaliePercorsoIva, raggruppaAnteprimaEconomica, diagnosiErroreHttp } from './iva-revisione';
+import { IvaRevisioneComponent, periodoAnnualeCompleto, periodoTrimestraleCompleto, trattamentoDaNaturaXml, valutaCompatibilitaAudit, anomaliePercorsoIva, raggruppaAnteprimaEconomica, diagnosiErroreHttp } from './iva-revisione';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -271,14 +271,6 @@ describe('fallback espliciti preview parser', () => {
     expect(preview.hashMancantiODiversi).toBeNull();
     expect(preview.campiNonEsposti).toContain('differenzeReali');
     expect(preview.staleLegacy).toBe(50);
-  });
-});
-
-describe('pulizia documenti sintetici', () => {
-  it('consente l’azione soltanto per identificativi esplicitamente TEST-', () => {
-    expect(documentoEsplicitamenteTest('TEST-IVA-20261226-V1')).toBeTrue();
-    expect(documentoEsplicitamenteTest('FT-2026-001')).toBeFalse();
-    expect(documentoEsplicitamenteTest(null)).toBeFalse();
   });
 });
 

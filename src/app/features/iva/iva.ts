@@ -10,7 +10,6 @@ import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 import { propostaF24Trimestrale, propostaAccontoIva as calcolaPropostaAccontoIva, RegimeVersamentoTrimestrale, PropostaF24Iva } from './iva-f24-proposta';
-import { eseguiScenarioCollaudoIvaTest, ScenarioCollaudoIvaTest } from './iva-collaudo-test';
 
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
@@ -39,16 +38,6 @@ export function payloadApprovazioneAggregata(preview: any, ttlMinuti: number, mo
   if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
   return { versioneContratto: environment.apiContractVersion, dal: preview.dal, al: preview.al, documentoIds: [...preview.documentoIds],
     snapshotHash: preview.snapshotHash, ttlMinuti, motivo: motivo.trim() };
-}
-
-export function payloadCleanupTest(preview: any, motivo: string): Record<string, any> {
-  if (!preview?.snapshotHash || !Array.isArray(preview.documentoIdsEleggibili)
-      || preview.documentoIdsEleggibili.length === 0) {
-    throw new Error('Nessun documento TEST eleggibile o anteprima scaduta.');
-  }
-  if (!motivo?.trim()) throw new Error('La motivazione è obbligatoria.');
-  return { documentoIds: [...preview.documentoIdsEleggibili],
-    snapshotHash: preview.snapshotHash, motivo: motivo.trim() };
 }
 
 export function formattaEuroSeguro(value?: number | null): string {
@@ -259,11 +248,6 @@ interface MovimentoF24 {
   motivoAnnullamento?: string | null;
 }
 
-export function isTestF24Label(protocollo?: string | null, note?: string | null): boolean {
-  return (protocollo || '').trim().toUpperCase().startsWith('TEST-')
-    || (note || '').trim().toUpperCase().startsWith('TEST-');
-}
-
 interface RegistroIva {
   dal: string;
   al: string;
@@ -284,13 +268,6 @@ interface RegistroIva {
   styleUrl: './iva.scss'
 })
 export class IvaComponent implements OnInit {
-  collaudoTest: ScenarioCollaudoIvaTest | null = null;
-
-  eseguiCollaudoTest(): void {
-    // Percorso UI deliberatamente in memoria: non usa HttpClient né servizi persistenti.
-    this.collaudoTest = eseguiScenarioCollaudoIvaTest();
-  }
-
   private readonly http = inject(HttpClient);
   private readonly actionDialog = inject(ActionDialogService);
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -389,21 +366,6 @@ export class IvaComponent implements OnInit {
   approvazioneAggregata: any | null = null;
   avvisoApprovazioneAggregata = '';
   ttlApprovazioneAggregataMinuti = 60;
-  cleanupTestAnteprima: any | null = null;
-  cleanupTestInCaricamento = false;
-  cleanupTestRicerca = '';
-
-  get cleanupTestIdsAttiviFiltrati(): number[] {
-    const ids: number[] = this.cleanupTestAnteprima?.documentoIdsAttivi || [];
-    const query = this.cleanupTestRicerca.trim();
-    return query ? ids.filter(id => String(id).includes(query)) : ids;
-  }
-
-  get cleanupTestIdsArchiviatiFiltrati(): number[] {
-    const ids: number[] = this.cleanupTestAnteprima?.documentoIdsArchiviati || [];
-    const query = this.cleanupTestRicerca.trim();
-    return query ? ids.filter(id => String(id).includes(query)) : ids;
-  }
   regimeVersamentoTrimestrale: RegimeVersamentoTrimestrale = 'OPZIONE_ART7_DPR542';
   debitoIvaDifferitoPrecedente = 0;
   saldoAnnualeNettoPrimaAcconto: number | null = null;
@@ -656,28 +618,6 @@ export class IvaComponent implements OnInit {
     return this.documenti.find(d => d.id === this.nuovaRegistrazioneManuale.documentoId);
   }
 
-  get documentoManualeSelezionatoTest(): boolean {
-    const d = this.documentoManualeSelezionato;
-    return !!d && ((d.numeroDocumento || '').toUpperCase().startsWith('TEST-') ||
-      (d.descrizione || '').toUpperCase().startsWith('TEST-'));
-  }
-
-  async archiviaDocumentoTest(): Promise<void> {
-    const documento = this.documentoManualeSelezionato;
-    if (!documento || !this.documentoManualeSelezionatoTest || this.salvataggio) return;
-    this.apriAzioneModal('Archivia documento di test', 'Il documento sarà marcato ARCHIVIATO, non eliminato. È consentito solo per etichette TEST- e solo se non ha registrazioni IVA o operazioni margine attive.', 'Archivia TEST', true, async motivo => {
-      this.salvataggio = true; this.errore = '';
-      try {
-        await firstValueFrom(this.http.post(`${this.apiUrl}/iva/documenti/${documento.id}/archivia-test`, { motivo }));
-        this.nuovaRegistrazioneManuale.documentoId = null;
-        await this.carica();
-        this.mostraSuccesso('Documento TEST archiviato con audit; nessun dato è stato eliminato.');
-      } catch (error: any) {
-        this.errore = error?.error?.message || 'Archiviazione TEST non riuscita.';
-      } finally { this.salvataggio = false; }
-    });
-  }
-
   get richiedeMotivoDocumentoGenerico(): boolean {
     return this.documentoOperazioneSelezionato?.tipo === 'ALTRO';
   }
@@ -891,59 +831,6 @@ export class IvaComponent implements OnInit {
           this.mostraSuccesso('Approvazione revocata e audit conservato.');
         } catch (error: any) {
           this.errore = error?.error?.message || 'Revoca non riuscita.';
-          throw new Error(this.errore);
-        } finally { this.salvataggio = false; }
-      });
-  }
-
-  async anteprimaCleanupTest(): Promise<void> {
-    this.cleanupTestInCaricamento = true;
-    this.errore = '';
-    try {
-      this.cleanupTestAnteprima = await firstValueFrom(this.http.get<any>(
-        `${this.apiUrl}/iva/documenti/test/cleanup/anteprima`
-      ));
-    } catch (error: any) {
-      this.errore = error?.error?.message || 'Anteprima cleanup TEST non disponibile.';
-    } finally { this.cleanupTestInCaricamento = false; }
-  }
-
-  eseguiCleanupTest(): void {
-    const p = this.cleanupTestAnteprima;
-    if (!p?.snapshotHash || !Array.isArray(p.documentoIdsEleggibili)
-        || !p.documentoIdsEleggibili.length || p.conteggi?.bloccati > 0 || this.salvataggio) return;
-    this.apriAzioneModal('Archivia solo documenti TEST',
-      `Archiviazione reversibile di ${p.documentoIdsEleggibili.length} documenti con prefisso TEST-. Non vengono eliminati fisicamente documenti o movimenti.`,
-      'Archivia TEST', true, async (motivo) => {
-        this.salvataggio = true;
-        try {
-          const result = await firstValueFrom(this.http.post<any>(
-            `${this.apiUrl}/iva/documenti/test/cleanup`,
-            payloadCleanupTest(p, motivo)
-          ));
-          await this.anteprimaCleanupTest();
-          this.mostraSuccesso(`Archiviazione TEST completata: ${result.archiviati} documenti. Conteggi successivi aggiornati.`);
-        } catch (error: any) {
-          this.errore = error?.error?.message || 'Cleanup non eseguito: aggiornare l’anteprima.';
-          throw new Error(this.errore);
-        } finally { this.salvataggio = false; }
-      });
-  }
-
-  ripristinaDocumentoTest(id: number): void {
-    if (this.salvataggio) return;
-    this.apriAzioneModal('Ripristina documento TEST',
-      `Il documento TEST #${id} tornerà allo stato precedente all'archiviazione. Lo storico resterà conservato.`,
-      'Ripristina TEST', true, async (motivo) => {
-        this.salvataggio = true;
-        try {
-          await firstValueFrom(this.http.post<any>(
-            `${this.apiUrl}/iva/documenti/${id}/ripristina-test`, { motivo }
-          ));
-          await this.anteprimaCleanupTest();
-          this.mostraSuccesso('Documento TEST ripristinato.');
-        } catch (error: any) {
-          this.errore = error?.error?.message || 'Ripristino TEST non riuscito.';
           throw new Error(this.errore);
         } finally { this.salvataggio = false; }
       });
@@ -1230,32 +1117,9 @@ export class IvaComponent implements OnInit {
       } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile validare il movimento F24.'; }
       finally { this.salvataggio = false; }
     });
-  }  isMovimentoF24Test(movimento: MovimentoF24): boolean {
-    return isTestF24Label(movimento.protocollo, movimento.note);
   }
 
-  async annullaMovimentoF24(movimento: MovimentoF24): Promise<void> {
-    if (movimento.stato === 'ANNULLATO' || this.salvataggio) return;
-    const testOnly = this.isMovimentoF24Test(movimento);
-    const endpoint = testOnly
-      ? `${this.apiUrl}/iva/f24/${movimento.id}/annulla-test`
-      : `${this.apiUrl}/iva/f24/${movimento.id}/annulla`;
-    const title = testOnly ? 'Annulla movimento F24 TEST' : 'Annulla movimento F24';
-    const description = testOnly
-      ? 'Record etichettato TEST-: sarà annullato (mai eliminato) tramite endpoint che rifiuta qualsiasi movimento senza etichetta TEST-. L’operazione è auditata.'
-      : 'Il movimento sarà conservato nello storico e annullato con audit. Non viene eliminato.';
-    this.apriAzioneModal(title, description, 'Annulla F24', true, async motivo => {
-      this.salvataggio = true; this.errore = '';
-      try {
-        await firstValueFrom(this.http.post(endpoint, { motivo }));
-        await this.caricaMovimentiF24();
-        this.mostraSuccesso(testOnly
-          ? 'Movimento F24 TEST annullato con audit.'
-          : 'Movimento F24 annullato con motivazione.');
-      } catch (error: any) { this.errore = error?.error?.message || 'Non è stato possibile annullare il movimento F24.'; }
-      finally { this.salvataggio = false; }
-    });
-  }  async caricaRegistro(): Promise<void> {
+  async caricaRegistro(): Promise<void> {
     const generazione = ++this.registroGenerazione;
     const periodo = this.periodoFiscale.periodo();
     const { dal, al } = this.periodoFiscale.intervallo();

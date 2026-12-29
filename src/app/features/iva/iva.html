@@ -36,114 +36,8 @@
       </div>
     </section>
 
-    <section class="panel collaudo-test-panel" aria-labelledby="collaudo-test-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">COLLAUDO CONTROLLATO</p>
-          <h2 id="collaudo-test-title">Scenario IVA TEST — solo memoria</h2>
-          <p>Documenti sintetici TEST-, classificazione per riga, registri, bozza trimestrale e proposta F24. Il pulsante di simulazione opera solo in memoria e non invoca API né scrive dati.</p>
-        </div>
-        <button type="button" class="secondary" (click)="eseguiCollaudoTest()">Esegui scenario TEST</button>
-      </div>
-      <div class="notice warning">
-        <strong>Ambiente simulato, non staging live.</strong>
-        Il pulsante di simulazione non importa file, non crea registrazioni, non conferma campioni, non assegna protocolli reali, non valida fatture e non salva liquidazioni o F24. La pagina IVA può comunque caricare in sola lettura i dati dell'ambiente configurato. Le percentuali di detraibilità sono ipotesi esclusivamente sintetiche.
-      </div>
-      <ng-container *ngIf="collaudoTest as test">
-        <div class="summary-grid">
-          <div><small>Documenti TEST</small><strong>{{ test.riepilogo.documenti }}</strong></div>
-          <div><small>Margine lordo simulato</small><strong>{{ formattaEuro(test.riepilogo.margineLordo) }}</strong></div>
-          <div><small>IVA margine simulata</small><strong>{{ formattaEuro(test.riepilogo.ivaMargine) }}</strong></div>
-          <div><small>IVA detraibile simulata</small><strong>{{ formattaEuro(test.riepilogo.ivaDetraibile) }}</strong></div>
-          <div><small>Credito iniziale TEST</small><strong>{{ formattaEuro(test.riepilogo.creditoIniziale) }}</strong></div>
-          <div><small>Saldo bozza TEST</small><strong>{{ formattaEuro(test.riepilogo.saldoBozza) }}</strong></div>
-        </div>
-        <p class="helper">{{ test.periodo }} · chiamate API: {{ test.chiamateApi }} · scritture persistenti: {{ test.scritturePersistite }}</p>
-        <h3>Documenti sintetici e classificazione riga per riga</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Documento TEST</th><th>Pratica</th><th>Riga</th><th>Imponibile</th><th>IVA</th><th>Trattamento</th><th>Detraibilità</th><th>Protocollo proposto</th></tr></thead>
-            <tbody>
-              <tr *ngFor="let r of test.documenti">
-                <td>{{ r.documento }}</td><td>{{ r.pratica }}</td><td>{{ r.riga }}</td>
-                <td>{{ formattaEuro(r.imponibile) }}</td><td>{{ formattaEuro(r.iva) }}</td>
-                <td>{{ r.trattamento }}</td><td>{{ r.detraibilita == null ? '—' : (r.detraibilita + '%') }}</td>
-                <td>{{ r.protocolloProposto }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <h3>Registri e liquidazione trimestrale TEST</h3>
-        <div class="summary-grid">
-          <div><small>Acquisto margine</small><strong>{{ formattaEuro(test.riepilogo.acquistiMargine) }}</strong></div>
-          <div><small>Riparazione collegata</small><strong>{{ formattaEuro(test.riepilogo.riparazioniMargine) }}</strong></div>
-          <div><small>Vendita margine</small><strong>{{ formattaEuro(test.riepilogo.venditeMargine) }}</strong></div>
-          <div><small>Base acquisti ordinari</small><strong>{{ formattaEuro(test.riepilogo.baseAcquistiOrdinari) }}</strong></div>
-          <div><small>IVA acquisti ordinari</small><strong>{{ formattaEuro(test.riepilogo.ivaAcquistiOrdinari) }}</strong></div>
-          <div><small>IVA detraibile</small><strong>{{ formattaEuro(test.riepilogo.ivaDetraibile) }}</strong></div>
-        </div>
-        <section class="notice">
-          <h3>F24 TEST predisposto — non registrato</h3>
-          <p *ngIf="test.f24 as f24">
-            Codice tributo <strong>{{ f24.codiceTributo }}</strong> · base {{ formattaEuro(f24.importoBase) }} ·
-            maggiorazione 1% {{ formattaEuro(f24.interesseTrimestrale) }} ·
-            totale proposto <strong>{{ formattaEuro(f24.totaleProposto) }}</strong>.
-          </p>
-          <p *ngIf="!test.f24?.disponibile">Nessun versamento proposto per questo scenario.</p>
-        </section>
-        <h3>Controlli di regressione</h3>
-        <ul>
-          <li *ngFor="let c of test.controlli"><strong>{{ c.nome }}:</strong> {{ c.dettaglio }}</li>
-        </ul>
-        <p class="helper">Conteggi persistenti: prima {{ test.conteggi.prima }} · fixture temporanee {{ test.conteggi.creatiInMemoria }} · dopo {{ test.conteggi.dopo }}. {{ test.nota }}</p>
-      </ng-container>
-    </section>
-    <section class="panel">
-      <div class="section-heading">
-        <div><h2>Cleanup reversibile documenti TEST</h2>
-          <p>Anteprima conteggi, blocchi sui collegamenti attivi e hash di controllo prima dell'archiviazione.</p>
-        </div>
-        <button type="button" class="secondary" (click)="anteprimaCleanupTest()" [disabled]="cleanupTestInCaricamento">
-          {{ cleanupTestInCaricamento ? 'Calcolo…' : 'Calcola conteggi TEST' }}
-        </button>
-      </div>
-      <div class="notice warning">Operazione disponibile solo per record il cui numero o descrizione inizia con TEST-. Archiviazione logica e reversibile, non cancellazione fisica. I record con collegamenti attivi restano bloccati; si archivia soltanto il sottoinsieme eleggibile nell'hash. Non esegue cleanup automatico all'apertura della pagina.</div>
-      <ng-container *ngIf="cleanupTestAnteprima as c">
-        <div class="summary-grid">
-          <div><small>Documenti TEST totali</small><strong>{{ c.conteggi.documentiTestTotali }}</strong></div>
-          <div><small>TEST attivi</small><strong>{{ c.conteggi.attivi ?? c.conteggi.daArchiviare }}</strong></div>
-          <div><small>TEST archiviati</small><strong>{{ c.conteggi.archiviati ?? c.conteggi.giaArchiviati }}</strong></div>
-          <div><small>Esclusi / bloccati</small><strong>{{ c.conteggi.esclusi ?? c.conteggi.bloccati }}</strong></div>
-          <div><small>Da archiviare</small><strong>{{ c.conteggi.daArchiviare }}</strong></div>
-          <div><small>Eleggibili</small><strong>{{ c.conteggi.eleggibili }}</strong></div>
-          <div><small>Bloccati</small><strong>{{ c.conteggi.bloccati }}</strong></div>
-          <div><small>Registrazioni / attive</small><strong>{{ c.conteggi.registrazioniCollegate }} / {{ c.conteggi.registrazioniAttive }}</strong></div>
-          <div><small>Operazioni margine / attive</small><strong>{{ c.conteggi.operazioniMargineCollegate }} / {{ c.conteggi.operazioniMargineAttive }}</strong></div>
-          <div><small>Prima nota / attive</small><strong>{{ c.conteggi.primeNoteCollegate }} / {{ c.conteggi.primeNoteAttive }}</strong></div>
-        </div>
-        <p class="helper">Hash conteggi: {{ c.snapshotHash }}</p>
-        <label>Cerca ID documento TEST (attivi e archiviati)
-          <input type="search" name="cleanupTestRicerca" [(ngModel)]="cleanupTestRicerca" placeholder="ID documento">
-        </label>
-        <h3>Documenti TEST attivi ({{ cleanupTestIdsAttiviFiltrati.length }} trovati)</h3>
-        <ul><li *ngFor="let id of cleanupTestIdsAttiviFiltrati">Documento TEST #{{ id }} · attivo</li></ul>
-        <p class="helper" *ngIf="cleanupTestRicerca && !cleanupTestIdsAttiviFiltrati.length">Nessun TEST attivo corrisponde alla ricerca.</p>
-        <div class="form-actions">
-          <button type="button" class="primary" (click)="eseguiCleanupTest()"
-            [disabled]="salvataggio || !c.documentoIdsEleggibili?.length">
-            Archivia solo TEST eleggibili
-          </button>
-        </div>
-        <h3>Documenti TEST già archiviati ({{ cleanupTestIdsArchiviatiFiltrati.length }} trovati)</h3>
-        <p class="helper" *ngIf="!c.documentoIdsArchiviati?.length">Nessun TEST archiviato corrisponde al perimetro/ricerca corrente. Gli archiviati restano separati dagli attivi e non rientrano nel batch di cleanup.</p>
-        <ul>
-          <li *ngFor="let id of cleanupTestIdsArchiviatiFiltrati">
-            Documento TEST #{{ id }}
-            <button type="button" class="file-link" (click)="ripristinaDocumentoTest(id)" [disabled]="salvataggio">Ripristina</button>
-          </li>
-        </ul>
-      </ng-container>
-    </section>
+    
+    
   </ng-container>
 
   <nav class="tabs fiscal-subnav" aria-label="Viste dei registri"
@@ -470,10 +364,7 @@
               </option>
             </select>
           </label>
-          <div class="wide" *ngIf="documentoManualeSelezionatoTest">
-            <p class="warning-text">Documento etichettato TEST-. L'archiviazione è soft, auditata e bloccata se esistono registrazioni IVA o operazioni margine attive.</p>
-            <button type="button" class="secondary danger-link" (click)="archiviaDocumentoTest()" [disabled]="salvataggio">Archivia documento TEST selezionato</button>
-          </div>
+          
           <label>Data registrazione <input type="date" name="manualData" [(ngModel)]="nuovaRegistrazioneManuale.dataRegistrazione" required></label>
           <label>Direzione
             <select name="manualDirezione" [(ngModel)]="nuovaRegistrazioneManuale.direzione" required>
