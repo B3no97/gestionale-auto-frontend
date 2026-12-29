@@ -10,7 +10,7 @@ describe('AttiManualiComponent', () => {
   it('valida i campi essenziali senza confermare automaticamente', () => {
     const fixture = TestBed.createComponent(AttiManualiComponent);
     const c = fixture.componentInstance;
-    c.campi = { targa: 'AB123CD', dataAtto: '2026-06-17', prezzo: 650, regimeIvaAtto: 'DA_VERIFICARE', riferimentoPratica: '7889/2026', qualitaVenditore: 'PRIVATO' };
+    c.campi = { targa: 'AB123CD', dataAtto: '2026-06-17', prezzo: 650, regimeIvaAtto: 'DA_VERIFICARE', riferimentoPratica: '7889/2026', qualitaVenditore: 'PRIVATO', denominazioneVenditore: 'Venditore di prova', denominazioneAcquirente: 'Acquirente di prova' };
     expect(c.valido).toBeTrue();
     c.campi['targa'] = 'AB123C';
     expect(c.valido).toBeFalse();
