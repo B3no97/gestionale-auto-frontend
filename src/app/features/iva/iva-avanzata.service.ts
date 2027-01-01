@@ -28,18 +28,84 @@ export function evidenzeMargineComplete(value: RegimeVeicoloPayload): boolean {
     && !!value.attestazione?.trim();
 }
 
+function normalizzaEvidenza(value: string | null | undefined): string {
+  return (value || '').normalize('NFD').replace(/\\p{M}/gu, '').trim().toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, ' ').replace(/\\s+/g, ' ');
+}
+
+/** Rispecchia il controllo fail-closed del backend: completezza e coerenza tra provenienza, cedente e attestazione. */
+export function evidenzeMargineCoerenti(value: RegimeVeicoloPayload): boolean {
+  if (!evidenzeMargineComplete(value) || value.trattamento !== 'REGIME_MARGINE') return false;
+  const cedente = normalizzaEvidenza(value.tipologiaCedente);
+  const attestazione = normalizzaEvidenza(value.attestazione);
+  const regole: Record<string, { cedenti: string[]; parole: string[] }> = {
+    PRIVATO: { cedenti: ['PRIVATO', 'CONSUMATORE', 'PERSONA FISICA'], parole: ['PRIVAT'] },
+    REGIME_MARGINE: { cedenti: ['REGIME MARGINE', 'RIVENDITORE REGIME MARGINE', 'SOGGETTO REGIME MARGINE'], parole: ['MARGIN', 'MARGINE'] },
+    FRANCHIGIA_UE: { cedenti: ['FRANCHIGIA UE', 'SOGGETTO FRANCHIGIA UE'], parole: ['FRANCHIG'] },
+    IVA_NON_DETRATTA: { cedenti: ['IVA NON DETRATTA', 'SOGGETTO IVA NON DETRATTA'], parole: ['NON DETRA', 'INDETRA'] },
+    ESENTE_ART_10_27_QUINQUIES: { cedenti: ['ESENTE ART 10 27 QUINQUIES', 'SOGGETTO ESENTE'], parole: ['ESENT', '27 QUINQUIES'] }
+  };
+  const regola = regole[value.provenienzaAcquisto];
+  return !!regola && regola.cedenti.includes(cedente)
+    && regola.parole.some(parola => attestazione.includes(parola));
+}
+
 export function normalizzaStatoVerificaMargine(value: RegimeVeicoloPayload): RegimeVeicoloPayload['statoVerifica'] {
-  return evidenzeMargineComplete(value) ? value.statoVerifica : 'DA_VERIFICARE';
+  if (value.trattamento !== 'REGIME_MARGINE') return value.statoVerifica;
+  return evidenzeMargineCoerenti(value) ? value.statoVerifica : 'DA_VERIFICARE';
 }
 
 @Injectable({ providedIn: 'root' })
 export class IvaAvanzataService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
+  private readonly chiaviIdempotenza = new Map<string, { key: string; storageKey: string }>();
 
-  /** Generare una volta per operazione e riutilizzare la stessa chiave in tutti i retry. */
+  /** Genera una chiave per payload: retry identici riusano la chiave, modifiche del payload ne generano una nuova. */
   nuovaChiaveIdempotenza(): string {
     return crypto.randomUUID();
+  }
+
+  private async normalizzaPayload(value: unknown): Promise<unknown> {
+    if (typeof File !== 'undefined' && value instanceof File) {
+      const digest = await crypto.subtle.digest('SHA-256', await value.arrayBuffer());
+      const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      return { file: value.name, tipo: value.type, dimensione: value.size, modificatoIl: value.lastModified, sha256 };
+    }
+    if (Array.isArray(value)) return Promise.all(value.map(item => this.normalizzaPayload(item)));
+    if (value && typeof value === 'object') {
+      const entries = await Promise.all(Object.keys(value as Record<string, unknown>).sort()
+        .map(async key => [key, await this.normalizzaPayload((value as Record<string, unknown>)[key])] as const));
+      return Object.fromEntries(entries);
+    }
+    return value;
+  }
+
+  private async improntaPayload(payload: unknown): Promise<string> {
+    const canonical = JSON.stringify(await this.normalizzaPayload(payload));
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  async chiaveIdempotenza(scope: string, payload: unknown): Promise<string> {
+    const impronta = await this.improntaPayload(payload);
+    const storageKey = 'vecto-idempotency-' + scope + '-' + impronta;
+    let key = '';
+    try { key = sessionStorage.getItem(storageKey) || ''; } catch { /* storage non disponibile */ }
+    if (!key) {
+      key = this.nuovaChiaveIdempotenza();
+      try { sessionStorage.setItem(storageKey, key); } catch { /* fallback in memoria */ }
+    }
+    this.chiaviIdempotenza.set(scope, { key, storageKey });
+    return key;
+  }
+
+  consumaChiaveIdempotenza(scope: string): void {
+    const saved = this.chiaviIdempotenza.get(scope);
+    if (saved) {
+      try { sessionStorage.removeItem(saved.storageKey); } catch { /* storage non disponibile */ }
+    }
+    this.chiaviIdempotenza.delete(scope);
   }
 
   private headers(key?: string): HttpHeaders {
