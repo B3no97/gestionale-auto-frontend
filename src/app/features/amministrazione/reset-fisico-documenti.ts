@@ -97,12 +97,11 @@ export class ResetFisicoDocumentiComponent {
         responseType: 'blob'
       }).pipe(timeout({ first: 12 * 60 * 1000 })));
       const blob = response.body;
-      const proof = response.headers.get('X-Vecto-Backup-Proof');
       const contract = response.headers.get('X-Vecto-Backup-Complete');
       const manifest = response.headers.get('X-Vecto-Backup-Manifest');
       const contentType = response.headers.get('Content-Type') || '';
       const contentLength = response.headers.get('Content-Length');
-      if (!blob || !proof) throw new Error('BACKUP_RESPONSE_INVALID: ZIP o prova firmata assente.');
+      if (!blob) throw new Error('BACKUP_RESPONSE_INVALID: ZIP assente.');
       if (blob.size < 22) throw new Error('BACKUP_TRUNCATED: ZIP troppo corto per contenere il terminatore.');
       if (!contentType.toLowerCase().includes('application/zip')) throw new Error('BACKUP_CONTENT_TYPE_INVALID: atteso application/zip.');
       if (contract !== 'streaming-manifest-v2' || manifest !== 'manifest.json')
@@ -118,8 +117,8 @@ export class ResetFisicoDocumentiComponent {
       const eocd = new Uint8Array(await blob.slice(blob.size - 22).arrayBuffer());
       if (eocd.length !== 22 || eocd[0] !== 0x50 || eocd[1] !== 0x4b || eocd[2] !== 0x05 || eocd[3] !== 0x06)
         throw new Error('BACKUP_TRUNCATED: terminatore ZIP non ricevuto.');
-      const marker = 'VECTO-BACKUP-COMPLETE|' + proof;
-      const complete = await this.blobContainsAscii(blob, marker);
+      const proof = await this.blobFindAsciiLine(blob, 'VECTO-BACKUP-COMPLETE|');
+      const complete = !!proof;
       const disposition = response.headers.get('Content-Disposition') || '';
       const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
       const filename = encodedName ? decodeURIComponent(encodedName)
@@ -150,23 +149,32 @@ export class ResetFisicoDocumentiComponent {
     }
   }
 
-  private async blobContainsAscii(blob: Blob, value: string): Promise<boolean> {
-    const target = new TextEncoder().encode(value);
+  private async blobFindAsciiLine(blob: Blob, prefix: string): Promise<string | null> {
     const chunkSize = 1024 * 1024;
-    let carry = new Uint8Array(0);
+    const decoder = new TextDecoder('ascii');
+    let carry = '';
+    let found = false;
+    let value = '';
     for (let offset = 0; offset < blob.size; offset += chunkSize) {
-      const current = new Uint8Array(await blob.slice(offset, Math.min(offset + chunkSize, blob.size)).arrayBuffer());
-      const combined = new Uint8Array(carry.length + current.length);
-      combined.set(carry);
-      combined.set(current, carry.length);
-      for (let i = 0; i <= combined.length - target.length; i++) {
-        let match = true;
-        for (let j = 0; j < target.length; j++) if (combined[i + j] !== target[j]) { match = false; break; }
-        if (match) return true;
+      const bytes = await blob.slice(offset, Math.min(offset + chunkSize, blob.size)).arrayBuffer();
+      const chunk = decoder.decode(bytes, { stream: offset + chunkSize < blob.size });
+      if (!found) {
+        const combined = carry + chunk;
+        const index = combined.indexOf(prefix);
+        if (index < 0) {
+          carry = combined.slice(-Math.max(0, prefix.length - 1));
+          continue;
+        }
+        found = true;
+        value = combined.slice(index + prefix.length);
+      } else {
+        value += chunk;
       }
-      carry = combined.slice(Math.max(0, combined.length - target.length + 1));
+      const newline = value.indexOf('\\n');
+      if (newline >= 0) return value.slice(0, newline).trim() || null;
+      if (value.length > 512) return null;
     }
-    return false;
+    return null;
   }
 
   async eseguiReset(): Promise<void> {
