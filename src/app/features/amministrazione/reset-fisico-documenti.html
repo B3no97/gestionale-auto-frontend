@@ -72,10 +72,18 @@
           <small *ngFor="let stato of tipo.value | keyvalue">{{ stato.key }}: {{ stato.value }}</small>
         </div>
       </div>
+      <h4>Conteggi per stato documento/coda</h4>
+      <div class="counts">
+        <div *ngFor="let statoCoda of p.diagnosticaStorage.perStatoDocumentoCoda | keyvalue">
+          <span>{{ statoCoda.key }}</span>
+          <strong>{{ (statoCoda.value | keyvalue).length }} stati</strong>
+          <small *ngFor="let stato of statoCoda.value | keyvalue">{{ stato.key }}: {{ stato.value }}</small>
+        </div>
+      </div>
       <div class="blockers" *ngIf="p.diagnosticaStorage.eccezioni.length">
         <h4>Eccezioni recuperabili esplicite (max 100)</h4>
         <ul><li *ngFor="let item of p.diagnosticaStorage.eccezioni">
-          {{ item['table'] }} #{{ item['id'] }} · {{ item['categoria'] }} · {{ item['motivazione'] }}
+          {{ item['table'] }} #{{ item['id'] }} · stato {{ item['statoDocumentoCoda'] }} · {{ item['categoria'] }} · {{ item['motivazione'] }}
         </li></ul>
       </div>
       <div class="blockers" *ngIf="p.diagnosticaStorage.bloccanti.length">
