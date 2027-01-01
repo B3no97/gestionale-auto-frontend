@@ -647,8 +647,6 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   n5ProvenienzaVerificata = false;
   n5MancataDetrazioneDocumentata = false;
   n5RiferimentoProva = '';
-  n5IdentitaVeicoloVerificata = false;
-  n5Attestazione = '';
   originiCampo: Record<string, string> = {};
 
   documentiSelezionatiArchiviazione = new Set<number>();
@@ -1183,7 +1181,6 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.n5VeicoloId = ''; this.n5AliquotaMargine = 22; this.n5Motivo = '';
     this.n5TipologiaCedente = 'PRIVATO'; this.n5ProvenienzaVerificata = false;
     this.n5MancataDetrazioneDocumentata = false; this.n5RiferimentoProva = '';
-    this.n5IdentitaVeicoloVerificata = false; this.n5Attestazione = '';
     if (elemento.id) void this.caricaBozzaFattura(elemento.id);
   }
 
@@ -1340,8 +1337,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.errore = 'Documento con riepiloghi misti N5/non-N5: la prevalidazione N5 non può essere applicata all’intero documento. Lascia l’IVA da verificare.'; return;
     }
     if (richiedeN5 && classificazioneN5 && (!this.n5VeicoloId.trim() || !this.n5Motivo.trim() ||
-        !this.n5RiferimentoProva.trim() || !this.n5Attestazione.trim() || !this.n5ProvenienzaVerificata ||
-        !this.n5MancataDetrazioneDocumentata || !this.n5IdentitaVeicoloVerificata || !this.n5AliquotaMargine)) {
+        !this.n5RiferimentoProva.trim() || !this.n5ProvenienzaVerificata ||
+        !this.n5MancataDetrazioneDocumentata || !this.n5AliquotaMargine)) {
       this.errore = 'Per N5 servono veicolo, aliquota, provenienza, mancata detrazione, identità, riferimento prova e attestazione.'; return;
     }
     if (this.decisioneIvaClassificazioni.length !== this.anteprimaImportazione.riepiloghiIva.length ||
@@ -1381,8 +1378,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         prevalidazioneN5: richiedeN5 && classificazioneN5 ? {
           veicoloId: this.n5VeicoloId, aliquotaMargine: this.n5AliquotaMargine, motivo: this.n5Motivo,
           tipologiaCedente: this.n5TipologiaCedente, provenienzaVerificata: this.n5ProvenienzaVerificata,
-          mancataDetrazioneDocumentata: this.n5MancataDetrazioneDocumentata, riferimentoProva: this.n5RiferimentoProva,
-          identitaVeicoloVerificata: this.n5IdentitaVeicoloVerificata, attestazione: this.n5Attestazione
+          mancataDetrazioneDocumentata: this.n5MancataDetrazioneDocumentata, riferimentoProva: this.n5RiferimentoProva
         } : null
       }));
       await this.completaImportazioneConfermata();
