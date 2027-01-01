@@ -142,7 +142,7 @@ describe('Amministrazione - flussi documentali', () => {
     expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ versioneAttesa: 1,
       decisioneIva: jasmine.objectContaining({ direzione: 'ACQUISTO', righe: jasmine.arrayContaining([
         jasmine.objectContaining({ classificazione: 'FUORI_CAMPO', imponibileConfermato: 100 })
-      ]), dataRicezione: '2026-12-02', dataCompetenzaDetrazione: '2026-12-01' }) }) }));
+      ]), dataRicezione: '2026-12-02', dataCompetenzaDetrazione: '2026-12-01' }) }));
   });
 
   it('dopo la conferma marca la fattura corrente e apre la successiva pronta', async () => {
