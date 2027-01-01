@@ -47,7 +47,6 @@ describe('IvaAvanzataService', () => {
   it('riusa la chiave idempotente per lo stesso payload e ne genera una nuova se cambia', async () => {
     const first = await service.chiaveIdempotenza('test-payload', { importo: 100, motivo: 'A' });
     const retry = await service.chiaveIdempotenza('test-payload', { motivo: 'A', importo: 100 });
-    const changed = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
     expect(retry).toBe(first);
     service.consumaChiaveIdempotenza('test-payload');
     const changed = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
