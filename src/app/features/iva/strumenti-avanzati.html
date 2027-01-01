@@ -6,7 +6,7 @@
 
   <section class="panel">
     <h2>Classificazione IVA del veicolo</h2>
-    <p>Le evidenze incomplete o incoerenti restano da verificare. Il salvataggio non promuove automaticamente il veicolo.</p>
+    <p>Le sei evidenze sono: identità, provenienza, mancata detraibilità, tipologia cedente, riferimento prova e attestazione. Se sono incomplete o incoerenti lo stato resta Da verificare; il salvataggio non promuove automaticamente il veicolo.</p>
     <div class="form-grid">
       <label>ID veicolo <input type="number" min="1" [(ngModel)]="autoId" name="autoId"></label>
       <button type="button" (click)="caricaRegime()" [disabled]="busy || !autoId">Consulta classificazione</button>
@@ -34,9 +34,24 @@
       <label class="check"><input type="checkbox" [(ngModel)]="regime.identitaVeicoloVerificata" name="identita"> Identità del veicolo verificata</label>
       <label class="check"><input type="checkbox" [(ngModel)]="regime.provenienzaVerificata" name="provVerificata"> Provenienza verificata</label>
       <label class="check"><input type="checkbox" [(ngModel)]="regime.mancataDetraibilitaDocumentata" name="nonDetraibile"> Mancata detraibilità documentata</label>
-      <label>Tipologia cedente <input [(ngModel)]="regime.tipologiaCedente" name="cedente" maxlength="50"></label>
+      <label>Tipologia cedente
+        <select [(ngModel)]="regime.tipologiaCedente" name="cedente">
+          <option value="">Da indicare</option>
+          <option value="PRIVATO">Privato</option><option value="CONSUMATORE">Consumatore</option>
+          <option value="PERSONA FISICA">Persona fisica</option>
+          <option value="REGIME MARGINE">Soggetto in regime del margine</option>
+          <option value="RIVENDITORE REGIME MARGINE">Rivenditore in regime del margine</option>
+          <option value="SOGGETTO REGIME MARGINE">Altro soggetto in regime del margine</option>
+          <option value="FRANCHIGIA UE">Soggetto in franchigia UE</option>
+          <option value="SOGGETTO FRANCHIGIA UE">Altro soggetto in franchigia UE</option>
+          <option value="IVA NON DETRATTA">IVA non detratta</option>
+          <option value="SOGGETTO IVA NON DETRATTA">Altro soggetto con IVA non detratta</option>
+          <option value="ESENTE ART 10 27 QUINQUIES">Esente art. 10 / 27-quinquies</option>
+          <option value="SOGGETTO ESENTE">Altro soggetto esente</option>
+        </select>
+      </label>
       <label>Riferimento prova <input [(ngModel)]="regime.riferimentoProva" name="prova" maxlength="500"></label>
-      <label>Attestazione <input [(ngModel)]="regime.attestazione" name="attestazione" maxlength="1000"></label>
+      <label>Attestazione <input [(ngModel)]="regime.attestazione" name="attestazione" maxlength="1000" placeholder="Indica la provenienza documentata"></label>
       <label>Riferimento documentale <input [(ngModel)]="regime.riferimentoDocumentale" name="riferimento" maxlength="255"></label>
       <label class="wide">Note verifica <textarea [(ngModel)]="regime.noteVerifica" name="note" maxlength="4000"></textarea></label>
     </div>
