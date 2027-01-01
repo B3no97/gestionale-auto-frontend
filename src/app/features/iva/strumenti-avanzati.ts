@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { IvaAvanzataService, RegimeVeicoloPayload } from './iva-avanzata.service';
+import { evidenzeMargineComplete, IvaAvanzataService, RegimeVeicoloPayload } from './iva-avanzata.service';
 import { PageHeaderComponent } from '../../shared/page-header';
 
 @Component({
@@ -55,7 +55,15 @@ export class IvaStrumentiAvanzatiComponent {
   hashDichiarazione = '';
 
   private chiave(scope: string): string {
-    if (!this.chiavi.has(scope)) this.chiavi.set(scope, this.api.nuovaChiaveIdempotenza());
+    if (!this.chiavi.has(scope)) {
+      let key = '';
+      try { key = sessionStorage.getItem('vecto-idempotency-' + scope) || ''; } catch { /* storage non disponibile */ }
+      if (!key) {
+        key = this.api.nuovaChiaveIdempotenza();
+        try { sessionStorage.setItem('vecto-idempotency-' + scope, key); } catch { /* fallback in memoria */ }
+      }
+      this.chiavi.set(scope, key);
+    }
     return this.chiavi.get(scope)!;
   }
 
@@ -65,7 +73,10 @@ export class IvaStrumentiAvanzatiComponent {
     this.messaggio = '';
     try {
       const dati = await azione();
-      if (scope) this.chiavi.delete(scope);
+      if (scope) {
+        this.chiavi.delete(scope);
+        try { sessionStorage.removeItem('vecto-idempotency-' + scope); } catch { /* storage non disponibile */ }
+      }
       this.risultati = [{ titolo, dati }, ...this.risultati].slice(0, 8);
       this.messaggio = 'Operazione completata.';
     } catch (e) {
@@ -82,6 +93,7 @@ export class IvaStrumentiAvanzatiComponent {
 
   async salvaRegime(): Promise<void> {
     if (!this.autoId) return;
+    if (!evidenzeMargineComplete(this.regime)) this.regime.statoVerifica = 'DA_VERIFICARE';
     await this.esegui('Classificazione IVA veicolo salvata', () =>
       firstValueFrom(this.api.salvaRegimeVeicolo(this.autoId!, this.regime)));
   }
@@ -151,9 +163,8 @@ export class IvaStrumentiAvanzatiComponent {
   }
 
   async scansioneOrfani(): Promise<void> {
-    const scope = 'orphan-scan';
     await this.esegui('Audit oggetti non collegati (solo report)', () =>
-      firstValueFrom(this.api.scansioneOrfani(this.chiave(scope))), scope);
+      firstValueFrom(this.api.scansioneOrfani()));
   }
 
   async caricaReportOrfani(): Promise<void> {
