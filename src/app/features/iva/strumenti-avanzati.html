@@ -34,11 +34,11 @@
       <label class="check"><input type="checkbox" [(ngModel)]="regime.identitaVeicoloVerificata" name="identita"> Identità del veicolo verificata</label>
       <label class="check"><input type="checkbox" [(ngModel)]="regime.provenienzaVerificata" name="provVerificata"> Provenienza verificata</label>
       <label class="check"><input type="checkbox" [(ngModel)]="regime.mancataDetraibilitaDocumentata" name="nonDetraibile"> Mancata detraibilità documentata</label>
-      <label>Tipologia cedente <input [(ngModel)]="regime.tipologiaCedente" name="cedente"></label>
-      <label>Riferimento prova <input [(ngModel)]="regime.riferimentoProva" name="prova"></label>
-      <label>Attestazione <input [(ngModel)]="regime.attestazione" name="attestazione"></label>
-      <label>Riferimento documentale <input [(ngModel)]="regime.riferimentoDocumentale" name="riferimento"></label>
-      <label class="wide">Note verifica <textarea [(ngModel)]="regime.noteVerifica" name="note"></textarea></label>
+      <label>Tipologia cedente <input [(ngModel)]="regime.tipologiaCedente" name="cedente" maxlength="50"></label>
+      <label>Riferimento prova <input [(ngModel)]="regime.riferimentoProva" name="prova" maxlength="500"></label>
+      <label>Attestazione <input [(ngModel)]="regime.attestazione" name="attestazione" maxlength="1000"></label>
+      <label>Riferimento documentale <input [(ngModel)]="regime.riferimentoDocumentale" name="riferimento" maxlength="255"></label>
+      <label class="wide">Note verifica <textarea [(ngModel)]="regime.noteVerifica" name="note" maxlength="4000"></textarea></label>
     </div>
     <button type="button" class="primary" (click)="salvaRegime()" [disabled]="busy || !autoId">Salva evidenze</button>
   </section>
