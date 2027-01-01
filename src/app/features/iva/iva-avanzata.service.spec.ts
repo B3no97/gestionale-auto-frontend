@@ -28,6 +28,24 @@ describe('IvaAvanzataService', () => {
     expect(normalizzaStatoVerificaMargine(value)).toBe('VALIDATO');
   });
 
+  it('accetta solo le combinazioni semantiche previste dal backend', () => {
+    const casi = [
+      ['PRIVATO', 'PERSONA FISICA', 'Acquisto da privato'],
+      ['REGIME_MARGINE', 'RIVENDITORE REGIME MARGINE', 'Acquisto da rivenditore in regime del margine'],
+      ['FRANCHIGIA_UE', 'FRANCHIGIA UE', 'Acquisto da soggetto in franchigia UE'],
+      ['IVA_NON_DETRATTA', 'IVA NON DETRATTA', 'Acquisto con IVA non detratta'],
+      ['ESENTE_ART_10_27_QUINQUIES', 'ESENTE ART 10 27 QUINQUIES', 'Acquisto esente art. 10']
+    ];
+    for (const [provenienzaAcquisto, tipologiaCedente, attestazione] of casi) {
+      expect(evidenzeMargineCoerenti({
+        provenienzaAcquisto, trattamento: 'REGIME_MARGINE', metodoMargine: 'GLOBALE',
+        statoVerifica: 'DA_VERIFICARE', identitaVeicoloVerificata: true,
+        provenienzaVerificata: true, mancataDetraibilitaDocumentata: true,
+        tipologiaCedente, riferimentoProva: 'Atto 1', attestazione
+      } as RegimeVeicoloPayload)).withContext(provenienzaAcquisto).toBeTrue();
+    }
+  });
+
   it('non promuove automaticamente evidenze complete e blocca combinazioni incoerenti', () => {
     const value: RegimeVeicoloPayload = {
       provenienzaAcquisto: 'PRIVATO', trattamento: 'REGIME_MARGINE', metodoMargine: 'GLOBALE',
