@@ -6,7 +6,8 @@ import { IvaStrumentiAvanzatiComponent } from './strumenti-avanzati';
 describe('Strumenti fiscali avanzati', () => {
   it('mostra stato e voci batch, prove pagamento e report orfani senza azioni distruttive', async () => {
     const api = jasmine.createSpyObj<IvaAvanzataService>('IvaAvanzataService', [
-      'zipBatch', 'zipBatchVoci', 'provePagamento', 'scansioneOrfani', 'reportScansioniOrfani', 'messaggioErrore'
+      'zipBatch', 'zipBatchVoci', 'provePagamento', 'scansioneOrfani', 'reportScansioniOrfani',
+      'rettifiche', 'differimenti', 'messaggioErrore'
     ]);
     api.zipBatch.and.returnValue(of({
       batchId: 9, hashArchivio: 'sha-zip', stato: 'IN_CORSO', vociTotali: 2,
@@ -20,6 +21,16 @@ describe('Strumenti fiscali avanzati', () => {
     api.provePagamento.and.returnValue(of([{
       id: 3, dataPagamento: '2027-01-01', riferimentoTransazione: 'TRX-3',
       sha256Prova: 'sha-prova', operatore: 'operatore', creataIl: '2027-01-01T10:00:00Z'
+    }]));
+    api.rettifiche.and.returnValue(of([{
+      id: 8, liquidazioneId: 6, versione: 2, periodoDal: '2026-10-01', periodoAl: '2026-12-31',
+      saldo: 100, importoDaVersare: 80, creditoDaRiportare: 20, motivo: 'Correzione documentata',
+      operatore: 'operatore', creataIl: '2027-01-01T10:00:00Z'
+    }]));
+    api.differimenti.and.returnValue(of([{
+      id: 9, liquidazioneOrigineId: 6, anno: 2026, trimestre: 4, stato: 'DA_VERSARE',
+      importoPeriodo: 100, importoRiportato: 20, importoAggregato: 120, importoDaVersare: 120,
+      codiceTributo: '6034', scadenza: '2027-02-16'
     }]));
     api.scansioneOrfani.and.returnValue(of({
       id: 4, creataIl: '2027-01-01T10:00:00Z', oggettiScansionati: 12,
@@ -38,6 +49,9 @@ describe('Strumenti fiscali avanzati', () => {
     await component.caricaZipBatch();
     component.documentoId = 7;
     await component.caricaProve();
+    component.liquidazioneId = 6;
+    await component.rettifiche();
+    await component.differimenti();
     await component.scansioneOrfani();
     fixture.detectChanges();
 
@@ -48,6 +62,10 @@ describe('Strumenti fiscali avanzati', () => {
     expect(rendered).toContain('TRX-3');
     expect(rendered).toContain('private/orphan-1');
     expect(rendered).toContain('Cancellazioni eseguite: No');
+    expect(rendered).toContain('Versione 2');
+    expect(rendered).toContain('Correzione documentata');
+    expect(rendered).toContain('trimestre 4');
+    expect(rendered).toContain('6034');
     component.anno = 2027;
     component.saldoDichiarazione = 100;
     component.accontoDichiarato = 20;
