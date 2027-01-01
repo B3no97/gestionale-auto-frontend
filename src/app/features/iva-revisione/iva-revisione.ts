@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { IvaAvanzataService } from '../iva/iva-avanzata.service';
 import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 
@@ -272,6 +273,7 @@ export function anomaliePercorsoIva(anomalie: any[] = []): any[] {
 })
 export class IvaRevisioneComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly ivaAvanzata = inject(IvaAvanzataService);
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   private inizializzato = false;
@@ -1237,7 +1239,7 @@ export class IvaRevisioneComponent implements OnInit {
           aliquotaMargine: r.aliquotaMargine, documentoOrigineId: r.documentoOrigineId || null
         }))
       };
-      await firstValueFrom(this.http.put(this.apiUrl + '/iva/revisione/documenti/' + this.attivo.documentoId + '/conferma', body));
+      await firstValueFrom(this.ivaAvanzata.confermaSingola(this.attivo.documentoId, body));
       localStorage.removeItem('vecto-iva-draft-' + documentoCorrenteId);
       this.successo = 'Fattura confermata.';
       this.modaleAperta = false; this.attivo = null;
