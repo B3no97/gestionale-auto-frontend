@@ -60,8 +60,10 @@ describe('Panoramica', () => {
     expect(text).not.toContain('Fiscale e IVA');
     const links = Array.from(fixture.nativeElement.querySelectorAll('a.revision-stat-link')) as HTMLAnchorElement[];
     expect(links.length).toBe(2);
-    expect(links[0].getAttribute('href')).toContain('/admin/inventario');
+    expect(links[0].getAttribute('href')).toContain('/admin/inventario?revisione=scadute');
     expect(links[0].getAttribute('aria-label')).toContain('Revisioni scadute: 2');
+    expect(links[1].getAttribute('href')).toContain('/admin/inventario?revisione=in-scadenza');
+    expect(links[1].getAttribute('href')).toContain('entroGiorni=30');
     expect(links[1].getAttribute('aria-label')).toContain('entro 30 giorni: 3');
     expect(links.every(link => link.tabIndex === 0)).toBeTrue();
   });
