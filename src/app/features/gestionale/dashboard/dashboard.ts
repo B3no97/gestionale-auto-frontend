@@ -11,7 +11,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { NzEmptyModule } from 'ng-zorro-antd/empty';
 import { GestioneService } from '../gestione.service';
-import { calcolaDashboard, DatiDashboard } from './dashboard-calcoli';
+import { calcolaDashboard, DatiDashboard, LivelloAzione } from './dashboard-calcoli';
 
 import { PageHeaderComponent } from '../../../shared/page-header';
 import { StatCardComponent } from '../../../shared/stat-card';
@@ -61,6 +61,14 @@ export class DashboardComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  coloreLivello(l: LivelloAzione): string {
+    return l === 'critico' ? 'red' : l === 'attenzione' ? 'orange' : 'blue';
+  }
+
+  etichettaLivello(l: LivelloAzione): string {
+    return l === 'critico' ? 'Urgente' : l === 'attenzione' ? 'Da controllare' : 'Informativo';
   }
 
   tono(v: number): 'positive' | 'negative' {
