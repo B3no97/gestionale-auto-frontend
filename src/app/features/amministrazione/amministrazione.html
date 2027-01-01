@@ -17,6 +17,18 @@
   <div class="notice" role="note">
     I dati di questa sezione sono autonomi: non vengono importati né sincronizzati automaticamente con Parco Auto e Movimenti.
   </div>
+  <section class="workflow-panel" aria-labelledby="workflow-title">
+    <div class="section-heading">
+      <div><h2 id="workflow-title">Ciclo amministrativo</h2><p>Avanza dal documento alla registrazione, mantenendo sotto controllo gli stati effettivi.</p></div>
+    </div>
+    <ol class="workflow-steps">
+      <li><a routerLink="/admin/amministrazione/documenti"><span class="step-number">1</span><span><strong>Documenti</strong><small>{{ conteggiStatiSemplificati.daConfermare }} da confermare · {{ conteggiStatiSemplificati.errore }} errori</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/fiscale/revisione-fatture"><span class="step-number">2</span><span><strong>Revisione IVA</strong><small>{{ conteggiStatiSemplificati.ivaDaConfermare }} da verificare · {{ conteggiStatiSemplificati.ivaConfermata }} confermate</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/fiscale/registri"><span class="step-number">3</span><span><strong>Registri fiscali</strong><small>Ordinario e margine globale</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/fiscale/liquidazione"><span class="step-number">4</span><span><strong>Liquidazione IVA</strong><small>Prospetti e verifiche del periodo</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/contabilita/prima-nota"><span class="step-number">5</span><span><strong>Prima nota</strong><small>Scritture e quadrature contabili</small></span><span aria-hidden="true">→</span></a></li>
+    </ol>
+  </section>
   <section class="simple-status" aria-label="Stati documentali">
     <div><strong>{{ conteggiStatiSemplificati.daConfermare }}</strong><span>Da confermare</span></div>
     <div><strong>{{ conteggiStatiSemplificati.documentoConfermato }}</strong><span>Documento confermato</span></div>
