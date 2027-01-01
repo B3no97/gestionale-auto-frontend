@@ -5,7 +5,7 @@
       <h1>Reset fisico documenti</h1>
       <p>Backup verificabile e reset completo dei dati documentali, fiscali e delle relative tracce operative; veicoli e anagrafiche restano.</p>
     </div>
-    <button type="button" class="secondary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview || !backupSha256">
+    <button type="button" class="secondary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview">
       {{ caricamentoPreview ? 'Lettura inventario…' : 'Aggiorna anteprima' }}
     </button>
   </header>
@@ -18,16 +18,16 @@
 
   <section class="panel empty" *ngIf="!preview && !risultato">
     <h2>Inventario non ancora caricato</h2>
-    <p>Sequenza obbligatoria: 1) scarica e conserva il backup privato; 2) carica l’anteprima aggiornata; 3) verifica tutti i conteggi e gli eventuali riferimenti esterni bloccanti; 4) conferma il reset.</p>
+    <p>Sequenza: scarica il backup (anche se incompleto), carica l’anteprima diagnostica, verifica le eccezioni e i blocchi. Il reset si abilita soltanto con backup completo, anteprima corrente e conferma esplicita.</p>
     <div class="empty-actions">
       <button type="button" class="secondary" (click)="scaricaBackup()" [disabled]="caricamentoBackup">
         {{ caricamentoBackup ? 'Preparazione ZIP…' : '1. Scarica backup ZIP' }}
       </button>
-      <button type="button" class="primary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview || !backupSha256">
-        {{ caricamentoPreview ? 'Caricamento…' : '2. Carica anteprima' }}
+      <button type="button" class="primary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview">
+        {{ caricamentoPreview ? 'Caricamento…' : '2. Carica diagnostica e anteprima' }}
       </button>
     </div>
-    <p class="success" *ngIf="backupSha256">Backup ZIP completo. Il manifest include snapshot JSON, hash SHA-256 per tabella e per file e segnala esplicitamente file mancanti. SHA-256: <code>{{ backupSha256 }}</code></p>
+    <p class="success" *ngIf="backupSha256">Backup ZIP completo e verificato. SHA-256: <code>{{ backupSha256 }}</code></p>\n    <p class="feedback error" *ngIf="backupScaricatoHash && !backupCompleto">Backup ZIP scaricato per diagnosi, ma non valido per il reset. SHA-256 trasporto: <code>{{ backupScaricatoHash }}</code></p>
   </section>
 
   <section class="panel" *ngIf="preview as p">
@@ -54,12 +54,54 @@
     </div>
 
     <div class="backup-step">
+      <h3>Diagnostica riferimenti storage</h3>
+      <p>La scansione è read-only. Non mostra percorsi, nomi file o contenuti; gli ID sono limitati ai primi 100 per categoria.</p>
+      <div class="counts">
+        <div><span>Riferimenti attesi</span><strong>{{ p.diagnosticaStorage.attesi }}</strong></div>
+        <div><span>Presenti verificati</span><strong>{{ p.diagnosticaStorage.presentiVerificati }}</strong></div>
+        <div><span>Eccezioni DB verificato</span><strong>{{ p.diagnosticaStorage.eccezioniEsplicite }}</strong></div>
+        <div><span>Assenti bloccanti</span><strong>{{ p.diagnosticaStorage.mancanti }}</strong></div>
+        <div><span>Hash discordanti</span><strong>{{ p.diagnosticaStorage.hashDiscordanti }}</strong></div>
+        <div><span>Non leggibili</span><strong>{{ p.diagnosticaStorage.nonLeggibili }}</strong></div>
+      </div>
+      <h4>Conteggi per tipo e stato</h4>
+      <div class="counts">
+        <div *ngFor="let tipo of p.diagnosticaStorage.perTipo | keyvalue">
+          <span>{{ tipo.key }}</span>
+          <strong>{{ (tipo.value | keyvalue).length }} stati</strong>
+          <small *ngFor="let stato of tipo.value | keyvalue">{{ stato.key }}: {{ stato.value }}</small>
+        </div>
+      </div>
+      <h4>Conteggi per stato documento/coda</h4>
+      <div class="counts">
+        <div *ngFor="let statoCoda of p.diagnosticaStorage.perStatoDocumentoCoda | keyvalue">
+          <span>{{ statoCoda.key }}</span>
+          <strong>{{ (statoCoda.value | keyvalue).length }} stati</strong>
+          <small *ngFor="let stato of statoCoda.value | keyvalue">{{ stato.key }}: {{ stato.value }}</small>
+        </div>
+      </div>
+      <div class="blockers" *ngIf="p.diagnosticaStorage.eccezioni.length">
+        <h4>Eccezioni recuperabili esplicite (max 100)</h4>
+        <ul><li *ngFor="let item of p.diagnosticaStorage.eccezioni">
+          {{ item['table'] }} #{{ item['id'] }} · stato {{ item['statoDocumentoCoda'] }} · {{ item['categoria'] }} · {{ item['motivazione'] }}
+        </li></ul>
+      </div>
+      <div class="blockers" *ngIf="p.diagnosticaStorage.bloccanti.length">
+        <h4>Riferimenti bloccanti (max 100)</h4>
+        <ul><li *ngFor="let item of p.diagnosticaStorage.bloccanti">
+          {{ item['table'] }} #{{ item['id'] }} · {{ item['categoria'] }} · {{ item['motivazione'] }}
+        </li></ul>
+      </div>
+      <p *ngIf="!p.diagnosticaStorage.bloccanti.length">Nessun riferimento storage bloccante rilevato dalla scansione.</p>
+    </div>
+
+    <div class="backup-step">
       <h3>1. Backup esportabile</h3>
-      <p>Il backup ZIP va scaricato e conservato fuori da VECTO prima dell’anteprima. Contiene tutte le tabelle in ambito, le anagrafiche preservate, conteggi/hash SHA-256 per tabella e i file originali/allegati/prove pagamento dallo storage privato. Ogni file mancante o hash incoerente è esplicito nel manifest e rende il backup non valido.</p>
+      <p>Il backup ZIP va scaricato e conservato fuori da VECTO; anche un backup incompleto resta scaricabile per diagnosi. Contiene tutte le tabelle in ambito, le anagrafiche preservate, conteggi/hash SHA-256 per tabella e i file originali/allegati/prove pagamento dallo storage privato. Le eccezioni sono ammesse solo con contenuto equivalente DB completo incluso e hash tabella verificato. Un file unico assente, non leggibile o discordante resta bloccante.</p>
       <button type="button" class="secondary" (click)="scaricaBackup()" [disabled]="caricamentoBackup">
         {{ caricamentoBackup ? 'Preparazione ZIP…' : 'Scarica backup ZIP' }}
       </button>
-      <p class="success" *ngIf="backupSha256">Backup ZIP completo. Il manifest deve indicare backupCompleto=true. SHA-256: <code>{{ backupSha256 }}</code></p>
+      <p class="success" *ngIf="backupSha256">Backup ZIP completo. SHA-256 verificato: <code>{{ backupSha256 }}</code></p>\n      <p class="feedback error" *ngIf="backupScaricatoHash && !backupCompleto">Backup incompleto scaricato per diagnosi. Non utilizzabile per il reset.</p>
     </div>
 
     <div class="execute-step">
