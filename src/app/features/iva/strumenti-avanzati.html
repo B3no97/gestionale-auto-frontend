@@ -157,7 +157,7 @@
       <article *ngFor="let rettifica of rettificheElenco">
         <strong>Versione {{ rettifica['versione'] }} · liquidazione #{{ rettifica['liquidazioneId'] }}</strong>
         <span>Saldo {{ rettifica['saldo'] }} · da versare {{ rettifica['importoDaVersare'] }} · credito riportato {{ rettifica['creditoDaRiportare'] }}</span>
-        <small>{{ rettifica['periodoDal'] }} – {{ rettifica['periodoAl'] }} · {{ rettifica['operatore'] }} · {{ rettifica['creataIl'] }}</small>
+        <small>{{ rettifica['periodoDal'] }} – {{ rettifica['periodoAl'] }} · {{ rettifica['creataDa'] || rettifica['operatore'] }} · {{ rettifica['creataIl'] }}</small>
         <p>Motivo: {{ rettifica['motivo'] }}</p>
       </article>
     </div>
