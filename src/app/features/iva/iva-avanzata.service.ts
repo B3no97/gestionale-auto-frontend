@@ -65,7 +65,7 @@ export class IvaAvanzataService {
   }
 
   confermaSingola(documentoId: number, payload: {
-    direzione: string; motivo?: string; righe: unknown[];
+    direzione: string; motivo?: string | null; righe: unknown[];
     dataRicezione?: string; dataCompetenzaDetrazione?: string;
   }): Observable<unknown> {
     return this.http.put(`${this.base}/iva/revisione/documenti/${documentoId}/conferma`, payload);
