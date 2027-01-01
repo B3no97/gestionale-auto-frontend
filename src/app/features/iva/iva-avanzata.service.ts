@@ -19,6 +19,15 @@ export interface RegimeVeicoloPayload {
   attestazione?: string | null;
 }
 
+export function evidenzeMargineComplete(value: RegimeVeicoloPayload): boolean {
+  return value.identitaVeicoloVerificata === true
+    && value.provenienzaVerificata === true
+    && value.mancataDetraibilitaDocumentata === true
+    && !!value.tipologiaCedente?.trim()
+    && !!value.riferimentoProva?.trim()
+    && !!value.attestazione?.trim();
+}
+
 @Injectable({ providedIn: 'root' })
 export class IvaAvanzataService {
   private readonly http = inject(HttpClient);
@@ -107,7 +116,7 @@ export class IvaAvanzataService {
 
   propostaF246099(anno: number, key: string): Observable<unknown> {
     return this.http.post(`${this.base}/iva/riconciliazioni-annuali/${anno}/f24-6099`,
-      {}, { headers: this.headers(key) });
+      null, { headers: this.headers(key) });
   }
 
   propostaF246035(payload: Record<string, unknown>, key: string): Observable<unknown> {
@@ -117,7 +126,7 @@ export class IvaAvanzataService {
 
   propostaF24Trimestrale(liquidazioneId: number, key: string): Observable<unknown> {
     return this.http.post(`${this.base}/iva/liquidazioni-periodiche/${liquidazioneId}/f24-proposta`,
-      {}, { headers: this.headers(key) });
+      null, { headers: this.headers(key) });
   }
 
   proposteF24Trimestrali(liquidazioneId: number): Observable<unknown[]> {
@@ -143,9 +152,8 @@ export class IvaAvanzataService {
       `${this.base}/amministrazione/importazioni/zip-batch/${encodeURIComponent(batchId)}/voci`);
   }
 
-  scansioneOrfani(key: string): Observable<unknown> {
-    return this.http.post(`${this.base}/amministrazione/importazioni/zip-orphan-scan`,
-      {}, { headers: this.headers(key) });
+  scansioneOrfani(): Observable<unknown> {
+    return this.http.post(`${this.base}/amministrazione/importazioni/zip-orphan-scan`, null);
   }
 
   reportScansioniOrfani(): Observable<unknown[]> {
