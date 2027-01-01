@@ -19,6 +19,7 @@ import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { dataIso, Simulazione } from '../economia.models';
+import { revisioneCorrisponde } from '../dashboard/dashboard-calcoli';
 import { avvisiVendita, dataFutura, erroriVendita, targaDuplicata, targaFormatoItaliano } from './validazioni';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -198,17 +199,9 @@ export class InventarioComponent implements OnInit {
     const filtro = this.filtro(), testo = this.ricerca().toLowerCase().trim(), limite = this.acquistoEntro();
     const revisioneFiltro = this.revisioneFiltro();
     const oggi = new Date();
-    oggi.setHours(0, 0, 0, 0);
-    const fineFinestra = new Date(oggi);
-    fineFinestra.setDate(fineFinestra.getDate() + this.revisioneEntroGiorni());
     const righe = this.tutte().filter(r => {
-      const dataRevisione = r.auto.dataScadenzaRevisione
-        ? new Date(r.auto.dataScadenzaRevisione + 'T00:00:00') : null;
-      const revisioneValida = !revisioneFiltro || (
-        r.auto.stato === 'Disponibile' && !!dataRevisione && (
-          revisioneFiltro === 'scadute' ? dataRevisione < oggi
-            : dataRevisione >= oggi && dataRevisione <= fineFinestra
-        )
+      const revisioneValida = !revisioneFiltro || revisioneCorrisponde(
+        r.auto.stato, r.auto.dataScadenzaRevisione, revisioneFiltro, oggi, this.revisioneEntroGiorni()
       );
       return revisioneValida &&
       (filtro === 'tutte' || (filtro === 'verificare' ? daVerificare(r) : r.auto.stato === filtro)) &&
