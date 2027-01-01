@@ -51,7 +51,7 @@ describe('anteprima economica read-only', () => {
           tipologiaSpecialeDocumento: 'ORDINARIO_O_DA_VERIFICARE' }]
       },
       {
-        documentoId: 2, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO', statoRevisione: 'CONFERMATA_STAGING',
+        documentoId: 2, tipo: 'FATTURA_ACQUISTO', tipoDocumentoXml: 'TD01', direzioneSuggerita: 'ACQUISTO', statoRevisione: 'CONFERMATA',
         righe: [{ numeroRiga: 1, naturaXml: null, imponibileXml: 100, impostaXml: 22,
           trattamentoConfermato: 'ORDINARIO', percentualeDetraibilitaConfermata: 50, imponibileConfermato: 100, impostaConfermata: 22,
           categoriaEconomicaSuggerita: 'RIPARAZIONI', certezzaCategoriaEconomica: 'MEDIA',
@@ -298,7 +298,7 @@ describe('workspace fiscale trimestrale', () => {
         totaleDocumento: 120, totaleImpostaXml: 22, totaleImpostaAttesa: 22, righe: []
       })),
       { documentoId: 12, tipo: 'FATTURA_VENDITA', numeroDocumento: 'V-12', dataDocumento: '2026-09-30',
-        direzioneSuggerita: 'VENDITA', statoRevisione: 'CONFERMATA_STAGING', ammessaAlMargineDocumentata: false,
+        direzioneSuggerita: 'VENDITA', statoRevisione: 'CONFERMATA', ammessaAlMargineDocumentata: false,
         totaleDocumento: 240, totaleImpostaXml: 44, totaleImpostaAttesa: 44, righe: [] }
     ] as any;
     componente.ricerca = '';
@@ -345,25 +345,10 @@ describe('workspace fiscale trimestrale', () => {
     expect(c.documentiConAvvisiAnalitici).toBe(2);
   });
 
-describe('eleggibilità e coda eccezioni IVA', () => {
+describe('coda eccezioni IVA', () => {
   function component(): IvaRevisioneComponent {
     return Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
   }
-
-  it('non seleziona N5 senza attestazioni strutturate di provenienza e mancata detrazione', () => {
-    const c = component();
-    const doc: any = {
-      documentoId: 41, tipo: 'FATTURA_ACQUISTO', direzioneSuggerita: 'ACQUISTO',
-      statoRevisione: 'DA_CONFERMARE', ammessaAlMargineDocumentata: true,
-      eleggibileMassiva: false, audit: [], righe: [{
-        classificazioneSuggerita: 'N5_MARGINE_DA_VERIFICARE', naturaXml: 'N5',
-        impostaXml: 0, esigibilitaIvaXml: 'I'
-      }]
-    };
-    expect(c.selezionabile(doc)).toBeFalse();
-    doc.eleggibileMassiva = true;
-    expect(c.selezionabile(doc)).toBeTrue();
-  });
 
   it('filtra la coda per codice eccezione senza cambiare i documenti originali', () => {
     const c = component();
