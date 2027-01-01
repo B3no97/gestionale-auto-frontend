@@ -1,0 +1,215 @@
+<div class="page advanced-tools">
+  <app-page-header heading="Strumenti fiscali avanzati" subtitle="Operazioni puntuali, consultazioni e proposte. Nessun pagamento o invio automatico."></app-page-header>
+  <p class="notice">Le operazioni sono singole e tracciate. Le proposte F24 sono solo anteprime: non pagano e non inviano modelli.</p>
+  <p class="feedback error" *ngIf="errore" role="alert">{{ errore }}</p>
+  <p class="feedback success" *ngIf="messaggio" role="status">{{ messaggio }}</p>
+
+  <section class="panel">
+    <h2>Classificazione IVA del veicolo</h2>
+    <p>Le sei evidenze sono: identità, provenienza, mancata detraibilità, tipologia cedente, riferimento prova e attestazione. Se sono incomplete o incoerenti lo stato resta Da verificare; il salvataggio non promuove automaticamente il veicolo.</p>
+    <div class="form-grid">
+      <label>ID veicolo <input type="number" min="1" [(ngModel)]="autoId" name="autoId"></label>
+      <button type="button" (click)="caricaRegime()" [disabled]="busy || !autoId">Consulta classificazione</button>
+    </div>
+    <div class="form-grid">
+      <label>Provenienza acquisto
+        <select [(ngModel)]="regime.provenienzaAcquisto" name="provenienza">
+          <option value="DA_VERIFICARE">Da verificare</option><option value="PRIVATO">Privato</option>
+          <option value="REGIME_MARGINE">Regime del margine</option><option value="FRANCHIGIA_UE">Franchigia UE</option>
+          <option value="IVA_NON_DETRATTA">IVA non detratta</option><option value="ESENTE_ART_10_27_QUINQUIES">Esente art. 10 / 27-quinquies</option>
+          <option value="ACQUISTO_IVA_DETRAIBILE">Acquisto IVA detraibile</option><option value="IVA_ORDINARIA">IVA ordinaria</option>
+          <option value="INTRACOMUNITARIO">Intracomunitario</option><option value="EXTRA_UE">Extra UE</option><option value="ALTRO">Altro</option>
+        </select>
+      </label>
+      <label>Trattamento IVA
+        <select [(ngModel)]="regime.trattamento" name="trattamento">
+          <option value="DA_VERIFICARE">Da verificare</option><option value="REGIME_MARGINE">Regime del margine</option>
+          <option value="ORDINARIO">Ordinario</option><option value="ESENTE">Esente</option>
+          <option value="NON_IMPONIBILE">Non imponibile</option><option value="FUORI_CAMPO">Fuori campo</option>
+          <option value="REVERSE_CHARGE">Reverse charge</option>
+        </select>
+      </label>
+      <label>Metodo margine <select [(ngModel)]="regime.metodoMargine" name="metodo"><option value="DA_VERIFICARE">Da verificare</option><option value="GLOBALE">Margine globale</option><option value="NON_APPLICABILE">Non applicabile</option></select></label>
+      <label>Stato verifica <select [(ngModel)]="regime.statoVerifica" name="stato"><option value="DA_VERIFICARE">Da verificare</option><option value="VALIDATO">Validato</option></select></label>
+      <label class="check"><input type="checkbox" [(ngModel)]="regime.identitaVeicoloVerificata" name="identita"> Identità del veicolo verificata</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="regime.provenienzaVerificata" name="provVerificata"> Provenienza verificata</label>
+      <label class="check"><input type="checkbox" [(ngModel)]="regime.mancataDetraibilitaDocumentata" name="nonDetraibile"> Mancata detraibilità documentata</label>
+      <label>Tipologia cedente
+        <select [(ngModel)]="regime.tipologiaCedente" name="cedente">
+          <option value="">Da indicare</option>
+          <option value="PRIVATO">Privato</option><option value="CONSUMATORE">Consumatore</option>
+          <option value="PERSONA FISICA">Persona fisica</option>
+          <option value="REGIME MARGINE">Soggetto in regime del margine</option>
+          <option value="RIVENDITORE REGIME MARGINE">Rivenditore in regime del margine</option>
+          <option value="SOGGETTO REGIME MARGINE">Altro soggetto in regime del margine</option>
+          <option value="FRANCHIGIA UE">Soggetto in franchigia UE</option>
+          <option value="SOGGETTO FRANCHIGIA UE">Altro soggetto in franchigia UE</option>
+          <option value="IVA NON DETRATTA">IVA non detratta</option>
+          <option value="SOGGETTO IVA NON DETRATTA">Altro soggetto con IVA non detratta</option>
+          <option value="ESENTE ART 10 27 QUINQUIES">Esente art. 10 / 27-quinquies</option>
+          <option value="SOGGETTO ESENTE">Altro soggetto esente</option>
+        </select>
+      </label>
+      <label>Riferimento prova <input [(ngModel)]="regime.riferimentoProva" name="prova" maxlength="500"></label>
+      <label>Attestazione <input [(ngModel)]="regime.attestazione" name="attestazione" maxlength="1000" placeholder="Indica la provenienza documentata"></label>
+      <label>ID documento di acquisto (facoltativo) <input type="number" min="1" [(ngModel)]="regime.documentoAcquistoId" name="documentoAcquistoId"></label>
+      <label>Riferimento documentale <input [(ngModel)]="regime.riferimentoDocumentale" name="riferimento" maxlength="255"></label>
+      <label class="wide">Note verifica <textarea [(ngModel)]="regime.noteVerifica" name="note" maxlength="4000"></textarea></label>
+    </div>
+    <button type="button" class="primary" (click)="salvaRegime()" [disabled]="busy || !autoId">Salva evidenze</button>
+  </section>
+
+  <section class="panel">
+    <h2>Acconti e prove di pagamento</h2>
+    <div class="form-grid">
+      <label>ID documento <input type="number" min="1" [(ngModel)]="documentoId" name="docId"></label>
+      <label>Data pagamento <input type="date" [(ngModel)]="dataPagamento" name="dataPagamento"></label>
+      <label>Riferimento transazione <input [(ngModel)]="riferimentoTransazione" name="transazione"></label>
+      <label>Prova pagamento (PDF o immagine) <input type="file" accept="application/pdf,image/*" (change)="onProva($event)"></label>
+    </div>
+    <div class="actions">
+      <button type="button" (click)="salvaProva()" [disabled]="busy || !documentoId || !fileProva || !dataPagamento || !riferimentoTransazione.trim()">Carica prova</button>
+      <button type="button" (click)="caricaProve()" [disabled]="busy || !documentoId">Elenca prove</button>
+    </div>
+    <div class="record-list" *ngIf="prove.length">
+      <h3>Prove registrate</h3>
+      <article *ngFor="let prova of prove">
+        <strong>Pagamento del {{ prova['dataPagamento'] }}</strong>
+        <span>Riferimento {{ prova['riferimentoTransazione'] }} · operatore {{ prova['operatore'] || 'non indicato' }}</span>
+        <small>SHA-256 {{ prova['sha256Prova'] }} · caricata il {{ prova['creataIl'] }}</small>
+      </article>
+    </div>
+    <h3>Allocazione acconti TD02 / TD03</h3>
+    <p>Indica la registrazione e la riga dell'acconto e della fattura finale: il server verifica la capienza residua e impedisce il doppio conteggio.</p>
+    <div class="form-grid">
+      <label>ID registrazione acconto <input type="number" min="1" [(ngModel)]="registrazioneAccontoId" name="regAcconto"></label>
+      <label>ID riga acconto <input type="number" min="1" [(ngModel)]="rigaAccontoId" name="rigaAcconto"></label>
+      <label>ID registrazione finale <input type="number" min="1" [(ngModel)]="registrazioneFinaleId" name="regFinale"></label>
+      <label>ID riga finale <input type="number" min="1" [(ngModel)]="rigaFinaleId" name="rigaFinale"></label>
+      <label>ID veicolo <input type="number" min="1" [(ngModel)]="veicoloAccontoId" name="veicoloAcconto"></label>
+      <label>Imponibile <input type="number" min="0" step="0.01" [(ngModel)]="imponibileAcconto" name="imponibile"></label>
+      <label>Imposta <input type="number" min="0" step="0.01" [(ngModel)]="impostaAcconto" name="imposta"></label>
+    </div>
+    <button type="button" (click)="riconciliaAcconto()" [disabled]="busy || !riconciliazioneAccontoValida">Riconcilia acconto</button>
+  </section>
+
+  <section class="panel">
+    <h2>Importazione ZIP riprendibile</h2>
+    <p>Per riprendere un batch interrotto, ripresenta lo stesso archivio ZIP: il server riconosce l'hash e ritenta solo le voci in errore.</p>
+    <label>Archivio ZIP <input type="file" accept=".zip,application/zip" (change)="onZip($event)"></label>
+    <button type="button" (click)="importaZip()" [disabled]="busy || !fileZip">Importa o riprendi ZIP</button>
+    <div class="form-grid">
+      <label>ID batch <input [(ngModel)]="batchId" name="batchId"></label>
+      <button type="button" (click)="caricaZipBatch()" [disabled]="busy || !batchId.trim()">Consulta batch e voci</button>
+    </div>
+    <dl class="batch-summary" *ngIf="batchInfo">
+      <div><dt>Stato batch</dt><dd>{{ batchInfo['stato'] }}</dd></div>
+      <div><dt>Hash archivio</dt><dd>{{ batchInfo['hashArchivio'] }}</dd></div>
+      <div><dt>Voci totali</dt><dd>{{ batchInfo['vociTotali'] }}</dd></div>
+      <div><dt>Completate</dt><dd>{{ batchInfo['completate'] }}</dd></div>
+      <div><dt>Errori</dt><dd>{{ batchInfo['errori'] }}</dd></div>
+      <div><dt>Ignorate</dt><dd>{{ batchInfo['ignorate'] }}</dd></div>
+      <div><dt>Lease fino al</dt><dd>{{ batchInfo['leaseScadeIl'] || 'Nessun lease attivo' }}</dd></div>
+    </dl>
+    <p class="feedback error" *ngIf="batchInfo?.['ultimoErrore'] as ultimoErrore">{{ ultimoErrore }}</p>
+    <div class="record-list" *ngIf="vociBatch.length">
+      <h3>Voci del batch ({{ vociBatch.length }})</h3>
+      <article *ngFor="let voce of vociBatch">
+        <strong>{{ voce['nomeOriginale'] || voce['percorsoEntry'] }}</strong>
+        <span>Stato {{ voce['stato'] }} · tentativi {{ voce['tentativi'] }} · importazione {{ voce['importazioneId'] || 'non creata' }}</span>
+        <small>Entry {{ voce['percorsoEntry'] }} · SHA-256 {{ voce['sha256Entry'] }}</small>
+        <p class="feedback error" *ngIf="voce['errore']">{{ voce['errore'] }}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Audit oggetti non collegati</h2>
+    <p>La scansione produce un report di verifica. Non elimina file né riferimenti.</p>
+    <div class="actions">
+      <button type="button" (click)="scansioneOrfani()" [disabled]="busy">Esegui audit (solo report)</button>
+      <button type="button" (click)="caricaReportOrfani()" [disabled]="busy">Consulta report precedenti</button>
+    </div>
+    <div class="record-list" *ngIf="reportOrfani.length">
+      <article *ngFor="let report of reportOrfani">
+        <strong>Scansione #{{ report['id'] }} · {{ report['creataIl'] }}</strong>
+        <span>Oggetti scansionati {{ report['oggettiScansionati'] }} · riferimenti DB {{ report['riferimentiDb'] }} · candidati orfani {{ report['candidatiOrfani'] }}</span>
+        <p><strong>Cancellazioni eseguite:</strong> {{ report['cancellazioniEseguite'] ? 'Sì' : 'No' }}</p>
+        <ul><li *ngFor="let percorso of report['percorsiCandidati']">{{ percorso }}</li></ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Liquidazioni, rettifiche e differimenti</h2>
+    <div class="form-grid">
+      <label>ID liquidazione <input type="number" [(ngModel)]="liquidazioneId" name="liquidazioneId"></label>
+      <label>Motivo (rettifica e riconciliazione annuale) <input [(ngModel)]="motivo" name="motivo" maxlength="1000"></label>
+    </div>
+    <div class="actions">
+      <button type="button" (click)="rettifiche()" [disabled]="busy || !liquidazioneId">Consulta rettifiche</button>
+      <button type="button" (click)="creaRettifica()" [disabled]="busy || !liquidazioneId || !motivo.trim()">Crea rettifica</button>
+      <button type="button" (click)="differimenti()" [disabled]="busy">Consulta differimenti</button>
+      <button type="button" (click)="creaDifferimento()" [disabled]="busy || !liquidazioneId">Crea differimento</button>
+    </div>
+    <div class="record-list" *ngIf="rettificheElenco.length">
+      <h3>Rettifiche registrate</h3>
+      <article *ngFor="let rettifica of rettificheElenco">
+        <strong>Versione {{ rettifica['versione'] }} · liquidazione #{{ rettifica['liquidazioneId'] }}</strong>
+        <span>Saldo {{ rettifica['saldo'] }} · da versare {{ rettifica['importoDaVersare'] }} · credito riportato {{ rettifica['creditoDaRiportare'] }}</span>
+        <small>{{ rettifica['periodoDal'] }} – {{ rettifica['periodoAl'] }} · {{ rettifica['creataDa'] || rettifica['operatore'] }} · {{ rettifica['creataIl'] }}</small>
+        <p>Motivo: {{ rettifica['motivo'] }}</p>
+      </article>
+    </div>
+    <div class="record-list" *ngIf="differimentiElenco.length">
+      <h3>Differimenti registrati</h3>
+      <article *ngFor="let differimento of differimentiElenco">
+        <strong>{{ differimento['anno'] }} · trimestre {{ differimento['trimestre'] }} · {{ differimento['stato'] }}</strong>
+        <span>Importo periodo {{ differimento['importoPeriodo'] }} · riportato {{ differimento['importoRiportato'] }} · aggregato {{ differimento['importoAggregato'] }} · da versare {{ differimento['importoDaVersare'] }}</span>
+        <small>Tributo {{ differimento['codiceTributo'] }} · scadenza {{ differimento['scadenza'] }} · liquidazione origine #{{ differimento['liquidazioneOrigineId'] }}</small>
+      </article>
+    </div>
+    <h3>Riconciliazione annuale</h3>
+    <div class="form-grid">
+      <label>Anno <input type="number" min="2000" max="2100" [(ngModel)]="anno" name="anno"></label>
+      <label>Saldo dichiarazione <input type="number" min="0" step="0.01" [(ngModel)]="saldoDichiarazione" name="saldo"></label>
+      <label>Interessi (facoltativi) <input type="number" min="0" step="0.01" [(ngModel)]="interessiDichiarazione" name="interessi"></label>
+      <label>Acconto dichiarato <input type="number" min="0" step="0.01" [(ngModel)]="accontoDichiarato" name="acconto"></label>
+      <label>Versamenti periodici dichiarati <input type="number" min="0" step="0.01" [(ngModel)]="versamentiPeriodiciDichiarati" name="versamenti"></label>
+      <label>Riferimento dichiarazione <input [(ngModel)]="riferimentoDichiarazione" name="rifDichiarazione" maxlength="500"></label>
+      <label>Hash SHA-256 dichiarazione <input [(ngModel)]="hashDichiarazione" name="hashDichiarazione" minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}"></label>
+    </div>
+    <button type="button" (click)="riconciliaAnnuale()" [disabled]="busy || !riconciliazioneAnnualeValida">Riconcilia anno</button>
+  </section>
+
+  <section class="panel">
+    <h2>Proposte F24</h2>
+    <p>Le proposte mostrano importi, eventuale maggiorazione dell'1% e scadenze restituite dal server. Non eseguono pagamenti o invii.</p>
+    <div class="form-grid">
+      <label>Anno <input type="number" min="2000" max="2100" [(ngModel)]="anno" name="annoF24"></label>
+      <label>Base di calcolo 6035 <input type="number" min="0" step="0.01" [(ngModel)]="baseCalcolo" name="baseCalcolo"></label>
+      <label>Metodo 6035 <select [(ngModel)]="metodoCalcolo" name="metodoCalcolo"><option value="STORICO">Storico</option><option value="PREVISIONALE">Previsionale</option><option value="ANALITICO">Analitico</option></select></label>
+      <label>Riferimento prova <input [(ngModel)]="riferimentoProvaF24" name="riferimentoProva" maxlength="500"></label>
+      <label>Hash SHA-256 prova <input [(ngModel)]="hashProvaF24" name="hashProva" minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}"></label>
+    </div>
+    <div class="actions">
+      <button type="button" (click)="proposta6035()" [disabled]="busy || !proposta6035Valida">Proponi 6035</button>
+      <button type="button" (click)="proposta6099()" [disabled]="busy || !proposta6099Valida">Proponi 6099</button>
+      <button type="button" (click)="propostaTrimestrale()" [disabled]="busy || !liquidazioneId">Proponi F24 trimestrale</button>
+      <button type="button" (click)="proposteTrimestrali()" [disabled]="busy || !liquidazioneId">Consulta proposte trimestrali</button>
+      <button type="button" (click)="proposteAnnuali()" [disabled]="busy">Consulta proposte annuali</button>
+    </div>
+  </section>
+
+  <section class="panel results" *ngIf="risultati.length">
+    <h2>Esiti delle operazioni</h2>
+    <article *ngFor="let risultato of risultati">
+      <h3>{{ risultato.titolo }}</h3>
+      <dl class="proposal-summary" *ngIf="campiPropostaF24(risultato.dati).length">
+        <div *ngFor="let campo of campiPropostaF24(risultato.dati)"><dt>{{ campo.etichetta }}</dt><dd>{{ campo.valore }}</dd></div>
+      </dl>
+      <details><summary>Dettaglio risposta</summary><pre>{{ risultato.dati | json }}</pre></details>
+    </article>
+  </section>
+  <p class="busy" *ngIf="busy" role="status">Operazione in corso…</p>
+</div>

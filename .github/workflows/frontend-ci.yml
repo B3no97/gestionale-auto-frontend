@@ -24,8 +24,8 @@ jobs:
         run: npm ci
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@v1
-      - name: Run isolated Angular tests
-        run: npm test -- --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.importazione.spec.json --include=src/app/shared/action-dialog/action-dialog.component.spec.ts --include=src/app/shared/action-dialog/action-dialog.service.spec.ts --include=src/app/features/contabilita/contabilita.spec.ts --include=src/app/features/amministrazione/importazione-sicurezza.spec.ts --include=src/app/features/amministrazione/amministrazione.spec.ts --include=src/app/features/amministrazione/atti-manuali.spec.ts --include=src/app/features/amministrazione/automazione-contabile.spec.ts --include=src/app/features/contabilita/causali-gruppi/causali-gruppi.spec.ts --include=src/app/features/iva-revisione/iva-revisione.spec.ts --include=src/app/features/iva/iva.spec.ts --include=src/app/features/fiscale/periodo-fiscale.service.spec.ts --include=src/app/app.routes.spec.ts
+      - name: Run complete Angular unit suite
+        run: npm test -- --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.spec.json
       - name: Guard against native dialogs in fiscal and document flows
         run: |
           if grep -RInE 'window\.(prompt|confirm|alert)|(^|[^[:alnum:]_.])(prompt|confirm|alert)[[:space:]]*\(' src/app/features/amministrazione src/app/features/iva src/app/features/contabilita src/app/features/gestionale; then

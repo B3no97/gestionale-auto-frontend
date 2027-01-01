@@ -87,3 +87,7 @@ td small { display: block; margin-top: 3px; color: var(--muted); }
 .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin: 12px 0; }
 .pagination span { color: var(--muted); font-size: 12px; }
 @media (max-width: 720px) { .f24-filters { grid-template-columns: 1fr; } .pagination { justify-content: space-between; flex-wrap: wrap; } }
+
+.advanced-tools-link { margin: 10px 0 0; text-align: right; }
+.advanced-tools-link a { color: var(--primary); font-size: 13px; font-weight: 750; text-decoration: none; }
+.advanced-tools-link a:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }

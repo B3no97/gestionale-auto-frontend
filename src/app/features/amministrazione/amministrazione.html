@@ -17,6 +17,18 @@
   <div class="notice" role="note">
     I dati di questa sezione sono autonomi: non vengono importati né sincronizzati automaticamente con Parco Auto e Movimenti.
   </div>
+  <section class="workflow-panel" aria-labelledby="workflow-title">
+    <div class="section-heading">
+      <div><h2 id="workflow-title">Ciclo amministrativo</h2><p>Avanza dal documento alla registrazione, mantenendo sotto controllo gli stati effettivi.</p></div>
+    </div>
+    <ol class="workflow-steps">
+      <li><a routerLink="/admin/amministrazione/documenti"><span class="step-number">1</span><span><strong>Documenti</strong><small>{{ conteggiStatiSemplificati.daConfermare }} da confermare · {{ conteggiStatiSemplificati.errore }} errori</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/fiscale/revisione-fatture"><span class="step-number">2</span><span><strong>Revisione IVA</strong><small>{{ conteggiStatiSemplificati.ivaDaConfermare }} da verificare · {{ conteggiStatiSemplificati.ivaConfermata }} confermate</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/fiscale/registri"><span class="step-number">3</span><span><strong>Registri fiscali</strong><small>Ordinario e margine globale</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/fiscale/liquidazione"><span class="step-number">4</span><span><strong>Liquidazione IVA</strong><small>Prospetti e verifiche del periodo</small></span><span aria-hidden="true">→</span></a></li>
+      <li><a routerLink="/admin/contabilita/prima-nota"><span class="step-number">5</span><span><strong>Prima nota</strong><small>Scritture e quadrature contabili</small></span><span aria-hidden="true">→</span></a></li>
+    </ol>
+  </section>
   <section class="simple-status" aria-label="Stati documentali">
     <div><strong>{{ conteggiStatiSemplificati.daConfermare }}</strong><span>Da confermare</span></div>
     <div><strong>{{ conteggiStatiSemplificati.documentoConfermato }}</strong><span>Documento confermato</span></div>
@@ -215,6 +227,10 @@
             <label>Motivazione classificazione IVA (obbligatoria per righe non-N5)
               <textarea name="decisioneIvaMotivo" [(ngModel)]="decisioneIvaMotivo" rows="2" maxlength="1000"></textarea>
             </label>
+            <div class="form-grid">
+              <label>Data ricezione <input type="date" name="dataRicezione" [(ngModel)]="dataRicezione"></label>
+              <label>Data competenza detrazione <input type="date" name="dataCompetenzaDetrazione" [(ngModel)]="dataCompetenzaDetrazione"></label>
+            </div>
             <section class="notice warning" *ngIf="contieneRigheN5">
               <h4>Verifica documentale N5 — obbligatoria se si conferma il margine</h4>
               <label>Veicolo già presente in VECTO (ID)<input name="n5VeicoloId" [(ngModel)]="n5VeicoloId"></label>
@@ -224,6 +240,7 @@
               <label>Motivazione verifica N5<textarea name="n5Motivo" [(ngModel)]="n5Motivo" maxlength="1000"></textarea></label>
               <label><input type="checkbox" name="n5ProvenienzaVerificata" [(ngModel)]="n5ProvenienzaVerificata"> Provenienza verificata</label>
               <label><input type="checkbox" name="n5MancataDetrazioneDocumentata" [(ngModel)]="n5MancataDetrazioneDocumentata"> Mancata detrazione IVA a monte documentata</label>
+              <p class="helper">La prevalidazione N5 del documento non sostituisce le sei evidenze del regime IVA del veicolo. Per verificarle e registrarle apri <a routerLink="/admin/fiscale/strumenti-avanzati">Strumenti fiscali avanzati</a>.</p>
             </section>
             <div class="table-wrap" *ngIf="anteprimaImportazione?.riepiloghiIva?.length">
               <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th></tr></thead>

@@ -19,6 +19,8 @@ import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { dataIso, Simulazione } from '../economia.models';
+import { revisioneCorrisponde } from '../dashboard/dashboard-calcoli';
+import { leggiFiltroRevisione, parametriRimozioneFiltroRevisione } from './revisioni-filter';
 import { avvisiVendita, dataFutura, erroriVendita, targaDuplicata, targaFormatoItaliano } from './validazioni';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -135,6 +137,8 @@ export class InventarioComponent implements OnInit {
   readonly ordine = signal<'recenti' | 'giacenza' | 'nome' | 'margine'>('recenti');
   /** Filtro da drilldown (dashboard/report): solo auto acquistate entro questa data. */
   readonly acquistoEntro = signal<Date | null>(null);
+  readonly revisioneFiltro = signal<'scadute' | 'in-scadenza' | null>(null);
+  readonly revisioneEntroGiorni = signal(30);
   readonly senzaCostoAcquisto = signal(false);
   readonly soloQualitaDati = signal(false);
 
@@ -194,12 +198,19 @@ export class InventarioComponent implements OnInit {
 
   readonly righe = computed(() => {
     const filtro = this.filtro(), testo = this.ricerca().toLowerCase().trim(), limite = this.acquistoEntro();
-    const righe = this.tutte().filter(r =>
+    const revisioneFiltro = this.revisioneFiltro();
+    const oggi = new Date();
+    const righe = this.tutte().filter(r => {
+      const revisioneValida = !revisioneFiltro || revisioneCorrisponde(
+        r.auto.stato, r.auto.dataScadenzaRevisione, revisioneFiltro, oggi, this.revisioneEntroGiorni()
+      );
+      return revisioneValida &&
       (filtro === 'tutte' || (filtro === 'verificare' ? daVerificare(r) : r.auto.stato === filtro)) &&
       (!limite || new Date(r.auto.dataAcquisto + 'T00:00:00') <= limite) &&
       (!this.senzaCostoAcquisto() || (r.costoAcquisto ?? 0) <= 0) &&
       (!this.soloQualitaDati() || r.qualitaDati) &&
-      (!testo || `${r.auto.marca} ${r.auto.modello} ${r.auto.targa}`.toLowerCase().includes(testo)));
+      (!testo || `${r.auto.marca} ${r.auto.modello} ${r.auto.targa}`.toLowerCase().includes(testo));
+    });
     const perData = (a: Riga, b: Riga) => b.auto.dataAcquisto.localeCompare(a.auto.dataAcquisto);
     switch (this.ordine()) {
       case 'nome': return righe.sort((a, b) => `${a.auto.marca} ${a.auto.modello}`.localeCompare(`${b.auto.marca} ${b.auto.modello}`));
@@ -332,8 +343,20 @@ export class InventarioComponent implements OnInit {
       const d = new Date(max + 'T23:59:59');
       if (!isNaN(d.getTime())) this.acquistoEntro.set(d);
     }
+    const filtroRevisione = leggiFiltroRevisione(q);
+    this.revisioneFiltro.set(filtroRevisione.revisione);
+    this.revisioneEntroGiorni.set(filtroRevisione.entroGiorni);
     this.senzaCostoAcquisto.set(q.get('senzaCostoAcquisto') === 'true');
     this.soloQualitaDati.set(q.get('qualitaDati') === 'true');
+  }
+
+  rimuoviFiltroRevisione(): void {
+    this.revisioneFiltro.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: parametriRimozioneFiltroRevisione(),
+      queryParamsHandling: 'merge'
+    });
   }
 
   // ========== GESTIONE MODAL AUTO ==========

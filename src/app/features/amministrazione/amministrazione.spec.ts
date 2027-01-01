@@ -6,21 +6,40 @@ import { of } from 'rxjs';
 import { AmministrazioneComponent } from './amministrazione';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
-describe('Amministrazione - conferma massiva importazioni', () => {
+describe('Amministrazione - flussi documentali', () => {
+  it('conferma una fattura con documento e IVA nella stessa operazione', async () => {
+    const component = Object.create(AmministrazioneComponent.prototype) as AmministrazioneComponent;
+    component.anteprimaImportazione = { formato: 'XML_FATTURAPA' } as any;
+    component.nuovoDocumento = { tipo: 'FATTURA_ACQUISTO', dataDocumento: '2027-01-01' } as any;
+    component.importazioneIdAttiva = 17;
+    const unificata = spyOn(component, 'confermaFatturaUnificata').and.resolveTo();
+    const soloDocumento = spyOn(component, 'confermaSoloDocumento').and.resolveTo();
+
+    await component.confermaImportazione();
+
+    expect(unificata).toHaveBeenCalled();
+    expect(soloDocumento).not.toHaveBeenCalled();
+  });
+
+  it('mantiene la conferma separata per gli atti manuali e gli altri documenti', async () => {
+    const component = Object.create(AmministrazioneComponent.prototype) as AmministrazioneComponent;
+    component.anteprimaImportazione = { formato: 'PDF_ATTO_PRIVATO' } as any;
+    component.nuovoDocumento = { tipo: 'ATTO_ACQUISTO', dataDocumento: '2027-01-01' } as any;
+    component.importazioneIdAttiva = 18;
+    const unificata = spyOn(component, 'confermaFatturaUnificata').and.resolveTo();
+    const soloDocumento = spyOn(component, 'confermaSoloDocumento').and.resolveTo();
+
+    await component.confermaImportazione();
+
+    expect(soloDocumento).toHaveBeenCalled();
+    expect(unificata).not.toHaveBeenCalled();
+  });
+
   let component: AmministrazioneComponent;
   let fixture: ComponentFixture<AmministrazioneComponent>;
   let actionDialog: jasmine.SpyObj<ActionDialogService>;
 
-  const riepilogo = {
-    selezionati: 2, validi: 1, bloccati: 1, duplicati: 0,
-    acquisto: 1, vendita: 0, daVerificare: 1, anomalie: 0,
-    elementi: [
-      { id: 12, nomeOriginale: 'acquisto.xml', direzione: 'ACQUISTO', esito: 'VALIDO',
-        confermabile: true, motivi: [], avvisi: ['Controllare la data'] },
-      { id: 13, nomeOriginale: 'incerto.xml', direzione: 'DA_VERIFICARE', esito: 'BLOCCATO',
-        confermabile: false, motivi: ['Direzione non riconosciuta'], avvisi: [] }
-    ]
-  };
+
 
   beforeEach(async () => {
     actionDialog = jasmine.createSpyObj<ActionDialogService>('ActionDialogService', ['open']);
@@ -32,8 +51,6 @@ describe('Amministrazione - conferma massiva importazioni', () => {
 
     fixture = TestBed.createComponent(AmministrazioneComponent);
     component = fixture.componentInstance;
-    component.selezionatiMassivi = new Set([12, 13]);
-    component.riepilogoMassivo = riepilogo;
   });
 
 
@@ -106,6 +123,8 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     component.direzioneDocumento = 'ACQUISTO';
     component.decisioneIvaClassificazioni = ['FUORI_CAMPO'];
     component.decisioneIvaMotivo = 'Operazione fuori campo verificata';
+    component.dataRicezione = '2026-12-02';
+    component.dataCompetenzaDetrazione = '2026-12-01';
     component.bozzaFatturaVersione = 1;
     component.bozzaFatturaDirty = false;
     spyOn(component, 'caricaTutto').and.resolveTo();
@@ -123,7 +142,7 @@ describe('Amministrazione - conferma massiva importazioni', () => {
     expect(post.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ versioneAttesa: 1,
       decisioneIva: jasmine.objectContaining({ direzione: 'ACQUISTO', righe: jasmine.arrayContaining([
         jasmine.objectContaining({ classificazione: 'FUORI_CAMPO', imponibileConfermato: 100 })
-      ]) }) }));
+      ]), dataRicezione: '2026-12-02', dataCompetenzaDetrazione: '2026-12-01' }) }));
   });
 
   it('dopo la conferma marca la fattura corrente e apre la successiva pronta', async () => {

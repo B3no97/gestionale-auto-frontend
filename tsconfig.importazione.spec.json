@@ -17,7 +17,11 @@
     "src/app/features/fiscale/periodo-fiscale.service.spec.ts",
     "src/app/app.routes.spec.ts",
     "src/app/features/glossario/glossario.spec.ts",
-    "src/app/features/gestionale/dashboard/dashboard.spec.ts"
+    "src/app/features/gestionale/dashboard/dashboard.spec.ts",
+    "src/app/features/gestionale/dashboard/dashboard-calcoli.spec.ts",
+    "src/app/features/gestionale/inventario/revisioni-filter.spec.ts",
+    "src/app/features/iva/iva-avanzata.service.spec.ts",
+    "src/app/features/iva/strumenti-avanzati.spec.ts"
   ],
   "include": []
 }

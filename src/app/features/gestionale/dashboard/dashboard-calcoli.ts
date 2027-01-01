@@ -43,6 +43,22 @@ export interface DatiDashboard {
 
 const GIORNO = 86_400_000;
 
+export type FiltroRevisione = 'scadute' | 'in-scadenza';
+
+export function revisioneCorrisponde(
+  stato: string, dataScadenza: string | null | undefined, filtro: FiltroRevisione,
+  oggi: Date = new Date(), entroGiorni = 30
+): boolean {
+  if (stato !== 'Disponibile' || !dataScadenza) return false;
+  const data = new Date(dataScadenza + 'T00:00:00');
+  if (Number.isNaN(data.getTime())) return false;
+  const inizio = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+  if (filtro === 'scadute') return data < inizio;
+  const fine = new Date(inizio);
+  fine.setDate(fine.getDate() + entroGiorni);
+  return data >= inizio && data <= fine;
+}
+
 export function giorniTra(da: string | Date, a: Date): number {
   return Math.floor((a.getTime() - new Date(da).getTime()) / GIORNO);
 }
@@ -75,10 +91,10 @@ export function calcolaDashboard(
   const ferme180 = stock.filter(a => giorni(a) > 180);
   const fineOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), 23, 59, 59, 999);
   const inizioOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
-  const revisioni = auto.filter(a => a.stato === 'Disponibile' && a.dataScadenzaRevisione)
-    .map(a => new Date(a.dataScadenzaRevisione! + 'T00:00:00'));
-  const revisioniScadute = revisioni.filter(d => d < inizioOggi).length;
-  const revisioniEntro30 = revisioni.filter(d => d >= inizioOggi && d <= new Date(inizioOggi.getTime() + 30 * GIORNO)).length;
+  const revisioniScadute = auto.filter(a =>
+    revisioneCorrisponde(a.stato, a.dataScadenzaRevisione, 'scadute', oggi)).length;
+  const revisioniEntro30 = auto.filter(a =>
+    revisioneCorrisponde(a.stato, a.dataScadenzaRevisione, 'in-scadenza', oggi, 30)).length;
   const chiaveMese = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}`;
 
   // ---- azioni prioritarie ----
