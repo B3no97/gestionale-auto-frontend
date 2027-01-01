@@ -159,16 +159,6 @@ interface AnteprimaZipRiepilogo {
   documentiAnalizzati: number; errori: number;
 }
 
-interface RiepilogoMassivo {
-  selezionati: number; validi: number; bloccati: number; duplicati: number;
-  acquisto: number; vendita: number; daVerificare: number; anomalie: number;
-  elementi: { id: number; nomeOriginale: string; direzione: string; esito: string;
-    confermabile: boolean; motivi: string[]; avvisi: string[] }[];
-}
-interface EsitoMassivo {
-  richiesti: number; registrati: number; giaRegistrati: number; bloccati: number; errori: number;
-  elementi: { id: number; esito: string; documentoId: number | null; motivazione: string }[];
-}
 interface DownloadUrlAllegato {
   url: string;
   expiresInSeconds: number;
@@ -656,16 +646,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   n5MancataDetrazioneDocumentata = false;
   n5RiferimentoProva = '';
   originiCampo: Record<string, string> = {};
-  selezionatiMassivi = new Set<number>();
-  riepilogoMassivo: RiepilogoMassivo | null = null;
-  esitoMassivo: EsitoMassivo | null = null;
-  confermaMassivaInCorso = false;
-  confermaMassivaAperta = false;
   private elementoFocusPrecedente: HTMLElement | null = null;
-  @ViewChild('confermaMassivaAnnulla') private pulsanteAnnullaMassivo?: ElementRef<HTMLButtonElement>;
-  @ViewChild('confermaMassivaDialog') private dialogoMassivo?: ElementRef<HTMLElement>;
-  progressoMassivo = 0;
-  totaleMassivo = 0;
 
   documentiSelezionatiArchiviazione = new Set<number>();
   anteprimaArchiviazione: AnteprimaArchiviazioneDocumenti | null = null;
@@ -1086,153 +1067,6 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       }
     } finally {
       this.analisiInCorso = false;
-    }
-  }
-
-  isSelezionatoMassivo(id?: number): boolean { return !!id && this.selezionatiMassivi.has(id); }
-
-  impostaSelezioneMassiva(id: number | undefined, selezionato: boolean): void {
-    if (!id || this.confermaMassivaInCorso) return;
-    if (selezionato) this.selezionatiMassivi.add(id); else this.selezionatiMassivi.delete(id);
-    this.riepilogoMassivo = null;
-    this.esitoMassivo = null;
-  }
-
-  async riepilogaSelezioneMassiva(selezionaValidi = false): Promise<void> {
-    const ids = selezionaValidi ? this.codaImportazioni.filter(x => x.stato === 'PRONTO' && x.id).map(x => x.id!) :
-      Array.from(this.selezionatiMassivi);
-    if (!selezionaValidi && ids.length === 0) { this.errore = 'Seleziona almeno un documento.'; return; }
-    try {
-      const riepilogo = await firstValueFrom(this.http.post<RiepilogoMassivo>(
-        this.baseUrl + '/importazioni/riepilogo-massivo', { ids }
-      ));
-      this.riepilogoMassivo = riepilogo;
-      this.esitoMassivo = null;
-      if (selezionaValidi) {
-        this.selezionatiMassivi = new Set(riepilogo.elementi.filter(x => x.confermabile).map(x => x.id));
-      }
-    } catch {
-      this.errore = 'Non è stato possibile calcolare il riepilogo della conferma massiva.';
-    }
-  }
-
-  confermaSelezionatiMassivo(): void {
-    if (this.confermaMassivaInCorso || !this.riepilogoMassivo || this.selezionatiMassivi.size === 0 ||
-        this.riepilogoMassivo.validi === 0) return;
-    this.elementoFocusPrecedente = document.activeElement instanceof HTMLElement
-      ? document.activeElement : null;
-    this.confermaMassivaAperta = true;
-    queueMicrotask(() => this.pulsanteAnnullaMassivo?.nativeElement.focus());
-  }
-
-  annullaConfermaMassiva(): void {
-    if (this.confermaMassivaInCorso || !this.confermaMassivaAperta) return;
-    this.confermaMassivaAperta = false;
-    this.ripristinaFocusConfermaMassiva();
-  }
-
-  private ripristinaFocusConfermaMassiva(): void {
-    queueMicrotask(() => {
-      if (this.elementoFocusPrecedente?.isConnected) this.elementoFocusPrecedente.focus();
-      else (document.querySelector('.import-queue') as HTMLElement | null)?.focus();
-    });
-  }
-
-  gestisciTastieraConfermaMassiva(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.annullaConfermaMassiva();
-      return;
-    }
-    if (event.key !== 'Tab' || !this.dialogoMassivo) return;
-    const focusabili = Array.from(this.dialogoMassivo.nativeElement.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    ));
-    if (!focusabili.length) return;
-    const primo = focusabili[0];
-    const ultimo = focusabili[focusabili.length - 1];
-    if (event.shiftKey && document.activeElement === primo) {
-      event.preventDefault();
-      ultimo.focus();
-    } else if (!event.shiftKey && document.activeElement === ultimo) {
-      event.preventDefault();
-      primo.focus();
-    }
-  }
-
-  async eseguiConfermaMassiva(): Promise<void> {
-    if (this.confermaMassivaInCorso || !this.confermaMassivaAperta ||
-        !this.riepilogoMassivo || this.selezionatiMassivi.size === 0) return;
-    const ids = Array.from(this.selezionatiMassivi);
-    const elementi: any[] = [];
-    for (const id of ids) {
-      const item = this.codaImportazioni.find(x => x.id === id && x.stato === 'PRONTO');
-      const preview = item?.preview;
-      if (!item || !preview) continue;
-      const fields = preview.campiDocumento || {};
-      const direzione = fields['direzioneSuggerita'];
-      const tipo = preview.tipoSuggerito;
-      if ((direzione !== 'ACQUISTO' && direzione !== 'VENDITA') ||
-          (tipo !== 'FATTURA_ACQUISTO' && tipo !== 'FATTURA_VENDITA')) continue;
-      const imponibile = sommaImportiEstratti(preview.riepiloghiIva, 'imponibile');
-      const imposta = sommaImportiEstratti(preview.riepiloghiIva, 'imposta');
-      const totale = parseImportoEstratto(fields['importoTotaleDocumento']);
-      const dataDocumento = this.dataIso(fields['data']);
-      if (imponibile === null || imposta === null || totale === null || !dataDocumento) continue;
-      const documento = {
-        tipo, stato: 'BOZZA', numeroDocumento: fields['numero'] || null, dataDocumento,
-        dataScadenza: this.dataIso(fields['primaScadenzaPagamento']) || null,
-        anagraficaId: null, imponibile, imposta, totale,
-        valuta: fields['divisa'] || 'EUR', descrizione: fields['causale'] || 'Importazione massiva'
-      };
-      const snapshot = { ...preview, direzioneConfermata: direzione, verificatoDallUtenteIl: new Date().toISOString() };
-      elementi.push({ id, conferma: { documento, datiEstratti: JSON.stringify(snapshot) } });
-    }
-    if (!elementi.length) { this.errore = 'Nessun elemento selezionato contiene direzione e dati economici completi. Nessun documento è stato registrato.'; return; }
-    this.confermaMassivaInCorso = true;
-    this.errore = '';
-    this.progressoMassivo = 0;
-    this.totaleMassivo = elementi.length;
-    let aggregato: EsitoMassivo = { richiesti: elementi.length, registrati: 0, giaRegistrati: 0,
-      bloccati: 0, errori: 0, elementi: [] };
-    this.esitoMassivo = aggregato;
-    try {
-      const dimensioneBlocco = 5;
-      for (let offset = 0; offset < elementi.length; offset += dimensioneBlocco) {
-        const blocco = elementi.slice(offset, offset + dimensioneBlocco);
-        const parziale = await firstValueFrom(this.http.post<EsitoMassivo>(
-          this.baseUrl + '/importazioni/conferma-massiva', { elementi: blocco }
-        ));
-        aggregato = {
-          richiesti: aggregato.richiesti,
-          registrati: aggregato.registrati + parziale.registrati,
-          giaRegistrati: aggregato.giaRegistrati + parziale.giaRegistrati,
-          bloccati: aggregato.bloccati + parziale.bloccati,
-          errori: aggregato.errori + parziale.errori,
-          elementi: [...aggregato.elementi, ...parziale.elementi]
-        };
-        this.esitoMassivo = aggregato;
-        this.progressoMassivo = Math.min(elementi.length, offset + blocco.length);
-      }
-      await this.caricaTutto();
-      await this.caricaCodaImportazioni();
-      this.periodoFiscale.notificaModificaDati();
-      this.selezionatiMassivi.clear();
-      this.riepilogoMassivo = null;
-      this.mostraSuccesso('Conferma massiva conclusa: ' + aggregato.registrati + ' registrati, ' +
-        aggregato.bloccati + ' bloccati, ' + aggregato.errori + ' errori.');
-    } catch {
-      this.errore = 'Elaborazione interrotta dopo ' + this.progressoMassivo +
-        ' elementi su ' + this.totaleMassivo + '. Gli esiti parziali sono conservati: aggiorna la coda e riprova; gli elementi già registrati non verranno duplicati.';
-      await this.caricaTutto();
-      await this.caricaCodaImportazioni();
-      this.periodoFiscale.notificaModificaDati();
-      this.selezionatiMassivi.clear();
-      this.riepilogoMassivo = null;
-    } finally {
-      this.confermaMassivaInCorso = false;
-      this.confermaMassivaAperta = false;
-      this.ripristinaFocusConfermaMassiva();
     }
   }
 
