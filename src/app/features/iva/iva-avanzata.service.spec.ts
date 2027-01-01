@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { IvaAvanzataService, normalizzaStatoVerificaMargine, RegimeVeicoloPayload } from './iva-avanzata.service';
+import { IvaAvanzataService, evidenzeMargineCoerenti, normalizzaStatoVerificaMargine, RegimeVeicoloPayload } from './iva-avanzata.service';
 import { environment } from '../../../environments/environment';
 
 describe('IvaAvanzataService', () => {
@@ -26,6 +26,34 @@ describe('IvaAvanzataService', () => {
     expect(normalizzaStatoVerificaMargine(value)).toBe('DA_VERIFICARE');
     value.attestazione = 'Dichiarazione acquisita';
     expect(normalizzaStatoVerificaMargine(value)).toBe('VALIDATO');
+  });
+
+  it('non promuove automaticamente evidenze complete e blocca combinazioni incoerenti', () => {
+    const value: RegimeVeicoloPayload = {
+      provenienzaAcquisto: 'PRIVATO', trattamento: 'REGIME_MARGINE', metodoMargine: 'GLOBALE',
+      statoVerifica: 'DA_VERIFICARE', identitaVeicoloVerificata: true, provenienzaVerificata: true,
+      mancataDetraibilitaDocumentata: true, tipologiaCedente: 'Privato',
+      riferimentoProva: 'Atto 1', attestazione: 'Acquisto da privato documentato'
+    };
+    expect(evidenzeMargineCoerenti(value)).toBeTrue();
+    expect(normalizzaStatoVerificaMargine(value)).toBe('DA_VERIFICARE');
+    value.statoVerifica = 'VALIDATO';
+    expect(normalizzaStatoVerificaMargine(value)).toBe('VALIDATO');
+    value.tipologiaCedente = 'Rivenditore regime margine';
+    expect(evidenzeMargineCoerenti(value)).toBeFalse();
+    expect(normalizzaStatoVerificaMargine(value)).toBe('DA_VERIFICARE');
+  });
+
+  it('riusa la chiave idempotente per lo stesso payload e ne genera una nuova se cambia', async () => {
+    const first = await service.chiaveIdempotenza('test-payload', { importo: 100, motivo: 'A' });
+    const retry = await service.chiaveIdempotenza('test-payload', { motivo: 'A', importo: 100 });
+    const changed = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    service.consumaChiaveIdempotenza('test-payload');
+    const retryChanged = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
+    expect(retryChanged).not.toBe(changed);
+    service.consumaChiaveIdempotenza('test-payload');
   });
 
   it('conferma una fattura singola con le due date opzionali', () => {
@@ -73,4 +101,102 @@ describe('IvaAvanzataService', () => {
       .toBe('Chiave già usata con dati diversi');
     expect(service.messaggioErrore({ status: 409, error: {} })).toContain('conflitto');
   });
+
+  it('allinea GET e PUT della classificazione veicolo', () => {
+    service.getRegimeVeicolo(12).subscribe();
+    const get = http.expectOne(environment.apiUrl + '/iva/veicoli/12/regime');
+    expect(get.request.method).toBe('GET');
+    get.flush({ autoId: 12, statoVerifica: 'DA_VERIFICARE' });
+    const payload: RegimeVeicoloPayload = {
+      provenienzaAcquisto: 'PRIVATO', trattamento: 'REGIME_MARGINE', metodoMargine: 'GLOBALE',
+      statoVerifica: 'DA_VERIFICARE', identitaVeicoloVerificata: false,
+      provenienzaVerificata: false, mancataDetraibilitaDocumentata: false
+    };
+    service.salvaRegimeVeicolo(12, payload).subscribe();
+    const put = http.expectOne(environment.apiUrl + '/iva/veicoli/12/regime');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual(payload);
+    put.flush({ ...payload, autoId: 12, validatoIl: null });
+  });
+
+  it('consulta le prove di pagamento e le rettifiche', () => {
+    service.provePagamento(7).subscribe();
+    const prove = http.expectOne(environment.apiUrl + '/iva/acconti/documenti/7/prove-pagamento');
+    expect(prove.request.method).toBe('GET');
+    prove.flush([]);
+    service.rettifiche(9).subscribe();
+    const rettifiche = http.expectOne(environment.apiUrl + '/iva/liquidazioni-periodiche/9/rettifiche');
+    expect(rettifiche.request.method).toBe('GET');
+    rettifiche.flush([]);
+    service.differimenti().subscribe();
+    const differimenti = http.expectOne(environment.apiUrl + '/iva/differimenti');
+    expect(differimenti.request.method).toBe('GET');
+    differimenti.flush([]);
+  });
+
+  it('invia le azioni IVA con chiave e consulta le proposte trimestrali e annuali', () => {
+    const key = 'key-contract';
+    service.creaRettifica(9, 'Motivo verificato', key).subscribe();
+    const rettifica = http.expectOne(environment.apiUrl + '/iva/liquidazioni-periodiche/9/rettifiche');
+    expect(rettifica.request.method).toBe('POST');
+    expect(rettifica.request.body).toEqual({ motivo: 'Motivo verificato' });
+    expect(rettifica.request.headers.get('Idempotency-Key')).toBe(key);
+    rettifica.flush({});
+    service.creaDifferimento(9, key).subscribe();
+    const differimento = http.expectOne(environment.apiUrl + '/iva/liquidazioni-periodiche/9/differimento');
+    expect(differimento.request.method).toBe('POST');
+    expect(differimento.request.headers.get('Idempotency-Key')).toBe(key);
+    differimento.flush({});
+    service.riconciliazioneAnnuale({ anno: 2026, motivo: 'Dichiarazione' }, key).subscribe();
+    const annuale = http.expectOne(environment.apiUrl + '/iva/riconciliazioni-annuali');
+    expect(annuale.request.method).toBe('POST');
+    expect(annuale.request.headers.get('Idempotency-Key')).toBe(key);
+    annuale.flush({});
+    service.propostaF246035({ annoRiferimento: 2026, metodoCalcolo: 'STORICO', baseCalcolo: 100 }, key).subscribe();
+    const f6035 = http.expectOne(environment.apiUrl + '/iva/f24/6035/proposta');
+    expect(f6035.request.headers.get('Idempotency-Key')).toBe(key);
+    f6035.flush({});
+    service.propostaF246099(2026, key).subscribe();
+    const f6099 = http.expectOne(environment.apiUrl + '/iva/riconciliazioni-annuali/2026/f24-6099');
+    expect(f6099.request.headers.get('Idempotency-Key')).toBe(key);
+    f6099.flush({});
+    service.propostaF24Trimestrale(9, key).subscribe();
+    const trimestrale = http.expectOne(environment.apiUrl + '/iva/liquidazioni-periodiche/9/f24-proposta');
+    expect(trimestrale.request.headers.get('Idempotency-Key')).toBe(key);
+    trimestrale.flush({});
+    service.proposteF24Trimestrali(9).subscribe();
+    const getTrimestrali = http.expectOne(environment.apiUrl + '/iva/liquidazioni-periodiche/9/f24-proposte');
+    expect(getTrimestrali.request.method).toBe('GET');
+    getTrimestrali.flush([]);
+    service.proposteF24Annuali(2026).subscribe();
+    const getAnnuali = http.expectOne(environment.apiUrl + '/iva/riconciliazioni-annuali/2026/f24-proposte');
+    expect(getAnnuali.request.method).toBe('GET');
+    getAnnuali.flush([]);
+  });
+
+  it('allinea upload e consultazione del batch ZIP e scansione orfani dry-run', () => {
+    const file = new File(['zip'], 'fatture.zip', { type: 'application/zip' });
+    service.importaZipBatch(file).subscribe();
+    const upload = http.expectOne(environment.apiUrl + '/amministrazione/importazioni/zip-batch');
+    expect(upload.request.method).toBe('POST');
+    expect(upload.request.body instanceof FormData).toBeTrue();
+    upload.flush({ batchId: 'batch-1', hashArchivio: 'sha256', stato: 'IN_CORSO' }, { status: 202, statusText: 'Accepted' });
+    service.zipBatch('batch-1').subscribe();
+    const batch = http.expectOne(environment.apiUrl + '/amministrazione/importazioni/zip-batch/batch-1');
+    expect(batch.request.method).toBe('GET');
+    batch.flush({ batchId: 'batch-1', stato: 'IN_CORSO' });
+    service.zipBatchVoci('batch-1').subscribe();
+    const voci = http.expectOne(environment.apiUrl + '/amministrazione/importazioni/zip-batch/batch-1/voci');
+    expect(voci.request.method).toBe('GET');
+    voci.flush([]);
+    service.scansioneOrfani().subscribe();
+    const scan = http.expectOne(environment.apiUrl + '/amministrazione/importazioni/zip-orphan-scan');
+    expect(scan.request.method).toBe('POST');
+    scan.flush({ cancellazioniEseguite: false });
+    service.reportScansioniOrfani().subscribe();
+    const reports = http.expectOne(environment.apiUrl + '/amministrazione/importazioni/zip-orphan-scan');
+    expect(reports.request.method).toBe('GET');
+    reports.flush([]);
+  });
+
 });
