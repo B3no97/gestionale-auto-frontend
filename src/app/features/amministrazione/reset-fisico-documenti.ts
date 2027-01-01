@@ -83,6 +83,8 @@ export class ResetFisicoDocumentiComponent {
     this.errore = '';
     this.preview = null;
     this.backupSha256 = '';
+    this.backupScaricatoHash = '';
+    this.backupCompleto = false;
     this.conferma = '';
     this.caricamentoBackup = true;
     try {
