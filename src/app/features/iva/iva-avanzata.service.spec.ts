@@ -36,6 +36,13 @@ describe('IvaAvanzataService', () => {
     req.flush({ id: 2 }, { status: 201, statusText: 'Created' });
   });
 
+  it('rende leggibili capienza e doppia allocazione', () => {
+    expect(service.messaggioErrore({ status: 409, error: { code: 'ACCONTO_CAPACITA_SUPERATA' } }))
+      .toContain('capienza residua');
+    expect(service.messaggioErrore({ status: 409, error: { code: 'ALLOCAZIONE_DUPLICATA' } }))
+      .toContain('doppio conteggio');
+  });
+
   it('rende leggibili i conflitti 409', () => {
     expect(service.messaggioErrore({ status: 409, error: { message: 'Chiave già usata con dati diversi' } }))
       .toBe('Chiave già usata con dati diversi');
