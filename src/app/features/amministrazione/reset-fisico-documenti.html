@@ -5,7 +5,7 @@
       <h1>Reset fisico documenti</h1>
       <p>Backup verificabile e reset completo dei dati documentali, fiscali e delle relative tracce operative; veicoli e anagrafiche restano.</p>
     </div>
-    <button type="button" class="secondary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview">
+    <button type="button" class="secondary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview || !backupSha256">
       {{ caricamentoPreview ? 'Lettura inventario…' : 'Aggiorna anteprima' }}
     </button>
   </header>
@@ -23,7 +23,7 @@
       <button type="button" class="secondary" (click)="scaricaBackup()" [disabled]="caricamentoBackup">
         {{ caricamentoBackup ? 'Preparazione ZIP…' : '1. Scarica backup ZIP' }}
       </button>
-      <button type="button" class="primary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview">
+      <button type="button" class="primary" (click)="caricaAnteprima()" [disabled]="caricamentoPreview || !backupSha256">
         {{ caricamentoPreview ? 'Caricamento…' : '2. Carica anteprima' }}
       </button>
     </div>
@@ -59,7 +59,7 @@
       <button type="button" class="secondary" (click)="scaricaBackup()" [disabled]="caricamentoBackup">
         {{ caricamentoBackup ? 'Preparazione ZIP…' : 'Scarica backup ZIP' }}
       </button>
-      <p class="success" *ngIf="backupSha256">Backup ZIP verificato. Il manifest deve indicare backupCompleto=true. SHA-256: <code>{{ backupSha256 }}</code></p>
+      <p class="success" *ngIf="backupSha256">Backup ZIP completo. Il manifest deve indicare backupCompleto=true. SHA-256: <code>{{ backupSha256 }}</code></p>
     </div>
 
     <div class="execute-step">
