@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { routes } from './app.routes';
+import { NAV } from './layouts/admin-nav';
 
 function findRoute(path: string): any {
   const admin = routes.find(route => route.path === 'admin');
@@ -29,6 +30,8 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('fiscale/liquidazione')?.data?.['sezione']).toBe('liquidazione');
     expect(findRoute('fiscale/f24')?.data?.['sezione']).toBe('f24');
     expect(findRoute('fiscale/strumenti-avanzati')?.loadComponent).toBeTruthy();
+    expect(NAV.find(section => section.title === 'Fiscale e IVA')?.items
+      .some(item => item.path === '/admin/fiscale/strumenti-avanzati')).toBeTrue();
     expect(findRoute('amministrazione/atti-manuali')?.loadComponent).toBeTruthy();
     const resetFisico = findRoute('amministrazione')?.children?.find((route: any) => route.path === 'strumenti-avanzati/reset-documenti');
     expect(resetFisico?.loadComponent).toBeTruthy();
