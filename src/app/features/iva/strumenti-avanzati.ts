@@ -120,7 +120,9 @@ export class IvaStrumentiAvanzatiComponent {
       imponibile: this.imponibileAcconto,
       imposta: this.impostaAcconto
     };
-    if (Object.values(payload).some(v => v === null || v === undefined)) return;
+    if (Object.values(payload).some(v => v === null || v === undefined)
+        || Object.values(payload).slice(0, 5).some(v => !Number.isInteger(v) || Number(v) <= 0)
+        || payload.imponibile < 0 || payload.imposta < 0) return;
     const scope = 'riconcilia-acconto';
     const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Riconciliazione acconto', () =>
@@ -207,13 +209,19 @@ export class IvaStrumentiAvanzatiComponent {
   }
 
   async riconciliaAnnuale(): Promise<void> {
-    if (this.saldoDichiarazione === null || this.versamentiPeriodiciDichiarati === null || !this.motivo.trim()) return;
+    if (!Number.isInteger(this.anno) || this.anno < 2000 || this.anno > 2100
+        || this.saldoDichiarazione === null || this.saldoDichiarazione < 0
+        || this.accontoDichiarato === null || this.accontoDichiarato < 0
+        || this.versamentiPeriodiciDichiarati === null || this.versamentiPeriodiciDichiarati < 0
+        || !this.riferimentoDichiarazione.trim()
+        || !/^[0-9a-fA-F]{64}$/.test(this.hashDichiarazione.trim())
+        || !this.motivo.trim()) return;
     const payload = {
       anno: this.anno, saldoDichiarazione: this.saldoDichiarazione,
       interessiDichiarazione: this.interessiDichiarazione, accontoDichiarato: this.accontoDichiarato,
       versamentiPeriodiciDichiarati: this.versamentiPeriodiciDichiarati,
-      riferimentoDichiarazione: this.riferimentoDichiarazione,
-      hashDichiarazione: this.hashDichiarazione, motivo: this.motivo.trim()
+      riferimentoDichiarazione: this.riferimentoDichiarazione.trim(),
+      hashDichiarazione: this.hashDichiarazione.trim(), motivo: this.motivo.trim()
     };
     const scope = 'riconciliazione-annuale-' + this.anno;
     const key = await this.api.chiaveIdempotenza(scope, payload);
@@ -222,6 +230,7 @@ export class IvaStrumentiAvanzatiComponent {
   }
 
   async proposta6099(): Promise<void> {
+    if (!Number.isInteger(this.anno) || this.anno < 2000 || this.anno > 2100) return;
     const scope = 'f24-6099-' + this.anno;
     const key = await this.api.chiaveIdempotenza(scope, null);
     await this.esegui('Proposta F24 6099', () =>
@@ -229,11 +238,14 @@ export class IvaStrumentiAvanzatiComponent {
   }
 
   async proposta6035(): Promise<void> {
-    if (this.baseCalcolo === null) return;
+    if (!Number.isInteger(this.anno) || this.anno < 2000 || this.anno > 2100
+        || this.baseCalcolo === null || this.baseCalcolo < 0
+        || !this.riferimentoProvaF24.trim()
+        || !/^[0-9a-fA-F]{64}$/.test(this.hashProvaF24.trim())) return;
     const scope = 'f24-6035-' + this.anno;
     const payload = {
       annoRiferimento: this.anno, metodoCalcolo: this.metodoCalcolo,
-      baseCalcolo: this.baseCalcolo, riferimentoProva: this.riferimentoProvaF24, hashProva: this.hashProvaF24
+      baseCalcolo: this.baseCalcolo, riferimentoProva: this.riferimentoProvaF24.trim(), hashProva: this.hashProvaF24.trim()
     };
     const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Proposta acconto F24 6035', () =>
