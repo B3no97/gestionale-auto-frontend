@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { LOCALE_ID } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
-import it from '@angular/common/locales/it';
+import localeIt from '@angular/common/locales/it';
 import { provideHttpClient } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
@@ -11,7 +11,7 @@ import { provideRouter } from '@angular/router';
 import { DashboardComponent } from './dashboard';
 import { GestioneService } from '../gestione.service';
 
-registerLocaleData(it);
+registerLocaleData(localeIt);
 
 describe('Panoramica', () => {
   it('mantiene una tonalità coerente per i valori positivi e negativi', () => {
