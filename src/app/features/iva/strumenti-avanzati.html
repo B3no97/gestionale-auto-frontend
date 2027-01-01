@@ -125,7 +125,10 @@
     <h2>Esiti delle operazioni</h2>
     <article *ngFor="let risultato of risultati">
       <h3>{{ risultato.titolo }}</h3>
-      <pre>{{ risultato.dati | json }}</pre>
+      <dl class="proposal-summary" *ngIf="campiPropostaF24(risultato.dati).length">
+        <div *ngFor="let campo of campiPropostaF24(risultato.dati)"><dt>{{ campo.etichetta }}</dt><dd>{{ campo.valore }}</dd></div>
+      </dl>
+      <details><summary>Dettaglio risposta</summary><pre>{{ risultato.dati | json }}</pre></details>
     </article>
   </section>
   <p class="busy" *ngIf="busy" role="status">Operazione in corso…</p>
