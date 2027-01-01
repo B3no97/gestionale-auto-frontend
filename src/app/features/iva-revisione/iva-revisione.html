@@ -34,8 +34,8 @@
         <select name="stato" [(ngModel)]="filtroStato">
           <option value="TUTTI">Tutti</option>
           <option value="DA_CONFERMARE">Da controllare</option>
-          <option value="CONFERMATA_STAGING">Confermata</option>
-          <option value="STORNATA_STAGING">Problema</option>
+          <option value="CONFERMATA">Confermata</option>
+          <option value="STORNATA">Problema</option>
         </select>
       </label>
     </div>
@@ -151,6 +151,14 @@
       <label class="reason-field">Nota sulla decisione
         <textarea [(ngModel)]="motivo" rows="2" placeholder="Per le righe diverse da N5, indica brevemente il motivo della scelta"></textarea>
       </label>
+      <div class="date-fields">
+        <label>Data ricezione
+          <input type="date" [(ngModel)]="dataRicezione" [ngModelOptions]="{standalone:true}">
+        </label>
+        <label>Data competenza detrazione
+          <input type="date" [(ngModel)]="dataCompetenzaDetrazione" [ngModelOptions]="{standalone:true}">
+        </label>
+      </div>
     </section>
 
     <section class="panel document-only" *ngIf="mostraSoloDocumento">
