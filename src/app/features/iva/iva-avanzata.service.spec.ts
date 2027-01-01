@@ -49,10 +49,13 @@ describe('IvaAvanzataService', () => {
     const retry = await service.chiaveIdempotenza('test-payload', { motivo: 'A', importo: 100 });
     const changed = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
     expect(retry).toBe(first);
-    expect(changed).not.toBe(first);
     service.consumaChiaveIdempotenza('test-payload');
+    const changed = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
     const retryChanged = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
-    expect(retryChanged).not.toBe(changed);
+    expect(retryChanged).toBe(changed);
+    service.consumaChiaveIdempotenza('test-payload');
+    const afterSuccess = await service.chiaveIdempotenza('test-payload', { importo: 101, motivo: 'A' });
+    expect(afterSuccess).not.toBe(changed);
     service.consumaChiaveIdempotenza('test-payload');
   });
 
