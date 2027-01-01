@@ -6,21 +6,12 @@ import { of } from 'rxjs';
 import { AmministrazioneComponent } from './amministrazione';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
-describe('Amministrazione - conferma massiva importazioni', () => {
+describe('Amministrazione - flussi documentali', () => {
   let component: AmministrazioneComponent;
   let fixture: ComponentFixture<AmministrazioneComponent>;
   let actionDialog: jasmine.SpyObj<ActionDialogService>;
 
-  const riepilogo = {
-    selezionati: 2, validi: 1, bloccati: 1, duplicati: 0,
-    acquisto: 1, vendita: 0, daVerificare: 1, anomalie: 0,
-    elementi: [
-      { id: 12, nomeOriginale: 'acquisto.xml', direzione: 'ACQUISTO', esito: 'VALIDO',
-        confermabile: true, motivi: [], avvisi: ['Controllare la data'] },
-      { id: 13, nomeOriginale: 'incerto.xml', direzione: 'DA_VERIFICARE', esito: 'BLOCCATO',
-        confermabile: false, motivi: ['Direzione non riconosciuta'], avvisi: [] }
-    ]
-  };
+
 
   beforeEach(async () => {
     actionDialog = jasmine.createSpyObj<ActionDialogService>('ActionDialogService', ['open']);
@@ -32,8 +23,6 @@ describe('Amministrazione - conferma massiva importazioni', () => {
 
     fixture = TestBed.createComponent(AmministrazioneComponent);
     component = fixture.componentInstance;
-    component.selezionatiMassivi = new Set([12, 13]);
-    component.riepilogoMassivo = riepilogo;
   });
 
 
