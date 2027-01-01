@@ -1,0 +1,42 @@
+name: VECTO staging CI
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vecto-frontend-staging-ci
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout staging source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Run complete Angular unit suite
+        run: npm test -- --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.spec.json
+      - name: Guard against native dialogs in fiscal and document flows
+        run: |
+          if grep -RInE 'window\.(prompt|confirm|alert)|(^|[^[:alnum:]_.])(prompt|confirm|alert)[[:space:]]*\(' src/app/features/amministrazione src/app/features/iva src/app/features/contabilita src/app/features/gestionale; then
+            echo "Native browser dialogs are forbidden in fiscal, accounting and document workflows."
+            exit 1
+          fi
+      - name: Build Angular Pages configuration
+        run: npm run build -- --configuration pages
