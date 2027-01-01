@@ -51,7 +51,7 @@ export class IvaStrumentiAvanzatiComponent {
   hashProvaF24 = '';
   saldoDichiarazione: number | null = null;
   interessiDichiarazione = 0;
-  accontoDichiarato = 0;
+  accontoDichiarato: number | null = null;
   versamentiPeriodiciDichiarati: number | null = null;
   riferimentoDichiarazione = '';
   hashDichiarazione = '';
@@ -228,7 +228,7 @@ export class IvaStrumentiAvanzatiComponent {
         || !this.motivo.trim()) return;
     const payload = {
       anno: this.anno, saldoDichiarazione: this.saldoDichiarazione,
-      interessiDichiarazione: this.interessiDichiarazione, accontoDichiarato: this.accontoDichiarato,
+      interessiDichiarazione: this.interessiDichiarazione, accontoDichiarato: this.accontoDichiarato!,
       versamentiPeriodiciDichiarati: this.versamentiPeriodiciDichiarati,
       riferimentoDichiarazione: this.riferimentoDichiarazione.trim(),
       hashDichiarazione: this.hashDichiarazione.trim(), motivo: this.motivo.trim()
