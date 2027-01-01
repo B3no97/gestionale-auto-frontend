@@ -13,7 +13,7 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
 
   function zipFixture(includeMarker: boolean): Blob {
     const start = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]);
-    const marker = new TextEncoder().encode(includeMarker ? 'VECTO-BACKUP-COMPLETE|' + proof : 'backup-incomplete');
+    const marker = new TextEncoder().encode(includeMarker ? 'VECTO-BACKUP-COMPLETE|' + proof + '\n' : 'backup-incomplete');
     const end = new Uint8Array(22);
     end.set([0x50, 0x4b, 0x05, 0x06], 0);
     return new Blob([start, marker, end], { type: 'application/zip' });
@@ -23,7 +23,6 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
     return new HttpHeaders({
       'Content-Type': 'application/zip',
       'Content-Disposition': 'attachment; filename="vecto-backup-documenti.zip"',
-      'X-Vecto-Backup-Proof': proof,
       'X-Vecto-Backup-Complete': 'streaming-manifest-v2',
       'X-Vecto-Backup-Manifest': 'manifest.json'
     });
