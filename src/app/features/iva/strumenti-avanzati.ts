@@ -248,11 +248,11 @@ export class IvaStrumentiAvanzatiComponent {
   campiPropostaF24(dati: any): Array<{ etichetta: string; valore: unknown }> {
     const elementi = Array.isArray(dati) ? dati : [dati];
     const campi: Array<[string, string]> = [
-      ['codiceTributo', 'Codice tributo'], ['annoRiferimento', 'Anno'],
+      ['codiceTributo', 'Codice tributo'], ['annoRiferimento', 'Anno'], ['annoBaseCalcolo', 'Anno base di calcolo'],
       ['metodoCalcolo', 'Metodo di calcolo'], ['baseCalcolo', 'Base di calcolo'],
       ['impostaBase', 'Imposta base'], ['interessi', 'Interessi / maggiorazione'],
       ['importoTotale', 'Importo totale'], ['importoProposto', 'Importo proposto'],
-      ['importoGiaVersato', 'Importo già versato'], ['percentualeCalcolo', 'Percentuale applicata'],
+      ['importoGiaVersato', 'Importo già versato'], ['percentualeCalcolo', 'Percentuale applicata'], ['riferimentoProva', 'Riferimento prova'], ['hashProva', 'Hash prova'],
       ['acconto6035Applicato', 'Acconto 6035 applicato'], ['scadenza', 'Scadenza']
     ];
     return elementi.flatMap(elemento => campi
