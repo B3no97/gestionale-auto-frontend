@@ -135,6 +135,8 @@ export class InventarioComponent implements OnInit {
   readonly ordine = signal<'recenti' | 'giacenza' | 'nome' | 'margine'>('recenti');
   /** Filtro da drilldown (dashboard/report): solo auto acquistate entro questa data. */
   readonly acquistoEntro = signal<Date | null>(null);
+  readonly revisioneFiltro = signal<'scadute' | 'in-scadenza' | null>(null);
+  readonly revisioneEntroGiorni = signal(30);
   readonly senzaCostoAcquisto = signal(false);
   readonly soloQualitaDati = signal(false);
 
@@ -194,12 +196,27 @@ export class InventarioComponent implements OnInit {
 
   readonly righe = computed(() => {
     const filtro = this.filtro(), testo = this.ricerca().toLowerCase().trim(), limite = this.acquistoEntro();
-    const righe = this.tutte().filter(r =>
+    const revisioneFiltro = this.revisioneFiltro();
+    const oggi = new Date();
+    oggi.setHours(0, 0, 0, 0);
+    const fineFinestra = new Date(oggi);
+    fineFinestra.setDate(fineFinestra.getDate() + this.revisioneEntroGiorni());
+    const righe = this.tutte().filter(r => {
+      const dataRevisione = r.auto.dataScadenzaRevisione
+        ? new Date(r.auto.dataScadenzaRevisione + 'T00:00:00') : null;
+      const revisioneValida = !revisioneFiltro || (
+        r.auto.stato === 'Disponibile' && !!dataRevisione && (
+          revisioneFiltro === 'scadute' ? dataRevisione < oggi
+            : dataRevisione >= oggi && dataRevisione <= fineFinestra
+        )
+      );
+      return revisioneValida &&
       (filtro === 'tutte' || (filtro === 'verificare' ? daVerificare(r) : r.auto.stato === filtro)) &&
       (!limite || new Date(r.auto.dataAcquisto + 'T00:00:00') <= limite) &&
       (!this.senzaCostoAcquisto() || (r.costoAcquisto ?? 0) <= 0) &&
       (!this.soloQualitaDati() || r.qualitaDati) &&
-      (!testo || `${r.auto.marca} ${r.auto.modello} ${r.auto.targa}`.toLowerCase().includes(testo)));
+      (!testo || `${r.auto.marca} ${r.auto.modello} ${r.auto.targa}`.toLowerCase().includes(testo));
+    });
     const perData = (a: Riga, b: Riga) => b.auto.dataAcquisto.localeCompare(a.auto.dataAcquisto);
     switch (this.ordine()) {
       case 'nome': return righe.sort((a, b) => `${a.auto.marca} ${a.auto.modello}`.localeCompare(`${b.auto.marca} ${b.auto.modello}`));
@@ -332,8 +349,23 @@ export class InventarioComponent implements OnInit {
       const d = new Date(max + 'T23:59:59');
       if (!isNaN(d.getTime())) this.acquistoEntro.set(d);
     }
+    const revisione = q.get('revisione');
+    if (revisione === 'scadute' || revisione === 'in-scadenza') this.revisioneFiltro.set(revisione);
+    const entroGiorni = Number(q.get('entroGiorni'));
+    if (Number.isInteger(entroGiorni) && entroGiorni >= 1 && entroGiorni <= 365) {
+      this.revisioneEntroGiorni.set(entroGiorni);
+    }
     this.senzaCostoAcquisto.set(q.get('senzaCostoAcquisto') === 'true');
     this.soloQualitaDati.set(q.get('qualitaDati') === 'true');
+  }
+
+  rimuoviFiltroRevisione(): void {
+    this.revisioneFiltro.set(null);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { revisione: null, entroGiorni: null },
+      queryParamsHandling: 'merge'
+    });
   }
 
   // ========== GESTIONE MODAL AUTO ==========
