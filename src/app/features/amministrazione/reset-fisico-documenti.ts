@@ -60,9 +60,12 @@ export class ResetFisicoDocumentiComponent {
     this.errore = '';
     this.risultato = null;
     this.retryResult = null;
+    if (this.preview) {
+      this.backupSha256 = '';
+      this.backupScaricatoHash = '';
+      this.backupCompleto = false;
+    }
     this.preview = null;
-    this.backupSha256 = '';
-    this.backupCompleto = false;
     this.conferma = '';
     this.caricamentoPreview = true;
     try {
