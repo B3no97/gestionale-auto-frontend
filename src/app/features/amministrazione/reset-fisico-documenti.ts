@@ -12,6 +12,18 @@ interface ResetPreview {
   token: string;
   resetConsentito: boolean;
   preservati: string[];
+  diagnosticaStorage: FileDiagnostic;
+}
+interface FileDiagnostic {
+  attesi: number;
+  presentiVerificati: number;
+  eccezioniEsplicite: number;
+  mancanti: number;
+  hashDiscordanti: number;
+  nonLeggibili: number;
+  perTipo: Record<string, Record<string, number>>;
+  eccezioni: Array<Record<string, unknown>>;
+  bloccanti: Array<Record<string, unknown>>;
 }
 interface ResetResult {
   esito: string;
@@ -33,6 +45,8 @@ export class ResetFisicoDocumentiComponent {
 
   preview: ResetPreview | null = null;
   backupSha256 = '';
+  backupScaricatoHash = '';
+  backupCompleto = false;
   conferma = '';
   risultato: ResetResult | null = null;
   errore = '';
@@ -46,16 +60,9 @@ export class ResetFisicoDocumentiComponent {
     this.errore = '';
     this.risultato = null;
     this.retryResult = null;
-    if (!this.backupSha256) {
-      this.errore = 'Scaricare prima il backup completo; solo dopo è possibile generare l’anteprima.';
-      return;
-    }
-    if (this.preview) {
-      this.preview = null;
-      this.backupSha256 = '';
-      this.errore = 'Per rinnovare l’anteprima, scaricare prima un nuovo backup aggiornato.';
-      return;
-    }
+    this.preview = null;
+    this.backupSha256 = '';
+    this.backupCompleto = false;
     this.conferma = '';
     this.caricamentoPreview = true;
     try {
@@ -83,15 +90,32 @@ export class ResetFisicoDocumentiComponent {
       const blob = response.body;
       const sha = response.headers.get('X-Vecto-Backup-SHA256');
       const completo = response.headers.get('X-Vecto-Backup-Complete') === 'true';
-      if (!blob || !sha) throw new Error('Il server non ha restituito ZIP e impronta SHA-256.');
+      const contentType = response.headers.get('Content-Type') || '';
+      const contentLength = Number(response.headers.get('Content-Length') || 0);
+      if (!blob || blob.size === 0 || !sha) throw new Error('Il server non ha restituito ZIP e impronta SHA-256.');
+      if (!contentType.toLowerCase().includes('application/zip')) throw new Error('Content-Type backup non valido: atteso application/zip.');
+      if (!Number.isSafeInteger(contentLength) || contentLength <= 0 || contentLength !== blob.size)
+        throw new Error('Download incompleto: Content-Length non coincide con i byte ricevuti.');
+      const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      if (signature.length < 4 || signature[0] !== 0x50 || signature[1] !== 0x4b)
+        throw new Error('Il contenuto ricevuto non ha una firma ZIP valida.');
+      const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+      const actualSha = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+      if (actualSha.toLowerCase() !== sha.toLowerCase()) throw new Error('SHA-256 del file scaricato diverso dall’header server.');
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const filename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+        ? decodeURIComponent(disposition.match(/filename\*=UTF-8''([^;]+)/i)![1])
+        : disposition.match(/filename="?([^";]+)"?/i)?.[1] || 'vecto-backup-documenti.zip';
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = 'vecto-backup-documenti.zip';
+      anchor.download = filename.replace(/[\\/\\r\\n]/g, '_');
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.backupScaricatoHash = actualSha;
+      this.backupCompleto = completo;
       if (!completo) {
-        this.errore = 'Backup scaricato ma incompleto: controllare nel manifest i file mancanti o con hash non coincidente. Il reset resta bloccato.';
+        this.errore = 'Backup ZIP scaricato e verificato come trasporto, ma incompleto sul piano dei riferimenti storage. Aprire l’anteprima diagnostica: il reset resta bloccato.';
         this.backupSha256 = '';
         return;
       }
