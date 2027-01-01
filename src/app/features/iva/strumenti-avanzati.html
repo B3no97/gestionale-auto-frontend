@@ -41,7 +41,8 @@
       <button type="button" (click)="caricaProve()" [disabled]="busy || !documentoId">Elenca prove</button>
     </div>
     <p *ngIf="prove.length">{{ prove.length }} prove caricate.</p>
-    <h3>Riconciliazione acconto</h3>
+    <h3>Allocazione acconti TD02 / TD03</h3>
+    <p>Indica la registrazione e la riga dell'acconto e della fattura finale: il server verifica la capienza residua e impedisce il doppio conteggio.</p>
     <div class="form-grid">
       <label>ID registrazione acconto <input type="number" [(ngModel)]="registrazioneAccontoId" name="regAcconto"></label>
       <label>ID riga acconto <input type="number" [(ngModel)]="rigaAccontoId" name="rigaAcconto"></label>
