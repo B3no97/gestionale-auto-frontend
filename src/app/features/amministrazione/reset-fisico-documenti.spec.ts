@@ -1,6 +1,7 @@
-import { HttpHeaders, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TimeoutError } from 'rxjs';
 import { ResetFisicoDocumentiComponent } from './reset-fisico-documenti';
 import { environment } from '../../../environments/environment';
 
@@ -85,6 +86,20 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
     expect(component.backupSha256).toBe('');
     expect(component.errore).toContain('BACKUP_TRANSPORT_INTERRUPTED');
     expect(component.errore).not.toContain('Unknown');
+  });
+
+  it('classifica il timeout del client con fase e codice specifici', () => {
+    const error = (component as any).messaggio(new TimeoutError(), 'fallback');
+    expect(error).toContain('BACKUP_TIMEOUT');
+    expect(error).toContain('DOWNLOAD_STREAMING');
+    expect(error).not.toContain('Unknown');
+  });
+
+  it('classifica il timeout server HTTP 504 senza errore generico', () => {
+    const error = (component as any).messaggio({ status: 504, error: {}, message: 'Gateway Timeout' }, 'fallback');
+    expect(error).toContain('BACKUP_SERVER_TIMEOUT');
+    expect(error).toContain('HTTP 504');
+    expect(error).not.toContain('Unknown');
   });
 
   it('non accetta un contratto backup non riconosciuto', async () => {
