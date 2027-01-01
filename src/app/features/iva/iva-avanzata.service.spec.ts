@@ -91,10 +91,15 @@ describe('IvaAvanzataService', () => {
 
   it('invia Idempotency-Key per la riconciliazione acconto', () => {
     const key = service.nuovaChiaveIdempotenza();
-    service.riconciliaAcconto({ registrazioneAccontoId: 1 }, key).subscribe();
+    const payload = {
+      registrazioneAccontoId: 1, rigaAccontoId: 2, registrazioneFinaleId: 3,
+      rigaFinaleId: 4, veicoloId: 5, imponibile: 100, imposta: 22
+    };
+    service.riconciliaAcconto(payload, key).subscribe();
     const req = http.expectOne(environment.apiUrl + '/iva/acconti/riconciliazioni');
     expect(req.request.method).toBe('POST');
     expect(req.request.headers.get('Idempotency-Key')).toBe(key);
+    expect(req.request.body).toEqual(payload);
     req.flush({ id: 1 }, { status: 201, statusText: 'Created' });
   });
 
@@ -113,6 +118,13 @@ describe('IvaAvanzataService', () => {
     expect(service.messaggioErrore({ status: 409, error: { code: 'ACCONTO_CAPACITA_SUPERATA' } }))
       .toContain('capienza residua');
     expect(service.messaggioErrore({ status: 409, error: { code: 'ALLOCAZIONE_DUPLICATA' } }))
+      .toContain('doppio conteggio');
+  });
+
+  it('traduce i conflitti 409 effettivamente restituiti dal backend', () => {
+    expect(service.messaggioErrore({ status: 409, error: { message: "Sovra-allocazione: l'importo supera la capienza residua della riga acconto." } }))
+      .toContain('capienza residua');
+    expect(service.messaggioErrore({ status: 409, error: { message: 'Questa riga acconto è già allocata alla riga finale.' } }))
       .toContain('doppio conteggio');
   });
 
