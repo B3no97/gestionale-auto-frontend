@@ -32,12 +32,13 @@ export class IvaStrumentiAvanzatiComponent {
   fileProva: File | null = null;
   dataPagamento = '';
   riferimentoTransazione = '';
-  prove: unknown[] = [];
+  prove: Array<Record<string, any>> = [];
 
   fileZip: File | null = null;
   batchId = '';
-  vociBatch: unknown[] = [];
-  reportOrfani: unknown[] = [];
+  batchInfo: Record<string, any> | null = null;
+  vociBatch: Array<Record<string, any>> = [];
+  reportOrfani: Array<Record<string, any>> = [];
 
   liquidazioneId: number | null = null;
   anno = new Date().getFullYear();
@@ -93,7 +94,7 @@ export class IvaStrumentiAvanzatiComponent {
   async caricaProve(): Promise<void> {
     if (!this.documentoId) return;
     await this.esegui('Prove di pagamento', async () => {
-      this.prove = await firstValueFrom(this.api.provePagamento(this.documentoId!));
+      this.prove = await firstValueFrom(this.api.provePagamento(this.documentoId!)) as Array<Record<string, any>>;
       return this.prove;
     });
   }
@@ -141,7 +142,8 @@ export class IvaStrumentiAvanzatiComponent {
         firstValueFrom(this.api.zipBatch(this.batchId.trim())),
         firstValueFrom(this.api.zipBatchVoci(this.batchId.trim()))
       ]);
-      this.vociBatch = voci;
+      this.batchInfo = batch as Record<string, any>;
+      this.vociBatch = voci as Array<Record<string, any>>;
       return { batch, voci };
     });
   }
@@ -149,23 +151,31 @@ export class IvaStrumentiAvanzatiComponent {
   async importaZip(): Promise<void> {
     if (!this.fileZip) return;
     await this.esegui('Importazione batch ZIP', async () => {
-      const result = await firstValueFrom(this.api.importaZipBatch(this.fileZip!)) as { batchId?: string };
-      if (result.batchId) {
-        this.batchId = result.batchId;
-        await this.caricaZipBatch();
+      const result = await firstValueFrom(this.api.importaZipBatch(this.fileZip!)) as { batchId?: number | string };
+      if (result.batchId !== null && result.batchId !== undefined) {
+        this.batchId = String(result.batchId);
+        const [batch, voci] = await Promise.all([
+          firstValueFrom(this.api.zipBatch(this.batchId)),
+          firstValueFrom(this.api.zipBatchVoci(this.batchId))
+        ]);
+        this.batchInfo = batch as Record<string, any>;
+        this.vociBatch = voci as Array<Record<string, any>>;
       }
       return result;
     });
   }
 
   async scansioneOrfani(): Promise<void> {
-    await this.esegui('Audit oggetti non collegati (solo report)', () =>
-      firstValueFrom(this.api.scansioneOrfani()));
+    await this.esegui('Audit oggetti non collegati (solo report)', async () => {
+      const report = await firstValueFrom(this.api.scansioneOrfani()) as Record<string, any>;
+      this.reportOrfani = [report, ...this.reportOrfani];
+      return report;
+    });
   }
 
   async caricaReportOrfani(): Promise<void> {
     await this.esegui('Report audit precedenti', async () => {
-      this.reportOrfani = await firstValueFrom(this.api.reportScansioniOrfani());
+      this.reportOrfani = await firstValueFrom(this.api.reportScansioniOrfani()) as Array<Record<string, any>>;
       return this.reportOrfani;
     });
   }
