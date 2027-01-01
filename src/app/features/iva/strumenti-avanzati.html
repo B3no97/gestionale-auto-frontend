@@ -55,7 +55,14 @@
       <button type="button" (click)="salvaProva()" [disabled]="busy || !documentoId || !fileProva || !dataPagamento || !riferimentoTransazione.trim()">Carica prova</button>
       <button type="button" (click)="caricaProve()" [disabled]="busy || !documentoId">Elenca prove</button>
     </div>
-    <p *ngIf="prove.length">{{ prove.length }} prove caricate.</p>
+    <div class="record-list" *ngIf="prove.length">
+      <h3>Prove registrate</h3>
+      <article *ngFor="let prova of prove">
+        <strong>Pagamento del {{ prova['dataPagamento'] }}</strong>
+        <span>Riferimento {{ prova['riferimentoTransazione'] }} · operatore {{ prova['operatore'] || 'non indicato' }}</span>
+        <small>SHA-256 {{ prova['sha256Prova'] }} · caricata il {{ prova['creataIl'] }}</small>
+      </article>
+    </div>
     <h3>Allocazione acconti TD02 / TD03</h3>
     <p>Indica la registrazione e la riga dell'acconto e della fattura finale: il server verifica la capienza residua e impedisce il doppio conteggio.</p>
     <div class="form-grid">
@@ -79,7 +86,25 @@
       <label>ID batch <input [(ngModel)]="batchId" name="batchId"></label>
       <button type="button" (click)="caricaZipBatch()" [disabled]="busy || !batchId.trim()">Consulta batch e voci</button>
     </div>
-    <p *ngIf="vociBatch.length">{{ vociBatch.length }} voci nel batch.</p>
+    <dl class="batch-summary" *ngIf="batchInfo">
+      <div><dt>Stato batch</dt><dd>{{ batchInfo['stato'] }}</dd></div>
+      <div><dt>Hash archivio</dt><dd>{{ batchInfo['hashArchivio'] }}</dd></div>
+      <div><dt>Voci totali</dt><dd>{{ batchInfo['vociTotali'] }}</dd></div>
+      <div><dt>Completate</dt><dd>{{ batchInfo['completate'] }}</dd></div>
+      <div><dt>Errori</dt><dd>{{ batchInfo['errori'] }}</dd></div>
+      <div><dt>Ignorate</dt><dd>{{ batchInfo['ignorate'] }}</dd></div>
+      <div><dt>Lease fino al</dt><dd>{{ batchInfo['leaseScadeIl'] || 'Nessun lease attivo' }}</dd></div>
+    </dl>
+    <p class="feedback error" *ngIf="batchInfo?.['ultimoErrore']">{{ batchInfo['ultimoErrore'] }}</p>
+    <div class="record-list" *ngIf="vociBatch.length">
+      <h3>Voci del batch ({{ vociBatch.length }})</h3>
+      <article *ngFor="let voce of vociBatch">
+        <strong>{{ voce['nomeOriginale'] || voce['percorsoEntry'] }}</strong>
+        <span>Stato {{ voce['stato'] }} · tentativi {{ voce['tentativi'] }} · importazione {{ voce['importazioneId'] || 'non creata' }}</span>
+        <small>Entry {{ voce['percorsoEntry'] }} · SHA-256 {{ voce['sha256Entry'] }}</small>
+        <p class="feedback error" *ngIf="voce['errore']">{{ voce['errore'] }}</p>
+      </article>
+    </div>
   </section>
 
   <section class="panel">
@@ -89,7 +114,14 @@
       <button type="button" (click)="scansioneOrfani()" [disabled]="busy">Esegui audit (solo report)</button>
       <button type="button" (click)="caricaReportOrfani()" [disabled]="busy">Consulta report precedenti</button>
     </div>
-    <p *ngIf="reportOrfani.length">{{ reportOrfani.length }} report disponibili.</p>
+    <div class="record-list" *ngIf="reportOrfani.length">
+      <article *ngFor="let report of reportOrfani">
+        <strong>Scansione #{{ report['id'] }} · {{ report['creataIl'] }}</strong>
+        <span>Oggetti scansionati {{ report['oggettiScansionati'] }} · riferimenti DB {{ report['riferimentiDb'] }} · candidati orfani {{ report['candidatiOrfani'] }}</span>
+        <p><strong>Cancellazioni eseguite:</strong> {{ report['cancellazioniEseguite'] ? 'Sì' : 'No' }}</p>
+        <ul><li *ngFor="let percorso of report['percorsiCandidati']">{{ percorso }}</li></ul>
+      </article>
+    </div>
   </section>
 
   <section class="panel">
