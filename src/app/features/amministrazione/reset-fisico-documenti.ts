@@ -118,7 +118,7 @@ export class ResetFisicoDocumentiComponent {
       if (eocd.length !== 22 || eocd[0] !== 0x50 || eocd[1] !== 0x4b || eocd[2] !== 0x05 || eocd[3] !== 0x06)
         throw new Error('BACKUP_TRUNCATED: terminatore ZIP non ricevuto.');
       const proof = await this.blobFindAsciiLine(blob, 'VECTO-BACKUP-COMPLETE|');
-      const complete = !!proof;
+      const complete = !!proof && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(proof);
       const disposition = response.headers.get('Content-Disposition') || '';
       const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
       const filename = encodedName ? decodeURIComponent(encodedName)
@@ -227,6 +227,7 @@ export class ResetFisicoDocumentiComponent {
     }
     if (error instanceof HttpErrorResponse) {
       if (error.status === 0) return 'BACKUP_TRANSPORT_INTERRUPTED: connessione interrotta o risposta server troncata nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
+      if (error.status === 428) return 'BACKUP_PREVIEW_REQUIRED: eseguire una nuova anteprima amministrativa prima del download.';
       if (error.status === 408 || error.status === 504) return 'BACKUP_SERVER_TIMEOUT: timeout HTTP ' + error.status + ' nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
       if (error.status >= 500) return 'BACKUP_SERVER_FAILED: errore HTTP ' + error.status + ' nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
       const message = error.error?.message || error.error?.error || error.message;
