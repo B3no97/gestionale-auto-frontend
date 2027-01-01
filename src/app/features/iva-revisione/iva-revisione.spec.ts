@@ -620,8 +620,25 @@ describe('etichette stato revisione IVA', () => {
   it('non espone i suffissi interni staging e traduce gli stati terminali', () => {
     const component = Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
     expect(component.etichettaStato({ statoRevisione: 'CONFERMATA_STAGING' } as any)).toBe('Confermata');
-    expect(component.etichettaStato({ statoRevisione: 'STORNATA_STAGING' } as ReviewDocument)).toBe('Stornata');
-    expect(component.etichettaStato({ statoRevisione: 'ANNULLATA_STAGING' } as ReviewDocument)).toBe('Annullata');
-    expect(component.etichettaStato({ statoRevisione: 'STORNATA' } as ReviewDocument)).toBe('Stornata');
+    expect(component.etichettaStato({ statoRevisione: 'STORNATA_STAGING' } as any)).toBe('Stornata');
+    expect(component.etichettaStato({ statoRevisione: 'ANNULLATA_STAGING' } as any)).toBe('Annullata');
+    expect(component.etichettaStato({ statoRevisione: 'STORNATA' } as any)).toBe('Stornata');
+  });
+
+  it('mantiene filtri e conteggi coerenti con gli stati persistenti e legacy', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    component.documenti = [
+      { documentoId: 1, statoRevisione: 'CONFERMATA_STAGING', dataDocumento: '2027-01-01' },
+      { documentoId: 2, statoRevisione: 'STORNATA_STAGING', dataDocumento: '2027-01-02' },
+      { documentoId: 3, statoRevisione: 'DA_CONFERMARE', dataDocumento: '2027-01-03' }
+    ];
+    component.ricerca = '';
+    component.filtroDirezione = 'TUTTE';
+    component.filtroEccezione = 'TUTTE';
+    component.filtroStato = 'CONFERMATA';
+    expect(component.documentiFiltrati.map((d: any) => d.documentoId)).toEqual([1]);
+    expect(component.confermate).toBe(1);
+    component.filtroStato = 'STORNATA';
+    expect(component.documentiFiltrati.map((d: any) => d.documentoId)).toEqual([2]);
   });
 });
