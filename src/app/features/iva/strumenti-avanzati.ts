@@ -245,6 +245,21 @@ export class IvaStrumentiAvanzatiComponent {
     await this.esegui('Proposte F24 annuali', () => firstValueFrom(this.api.proposteF24Annuali(this.anno)));
   }
 
+  campiPropostaF24(dati: any): Array<{ etichetta: string; valore: unknown }> {
+    const elementi = Array.isArray(dati) ? dati : [dati];
+    const campi: Array<[string, string]> = [
+      ['codiceTributo', 'Codice tributo'], ['annoRiferimento', 'Anno'],
+      ['metodoCalcolo', 'Metodo di calcolo'], ['baseCalcolo', 'Base di calcolo'],
+      ['impostaBase', 'Imposta base'], ['interessi', 'Interessi / maggiorazione'],
+      ['importoTotale', 'Importo totale'], ['importoProposto', 'Importo proposto'],
+      ['importoGiaVersato', 'Importo già versato'], ['percentualeCalcolo', 'Percentuale applicata'],
+      ['acconto6035Applicato', 'Acconto 6035 applicato'], ['scadenza', 'Scadenza']
+    ];
+    return elementi.flatMap(elemento => campi
+      .filter(([chiave]) => elemento?.[chiave] !== null && elemento?.[chiave] !== undefined)
+      .map(([chiave, etichetta]) => ({ etichetta, valore: elemento[chiave] })));
+  }
+
   async onProva(event: Event): Promise<void> {
     this.fileProva = (event.target as HTMLInputElement).files?.[0] ?? null;
   }
