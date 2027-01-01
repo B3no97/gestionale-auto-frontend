@@ -13,5 +13,5 @@ export const environment = {
   apiContractVersion: API_CONTRACT_VERSION,
   apiUrl: resolveStagingApiUrl(
     typeof window !== 'undefined' ? window.__VECTO_RUNTIME_CONFIG__ : undefined
-  )
+  ) || 'https://staging-api.mc-auto.it/api'
 };
