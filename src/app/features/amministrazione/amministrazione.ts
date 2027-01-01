@@ -12,6 +12,14 @@ import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-con
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 import type { AutomazioneContabileView } from './automazione-contabile';
 
+export function messaggioErroreBackend(error: any): string | null {
+  const detail = [
+    error?.error?.message, error?.error?.detail, error?.error?.title,
+    error?.error?.reason, error?.error?.error
+  ].find(value => typeof value === 'string' && value.trim().length > 0);
+  return detail ? String(detail).trim() : null;
+}
+
 type Ruolo = 'CLIENTE' | 'FORNITORE' | 'ENTRAMBI' | 'ALTRO';
 type TipoDocumento = 'FATTURA_ACQUISTO' | 'FATTURA_VENDITA' | 'NOTA_CREDITO' | 'NOTA_DEBITO' | 'ATTO_ACQUISTO' | 'ATTO_VENDITA' | 'RICEVUTA' | 'SPESE' | 'ALTRO';
 
@@ -1384,7 +1392,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       await this.completaImportazioneConfermata();
       this.mostraSuccesso('Fattura e decisione IVA confermate insieme. Nessuna registrazione contabile automatica.');
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Conferma unificata non riuscita: documento e IVA non sono stati confermati.';
+      this.errore = messaggioErroreBackend(error) || 'Conferma unificata non riuscita: documento e IVA non sono stati confermati.';
     } finally { this.salvataggio = false; }
   }
 
@@ -1398,7 +1406,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       await this.completaImportazioneConfermata();
       this.mostraSuccesso('Solo documento confermato. IVA lasciata da verificare.');
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Conferma del solo documento non riuscita.';
+      this.errore = messaggioErroreBackend(error) || 'Conferma del solo documento non riuscita.';
     } finally { this.salvataggio = false; }
   }
 

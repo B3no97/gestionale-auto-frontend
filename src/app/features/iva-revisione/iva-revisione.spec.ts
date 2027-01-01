@@ -162,6 +162,15 @@ describe('apprendimento supervisionato IVA', () => {
 
 
 describe('diagnostica HTTP', () => {
+  it('mostra il dettaglio leggibile restituito dal backend per errori di conferma IVA', () => {
+    expect(diagnosiErroreHttp({ status: 422, error: {
+      message: 'Conferma unificata non completata nella fase IVA: la data di ricezione non può precedere il documento.'
+    } })).toContain('data di ricezione');
+    expect(diagnosiErroreHttp({ status: 409, error: {
+      detail: 'Esiste già una registrazione IVA non stornata.'
+    } })).toContain('registrazione IVA');
+  });
+
   it('non attribuisce HTTP 0 automaticamente a CORS', () => {
     const message = diagnosiErroreHttp({ status: 0 });
     expect(message).toContain('CORS/preflight');

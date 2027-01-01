@@ -250,6 +250,11 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
 
 export function diagnosiErroreHttp(error: any): string {
   if (error?.name === 'TimeoutError') return 'Timeout GET dopo 70 secondi senza risposta: possibile cold start lento o endpoint/query pesante. Non dimostra un OOM; verificare Render Logs/Metrics.';
+  const backendDetail = [
+    error?.error?.message, error?.error?.detail, error?.error?.title,
+    error?.error?.reason, error?.error?.error
+  ].find(value => typeof value === 'string' && value.trim().length > 0);
+  if (backendDetail) return String(backendDetail).trim();
   const status = Number(error?.status ?? error?.statusCode ?? 0);
   if (status === 0) return 'HTTP 0: il browser non ha ricevuto una risposta HTTP. Possibili cause: CORS/preflight, timeout o rete, richiesta interrotta dal browser, cold start o riavvio Render. HTTP 0 da solo non identifica la causa.';
   if ([502, 503, 504].includes(status)) return 'Gateway/servizio temporaneamente indisponibile (HTTP ' + status + '): verificare cold start, deploy/riavvio, saturazione o OOM nei log Render.';
@@ -1247,7 +1252,7 @@ export class IvaRevisioneComponent implements OnInit {
       const successiva = this.documenti.find(doc => doc.documentoId !== documentoCorrenteId && doc.statoRevisione === 'DA_CONFERMARE');
       if (successiva) this.apri(successiva);
     } catch (e: any) {
-      this.errore = e?.error?.message || 'La revisione non è stata confermata. Verifica classificazione e calcolo.';
+      this.errore = diagnosiErroreHttp(e) || 'La revisione non è stata confermata. Verifica classificazione e calcolo.';
     } finally { this.salvataggio = false; }
   }
 
@@ -1263,7 +1268,7 @@ export class IvaRevisioneComponent implements OnInit {
         result.nonRianalizzabili + ' non rianalizzabili. Nessun documento o riepilogo è stato duplicato.';
       await this.carica();
     } catch (e: any) {
-      this.errore = e?.error?.message || 'Rianalisi snapshot non riuscita.';
+      this.errore = diagnosiErroreHttp(e) || 'Rianalisi snapshot non riuscita.';
     } finally { this.salvataggio = false; }
   }
 
