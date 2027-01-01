@@ -1,0 +1,244 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { IvaAvanzataService, RegimeVeicoloPayload } from './iva-avanzata.service';
+import { PageHeaderComponent } from '../../shared/page-header';
+
+@Component({
+  selector: 'app-iva-strumenti-avanzati',
+  standalone: true,
+  imports: [CommonModule, FormsModule, PageHeaderComponent],
+  templateUrl: './strumenti-avanzati.html',
+  styleUrl: './strumenti-avanzati.scss'
+})
+export class IvaStrumentiAvanzatiComponent {
+  private readonly api = inject(IvaAvanzataService);
+  busy = false;
+  errore = '';
+  messaggio = '';
+  risultati: Array<{ titolo: string; dati: unknown }> = [];
+  private readonly chiavi = new Map<string, string>();
+
+  autoId: number | null = null;
+  regime: RegimeVeicoloPayload = {
+    provenienzaAcquisto: 'DA_VERIFICARE', trattamento: 'DA_VERIFICARE',
+    metodoMargine: 'DA_VERIFICARE', statoVerifica: 'DA_VERIFICARE',
+    identitaVeicoloVerificata: false, provenienzaVerificata: false,
+    mancataDetraibilitaDocumentata: false, tipologiaCedente: '',
+    riferimentoProva: '', attestazione: '', riferimentoDocumentale: '', noteVerifica: ''
+  };
+
+  documentoId: number | null = null;
+  fileProva: File | null = null;
+  dataPagamento = '';
+  riferimentoTransazione = '';
+  prove: unknown[] = [];
+
+  fileZip: File | null = null;
+  batchId = '';
+  vociBatch: unknown[] = [];
+  reportOrfani: unknown[] = [];
+
+  liquidazioneId: number | null = null;
+  anno = new Date().getFullYear();
+  motivo = '';
+  metodoCalcolo: 'STORICO' | 'PREVISIONALE' | 'ANALITICO' = 'STORICO';
+  baseCalcolo: number | null = null;
+  riferimentoProvaF24 = '';
+  hashProvaF24 = '';
+  saldoDichiarazione: number | null = null;
+  interessiDichiarazione = 0;
+  accontoDichiarato = 0;
+  versamentiPeriodiciDichiarati: number | null = null;
+  riferimentoDichiarazione = '';
+  hashDichiarazione = '';
+
+  private chiave(scope: string): string {
+    if (!this.chiavi.has(scope)) this.chiavi.set(scope, this.api.nuovaChiaveIdempotenza());
+    return this.chiavi.get(scope)!;
+  }
+
+  private async esegui(titolo: string, azione: () => Promise<unknown>, scope?: string): Promise<void> {
+    this.busy = true;
+    this.errore = '';
+    this.messaggio = '';
+    try {
+      const dati = await azione();
+      if (scope) this.chiavi.delete(scope);
+      this.risultati = [{ titolo, dati }, ...this.risultati].slice(0, 8);
+      this.messaggio = 'Operazione completata.';
+    } catch (e) {
+      this.errore = this.api.messaggioErrore(e);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async caricaRegime(): Promise<void> {
+    if (!this.autoId) return;
+    await this.esegui('Classificazione IVA veicolo', () => firstValueFrom(this.api.getRegimeVeicolo(this.autoId!)));
+  }
+
+  async salvaRegime(): Promise<void> {
+    if (!this.autoId) return;
+    await this.esegui('Classificazione IVA veicolo salvata', () =>
+      firstValueFrom(this.api.salvaRegimeVeicolo(this.autoId!, this.regime)));
+  }
+
+  async caricaProve(): Promise<void> {
+    if (!this.documentoId) return;
+    await this.esegui('Prove di pagamento', async () => {
+      this.prove = await firstValueFrom(this.api.provePagamento(this.documentoId!));
+      return this.prove;
+    });
+  }
+
+  async salvaProva(): Promise<void> {
+    if (!this.documentoId || !this.fileProva || !this.dataPagamento || !this.riferimentoTransazione.trim()) return;
+    const scope = 'prova-' + this.documentoId;
+    await this.esegui('Prova di pagamento caricata', () => firstValueFrom(this.api.caricaProvaPagamento(
+      this.documentoId!, this.fileProva!, this.dataPagamento, this.riferimentoTransazione.trim(), this.chiave(scope)
+    )), scope);
+  }
+
+  async riconciliaAcconto(): Promise<void> {
+    const payload = {
+      registrazioneAccontoId: this.registrazioneAccontoId,
+      rigaAccontoId: this.rigaAccontoId,
+      registrazioneFinaleId: this.registrazioneFinaleId,
+      rigaFinaleId: this.rigaFinaleId,
+      veicoloId: this.veicoloAccontoId,
+      imponibile: this.imponibileAcconto,
+      imposta: this.impostaAcconto
+    };
+    if (Object.values(payload).some(v => v === null || v === undefined)) return;
+    const scope = 'riconcilia-acconto';
+    await this.esegui('Riconciliazione acconto', () =>
+      firstValueFrom(this.api.riconciliaAcconto(payload, this.chiave(scope))), scope);
+  }
+
+  registrazioneAccontoId: number | null = null;
+  rigaAccontoId: number | null = null;
+  registrazioneFinaleId: number | null = null;
+  rigaFinaleId: number | null = null;
+  veicoloAccontoId: number | null = null;
+  imponibileAcconto: number | null = null;
+  impostaAcconto: number | null = null;
+
+  async caricaZipBatch(): Promise<void> {
+    if (!this.batchId.trim()) return;
+    await this.esegui('Stato batch ZIP', async () => {
+      const [batch, voci] = await Promise.all([
+        firstValueFrom(this.api.zipBatch(this.batchId.trim())),
+        firstValueFrom(this.api.zipBatchVoci(this.batchId.trim()))
+      ]);
+      this.vociBatch = voci;
+      return { batch, voci };
+    });
+  }
+
+  async importaZip(): Promise<void> {
+    if (!this.fileZip) return;
+    await this.esegui('Importazione batch ZIP', async () => {
+      const result = await firstValueFrom(this.api.importaZipBatch(this.fileZip!)) as { batchId?: string };
+      if (result.batchId) {
+        this.batchId = result.batchId;
+        await this.caricaZipBatch();
+      }
+      return result;
+    });
+  }
+
+  async scansioneOrfani(): Promise<void> {
+    const scope = 'orphan-scan';
+    await this.esegui('Audit oggetti non collegati (solo report)', () =>
+      firstValueFrom(this.api.scansioneOrfani(this.chiave(scope))), scope);
+  }
+
+  async caricaReportOrfani(): Promise<void> {
+    await this.esegui('Report audit precedenti', async () => {
+      this.reportOrfani = await firstValueFrom(this.api.reportScansioniOrfani());
+      return this.reportOrfani;
+    });
+  }
+
+  async rettifiche(): Promise<void> {
+    if (!this.liquidazioneId) return;
+    await this.esegui('Rettifiche della liquidazione', () => firstValueFrom(this.api.rettifiche(this.liquidazioneId!)));
+  }
+
+  async creaRettifica(): Promise<void> {
+    if (!this.liquidazioneId || !this.motivo.trim()) return;
+    const scope = 'rettifica-' + this.liquidazioneId;
+    await this.esegui('Rettifica liquidazione', () =>
+      firstValueFrom(this.api.creaRettifica(this.liquidazioneId!, this.motivo.trim(), this.chiave(scope))), scope);
+  }
+
+  async differimenti(): Promise<void> {
+    await this.esegui('Differimenti IVA', () => firstValueFrom(this.api.differimenti()));
+  }
+
+  async creaDifferimento(): Promise<void> {
+    if (!this.liquidazioneId) return;
+    const scope = 'differimento-' + this.liquidazioneId;
+    await this.esegui('Differimento liquidazione', () =>
+      firstValueFrom(this.api.creaDifferimento(this.liquidazioneId!, this.chiave(scope))), scope);
+  }
+
+  async riconciliaAnnuale(): Promise<void> {
+    if (this.saldoDichiarazione === null || this.versamentiPeriodiciDichiarati === null || !this.motivo.trim()) return;
+    const payload = {
+      anno: this.anno, saldoDichiarazione: this.saldoDichiarazione,
+      interessiDichiarazione: this.interessiDichiarazione, accontoDichiarato: this.accontoDichiarato,
+      versamentiPeriodiciDichiarati: this.versamentiPeriodiciDichiarati,
+      riferimentoDichiarazione: this.riferimentoDichiarazione,
+      hashDichiarazione: this.hashDichiarazione, motivo: this.motivo.trim()
+    };
+    const scope = 'riconciliazione-annuale-' + this.anno;
+    await this.esegui('Riconciliazione annuale', () =>
+      firstValueFrom(this.api.riconciliazioneAnnuale(payload, this.chiave(scope))), scope);
+  }
+
+  async proposta6099(): Promise<void> {
+    const scope = 'f24-6099-' + this.anno;
+    await this.esegui('Proposta F24 6099', () =>
+      firstValueFrom(this.api.propostaF246099(this.anno, this.chiave(scope))), scope);
+  }
+
+  async proposta6035(): Promise<void> {
+    if (this.baseCalcolo === null) return;
+    const scope = 'f24-6035-' + this.anno;
+    const payload = {
+      annoRiferimento: this.anno, metodoCalcolo: this.metodoCalcolo,
+      baseCalcolo: this.baseCalcolo, riferimentoProva: this.riferimentoProvaF24, hashProva: this.hashProvaF24
+    };
+    await this.esegui('Proposta acconto F24 6035', () =>
+      firstValueFrom(this.api.propostaF246035(payload, this.chiave(scope))), scope);
+  }
+
+  async propostaTrimestrale(): Promise<void> {
+    if (!this.liquidazioneId) return;
+    const scope = 'f24-trimestrale-' + this.liquidazioneId;
+    await this.esegui('Proposta F24 trimestrale', () =>
+      firstValueFrom(this.api.propostaF24Trimestrale(this.liquidazioneId!, this.chiave(scope))), scope);
+  }
+
+  async proposteTrimestrali(): Promise<void> {
+    if (!this.liquidazioneId) return;
+    await this.esegui('Proposte F24 trimestrali', () =>
+      firstValueFrom(this.api.proposteF24Trimestrali(this.liquidazioneId!)));
+  }
+
+  async proposteAnnuali(): Promise<void> {
+    await this.esegui('Proposte F24 annuali', () => firstValueFrom(this.api.proposteF24Annuali(this.anno)));
+  }
+
+  async onProva(event: Event): Promise<void> {
+    this.fileProva = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  async onZip(event: Event): Promise<void> {
+    this.fileZip = (event.target as HTMLInputElement).files?.[0] ?? null;
+  }
+}
