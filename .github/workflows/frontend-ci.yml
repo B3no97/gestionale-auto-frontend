@@ -24,7 +24,7 @@ jobs:
         run: npm ci
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@v1
-      - name: Run isolated Angular tests
+      - name: Run complete Angular unit suite
         run: npm test -- --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.spec.json
       - name: Guard against native dialogs in fiscal and document flows
         run: |
