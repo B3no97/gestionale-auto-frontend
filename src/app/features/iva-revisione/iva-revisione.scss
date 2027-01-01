@@ -101,3 +101,8 @@
   .sticky-actions { bottom: 0; }
   .sticky-actions .confirm-next { order: -1; width: 100%; margin-left: 0; }
 }
+
+.date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.date-fields label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
+.date-fields input { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
+@media (max-width: 600px) { .date-fields { grid-template-columns: 1fr; } }
