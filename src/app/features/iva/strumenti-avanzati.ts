@@ -272,6 +272,35 @@ export class IvaStrumentiAvanzatiComponent {
     await this.esegui('Proposte F24 annuali', () => firstValueFrom(this.api.proposteF24Annuali(this.anno)));
   }
 
+  get riconciliazioneAnnualeValida(): boolean {
+    return Number.isInteger(this.anno) && this.anno >= 2000 && this.anno <= 2100
+      && this.saldoDichiarazione !== null && this.saldoDichiarazione >= 0
+      && this.accontoDichiarato !== null && this.accontoDichiarato >= 0
+      && this.versamentiPeriodiciDichiarati !== null && this.versamentiPeriodiciDichiarati >= 0
+      && !!this.riferimentoDichiarazione.trim()
+      && /^[0-9a-fA-F]{64}$/.test(this.hashDichiarazione.trim())
+      && !!this.motivo.trim();
+  }
+
+  get proposta6035Valida(): boolean {
+    return Number.isInteger(this.anno) && this.anno >= 2000 && this.anno <= 2100
+      && this.baseCalcolo !== null && this.baseCalcolo >= 0
+      && !!this.riferimentoProvaF24.trim()
+      && /^[0-9a-fA-F]{64}$/.test(this.hashProvaF24.trim());
+  }
+
+  get proposta6099Valida(): boolean {
+    return Number.isInteger(this.anno) && this.anno >= 2000 && this.anno <= 2100;
+  }
+
+  get riconciliazioneAccontoValida(): boolean {
+    const ids = [this.registrazioneAccontoId, this.rigaAccontoId, this.registrazioneFinaleId,
+      this.rigaFinaleId, this.veicoloAccontoId];
+    return ids.every(value => value !== null && Number.isInteger(value) && value > 0)
+      && this.imponibileAcconto !== null && this.imponibileAcconto >= 0
+      && this.impostaAcconto !== null && this.impostaAcconto >= 0;
+  }
+
   campiPropostaF24(dati: any): Array<{ etichetta: string; valore: unknown }> {
     const elementi = Array.isArray(dati) ? dati : [dati];
     const campi: Array<[string, string]> = [
