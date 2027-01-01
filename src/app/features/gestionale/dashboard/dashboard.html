@@ -11,61 +11,6 @@
   <nz-spin [nzSpinning]="loading" nzTip="Caricamento…">
     <ng-container *ngIf="dati as d">
 
-      <section class="workflow-panel" aria-labelledby="workflow-title">
-        <div class="workflow-heading">
-          <div>
-            <p class="eyebrow">CICLO AMMINISTRATIVO</p>
-            <h2 id="workflow-title">Dal documento alla contabilità</h2>
-            <p>Segui il percorso in ordine: ogni passaggio conserva il collegamento al documento originale.</p>
-          </div>
-        </div>
-        <ol class="workflow-steps">
-          <li><a routerLink="/admin/amministrazione/documenti"><span class="step-number">1</span><span><strong>Documenti</strong><small>Acquisizione, allegati e dati estratti</small></span><span aria-hidden="true">→</span></a></li>
-          <li><a routerLink="/admin/fiscale/revisione-fatture"><span class="step-number">2</span><span><strong>Revisione IVA</strong><small>Quadratura, classificazioni e anomalie</small></span><span aria-hidden="true">→</span></a></li>
-          <li><a routerLink="/admin/fiscale/registri"><span class="step-number">3</span><span><strong>Registri fiscali</strong><small>Registro ordinario e margine globale</small></span><span aria-hidden="true">→</span></a></li>
-          <li><a routerLink="/admin/fiscale/liquidazione"><span class="step-number">4</span><span><strong>Liquidazione IVA</strong><small>Anteprima, scenari e controlli del periodo</small></span><span aria-hidden="true">→</span></a></li>
-          <li><a routerLink="/admin/contabilita/prima-nota"><span class="step-number">5</span><span><strong>Prima nota</strong><small>Scritture, collegamenti e quadratura contabile</small></span><span aria-hidden="true">→</span></a></li>
-        </ol>
-      </section>
-
-      <section class="fiscal-alert-panel" aria-labelledby="fiscal-alert-title" [attr.aria-busy]="caricamentoFiscale">
-        <div class="fiscal-alert-heading">
-          <div><p class="eyebrow">FISCALE E IVA</p><h2 id="fiscal-alert-title">Controlli del {{ periodoFiscale.etichetta }}</h2>
-            <label class="dashboard-period-control" for="dashboard-periodo-fiscale">Periodo condiviso
-              <select id="dashboard-periodo-fiscale" [value]="periodoFiscale.periodo()"
-                (change)="cambiaPeriodoFiscale($any($event.target).value)" [disabled]="caricamentoFiscale"
-                aria-label="Seleziona trimestre e anno per tutti i controlli fiscali">
-                <option *ngFor="let opzione of periodoFiscale.opzioni" [value]="opzione.value">{{ opzione.label }}</option>
-              </select>
-            </label>
-            <small>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</small>
-          </div>
-          <a routerLink="/admin/fiscale/periodo">Apri workspace fiscale →</a>
-        </div>
-        <div *ngIf="caricamentoFiscale" class="fiscal-alert-loading" role="status" aria-live="polite">
-          <span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span>
-          Caricamento controlli fiscali…
-        </div>
-        <nz-alert *ngIf="erroreFiscale" nzType="error" nzShowIcon
-          nzMessage="Controlli fiscali non disponibili"
-          nzDescription="Non è stato possibile leggere revisione IVA, liquidazioni e F24. I controlli non vengono considerati vuoti."
-          [nzAction]="riprovaFiscale">
-        </nz-alert>
-        <ng-template #riprovaFiscale><button nz-button nzSize="small" nzType="primary" (click)="caricaAvvisiFiscali()" [disabled]="caricamentoFiscale">Riprova</button></ng-template>
-        <div *ngIf="!caricamentoFiscale && !erroreFiscale" class="fiscal-alert-list" aria-live="polite">
-          <article *ngFor="let avviso of avvisiFiscali" class="fiscal-alert"
-            [class.critical]="avviso.livello === 'critico'"
-            [class.attention]="avviso.livello === 'attenzione'">
-            <span class="alert-count">{{ avviso.conteggio }}</span>
-            <div><strong>{{ avviso.titolo }}</strong><p>{{ avviso.descrizione }}</p></div>
-            <a [routerLink]="avviso.link">{{ avviso.azione }} →</a>
-          </article>
-          <div class="fiscal-alert-empty" *ngIf="avvisiFiscali.length === 0">
-            Nessun blocco o elemento in attesa rilevato per il trimestre nelle fonti consultate.
-          </div>
-        </div>
-      </section>
-
       <h3 class="section-title">Azioni prioritarie</h3>
       <nz-card *ngIf="d.azioni.length === 0" class="azioni-vuote">
         <nz-empty nzNotFoundContent="Nessuna azione urgente: tutto in ordine."></nz-empty>
@@ -99,13 +44,19 @@
       </div>
 
       <h3 class="section-title">Scadenze revisione</h3>
-      <div class="stat-grid">
-        <app-stat label="Revisioni scadute" [value]="d.revisioniScadute" [tone]="d.revisioniScadute > 0 ? 'negative' : 'positive'">
-          Da verificare e pianificare
-        </app-stat>
-        <app-stat label="In scadenza entro 30 giorni" [value]="d.revisioniEntro30" [tone]="d.revisioniEntro30 > 0 ? 'negative' : 'positive'">
-          Considera solo veicoli con data censita
-        </app-stat>
+      <div class="stat-grid revision-stat-grid">
+        <a class="revision-stat-link" routerLink="/admin/inventario" [queryParams]="{ revisione: 'scadute' }"
+          [attr.aria-label]="'Revisioni scadute: ' + d.revisioniScadute + '. Apri i veicoli filtrati'">
+          <app-stat label="Revisioni scadute" [value]="d.revisioniScadute" [tone]="d.revisioniScadute > 0 ? 'negative' : 'positive'">
+            Da verificare e pianificare
+          </app-stat>
+        </a>
+        <a class="revision-stat-link" routerLink="/admin/inventario" [queryParams]="{ revisione: 'in-scadenza', entroGiorni: 30 }"
+          [attr.aria-label]="'Revisioni in scadenza entro 30 giorni: ' + d.revisioniEntro30 + '. Apri i veicoli filtrati'">
+          <app-stat label="Revisioni in scadenza" [value]="d.revisioniEntro30" [tone]="d.revisioniEntro30 > 0 ? 'negative' : 'positive'">
+            Entro 30 giorni · solo date presenti
+          </app-stat>
+        </a>
       </div>
 
       <h3 class="section-title">Risultati realizzati</h3>
