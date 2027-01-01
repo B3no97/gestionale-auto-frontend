@@ -39,6 +39,8 @@ export class IvaStrumentiAvanzatiComponent {
   batchInfo: Record<string, any> | null = null;
   vociBatch: Array<Record<string, any>> = [];
   reportOrfani: Array<Record<string, any>> = [];
+  rettificheElenco: Array<Record<string, any>> = [];
+  differimentiElenco: Array<Record<string, any>> = [];
 
   liquidazioneId: number | null = null;
   anno = new Date().getFullYear();
@@ -186,7 +188,10 @@ export class IvaStrumentiAvanzatiComponent {
 
   async rettifiche(): Promise<void> {
     if (!this.liquidazioneId) return;
-    await this.esegui('Rettifiche della liquidazione', () => firstValueFrom(this.api.rettifiche(this.liquidazioneId!)));
+    await this.esegui('Rettifiche della liquidazione', async () => {
+      this.rettificheElenco = await firstValueFrom(this.api.rettifiche(this.liquidazioneId!)) as Array<Record<string, any>>;
+      return this.rettificheElenco;
+    });
   }
 
   async creaRettifica(): Promise<void> {
@@ -199,7 +204,10 @@ export class IvaStrumentiAvanzatiComponent {
   }
 
   async differimenti(): Promise<void> {
-    await this.esegui('Differimenti IVA', () => firstValueFrom(this.api.differimenti()));
+    await this.esegui('Differimenti IVA', async () => {
+      this.differimentiElenco = await firstValueFrom(this.api.differimenti()) as Array<Record<string, any>>;
+      return this.differimentiElenco;
+    });
   }
 
   async creaDifferimento(): Promise<void> {
