@@ -152,6 +152,23 @@
       <button type="button" (click)="differimenti()" [disabled]="busy">Consulta differimenti</button>
       <button type="button" (click)="creaDifferimento()" [disabled]="busy || !liquidazioneId">Crea differimento</button>
     </div>
+    <div class="record-list" *ngIf="rettificheElenco.length">
+      <h3>Rettifiche registrate</h3>
+      <article *ngFor="let rettifica of rettificheElenco">
+        <strong>Versione {{ rettifica['versione'] }} · liquidazione #{{ rettifica['liquidazioneId'] }}</strong>
+        <span>Saldo {{ rettifica['saldo'] }} · da versare {{ rettifica['importoDaVersare'] }} · credito riportato {{ rettifica['creditoDaRiportare'] }}</span>
+        <small>{{ rettifica['periodoDal'] }} – {{ rettifica['periodoAl'] }} · {{ rettifica['operatore'] }} · {{ rettifica['creataIl'] }}</small>
+        <p>Motivo: {{ rettifica['motivo'] }}</p>
+      </article>
+    </div>
+    <div class="record-list" *ngIf="differimentiElenco.length">
+      <h3>Differimenti registrati</h3>
+      <article *ngFor="let differimento of differimentiElenco">
+        <strong>{{ differimento['anno'] }} · trimestre {{ differimento['trimestre'] }} · {{ differimento['stato'] }}</strong>
+        <span>Importo periodo {{ differimento['importoPeriodo'] }} · riportato {{ differimento['importoRiportato'] }} · aggregato {{ differimento['importoAggregato'] }} · da versare {{ differimento['importoDaVersare'] }}</span>
+        <small>Tributo {{ differimento['codiceTributo'] }} · scadenza {{ differimento['scadenza'] }} · liquidazione origine #{{ differimento['liquidazioneOrigineId'] }}</small>
+      </article>
+    </div>
     <h3>Riconciliazione annuale</h3>
     <div class="form-grid">
       <label>Anno <input type="number" min="2000" max="2100" [(ngModel)]="anno" name="anno"></label>
