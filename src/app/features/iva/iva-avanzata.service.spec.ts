@@ -24,7 +24,7 @@ describe('IvaAvanzataService', () => {
       riferimentoProva: 'atto acquisto', attestazione: ''
     };
     expect(normalizzaStatoVerificaMargine(value)).toBe('DA_VERIFICARE');
-    value.attestazione = 'Dichiarazione acquisita';
+    value.attestazione = 'Acquisto da privato - dichiarazione acquisita';
     expect(normalizzaStatoVerificaMargine(value)).toBe('VALIDATO');
   });
 
