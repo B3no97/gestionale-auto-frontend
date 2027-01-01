@@ -59,6 +59,23 @@ describe('IvaAvanzataService', () => {
     service.consumaChiaveIdempotenza('test-payload');
   });
 
+  it('distingue le prove di pagamento anche se nome e dimensione del file coincidono', async () => {
+    const firstFile = new File(['uno'], 'ricevuta.pdf', { type: 'application/pdf', lastModified: 1 });
+    const changedFile = new File(['due'], 'ricevuta.pdf', { type: 'application/pdf', lastModified: 1 });
+    const first = await service.chiaveIdempotenza('prova-test', {
+      file: firstFile, dataPagamento: '2027-01-01', riferimentoTransazione: 'TRX'
+    });
+    const retry = await service.chiaveIdempotenza('prova-test', {
+      file: firstFile, dataPagamento: '2027-01-01', riferimentoTransazione: 'TRX'
+    });
+    const changed = await service.chiaveIdempotenza('prova-test', {
+      file: changedFile, dataPagamento: '2027-01-01', riferimentoTransazione: 'TRX'
+    });
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    service.consumaChiaveIdempotenza('prova-test');
+  });
+
   it('conferma una fattura singola con le due date opzionali', () => {
     const payload = {
       direzione: 'ACQUISTO', motivo: 'Verifica documento', righe: [],
