@@ -18,7 +18,6 @@ export class IvaStrumentiAvanzatiComponent {
   errore = '';
   messaggio = '';
   risultati: Array<{ titolo: string; dati: unknown }> = [];
-  private readonly chiavi = new Map<string, string>();
 
   autoId: number | null = null;
   regime: RegimeVeicoloPayload = {
@@ -54,19 +53,6 @@ export class IvaStrumentiAvanzatiComponent {
   riferimentoDichiarazione = '';
   hashDichiarazione = '';
 
-  private chiave(scope: string): string {
-    if (!this.chiavi.has(scope)) {
-      let key = '';
-      try { key = sessionStorage.getItem('vecto-idempotency-' + scope) || ''; } catch { /* storage non disponibile */ }
-      if (!key) {
-        key = this.api.nuovaChiaveIdempotenza();
-        try { sessionStorage.setItem('vecto-idempotency-' + scope, key); } catch { /* fallback in memoria */ }
-      }
-      this.chiavi.set(scope, key);
-    }
-    return this.chiavi.get(scope)!;
-  }
-
   private async esegui(titolo: string, azione: () => Promise<unknown>, scope?: string): Promise<void> {
     this.busy = true;
     this.errore = '';
@@ -74,8 +60,7 @@ export class IvaStrumentiAvanzatiComponent {
     try {
       const dati = await azione();
       if (scope) {
-        this.chiavi.delete(scope);
-        try { sessionStorage.removeItem('vecto-idempotency-' + scope); } catch { /* storage non disponibile */ }
+        this.api.consumaChiaveIdempotenza(scope);
       }
       this.risultati = [{ titolo, dati }, ...this.risultati].slice(0, 8);
       this.messaggio = 'Operazione completata.';
@@ -116,8 +101,11 @@ export class IvaStrumentiAvanzatiComponent {
   async salvaProva(): Promise<void> {
     if (!this.documentoId || !this.fileProva || !this.dataPagamento || !this.riferimentoTransazione.trim()) return;
     const scope = 'prova-' + this.documentoId;
+    const payload = { file: this.fileProva, dataPagamento: this.dataPagamento,
+      riferimentoTransazione: this.riferimentoTransazione.trim() };
+    const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Prova di pagamento caricata', () => firstValueFrom(this.api.caricaProvaPagamento(
-      this.documentoId!, this.fileProva!, this.dataPagamento, this.riferimentoTransazione.trim(), this.chiave(scope)
+      this.documentoId!, this.fileProva!, this.dataPagamento, this.riferimentoTransazione.trim(), key
     )), scope);
   }
 
@@ -133,8 +121,9 @@ export class IvaStrumentiAvanzatiComponent {
     };
     if (Object.values(payload).some(v => v === null || v === undefined)) return;
     const scope = 'riconcilia-acconto';
+    const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Riconciliazione acconto', () =>
-      firstValueFrom(this.api.riconciliaAcconto(payload, this.chiave(scope))), scope);
+      firstValueFrom(this.api.riconciliaAcconto(payload, key)), scope);
   }
 
   registrazioneAccontoId: number | null = null;
@@ -189,8 +178,10 @@ export class IvaStrumentiAvanzatiComponent {
   async creaRettifica(): Promise<void> {
     if (!this.liquidazioneId || !this.motivo.trim()) return;
     const scope = 'rettifica-' + this.liquidazioneId;
+    const payload = { motivo: this.motivo.trim() };
+    const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Rettifica liquidazione', () =>
-      firstValueFrom(this.api.creaRettifica(this.liquidazioneId!, this.motivo.trim(), this.chiave(scope))), scope);
+      firstValueFrom(this.api.creaRettifica(this.liquidazioneId!, payload.motivo, key)), scope);
   }
 
   async differimenti(): Promise<void> {
@@ -200,8 +191,9 @@ export class IvaStrumentiAvanzatiComponent {
   async creaDifferimento(): Promise<void> {
     if (!this.liquidazioneId) return;
     const scope = 'differimento-' + this.liquidazioneId;
+    const key = await this.api.chiaveIdempotenza(scope, null);
     await this.esegui('Differimento liquidazione', () =>
-      firstValueFrom(this.api.creaDifferimento(this.liquidazioneId!, this.chiave(scope))), scope);
+      firstValueFrom(this.api.creaDifferimento(this.liquidazioneId!, key)), scope);
   }
 
   async riconciliaAnnuale(): Promise<void> {
@@ -214,14 +206,16 @@ export class IvaStrumentiAvanzatiComponent {
       hashDichiarazione: this.hashDichiarazione, motivo: this.motivo.trim()
     };
     const scope = 'riconciliazione-annuale-' + this.anno;
+    const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Riconciliazione annuale', () =>
-      firstValueFrom(this.api.riconciliazioneAnnuale(payload, this.chiave(scope))), scope);
+      firstValueFrom(this.api.riconciliazioneAnnuale(payload, key)), scope);
   }
 
   async proposta6099(): Promise<void> {
     const scope = 'f24-6099-' + this.anno;
+    const key = await this.api.chiaveIdempotenza(scope, null);
     await this.esegui('Proposta F24 6099', () =>
-      firstValueFrom(this.api.propostaF246099(this.anno, this.chiave(scope))), scope);
+      firstValueFrom(this.api.propostaF246099(this.anno, key)), scope);
   }
 
   async proposta6035(): Promise<void> {
@@ -231,15 +225,17 @@ export class IvaStrumentiAvanzatiComponent {
       annoRiferimento: this.anno, metodoCalcolo: this.metodoCalcolo,
       baseCalcolo: this.baseCalcolo, riferimentoProva: this.riferimentoProvaF24, hashProva: this.hashProvaF24
     };
+    const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Proposta acconto F24 6035', () =>
-      firstValueFrom(this.api.propostaF246035(payload, this.chiave(scope))), scope);
+      firstValueFrom(this.api.propostaF246035(payload, key)), scope);
   }
 
   async propostaTrimestrale(): Promise<void> {
     if (!this.liquidazioneId) return;
     const scope = 'f24-trimestrale-' + this.liquidazioneId;
+    const key = await this.api.chiaveIdempotenza(scope, null);
     await this.esegui('Proposta F24 trimestrale', () =>
-      firstValueFrom(this.api.propostaF24Trimestrale(this.liquidazioneId!, this.chiave(scope))), scope);
+      firstValueFrom(this.api.propostaF24Trimestrale(this.liquidazioneId!, key)), scope);
   }
 
   async proposteTrimestrali(): Promise<void> {
