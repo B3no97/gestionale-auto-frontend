@@ -1,4 +1,4 @@
-import { revisioneCorrisponde } from './dashboard-calcoli';
+import { revisioneCorrisponde } from '../dashboard/dashboard-calcoli';
 
 describe('filtro revisioni', () => {
   const oggi = new Date(2027, 0, 1, 15, 30);
