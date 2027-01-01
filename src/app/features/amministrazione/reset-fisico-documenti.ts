@@ -126,7 +126,7 @@ export class ResetFisicoDocumentiComponent {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = filename.replaceAll('/', '_').replaceAll('\\\\', '_').replaceAll('\r', '_').replaceAll('\n', '_');
+      anchor.download = filename.replaceAll('/', '_').replaceAll('\\', '_').replaceAll('\r', '_').replaceAll('\n', '_');
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       if (!complete) {
