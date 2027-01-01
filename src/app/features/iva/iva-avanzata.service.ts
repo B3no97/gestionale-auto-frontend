@@ -29,8 +29,8 @@ export function evidenzeMargineComplete(value: RegimeVeicoloPayload): boolean {
 }
 
 function normalizzaEvidenza(value: string | null | undefined): string {
-  return (value || '').normalize('NFD').replace(/\\p{M}/gu, '').trim().toUpperCase()
-    .replace(/[^A-Z0-9 ]/g, ' ').replace(/\\s+/g, ' ');
+  return (value || '').normalize('NFD').replace(/\p{M}/gu, '').trim().toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ');
 }
 
 /** Rispecchia il controllo fail-closed del backend: completezza e coerenza tra provenienza, cedente e attestazione. */
