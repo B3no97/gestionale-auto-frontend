@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 describe('ResetFisicoDocumentiComponent - streaming backup', () => {
   let http: HttpTestingController;
   let component: ResetFisicoDocumentiComponent;
-  const proof = 'signed-admin-fingerprint-proof';
+  const proof = 'signed_admin_fingerprint.proof_signature';
   const previewToken = 'current-preview-token';
   const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup?previewToken=${previewToken}`;
 
