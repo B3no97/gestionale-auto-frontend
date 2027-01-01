@@ -49,7 +49,7 @@ export class IvaAvanzataService {
   messaggioErrore(error: any): string {
     if (error?.status === 409) {
       const code = String(error?.error?.code || error?.error?.codice || '').toUpperCase();
-      if (code.includes('CAPienza') || code.includes('CAPACITA') || code.includes('CAPienza'.toUpperCase())) {
+      if (code.includes('CAPIENZA') || code.includes('CAPACITA')) {
         return 'Importo superiore alla capienza residua dell’acconto. Verifica gli importi già allocati.';
       }
       if (code.includes('DUPLICAT') || code.includes('GIA_ALLOCAT')) {
@@ -110,7 +110,7 @@ export class IvaAvanzataService {
 
   creaDifferimento(id: number, key: string): Observable<unknown> {
     return this.http.post(`${this.base}/iva/liquidazioni-periodiche/${id}/differimento`,
-      {}, { headers: this.headers(key) });
+      null, { headers: this.headers(key) });
   }
 
   riconciliazioneAnnuale(payload: Record<string, unknown>, key: string): Observable<unknown> {
