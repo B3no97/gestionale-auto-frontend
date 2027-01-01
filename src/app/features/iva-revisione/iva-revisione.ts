@@ -176,7 +176,7 @@ export function raggruppaAnteprimaEconomica(documenti: ReviewDocument[]): Gruppo
       const categoria = row.categoriaEconomicaSuggerita
         || (row.naturaXml?.toUpperCase() === 'N5' ? 'VEICOLO_N5' : 'SERVIZI_GENERALI_DA_VERIFICARE');
       const proposta = (doc.proposteClassificazione || []).find(item => item.numeroRiga === row.numeroRiga);
-      const confermata = doc.statoRevisione === 'CONFERMATA'
+      const confermata = ['CONFERMATA', 'CONFERMATA_STAGING'].includes(doc.statoRevisione)
         && !!row.trattamentoConfermato && row.trattamentoConfermato !== 'DA_VERIFICARE';
       const trattamento = confermata ? row.trattamentoConfermato! : proposta?.trattamentoProposto || 'DA_VERIFICARE';
       const pct = confermata && typeof row.percentualeDetraibilitaConfermata === 'number'
@@ -423,7 +423,10 @@ export class IvaRevisioneComponent implements OnInit {
     return this.documenti.filter(d =>
       (!query || [d.tipo, d.numeroDocumento || '', d.dataDocumento, String(d.documentoId)].some(v => v.toLocaleLowerCase('it-IT').includes(query))) &&
       (this.filtroDirezione === 'TUTTE' || d.direzioneSuggerita === this.filtroDirezione) &&
-      (this.filtroStato === 'TUTTI' || d.statoRevisione === this.filtroStato) &&
+      (this.filtroStato === 'TUTTI' ||
+        (this.filtroStato === 'CONFERMATA' && ['CONFERMATA', 'CONFERMATA_STAGING'].includes(d.statoRevisione)) ||
+        (this.filtroStato === 'STORNATA' && ['STORNATA', 'STORNATA_STAGING'].includes(d.statoRevisione)) ||
+        (this.filtroStato === 'DA_CONFERMARE' && d.statoRevisione === 'DA_CONFERMARE')) &&
       (this.filtroEccezione === 'TUTTE' || (d.eccezioniEleggibilita || []).includes(this.filtroEccezione))
     ).sort((a, b) => b.dataDocumento.localeCompare(a.dataDocumento));
   }
@@ -432,7 +435,7 @@ export class IvaRevisioneComponent implements OnInit {
     return this.documentiFiltrati.slice(inizio, inizio + this.dimensionePagina);
   }
   get numeroPagine(): number { return Math.max(1, Math.ceil(this.documentiFiltrati.length / this.dimensionePagina)); }
-  get confermate(): number { return this.documenti.filter(d => d.statoRevisione === 'CONFERMATA').length; }
+  get confermate(): number { return this.documenti.filter(d => ['CONFERMATA', 'CONFERMATA_STAGING'].includes(d.statoRevisione)).length; }
   get documentiConEccezioni(): number { return this.documenti.filter(d => (d.eccezioniEleggibilita || []).length > 0).length; }
   get quadratureCoerenti(): number { return this.documenti.filter(d => d.statoQuadratura === 'COERENTE').length; }
   get quadratureNonCoerenti(): number { return this.documenti.filter(d => d.statoQuadratura === 'NON_COHERENTE').length; }
