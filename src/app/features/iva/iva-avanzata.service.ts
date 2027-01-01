@@ -101,10 +101,13 @@ export class IvaAvanzataService {
   }
 
   consumaChiaveIdempotenza(scope: string): void {
-    const saved = this.chiaviIdempotenza.get(scope);
-    if (saved) {
-      try { sessionStorage.removeItem(saved.storageKey); } catch { /* storage non disponibile */ }
-    }
+    const prefix = 'vecto-idempotency-' + scope + '-';
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key?.startsWith(prefix)) sessionStorage.removeItem(key);
+      }
+    } catch { /* storage non disponibile */ }
     this.chiaviIdempotenza.delete(scope);
   }
 
