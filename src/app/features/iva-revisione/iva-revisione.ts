@@ -668,8 +668,9 @@ export class IvaRevisioneComponent implements OnInit {
 
   etichettaStato(doc: ReviewDocument): string {
     if (doc.statoRevisione === 'DA_CONFERMARE') return 'Da controllare';
-    if (doc.statoRevisione === 'CONFERMATA') return 'Confermata';
-    if (doc.statoRevisione === 'STORNATA') return 'Problema';
+    if (['CONFERMATA', 'CONFERMATA_STAGING'].includes(doc.statoRevisione)) return 'Confermata';
+    if (['STORNATA', 'STORNATA_STAGING'].includes(doc.statoRevisione)) return 'Stornata';
+    if (['ANNULLATA', 'ANNULLATA_STAGING'].includes(doc.statoRevisione)) return 'Annullata';
     return 'Problema';
   }
 
