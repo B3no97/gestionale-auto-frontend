@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { IvaAvanzataService } from './iva-avanzata.service';
+import { IvaAvanzataService, normalizzaStatoVerificaMargine, RegimeVeicoloPayload } from './iva-avanzata.service';
 import { environment } from '../../../environments/environment';
 
 describe('IvaAvanzataService', () => {
@@ -15,6 +15,18 @@ describe('IvaAvanzataService', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('mantiene DA_VERIFICARE finché una delle sei evidenze è incompleta', () => {
+    const value: RegimeVeicoloPayload = {
+      provenienzaAcquisto: 'PRIVATO', trattamento: 'REGIME_MARGINE', metodoMargine: 'GLOBALE',
+      statoVerifica: 'VALIDATO', identitaVeicoloVerificata: true, provenienzaVerificata: true,
+      mancataDetraibilitaDocumentata: true, tipologiaCedente: 'PRIVATO',
+      riferimentoProva: 'atto acquisto', attestazione: ''
+    };
+    expect(normalizzaStatoVerificaMargine(value)).toBe('DA_VERIFICARE');
+    value.attestazione = 'Dichiarazione acquisita';
+    expect(normalizzaStatoVerificaMargine(value)).toBe('VALIDATO');
+  });
 
   it('invia Idempotency-Key per la riconciliazione acconto', () => {
     const key = service.nuovaChiaveIdempotenza();
