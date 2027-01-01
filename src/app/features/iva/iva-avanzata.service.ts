@@ -35,6 +35,13 @@ export class IvaAvanzataService {
 
   messaggioErrore(error: any): string {
     if (error?.status === 409) {
+      const code = String(error?.error?.code || error?.error?.codice || '').toUpperCase();
+      if (code.includes('CAPienza') || code.includes('CAPACITA') || code.includes('CAPienza'.toUpperCase())) {
+        return 'Importo superiore alla capienza residua dell’acconto. Verifica gli importi già allocati.';
+      }
+      if (code.includes('DUPLICAT') || code.includes('GIA_ALLOCAT')) {
+        return 'Questa quota risulta già allocata. Aggiorna la riconciliazione per evitare un doppio conteggio.';
+      }
       return error?.error?.message || error?.error?.messaggio
         || 'Operazione già elaborata o in conflitto. Aggiorna i dati prima di riprovare.';
     }
