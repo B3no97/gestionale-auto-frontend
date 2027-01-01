@@ -28,6 +28,19 @@ describe('IvaAvanzataService', () => {
     expect(normalizzaStatoVerificaMargine(value)).toBe('VALIDATO');
   });
 
+  it('conferma una fattura singola con le due date opzionali', () => {
+    const payload = {
+      direzione: 'ACQUISTO', motivo: 'Verifica documento', righe: [],
+      dataRicezione: '2027-01-02', dataCompetenzaDetrazione: '2027-01-01'
+    };
+    service.confermaSingola(42, payload).subscribe();
+    const req = http.expectOne(environment.apiUrl + '/iva/revisione/documenti/42/conferma');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(payload);
+    req.flush({ registrazione: { dataRicezione: payload.dataRicezione,
+      dataCompetenzaDetrazione: payload.dataCompetenzaDetrazione } });
+  });
+
   it('invia Idempotency-Key per la riconciliazione acconto', () => {
     const key = service.nuovaChiaveIdempotenza();
     service.riconciliaAcconto({ registrazioneAccontoId: 1 }, key).subscribe();
