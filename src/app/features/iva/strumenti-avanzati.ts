@@ -111,18 +111,20 @@ export class IvaStrumentiAvanzatiComponent {
   }
 
   async riconciliaAcconto(): Promise<void> {
+    const ids = [this.registrazioneAccontoId, this.rigaAccontoId, this.registrazioneFinaleId,
+      this.rigaFinaleId, this.veicoloAccontoId];
+    if (ids.some(value => value === null || !Number.isInteger(value) || Number(value) <= 0)
+        || this.imponibileAcconto === null || this.imponibileAcconto < 0
+        || this.impostaAcconto === null || this.impostaAcconto < 0) return;
     const payload = {
-      registrazioneAccontoId: this.registrazioneAccontoId,
-      rigaAccontoId: this.rigaAccontoId,
-      registrazioneFinaleId: this.registrazioneFinaleId,
-      rigaFinaleId: this.rigaFinaleId,
-      veicoloId: this.veicoloAccontoId,
+      registrazioneAccontoId: this.registrazioneAccontoId!,
+      rigaAccontoId: this.rigaAccontoId!,
+      registrazioneFinaleId: this.registrazioneFinaleId!,
+      rigaFinaleId: this.rigaFinaleId!,
+      veicoloId: this.veicoloAccontoId!,
       imponibile: this.imponibileAcconto,
       imposta: this.impostaAcconto
     };
-    if (Object.values(payload).some(v => v === null || v === undefined)
-        || Object.values(payload).slice(0, 5).some(v => !Number.isInteger(v) || Number(v) <= 0)
-        || payload.imponibile < 0 || payload.imposta < 0) return;
     const scope = 'riconcilia-acconto';
     const key = await this.api.chiaveIdempotenza(scope, payload);
     await this.esegui('Riconciliazione acconto', () =>
