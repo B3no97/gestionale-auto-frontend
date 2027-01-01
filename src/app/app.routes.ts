@@ -91,6 +91,10 @@ export const routes: Routes = [
         children: [
           { path: '', redirectTo: 'periodo', pathMatch: 'full' },
           {
+            path: 'strumenti-avanzati',
+            loadComponent: () => import('./features/iva/strumenti-avanzati').then(m => m.IvaStrumentiAvanzatiComponent)
+          },
+          {
             path: 'revisione-fatture',
             loadComponent: () => import('./features/iva-revisione/iva-revisione').then(m => m.IvaRevisioneComponent)
           },
