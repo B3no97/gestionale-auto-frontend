@@ -102,7 +102,8 @@ export class ResetFisicoDocumentiComponent {
       const manifest = response.headers.get('X-Vecto-Backup-Manifest');
       const contentType = response.headers.get('Content-Type') || '';
       const contentLength = response.headers.get('Content-Length');
-      if (!blob || blob.size < 22 || !proof) throw new Error('BACKUP_RESPONSE_INVALID: ZIP o prova firmata assente.');
+      if (!blob || !proof) throw new Error('BACKUP_RESPONSE_INVALID: ZIP o prova firmata assente.');
+      if (blob.size < 22) throw new Error('BACKUP_TRUNCATED: ZIP troppo corto per contenere il terminatore.');
       if (!contentType.toLowerCase().includes('application/zip')) throw new Error('BACKUP_CONTENT_TYPE_INVALID: atteso application/zip.');
       if (contract !== 'streaming-manifest-v2' || manifest !== 'manifest.json')
         throw new Error('BACKUP_CONTRACT_INVALID: contratto streaming/manifest non riconosciuto.');
