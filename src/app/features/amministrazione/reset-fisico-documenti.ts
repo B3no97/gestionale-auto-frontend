@@ -118,7 +118,7 @@ export class ResetFisicoDocumentiComponent {
       if (eocd.length !== 22 || eocd[0] !== 0x50 || eocd[1] !== 0x4b || eocd[2] !== 0x05 || eocd[3] !== 0x06)
         throw new Error('BACKUP_TRUNCATED: terminatore ZIP non ricevuto.');
       const proof = await this.blobFindAsciiLine(blob, 'VECTO-BACKUP-COMPLETE|');
-      const complete = !!proof && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(proof);
+      const complete = !!proof && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(proof);
       const disposition = response.headers.get('Content-Disposition') || '';
       const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
       const filename = encodedName ? decodeURIComponent(encodedName)
