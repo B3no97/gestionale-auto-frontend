@@ -28,3 +28,14 @@ pre { max-height: 260px; overflow: auto; padding: 10px; background: var(--surfac
 .proposal-summary dt { color: var(--muted); font-size: 11px; }
 .proposal-summary dd { margin: 3px 0 0; font-weight: 750; overflow-wrap: anywhere; }
 @media (max-width: 700px) { .proposal-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.record-list { margin-top: 12px; }
+.record-list article { display: grid; gap: 4px; padding: 11px 0; border-top: 1px solid var(--line); }
+.record-list article strong { color: var(--ink); }
+.record-list article span, .record-list article small { color: var(--muted); overflow-wrap: anywhere; }
+.record-list article ul { margin: 4px 0; padding-left: 20px; overflow-wrap: anywhere; }
+.batch-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.batch-summary div { padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.batch-summary dt { color: var(--muted); font-size: 11px; }
+.batch-summary dd { margin: 3px 0 0; font-weight: 750; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .batch-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
