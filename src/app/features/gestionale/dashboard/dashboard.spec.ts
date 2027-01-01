@@ -32,10 +32,19 @@ describe('Panoramica', () => {
       imports: [DashboardComponent],
       providers: [
         provideRouter([]),
-        { provide: GestioneService, useValue: {} }
+        { provide: GestioneService, useValue: {
+          loadAutoInVetrina: async () => [], loadAuto: async () => [], loadMovimenti: async () => [],
+          autoList: () => [], economia: () => ({
+            veicoli: [], anomalie: [],
+            totali: { veicoliInStock: 0, capitaleImmobilizzato: 0, margineAtteso: 0, autoConPrezzoAtteso: 0 },
+            mesi: {}, anni: {}
+          })
+        } }
       ]
     });
     const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.componentInstance.loading = false;
     fixture.componentInstance.dati = {
       autoInStock: 2, valoreStock: 2000, giacenzaMedia: 12, ferme60: 0, ferme180: 0,
