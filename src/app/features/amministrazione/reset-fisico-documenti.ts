@@ -11,7 +11,6 @@ interface ResetPreview {
   scadenzaToken: string;
   token: string;
   resetConsentito: boolean;
-  notaAutorizzazione: string;
   preservati: string[];
 }
 interface ResetResult {
@@ -47,7 +46,16 @@ export class ResetFisicoDocumentiComponent {
     this.errore = '';
     this.risultato = null;
     this.retryResult = null;
-    if (this.preview) this.backupSha256 = '';
+    if (!this.backupSha256) {
+      this.errore = 'Scaricare prima il backup completo; solo dopo è possibile generare l’anteprima.';
+      return;
+    }
+    if (this.preview) {
+      this.preview = null;
+      this.backupSha256 = '';
+      this.errore = 'Per rinnovare l’anteprima, scaricare prima un nuovo backup aggiornato.';
+      return;
+    }
     this.conferma = '';
     this.caricamentoPreview = true;
     try {
@@ -63,7 +71,9 @@ export class ResetFisicoDocumentiComponent {
   async scaricaBackup(): Promise<void> {
     if (this.caricamentoBackup) return;
     this.errore = '';
+    this.preview = null;
     this.backupSha256 = '';
+    this.conferma = '';
     this.caricamentoBackup = true;
     try {
       const response = await firstValueFrom(this.http.get(this.baseUrl + '/backup', {
