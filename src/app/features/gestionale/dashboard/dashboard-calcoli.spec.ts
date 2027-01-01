@@ -1,4 +1,4 @@
-import { calcolaDashboard } from './dashboard-calcoli';
+import { calcolaDashboard, revisioneCorrisponde } from './dashboard-calcoli';
 import { Auto } from '../gestione.service';
 import { Periodo, RiepilogoEconomico, VeicoloEconomia } from '../economia.models';
 
@@ -35,8 +35,16 @@ describe('calcolaDashboard', () => {
       { ...a(3), dataScadenzaRevisione: '2027-01-22' },
       a(4)
     ], riepilogo([e(1), e(2), e(3), e(4)]), [], oggi);
+    const auto = [
+      { ...a(1), dataScadenzaRevisione: '2026-12-22' },
+      { ...a(2), dataScadenzaRevisione: '2026-12-24' },
+      { ...a(3), dataScadenzaRevisione: '2027-01-22' },
+      a(4)
+    ];
     expect(d.revisioniScadute).toBe(1);
     expect(d.revisioniEntro30).toBe(2);
+    expect(d.revisioniScadute).toBe(auto.filter(v => revisioneCorrisponde(v.stato, v.dataScadenzaRevisione, 'scadute', oggi)).length);
+    expect(d.revisioniEntro30).toBe(auto.filter(v => revisioneCorrisponde(v.stato, v.dataScadenzaRevisione, 'in-scadenza', oggi, 30)).length);
   });
 
   it('esclude veicoli senza data revisione dai conteggi di scadenza', () => {
