@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LOCALE_ID } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
-import it from '@angular/common/locales/it';
+import localeIt from '@angular/common/locales/it';
 import { provideHttpClient } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideNzIcons } from 'ng-zorro-antd/icon';
@@ -12,7 +12,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { GestioneService } from '../gestione.service';
 import { MarketingComponent } from './marketing';
 
-registerLocaleData(it);
+registerLocaleData(localeIt);
 
 describe('MarketingComponent', () => {
   let component: MarketingComponent;
