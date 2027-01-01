@@ -571,3 +571,37 @@ describe('campione T3 .20 — selezione runtime esatta', () => {
     expect(component.campioneT3Errore).toContain('limitato a 8');
   });
 });
+
+describe('conferma IVA singola', () => {
+  it('invia le date di ricezione e competenza e conferma un solo documento', async () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as any;
+    const api = jasmine.createSpyObj('IvaAvanzataService', ['confermaSingola']);
+    api.confermaSingola.and.returnValue(of({}));
+    component.ivaAvanzata = api;
+    component.attivo = { documentoId: 42 };
+    component.direzione = 'ACQUISTO';
+    component.motivo = 'Classificazione verificata';
+    component.dataRicezione = '2027-01-02';
+    component.dataCompetenzaDetrazione = '2027-01-01';
+    component.righe = [{
+      numeroRiga: 1, naturaXml: 'N1', trattamento: 'FUORI_CAMPO',
+      classificazione: 'FUORI_CAMPO', ammessaAlMargine: false,
+      imponibileConfermato: 100, impostaConfermata: 0,
+      percentualeDetraibilita: null, aliquotaConfermata: 0,
+      tipoSpesa: null, veicoloId: null, aliquotaMargine: null, documentoOrigineId: null
+    }];
+    component.salvataggio = false;
+    component.errore = '';
+    component.documenti = [];
+    component.carica = async () => undefined;
+
+    await component.confermaFattura();
+
+    expect(api.confermaSingola).toHaveBeenCalledOnceWith(42, jasmine.objectContaining({
+      direzione: 'ACQUISTO', dataRicezione: '2027-01-02',
+      dataCompetenzaDetrazione: '2027-01-01', righe: jasmine.any(Array)
+    }));
+    expect(component.successo).toBe('Fattura confermata.');
+    expect(component.attivo).toBeNull();
+  });
+});
