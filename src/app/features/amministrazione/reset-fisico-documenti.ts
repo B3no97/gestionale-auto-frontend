@@ -83,14 +83,16 @@ export class ResetFisicoDocumentiComponent {
   async scaricaBackup(): Promise<void> {
     if (this.caricamentoBackup) return;
     this.errore = '';
-    this.preview = null;
     this.backupSha256 = '';
     this.backupScaricatoHash = '';
     this.backupCompleto = false;
     this.conferma = '';
     this.caricamentoBackup = true;
     try {
-      const response = await firstValueFrom(this.http.get(this.baseUrl + '/backup', {
+      if (!this.preview?.token) await this.caricaAnteprima();
+      const previewToken = this.preview?.token;
+      if (!previewToken) throw new Error('BACKUP_PREVIEW_REQUIRED: anteprima admin non disponibile.');
+      const response = await firstValueFrom(this.http.get(this.baseUrl + '/backup?previewToken=' + encodeURIComponent(previewToken), {
         observe: 'response',
         responseType: 'blob'
       }).pipe(timeout({ first: 12 * 60 * 1000 })));
