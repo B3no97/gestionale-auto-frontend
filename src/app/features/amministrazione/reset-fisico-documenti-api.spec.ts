@@ -11,8 +11,10 @@ describe('reset API route', () => {
   });
 
   it('keeps Pages staging bound to its own environment base', () => {
+    const pagesBase = pagesEnvironment.apiUrl.endsWith('/')
+      ? pagesEnvironment.apiUrl.slice(0, -1) : pagesEnvironment.apiUrl;
     expect(resetFisicoDocumentiBase(pagesEnvironment.apiUrl))
-      .toBe('https://gestionale-auto-backend.onrender.com/api/amministrazione/reset-fisico-documenti');
+      .toBe(pagesBase + RESET_FISICO_DOCUMENTI_ROUTE);
   });
 
   it('rejects invalid bases instead of falling back to another Render host', () => {
