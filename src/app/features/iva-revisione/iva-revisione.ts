@@ -1249,4 +1249,157 @@ export class IvaRevisioneComponent implements OnInit {
     } finally { this.salvataggio = false; }
   }
 
+  async rianalizzaSnapshot(): Promise<void> {
+    if (this.salvataggio || this.caricamento) return;
+    this.salvataggio = true; this.errore = ''; this.successo = '';
+    try {
+      const result: any = await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/rianalizza-snapshot', null, {
+        params: { dal: this.dal, al: this.al }
+      }));
+      this.successo = 'Rianalisi idempotente completata: ' + result.analizzati + ' documenti distinti analizzati, ' +
+        result.corretti + ' snapshot aggiornati, ' + result.invariati + ' invariati, ' +
+        result.nonRianalizzabili + ' non rianalizzabili. Nessun documento o riepilogo è stato duplicato.';
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Rianalisi snapshot non riuscita.';
+    } finally { this.salvataggio = false; }
+  }
 
+  nuovaRegola(): void {
+    this.modificaRegolaId = null; this.regolaImpatto = null; this.approvazioneRegola = '';
+    this.regolaDraft = { nome: '', pivaFornitore: '', direzione: '', tipoDocumento: '', natura: '', aliquota: null,
+      descrizioneContiene: '', veicoloId: null, trattamento: 'ORDINARIO', classificazione: 'SPESA_DETRAIBILE',
+      percentualeDetraibilita: null, priorita: 100, validaDal: this.dal, validaAl: this.al };
+  }
+  modificaBozza(rule: any): void { if (rule.stato === 'BOZZA') { this.modificaRegolaId = rule.id; this.regolaDraft = { ...rule }; this.regolaImpatto = null; } }
+  async salvaRegola(): Promise<void> {
+    this.salvataggio = true; this.errore = '';
+    try {
+      if (this.modificaRegolaId) await firstValueFrom(this.http.put(this.apiUrl + '/iva/regole-classificazione/' + this.modificaRegolaId, this.regolaDraft));
+      else await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione', this.regolaDraft));
+      this.successo = 'Bozza salvata; nessuna regola è attiva prima di approvazione e attivazione separate.';
+      this.nuovaRegola(); await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Salvataggio bozza non riuscito.'; }
+    finally { this.salvataggio = false; }
+  }
+  async creaNuovaVersioneRegola(rule: any): Promise<void> {
+    this.salvataggio = true;
+    try {
+      const created: any = await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + '/nuova-versione', rule));
+      this.modificaRegolaId = created.id; this.regolaDraft = { ...created }; this.regolaImpatto = null;
+      this.successo = 'Nuova versione in bozza creata. La versione precedente resta invariata.';
+      await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Creazione nuova versione non riuscita.'; }
+    finally { this.salvataggio = false; }
+  }
+
+  apriPromozioneCandidato(candidate: any): void {
+    if (!candidate?.promozionabile) return;
+    this.candidatoDaPromuovere = candidate;
+    this.confermaPromozione = '';
+    this.bozzaCandidata = null;
+  }
+  annullaPromozioneCandidato(): void {
+    this.candidatoDaPromuovere = null;
+    this.confermaPromozione = '';
+  }
+  async promuoviCandidato(): Promise<void> {
+    const candidate = this.candidatoDaPromuovere;
+    if (!candidate || this.confermaPromozione !== 'PROMUOVI REGOLA CANDIDATA') {
+      this.errore = 'Digitare esattamente PROMUOVI REGOLA CANDIDATA.';
+      return;
+    }
+    this.salvataggio = true; this.errore = '';
+    try {
+      this.bozzaCandidata = await firstValueFrom(this.http.post<any>(
+        this.apiUrl + '/iva/apprendimento/candidati/' + encodeURIComponent(candidate.patternKey) + '/promuovi',
+        { versioneCandidata: candidate.versioneCandidata, conferma: this.confermaPromozione }));
+      this.successo = 'Candidata convertita in BOZZA. Nessuna regola è stata approvata o attivata.';
+      this.candidatoDaPromuovere = null; this.confermaPromozione = '';
+      await this.carica();
+      if (this.bozzaCandidata?.id) await this.anteprimaImpattoRegola(this.bozzaCandidata.id);
+    } catch (e: any) { this.errore = e?.error?.message || 'Promozione candidata rifiutata.'; }
+    finally { this.salvataggio = false; }
+  }
+
+  async anteprimaImpattoRegola(id: number): Promise<void> {
+    try { this.regolaImpatto = await firstValueFrom(this.http.get<any>(this.apiUrl + '/iva/regole-classificazione/' + id + '/anteprima-impatto')); }
+    catch (e: any) { this.errore = e?.error?.message || 'Anteprima impatto non disponibile.'; }
+  }
+  async approvaRegola(rule: any): Promise<void> {
+    if (this.approvazioneRegola !== 'APPROVO COME SIMONE') { this.errore = 'Digitare esattamente APPROVO COME SIMONE per approvare.'; return; }
+    this.salvataggio = true;
+    try {
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + '/approva', { conferma: this.approvazioneRegola }));
+      this.approvazioneRegola = ''; this.successo = 'Versione approvata con audit; attivazione separata.'; await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Approvazione non riuscita.'; }
+    finally { this.salvataggio = false; }
+  }
+  async cambiaStatoRegola(rule: any, activate: boolean): Promise<void> {
+    this.salvataggio = true;
+    try {
+      if (activate && this.regolaImpatto?.regolaId !== rule.id) throw new Error('Aprire prima l’anteprima impatto della regola.');
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/regole-classificazione/' + rule.id + (activate ? '/attiva' : '/disattiva'),
+        activate ? { fingerprint: this.regolaImpatto.fingerprint } : {}));
+      this.successo = activate ? 'Regola attivata.' : 'Regola disattivata.'; await this.carica();
+    } catch (e: any) { this.errore = e?.error?.message || 'Cambio stato regola rifiutato.'; }
+    finally { this.salvataggio = false; }
+  }
+  usaPropostaVeicolo(doc: ReviewDocument): void {
+    if (doc.propostaVeicoloN5?.stato === 'PROPOSTA_UNIVOCA' && doc.propostaVeicoloN5.veicoloId)
+      this.veicoloIdN5 = String(doc.propostaVeicoloN5.veicoloId);
+  }
+
+  async caricaAnteprimaAggregata(): Promise<void> {
+    if (!this.trimestreCompleto) {
+      this.aggregata = null;
+      this.errore = this.annualeInformativa
+        ? 'L’elenco annuale è informativo. Per la simulazione IVA seleziona un trimestre solare completo (Q1, Q2, Q3 o Q4).'
+        : 'La simulazione richiede un trimestre solare completo. L’elenco documentale può invece essere consultato su qualsiasi intervallo.';
+      return;
+    }
+    if (this.riportoNegativoIniziale == null || this.riportoNegativoIniziale < 0 ||
+        this.creditoIvaPrecedente == null || this.creditoIvaPrecedente < 0) {
+      this.errore = 'Indica separatamente il riporto negativo del margine e il credito IVA precedente, entrambi riconciliati. Non vengono assunti automaticamente pari a zero.'; return;
+    }
+    this.salvataggio = true; this.errore = ''; this.aggregata = null;
+    try {
+      this.aggregata = await firstValueFrom(this.http.get(this.apiUrl + '/iva/revisione/anteprima-aggregata', {
+        params: { dal: this.dal, al: this.al, riportoNegativoIniziale: String(this.riportoNegativoIniziale),
+          creditoIvaPrecedente: String(this.creditoIvaPrecedente) }
+      }));
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Impossibile calcolare l’anteprima aggregata.';
+    } finally { this.salvataggio = false; }
+  }
+
+  apriAzione(doc: ReviewDocument, tipo: 'RIAPRI' | 'STORNA'): void {
+    this.azioneDoc = doc; this.azioneTipo = tipo; this.motivoAzione = '';
+  }
+
+  async eseguiAzione(): Promise<void> {
+    if (!this.azioneDoc || !this.azioneTipo || !this.motivoAzione.trim() || this.salvataggio) return;
+    this.salvataggio = true; this.errore = '';
+    try {
+      const endpoint = this.azioneTipo === 'RIAPRI' ? 'riapri' : 'storna';
+      await firstValueFrom(this.http.post(this.apiUrl + '/iva/revisione/documenti/' +
+        this.azioneDoc.documentoId + '/' + endpoint, { motivo: this.motivoAzione.trim() }));
+      this.successo = this.azioneTipo === 'RIAPRI'
+        ? 'Revisione riaperta con audit. Non alimenta la liquidazione.'
+        : 'Revisione stornata con audit.';
+      this.azioneDoc = null; this.azioneTipo = null; this.motivoAzione = '';
+      await this.carica();
+    } catch (e: any) {
+      this.errore = e?.error?.message || 'Operazione non consentita. Verifica il periodo e il motivo.';
+    } finally { this.salvataggio = false; }
+  }
+
+  chiudiAzione(): void {
+    if (!this.salvataggio) { this.azioneDoc = null; this.azioneTipo = null; this.motivoAzione = ''; }
+  }
+
+  chiudiModale(): void { if (!this.salvataggio) { this.modaleAperta = false; this.attivo = null; } }
+  formatEuro(value: number | null | undefined): string {
+    return value == null ? '—' : new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value);
+  }
+}
