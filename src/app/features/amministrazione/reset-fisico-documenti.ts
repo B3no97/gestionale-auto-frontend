@@ -129,7 +129,7 @@ export class ResetFisicoDocumentiComponent {
       anchor.download = filename.replaceAll('/', '_').replaceAll('\\', '_').replaceAll('\r', '_').replaceAll('\n', '_');
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      if (!complete) {
+      if (!complete || !proof) {
         this.backupScaricatoHash = 'manifest incompleto o riferimenti bloccanti';
         this.backupCompleto = false;
         this.backupSha256 = '';
