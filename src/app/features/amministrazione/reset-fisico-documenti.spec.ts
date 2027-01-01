@@ -104,7 +104,7 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
 
   it('classifica il token anteprima scaduto o non valido', async () => {
     const promise = component.scaricaBackup();
-    http.expectOne(endpoint).flush({ message: 'forbidden' }, { status: 403, statusText: 'Forbidden' });
+    http.expectOne(endpoint).flush(new Blob(['{"message":"forbidden"}'], { type: 'application/json' }), { status: 403, statusText: 'Forbidden' });
     await promise;
     expect(component.backupSha256).toBe('');
     expect(component.errore).toContain('BACKUP_PREVIEW_INVALID');
