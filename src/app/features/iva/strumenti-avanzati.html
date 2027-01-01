@@ -52,6 +52,7 @@
       </label>
       <label>Riferimento prova <input [(ngModel)]="regime.riferimentoProva" name="prova" maxlength="500"></label>
       <label>Attestazione <input [(ngModel)]="regime.attestazione" name="attestazione" maxlength="1000" placeholder="Indica la provenienza documentata"></label>
+      <label>ID documento di acquisto (facoltativo) <input type="number" min="1" [(ngModel)]="regime.documentoAcquistoId" name="documentoAcquistoId"></label>
       <label>Riferimento documentale <input [(ngModel)]="regime.riferimentoDocumentale" name="riferimento" maxlength="255"></label>
       <label class="wide">Note verifica <textarea [(ngModel)]="regime.noteVerifica" name="note" maxlength="4000"></textarea></label>
     </div>
