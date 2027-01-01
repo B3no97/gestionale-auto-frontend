@@ -1,4 +1,7 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DashboardComponent } from './dashboard';
+import { GestioneService } from '../gestione.service';
 
 describe('Panoramica', () => {
   it('mantiene una tonalità coerente per i valori positivi e negativi', () => {
@@ -22,5 +25,35 @@ describe('Panoramica', () => {
     expect(component.errore).toBeTrue();
     expect(component.dati).toBeNull();
     expect(component.loading).toBeFalse();
+  });
+
+  it('rimuove ciclo amministrativo e Fiscale e IVA dalla Panoramica e rende cliccabili le due card revisioni', async () => {
+    TestBed.configureTestingModule({
+      imports: [DashboardComponent],
+      providers: [
+        provideRouter([]),
+        { provide: GestioneService, useValue: {} }
+      ]
+    });
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.componentInstance.loading = false;
+    fixture.componentInstance.dati = {
+      autoInStock: 2, valoreStock: 2000, giacenzaMedia: 12, ferme60: 0, ferme180: 0,
+      margineAtteso: 100, autoConPrezzoAtteso: 1, revisioniScadute: 2, revisioniEntro30: 3,
+      mese: { vendute: 0, ricavi: 0, costi: 0, margine: 0, marginePerc: null, senzaMargine: 0 },
+      anno: { vendute: 0, ricavi: 0, costi: 0, margine: 0, marginePerc: null, senzaMargine: 0 },
+      azioni: []
+    };
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).not.toContain('Ciclo amministrativo');
+    expect(text).not.toContain('Fiscale e IVA');
+    const links = Array.from(fixture.nativeElement.querySelectorAll('a.revision-stat-link')) as HTMLAnchorElement[];
+    expect(links.length).toBe(2);
+    expect(links[0].getAttribute('href')).toContain('/admin/inventario');
+    expect(links[0].getAttribute('aria-label')).toContain('Revisioni scadute: 2');
+    expect(links[1].getAttribute('aria-label')).toContain('entro 30 giorni: 3');
+    expect(links.every(link => link.tabIndex === 0)).toBeTrue();
   });
 });
