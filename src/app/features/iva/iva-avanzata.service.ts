@@ -28,6 +28,10 @@ export function evidenzeMargineComplete(value: RegimeVeicoloPayload): boolean {
     && !!value.attestazione?.trim();
 }
 
+export function normalizzaStatoVerificaMargine(value: RegimeVeicoloPayload): RegimeVeicoloPayload['statoVerifica'] {
+  return evidenzeMargineComplete(value) ? value.statoVerifica : 'DA_VERIFICARE';
+}
+
 @Injectable({ providedIn: 'root' })
 export class IvaAvanzataService {
   private readonly http = inject(HttpClient);
