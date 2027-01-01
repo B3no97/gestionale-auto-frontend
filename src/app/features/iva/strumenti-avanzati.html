@@ -29,7 +29,7 @@
           <option value="REVERSE_CHARGE">Reverse charge</option>
         </select>
       </label>
-      <label>Metodo margine <select [(ngModel)]="regime.metodoMargine" name="metodo"><option value="DA_VERIFICARE">Da verificare</option><option value="GLOBALE">Globale</option><option value="ANALITICO">Analitico</option><option value="NON_APPLICABILE">Non applicabile</option></select></label>
+      <label>Metodo margine <select [(ngModel)]="regime.metodoMargine" name="metodo"><option value="DA_VERIFICARE">Da verificare</option><option value="GLOBALE">Margine globale</option><option value="NON_APPLICABILE">Non applicabile</option></select></label>
       <label>Stato verifica <select [(ngModel)]="regime.statoVerifica" name="stato"><option value="DA_VERIFICARE">Da verificare</option><option value="VALIDATO">Validato</option></select></label>
       <label class="check"><input type="checkbox" [(ngModel)]="regime.identitaVeicoloVerificata" name="identita"> Identità del veicolo verificata</label>
       <label class="check"><input type="checkbox" [(ngModel)]="regime.provenienzaVerificata" name="provVerificata"> Provenienza verificata</label>
