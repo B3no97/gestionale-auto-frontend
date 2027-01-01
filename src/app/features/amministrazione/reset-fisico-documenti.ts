@@ -22,6 +22,7 @@ interface FileDiagnostic {
   hashDiscordanti: number;
   nonLeggibili: number;
   perTipo: Record<string, Record<string, number>>;
+  perStatoDocumentoCoda: Record<string, Record<string, number>>;
   eccezioni: Array<Record<string, unknown>>;
   bloccanti: Array<Record<string, unknown>>;
 }
