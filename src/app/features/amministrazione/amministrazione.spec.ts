@@ -7,6 +7,34 @@ import { AmministrazioneComponent } from './amministrazione';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
 describe('Amministrazione - flussi documentali', () => {
+  it('conferma una fattura con documento e IVA nella stessa operazione', async () => {
+    const component = Object.create(AmministrazioneComponent.prototype) as AmministrazioneComponent;
+    component.anteprimaImportazione = { formato: 'XML_FATTURAPA' } as any;
+    component.nuovoDocumento = { tipo: 'FATTURA_ACQUISTO', dataDocumento: '2027-01-01' } as any;
+    component.importazioneIdAttiva = 17;
+    const unificata = spyOn(component, 'confermaFatturaUnificata').and.resolveTo();
+    const soloDocumento = spyOn(component, 'confermaSoloDocumento').and.resolveTo();
+
+    await component.confermaImportazione();
+
+    expect(unificata).toHaveBeenCalled();
+    expect(soloDocumento).not.toHaveBeenCalled();
+  });
+
+  it('mantiene la conferma separata per gli atti manuali e gli altri documenti', async () => {
+    const component = Object.create(AmministrazioneComponent.prototype) as AmministrazioneComponent;
+    component.anteprimaImportazione = { formato: 'PDF_ATTO_PRIVATO' } as any;
+    component.nuovoDocumento = { tipo: 'ATTO_ACQUISTO', dataDocumento: '2027-01-01' } as any;
+    component.importazioneIdAttiva = 18;
+    const unificata = spyOn(component, 'confermaFatturaUnificata').and.resolveTo();
+    const soloDocumento = spyOn(component, 'confermaSoloDocumento').and.resolveTo();
+
+    await component.confermaImportazione();
+
+    expect(soloDocumento).toHaveBeenCalled();
+    expect(unificata).not.toHaveBeenCalled();
+  });
+
   let component: AmministrazioneComponent;
   let fixture: ComponentFixture<AmministrazioneComponent>;
   let actionDialog: jasmine.SpyObj<ActionDialogService>;
