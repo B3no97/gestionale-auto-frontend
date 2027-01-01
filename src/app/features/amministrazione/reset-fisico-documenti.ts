@@ -170,7 +170,7 @@ export class ResetFisicoDocumentiComponent {
       } else {
         value += chunk;
       }
-      const newline = value.indexOf('\\n');
+      const newline = value.indexOf('\n');
       if (newline >= 0) return value.slice(0, newline).trim() || null;
       if (value.length > 512) return null;
     }
