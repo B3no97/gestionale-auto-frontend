@@ -1177,6 +1177,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.bozzaFatturaVersione = 0;
     this.bozzaFatturaDirty = false;
     this.decisioneIvaMotivo = '';
+    this.dataRicezione = '';
+    this.dataCompetenzaDetrazione = '';
     this.decisioneIvaClassificazioni = preview.riepiloghiIva.map(() => 'DA_VERIFICARE');
     this.n5VeicoloId = ''; this.n5AliquotaMargine = 22; this.n5Motivo = '';
     this.n5TipologiaCedente = 'PRIVATO'; this.n5ProvenienzaVerificata = false;
