@@ -1,4 +1,4 @@
-import { HttpHeaders, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TimeoutError } from 'rxjs';
@@ -96,7 +96,7 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
   });
 
   it('classifica il timeout server HTTP 504 senza errore generico', () => {
-    const error = (component as any).messaggio({ status: 504, error: {}, message: 'Gateway Timeout' }, 'fallback');
+    const error = (component as any).messaggio(new HttpErrorResponse({ status: 504, statusText: 'Gateway Timeout' }), 'fallback');
     expect(error).toContain('BACKUP_SERVER_TIMEOUT');
     expect(error).toContain('HTTP 504');
     expect(error).not.toContain('Unknown');
