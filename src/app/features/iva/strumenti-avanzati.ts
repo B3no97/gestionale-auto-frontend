@@ -250,7 +250,7 @@ export class IvaStrumentiAvanzatiComponent {
     const campi: Array<[string, string]> = [
       ['codiceTributo', 'Codice tributo'], ['annoRiferimento', 'Anno'], ['annoBaseCalcolo', 'Anno base di calcolo'],
       ['metodoCalcolo', 'Metodo di calcolo'], ['baseCalcolo', 'Base di calcolo'],
-      ['impostaBase', 'Imposta base'], ['interessi', 'Interessi / maggiorazione'],
+      ['impostaBase', 'Imposta base'], ['interessi', 'Interessi / maggiorazione 1% (se dovuta)'],
       ['importoTotale', 'Importo totale'], ['importoProposto', 'Importo proposto'],
       ['importoGiaVersato', 'Importo già versato'], ['percentualeCalcolo', 'Percentuale applicata'], ['riferimentoProva', 'Riferimento prova'], ['hashProva', 'Hash prova'],
       ['acconto6035Applicato', 'Acconto 6035 applicato'], ['scadenza', 'Scadenza']
