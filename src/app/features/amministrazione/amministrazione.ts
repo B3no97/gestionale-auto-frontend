@@ -1365,7 +1365,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           percentualeDetraibilita: this.direzioneDocumento === 'ACQUISTO' && !margine && ['SPESA_DETRAIBILE','SPESA_INDETRAIBILE','SPESA_PARZIALE'].includes(classificazione)
             ? (classificazione === 'SPESA_DETRAIBILE' ? 100 : classificazione === 'SPESA_INDETRAIBILE' ? 0 : null) : null,
           aliquotaConfermata: aliquota, classificazione, ammessaAlMargine: margine && !!this.n5VeicoloId,
-          tipoSpesa: 'ACCESSORIA_ACQUISTO', veicoloId: margine ? this.n5VeicoloId : null,
+          tipoSpesa: this.direzioneDocumento === 'ACQUISTO' ? 'ACCESSORIA_ACQUISTO' : null,
+          veicoloId: margine ? this.n5VeicoloId : null,
           aliquotaMargine: margine ? this.n5AliquotaMargine : aliquota,
           documentoOrigineId: null
         };
