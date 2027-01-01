@@ -2,8 +2,9 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, TimeoutError, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { resetFisicoDocumentiBase } from './reset-fisico-documenti-api';
 
 interface ResetPreview {
   conteggi: Record<string, number>;
@@ -42,7 +43,7 @@ interface ResetResult {
 })
 export class ResetFisicoDocumentiComponent {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/amministrazione/reset-fisico-documenti`;
+  private readonly baseUrl = resetFisicoDocumentiBase(environment.apiUrl);
 
   preview: ResetPreview | null = null;
   backupSha256 = '';
@@ -92,45 +93,77 @@ export class ResetFisicoDocumentiComponent {
       const response = await firstValueFrom(this.http.get(this.baseUrl + '/backup', {
         observe: 'response',
         responseType: 'blob'
-      }));
+      }).pipe(timeout({ first: 12 * 60 * 1000 })));
       const blob = response.body;
-      const sha = response.headers.get('X-Vecto-Backup-SHA256');
-      const completo = response.headers.get('X-Vecto-Backup-Complete') === 'true';
+      const proof = response.headers.get('X-Vecto-Backup-Proof');
+      const contract = response.headers.get('X-Vecto-Backup-Complete');
+      const manifest = response.headers.get('X-Vecto-Backup-Manifest');
       const contentType = response.headers.get('Content-Type') || '';
-      const contentLength = Number(response.headers.get('Content-Length') || 0);
-      if (!blob || blob.size === 0 || !sha) throw new Error('Il server non ha restituito ZIP e impronta SHA-256.');
-      if (!contentType.toLowerCase().includes('application/zip')) throw new Error('Content-Type backup non valido: atteso application/zip.');
-      if (!Number.isSafeInteger(contentLength) || contentLength <= 0 || contentLength !== blob.size)
-        throw new Error('Download incompleto: Content-Length non coincide con i byte ricevuti.');
+      const contentLength = response.headers.get('Content-Length');
+      if (!blob || blob.size < 22 || !proof) throw new Error('BACKUP_RESPONSE_INVALID: ZIP o prova firmata assente.');
+      if (!contentType.toLowerCase().includes('application/zip')) throw new Error('BACKUP_CONTENT_TYPE_INVALID: atteso application/zip.');
+      if (contract !== 'streaming-manifest-v2' || manifest !== 'manifest.json')
+        throw new Error('BACKUP_CONTRACT_INVALID: contratto streaming/manifest non riconosciuto.');
+      if (contentLength) {
+        const expectedLength = Number(contentLength);
+        if (!Number.isSafeInteger(expectedLength) || expectedLength !== blob.size)
+          throw new Error('BACKUP_TRUNCATED: Content-Length non coincide con i byte ricevuti.');
+      }
       const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
-      if (signature.length < 4 || signature[0] !== 0x50 || signature[1] !== 0x4b)
-        throw new Error('Il contenuto ricevuto non ha una firma ZIP valida.');
-      const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
-      const actualSha = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-      if (actualSha.toLowerCase() !== sha.toLowerCase()) throw new Error('SHA-256 del file scaricato diverso dall’header server.');
+      if (signature[0] !== 0x50 || signature[1] !== 0x4b)
+        throw new Error('BACKUP_ZIP_INVALID: firma ZIP iniziale assente.');
+      const eocd = new Uint8Array(await blob.slice(blob.size - 22).arrayBuffer());
+      if (eocd.length !== 22 || eocd[0] !== 0x50 || eocd[1] !== 0x4b || eocd[2] !== 0x05 || eocd[3] !== 0x06)
+        throw new Error('BACKUP_TRUNCATED: terminatore ZIP non ricevuto.');
+      const marker = 'VECTO-BACKUP-COMPLETE|' + proof;
+      const complete = await this.blobContainsAscii(blob, marker);
       const disposition = response.headers.get('Content-Disposition') || '';
-      const filename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
-        ? decodeURIComponent(disposition.match(/filename\*=UTF-8''([^;]+)/i)![1])
+      const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      const filename = encodedName ? decodeURIComponent(encodedName)
         : disposition.match(/filename="?([^";]+)"?/i)?.[1] || 'vecto-backup-documenti.zip';
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = filename.replace(/[\\/\\r\\n]/g, '_');
+      anchor.download = filename.replace(/[\\/\r\n]/g, '_');
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      this.backupScaricatoHash = actualSha;
-      this.backupCompleto = completo;
-      if (!completo) {
-        this.errore = 'Backup ZIP scaricato e verificato come trasporto, ma incompleto sul piano dei riferimenti storage. Aprire l’anteprima diagnostica: il reset resta bloccato.';
+      if (!complete) {
+        this.backupScaricatoHash = 'manifest incompleto o riferimenti bloccanti';
+        this.backupCompleto = false;
         this.backupSha256 = '';
+        this.errore = 'BACKUP_INCOMPLETE: ZIP integro e scaricato per diagnosi, ma il manifest non contiene la prova di completezza. Il reset resta disabilitato.';
         return;
       }
-      this.backupSha256 = sha;
+      this.backupScaricatoHash = proof;
+      this.backupCompleto = true;
+      // Il valore inviato al backend è una prova HMAC legata ad admin/fingerprint, non l'hash del ZIP.
+      this.backupSha256 = proof;
     } catch (error) {
-      this.errore = this.messaggio(error, 'Download backup non riuscito. Il reset resta disabilitato.');
+      this.backupSha256 = '';
+      this.backupCompleto = false;
+      this.errore = this.messaggio(error, 'BACKUP_DOWNLOAD_FAILED: download interrotto; nessuna prova valida.');
     } finally {
       this.caricamentoBackup = false;
     }
+  }
+
+  private async blobContainsAscii(blob: Blob, value: string): Promise<boolean> {
+    const target = new TextEncoder().encode(value);
+    const chunkSize = 1024 * 1024;
+    let carry = new Uint8Array(0);
+    for (let offset = 0; offset < blob.size; offset += chunkSize) {
+      const current = new Uint8Array(await blob.slice(offset, Math.min(offset + chunkSize, blob.size)).arrayBuffer());
+      const combined = new Uint8Array(carry.length + current.length);
+      combined.set(carry);
+      combined.set(current, carry.length);
+      for (let i = 0; i <= combined.length - target.length; i++) {
+        let match = true;
+        for (let j = 0; j < target.length; j++) if (combined[i + j] !== target[j]) { match = false; break; }
+        if (match) return true;
+      }
+      carry = combined.slice(Math.max(0, combined.length - target.length + 1));
+    }
+    return false;
   }
 
   async eseguiReset(): Promise<void> {
@@ -178,7 +211,11 @@ export class ResetFisicoDocumentiComponent {
   }
 
   private messaggio(error: unknown, fallback: string): string {
+    if (error instanceof TimeoutError) {
+      return 'BACKUP_TIMEOUT: superato il limite di 12 minuti nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
+    }
     if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) return 'BACKUP_TRANSPORT_INTERRUPTED: connessione interrotta o risposta server troncata nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
       const message = error.error?.message || error.error?.error || error.message;
       return typeof message === 'string' && message ? message : fallback;
     }
