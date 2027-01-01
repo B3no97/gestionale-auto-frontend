@@ -6,9 +6,10 @@ import { IvaStrumentiAvanzatiComponent } from './strumenti-avanzati';
 describe('Strumenti fiscali avanzati', () => {
   it('mostra stato e voci batch, prove pagamento e report orfani senza azioni distruttive', async () => {
     const api = jasmine.createSpyObj<IvaAvanzataService>('IvaAvanzataService', [
-      'zipBatch', 'zipBatchVoci', 'provePagamento', 'scansioneOrfani', 'reportScansioniOrfani',
+      'importaZipBatch', 'zipBatch', 'zipBatchVoci', 'provePagamento', 'scansioneOrfani', 'reportScansioniOrfani',
       'rettifiche', 'differimenti', 'messaggioErrore'
     ]);
+    api.importaZipBatch.and.returnValue(of({ batchId: 9, hashArchivio: 'sha-zip', stato: 'IN_CORSO' }));
     api.zipBatch.and.returnValue(of({
       batchId: 9, hashArchivio: 'sha-zip', stato: 'IN_CORSO', vociTotali: 2,
       completate: 1, errori: 1, ignorate: 0, leaseScadeIl: null, ultimoErrore: 'File XML non leggibile'
@@ -45,7 +46,9 @@ describe('Strumenti fiscali avanzati', () => {
     const fixture = TestBed.createComponent(IvaStrumentiAvanzatiComponent);
     const component = fixture.componentInstance;
 
-    component.batchId = '9';
+    component.fileZip = new File(['zip'], 'fatture.zip', { type: 'application/zip' });
+    await component.importaZip();
+    expect(api.importaZipBatch).toHaveBeenCalledWith(component.fileZip);
     await component.caricaZipBatch();
     component.documentoId = 7;
     await component.caricaProve();
