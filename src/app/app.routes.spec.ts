@@ -30,7 +30,7 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('fiscale/f24')?.data?.['sezione']).toBe('f24');
     expect(findRoute('fiscale/strumenti-avanzati')?.loadComponent).toBeTruthy();
     expect(findRoute('amministrazione/atti-manuali')?.loadComponent).toBeTruthy();
-    expect(findRoute('amministrazione/reset-fisico-documenti')?.loadComponent).toBeTruthy();
+    expect(findRoute('amministrazione/strumenti-avanzati/reset-documenti')?.loadComponent).toBeTruthy();
     expect(findRoute('fiscale/anteprima')?.data?.['sezione']).toBe('liquidazione');
     expect(findRoute('fiscale/impostazioni')?.data?.['sezione']).toBe('configurazione');
   });
