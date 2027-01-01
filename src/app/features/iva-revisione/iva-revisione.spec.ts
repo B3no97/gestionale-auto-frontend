@@ -614,3 +614,14 @@ describe('conferma IVA singola', () => {
     expect(component.attivo).toBeNull();
   });
 });
+
+
+describe('etichette stato revisione IVA', () => {
+  it('non espone i suffissi interni staging e traduce gli stati terminali', () => {
+    const component = Object.create(IvaRevisioneComponent.prototype) as IvaRevisioneComponent;
+    expect(component.etichettaStato({ statoRevisione: 'CONFERMATA_STAGING' } as ReviewDocument)).toBe('Confermata');
+    expect(component.etichettaStato({ statoRevisione: 'STORNATA_STAGING' } as ReviewDocument)).toBe('Stornata');
+    expect(component.etichettaStato({ statoRevisione: 'ANNULLATA_STAGING' } as ReviewDocument)).toBe('Annullata');
+    expect(component.etichettaStato({ statoRevisione: 'STORNATA' } as ReviewDocument)).toBe('Stornata');
+  });
+});
