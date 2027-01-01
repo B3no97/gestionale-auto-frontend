@@ -227,6 +227,10 @@
             <label>Motivazione classificazione IVA (obbligatoria per righe non-N5)
               <textarea name="decisioneIvaMotivo" [(ngModel)]="decisioneIvaMotivo" rows="2" maxlength="1000"></textarea>
             </label>
+            <div class="form-grid">
+              <label>Data ricezione <input type="date" name="dataRicezione" [(ngModel)]="dataRicezione"></label>
+              <label>Data competenza detrazione <input type="date" name="dataCompetenzaDetrazione" [(ngModel)]="dataCompetenzaDetrazione"></label>
+            </div>
             <section class="notice warning" *ngIf="contieneRigheN5">
               <h4>Verifica documentale N5 — obbligatoria se si conferma il margine</h4>
               <label>Veicolo già presente in VECTO (ID)<input name="n5VeicoloId" [(ngModel)]="n5VeicoloId"></label>
@@ -234,8 +238,10 @@
               <label>Tipologia cedente<select name="n5TipologiaCedente" [(ngModel)]="n5TipologiaCedente"><option value="PRIVATO">Privato</option><option value="RIVENDITORE_MARGINE">Rivenditore margine</option><option value="FRANCHIGIA_UE">Franchigia UE</option><option value="ESENTE_NON_DETRAIBILITA">Esente / mancata detrazione</option><option value="ALTRO">Altro</option></select></label>
               <label>Riferimento prova documentale<input name="n5RiferimentoProva" [(ngModel)]="n5RiferimentoProva" maxlength="500"></label>
               <label>Motivazione verifica N5<textarea name="n5Motivo" [(ngModel)]="n5Motivo" maxlength="1000"></textarea></label>
+              <label>Attestazione documentale<textarea name="n5Attestazione" [(ngModel)]="n5Attestazione" maxlength="1000"></textarea></label>
               <label><input type="checkbox" name="n5ProvenienzaVerificata" [(ngModel)]="n5ProvenienzaVerificata"> Provenienza verificata</label>
               <label><input type="checkbox" name="n5MancataDetrazioneDocumentata" [(ngModel)]="n5MancataDetrazioneDocumentata"> Mancata detrazione IVA a monte documentata</label>
+              <label><input type="checkbox" name="n5IdentitaVeicoloVerificata" [(ngModel)]="n5IdentitaVeicoloVerificata"> Identità del veicolo verificata</label>
             </section>
             <div class="table-wrap" *ngIf="anteprimaImportazione?.riepiloghiIva?.length">
               <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th></tr></thead>
