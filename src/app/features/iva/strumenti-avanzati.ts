@@ -88,14 +88,21 @@ export class IvaStrumentiAvanzatiComponent {
 
   async caricaRegime(): Promise<void> {
     if (!this.autoId) return;
-    await this.esegui('Classificazione IVA veicolo', () => firstValueFrom(this.api.getRegimeVeicolo(this.autoId!)));
+    await this.esegui('Classificazione IVA veicolo', async () => {
+      const response = await firstValueFrom(this.api.getRegimeVeicolo(this.autoId!)) as Partial<RegimeVeicoloPayload>;
+      this.regime = { ...this.regime, ...response };
+      return response;
+    });
   }
 
   async salvaRegime(): Promise<void> {
     if (!this.autoId) return;
     this.regime.statoVerifica = normalizzaStatoVerificaMargine(this.regime);
-    await this.esegui('Classificazione IVA veicolo salvata', () =>
-      firstValueFrom(this.api.salvaRegimeVeicolo(this.autoId!, this.regime)));
+    await this.esegui('Classificazione IVA veicolo salvata', async () => {
+      const response = await firstValueFrom(this.api.salvaRegimeVeicolo(this.autoId!, this.regime)) as Partial<RegimeVeicoloPayload>;
+      this.regime = { ...this.regime, ...response };
+      return response;
+    });
   }
 
   async caricaProve(): Promise<void> {
