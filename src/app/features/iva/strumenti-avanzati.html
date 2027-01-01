@@ -95,7 +95,7 @@
       <div><dt>Ignorate</dt><dd>{{ batchInfo['ignorate'] }}</dd></div>
       <div><dt>Lease fino al</dt><dd>{{ batchInfo['leaseScadeIl'] || 'Nessun lease attivo' }}</dd></div>
     </dl>
-    <p class="feedback error" *ngIf="batchInfo?.['ultimoErrore']">{{ batchInfo['ultimoErrore'] }}</p>
+    <p class="feedback error" *ngIf="batchInfo?.['ultimoErrore'] as ultimoErrore">{{ ultimoErrore }}</p>
     <div class="record-list" *ngIf="vociBatch.length">
       <h3>Voci del batch ({{ vociBatch.length }})</h3>
       <article *ngFor="let voce of vociBatch">
