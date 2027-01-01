@@ -12,8 +12,23 @@
       <button type="button" (click)="caricaRegime()" [disabled]="busy || !autoId">Consulta classificazione</button>
     </div>
     <div class="form-grid">
-      <label>Provenienza acquisto <input [(ngModel)]="regime.provenienzaAcquisto" name="provenienza"></label>
-      <label>Trattamento IVA <input [(ngModel)]="regime.trattamento" name="trattamento"></label>
+      <label>Provenienza acquisto
+        <select [(ngModel)]="regime.provenienzaAcquisto" name="provenienza">
+          <option value="DA_VERIFICARE">Da verificare</option><option value="PRIVATO">Privato</option>
+          <option value="REGIME_MARGINE">Regime del margine</option><option value="FRANCHIGIA_UE">Franchigia UE</option>
+          <option value="IVA_NON_DETRATTA">IVA non detratta</option><option value="ESENTE_ART_10_27_QUINQUIES">Esente art. 10 / 27-quinquies</option>
+          <option value="ACQUISTO_IVA_DETRAIBILE">Acquisto IVA detraibile</option><option value="IVA_ORDINARIA">IVA ordinaria</option>
+          <option value="INTRACOMUNITARIO">Intracomunitario</option><option value="EXTRA_UE">Extra UE</option><option value="ALTRO">Altro</option>
+        </select>
+      </label>
+      <label>Trattamento IVA
+        <select [(ngModel)]="regime.trattamento" name="trattamento">
+          <option value="DA_VERIFICARE">Da verificare</option><option value="REGIME_MARGINE">Regime del margine</option>
+          <option value="ORDINARIO">Ordinario</option><option value="ESENTE">Esente</option>
+          <option value="NON_IMPONIBILE">Non imponibile</option><option value="FUORI_CAMPO">Fuori campo</option>
+          <option value="REVERSE_CHARGE">Reverse charge</option>
+        </select>
+      </label>
       <label>Metodo margine <select [(ngModel)]="regime.metodoMargine" name="metodo"><option value="DA_VERIFICARE">Da verificare</option><option value="GLOBALE">Globale</option><option value="ANALITICO">Analitico</option><option value="NON_APPLICABILE">Non applicabile</option></select></label>
       <label>Stato verifica <select [(ngModel)]="regime.statoVerifica" name="stato"><option value="DA_VERIFICARE">Da verificare</option><option value="VALIDATO">Validato</option></select></label>
       <label class="check"><input type="checkbox" [(ngModel)]="regime.identitaVeicoloVerificata" name="identita"> Identità del veicolo verificata</label>
