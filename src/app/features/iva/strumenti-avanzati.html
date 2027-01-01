@@ -65,7 +65,7 @@
       <label>ID documento <input type="number" [(ngModel)]="documentoId" name="docId"></label>
       <label>Data pagamento <input type="date" [(ngModel)]="dataPagamento" name="dataPagamento"></label>
       <label>Riferimento transazione <input [(ngModel)]="riferimentoTransazione" name="transazione"></label>
-      <label>Prova pagamento (PDF o immagine) <input type="file" (change)="onProva($event)"></label>
+      <label>Prova pagamento (PDF o immagine) <input type="file" accept="application/pdf,image/*" (change)="onProva($event)"></label>
     </div>
     <div class="actions">
       <button type="button" (click)="salvaProva()" [disabled]="busy || !documentoId || !fileProva || !dataPagamento || !riferimentoTransazione.trim()">Carica prova</button>
