@@ -48,6 +48,31 @@ describe('Strumenti fiscali avanzati', () => {
     expect(rendered).toContain('TRX-3');
     expect(rendered).toContain('private/orphan-1');
     expect(rendered).toContain('Cancellazioni eseguite: No');
+    component.anno = 2027;
+    component.saldoDichiarazione = 100;
+    component.accontoDichiarato = 20;
+    component.versamentiPeriodiciDichiarati = 80;
+    component.riferimentoDichiarazione = 'Dichiarazione annuale';
+    component.hashDichiarazione = 'a'.repeat(64);
+    component.motivo = 'Riconciliazione verificata';
+    expect(component.riconciliazioneAnnualeValida).toBeTrue();
+    component.hashDichiarazione = 'hash-non-valido';
+    expect(component.riconciliazioneAnnualeValida).toBeFalse();
+    component.baseCalcolo = 100;
+    component.riferimentoProvaF24 = 'Prova calcolo';
+    component.hashProvaF24 = 'b'.repeat(64);
+    expect(component.proposta6035Valida).toBeTrue();
+    component.hashProvaF24 = '';
+    expect(component.proposta6035Valida).toBeFalse();
+    component.registrazioneAccontoId = 1;
+    component.rigaAccontoId = 2;
+    component.registrazioneFinaleId = 3;
+    component.rigaFinaleId = 4;
+    component.veicoloAccontoId = 5;
+    component.imponibileAcconto = 100;
+    component.impostaAcconto = 22;
+    expect(component.riconciliazioneAccontoValida).toBeTrue();
+
     const fields = component.campiPropostaF24({
       codiceTributo: '6031', annoRiferimento: 2026, impostaBase: 1200,
       interessi: 12, importoTotale: 1212, scadenza: '2027-02-16', acconto6035Applicato: 0
