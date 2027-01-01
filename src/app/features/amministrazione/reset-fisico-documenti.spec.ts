@@ -7,9 +7,9 @@ import { environment } from '../../../environments/environment';
 describe('ResetFisicoDocumentiComponent - streaming backup', () => {
   let http: HttpTestingController;
   let component: ResetFisicoDocumentiComponent;
-  const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup?previewToken=${previewToken}`;
   const proof = 'signed-admin-fingerprint-proof';
   const previewToken = 'current-preview-token';
+  const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup?previewToken=${previewToken}`;
 
   function zipFixture(includeMarker: boolean): Blob {
     const start = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]);
