@@ -20,6 +20,7 @@ import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
 import { dataIso, Simulazione } from '../economia.models';
 import { revisioneCorrisponde } from '../dashboard/dashboard-calcoli';
+import { leggiFiltroRevisione, parametriRimozioneFiltroRevisione } from './revisioni-filter';
 import { avvisiVendita, dataFutura, erroriVendita, targaDuplicata, targaFormatoItaliano } from './validazioni';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -342,12 +343,9 @@ export class InventarioComponent implements OnInit {
       const d = new Date(max + 'T23:59:59');
       if (!isNaN(d.getTime())) this.acquistoEntro.set(d);
     }
-    const revisione = q.get('revisione');
-    if (revisione === 'scadute' || revisione === 'in-scadenza') this.revisioneFiltro.set(revisione);
-    const entroGiorni = Number(q.get('entroGiorni'));
-    if (Number.isInteger(entroGiorni) && entroGiorni >= 1 && entroGiorni <= 365) {
-      this.revisioneEntroGiorni.set(entroGiorni);
-    }
+    const filtroRevisione = leggiFiltroRevisione(q);
+    this.revisioneFiltro.set(filtroRevisione.revisione);
+    this.revisioneEntroGiorni.set(filtroRevisione.entroGiorni);
     this.senzaCostoAcquisto.set(q.get('senzaCostoAcquisto') === 'true');
     this.soloQualitaDati.set(q.get('qualitaDati') === 'true');
   }
@@ -356,7 +354,7 @@ export class InventarioComponent implements OnInit {
     this.revisioneFiltro.set(null);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { revisione: null, entroGiorni: null },
+      queryParams: parametriRimozioneFiltroRevisione(),
       queryParamsHandling: 'merge'
     });
   }
