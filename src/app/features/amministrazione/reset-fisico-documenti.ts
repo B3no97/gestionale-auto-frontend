@@ -178,7 +178,7 @@ export class ResetFisicoDocumentiComponent {
       this.risultato = await firstValueFrom(this.http.post<ResetResult>(this.baseUrl + '/esegui', {
         conferma: this.conferma,
         previewToken: this.preview.token,
-        backupSha256: this.backupSha256
+        backupProof: this.backupSha256
       }));
       this.preview = null;
       this.conferma = '';
