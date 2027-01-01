@@ -1267,8 +1267,9 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         if (corrente.id) {
           try {
             await firstValueFrom(this.http.post(`${this.baseUrl}/importazioni/${corrente.id}/ignora`, {}));
-          } catch {
-            this.errore = 'Non è stato possibile aggiornare lo stato della revisione.';
+          } catch (error: any) {
+            this.errore = messaggioErroreBackend(error)
+              || 'Non è stato possibile aggiornare lo stato della revisione. La coda non è stata modificata in UI.';
             return;
           }
         }
@@ -1428,13 +1429,18 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   async azzeraImportazione(): Promise<void> {
     const daIgnorare = this.codaImportazioni.filter(item => item.stato === 'PRONTO' && item.id);
+    const fallimenti: string[] = [];
     for (const elemento of daIgnorare) {
       try {
         await firstValueFrom(this.http.post(`${this.baseUrl}/importazioni/${elemento.id}/ignora`, {}));
         elemento.stato = 'IGNORATO';
-      } catch {
-        this.errore = 'Una o più importazioni non sono state annullate. Riprova.';
+      } catch (error: any) {
+        fallimenti.push(messaggioErroreBackend(error) || `Importazione ${elemento.id}: aggiornamento stato non riuscito.`);
       }
+    }
+    if (fallimenti.length) {
+      this.errore = fallimenti.join(' ');
+      return;
     }
     this.importazioneIdAttiva = null;
     this.nomeFileImportazione = '';
