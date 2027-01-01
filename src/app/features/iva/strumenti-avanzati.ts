@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { evidenzeMargineComplete, IvaAvanzataService, RegimeVeicoloPayload } from './iva-avanzata.service';
+import { IvaAvanzataService, normalizzaStatoVerificaMargine, RegimeVeicoloPayload } from './iva-avanzata.service';
 import { PageHeaderComponent } from '../../shared/page-header';
 
 @Component({
@@ -93,7 +93,7 @@ export class IvaStrumentiAvanzatiComponent {
 
   async salvaRegime(): Promise<void> {
     if (!this.autoId) return;
-    if (!evidenzeMargineComplete(this.regime)) this.regime.statoVerifica = 'DA_VERIFICARE';
+    this.regime.statoVerifica = normalizzaStatoVerificaMargine(this.regime);
     await this.esegui('Classificazione IVA veicolo salvata', () =>
       firstValueFrom(this.api.salvaRegimeVeicolo(this.autoId!, this.regime)));
   }
