@@ -39,6 +39,7 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
       { label: 'Registri IVA', icon: 'read', path: '/admin/fiscale/registri', also: ['/admin/fiscale/registro-margine', '/admin/fiscale/registrazioni'] },
       { label: 'Liquidazione IVA', icon: 'calculator', path: '/admin/fiscale/liquidazione', also: ['/admin/fiscale/anteprima'] },
       { label: 'F24', icon: 'wallet', path: '/admin/fiscale/f24' },
+      { label: 'Strumenti avanzati', icon: 'setting', path: '/admin/fiscale/strumenti-avanzati' },
     ],
   },
   {
