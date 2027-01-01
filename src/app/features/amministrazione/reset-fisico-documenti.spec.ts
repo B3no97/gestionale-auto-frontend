@@ -1,13 +1,33 @@
-import { HttpHeaders, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TimeoutError } from 'rxjs';
 import { ResetFisicoDocumentiComponent } from './reset-fisico-documenti';
 import { environment } from '../../../environments/environment';
 
-describe('ResetFisicoDocumentiComponent - download backup', () => {
+describe('ResetFisicoDocumentiComponent - streaming backup', () => {
   let http: HttpTestingController;
   let component: ResetFisicoDocumentiComponent;
-  const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup`;
+  const proof = 'signed_admin_fingerprint.proof_signature';
+  const previewToken = 'current-preview-token';
+  const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup?previewToken=${previewToken}`;
+
+  function zipFixture(includeMarker: boolean): Blob {
+    const start = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]);
+    const marker = new TextEncoder().encode(includeMarker ? 'VECTO-BACKUP-COMPLETE|' + proof + '\n' : 'backup-incomplete');
+    const end = new Uint8Array(22);
+    end.set([0x50, 0x4b, 0x05, 0x06], 0);
+    return new Blob([start, marker, end], { type: 'application/zip' });
+  }
+
+  function headers(): HttpHeaders {
+    return new HttpHeaders({
+      'Content-Type': 'application/zip',
+      'Content-Disposition': 'attachment; filename="vecto-backup-documenti.zip"',
+      'X-Vecto-Backup-Complete': 'streaming-manifest-v2',
+      'X-Vecto-Backup-Manifest': 'manifest.json'
+    });
+  }
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -16,6 +36,7 @@ describe('ResetFisicoDocumentiComponent - download backup', () => {
     });
     http = TestBed.inject(HttpTestingController);
     component = TestBed.createComponent(ResetFisicoDocumentiComponent).componentInstance;
+    component.preview = { token: previewToken } as any;
     spyOn(URL, 'createObjectURL').and.returnValue('blob:test-backup');
     spyOn(URL, 'revokeObjectURL');
     spyOn(HTMLAnchorElement.prototype, 'click').and.stub();
@@ -23,58 +44,78 @@ describe('ResetFisicoDocumentiComponent - download backup', () => {
 
   afterEach(() => http.verify());
 
-  async function sha256(blob: Blob): Promise<string> {
-    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
-    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  it('salva il blob solo dopo aver verificato ZIP, lunghezza e SHA-256 esposti da CORS', async () => {
-    const blob = new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], { type: 'application/zip' });
-    const hash = await sha256(blob);
+  it('accetta il marker firmato solo con terminatore ZIP completo e scarica il Blob', async () => {
+    const blob = zipFixture(true);
     const promise = component.scaricaBackup();
     const req = http.expectOne(endpoint);
-    req.flush(blob, { headers: new HttpHeaders({
-      'Content-Type': 'application/zip',
-      'Content-Length': String(blob.size),
-      'Content-Disposition': 'attachment; filename="vecto-backup-documenti.zip"',
-      'X-Vecto-Backup-SHA256': hash,
-      'X-Vecto-Backup-Complete': 'true'
-    }) });
+    req.flush(blob, { headers: headers() });
     await promise;
-    expect(component.backupSha256).toBe(hash);
+    expect(component.backupSha256).toBe(proof);
     expect(component.backupCompleto).toBeTrue();
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
   });
 
-  it('consente il download diagnostico ma non abilita reset per ZIP incompleto', async () => {
-    const blob = new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], { type: 'application/zip' });
-    const hash = await sha256(blob);
+  it('consente il download diagnostico ma non abilita reset senza marker completo', async () => {
+    const blob = zipFixture(false);
     const promise = component.scaricaBackup();
-    http.expectOne(endpoint).flush(blob, { headers: new HttpHeaders({
-      'Content-Type': 'application/zip', 'Content-Length': String(blob.size),
-      'Content-Disposition': 'attachment; filename="backup.zip"',
-      'X-Vecto-Backup-SHA256': hash, 'X-Vecto-Backup-Complete': 'false'
-    }) });
+    http.expectOne(endpoint).flush(blob, { headers: headers() });
     await promise;
-    expect(component.backupScaricatoHash).toBe(hash);
+    expect(component.backupScaricatoHash).toContain('manifest incompleto');
     expect(component.backupSha256).toBe('');
     expect(component.backupCompleto).toBeFalse();
-    expect(component.errore).toContain('incompleto');
+    expect(component.errore).toContain('BACKUP_INCOMPLETE');
     expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
   });
 
-  it('rifiuta il download se Content-Length indica una risposta incompleta', async () => {
+  it('rifiuta un download troncato senza EOCD e non crea una prova utilizzabile', async () => {
     const blob = new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], { type: 'application/zip' });
-    const hash = await sha256(blob);
     const promise = component.scaricaBackup();
-    http.expectOne(endpoint).flush(blob, { headers: new HttpHeaders({
-      'Content-Type': 'application/zip', 'Content-Length': String(blob.size + 10),
-      'X-Vecto-Backup-SHA256': hash, 'X-Vecto-Backup-Complete': 'true'
-    }) });
+    http.expectOne(endpoint).flush(blob, { headers: headers() });
     await promise;
     expect(component.backupSha256).toBe('');
-    expect(component.errore).toContain('Content-Length');
+    expect(component.backupCompleto).toBeFalse();
+    expect(component.errore).toContain('BACKUP_TRUNCATED');
     expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('trasforma status 0 in errore trasporto specifico e sanificato', async () => {
+    const promise = component.scaricaBackup();
+    http.expectOne(endpoint).error(new ProgressEvent('error'));
+    await promise;
+    expect(component.backupSha256).toBe('');
+    expect(component.errore).toContain('BACKUP_TRANSPORT_INTERRUPTED');
+    expect(component.errore).not.toContain('Unknown');
+  });
+
+  it('classifica il timeout del client con fase e codice specifici', () => {
+    const error = (component as any).messaggio(new TimeoutError(), 'fallback');
+    expect(error).toContain('BACKUP_TIMEOUT');
+    expect(error).toContain('DOWNLOAD_STREAMING');
+    expect(error).not.toContain('Unknown');
+  });
+
+  it('classifica il timeout server HTTP 504 senza errore generico', () => {
+    const error = (component as any).messaggio(new HttpErrorResponse({ status: 504, statusText: 'Gateway Timeout' }), 'fallback');
+    expect(error).toContain('BACKUP_SERVER_TIMEOUT');
+    expect(error).toContain('HTTP 504');
+    expect(error).not.toContain('Unknown');
+  });
+
+  it('classifica il token anteprima scaduto o non valido', async () => {
+    const promise = component.scaricaBackup();
+    http.expectOne(endpoint).flush(new Blob(['{"message":"forbidden"}'], { type: 'application/json' }), { status: 403, statusText: 'Forbidden' });
+    await promise;
+    expect(component.backupSha256).toBe('');
+    expect(component.errore).toContain('BACKUP_PREVIEW_INVALID');
+  });
+
+  it('non accetta un contratto backup non riconosciuto', async () => {
+    const blob = zipFixture(true);
+    const promise = component.scaricaBackup();
+    http.expectOne(endpoint).flush(blob, { headers: headers().set('X-Vecto-Backup-Complete', 'true') });
+    await promise;
+    expect(component.backupSha256).toBe('');
+    expect(component.errore).toContain('BACKUP_CONTRACT_INVALID');
   });
 });
