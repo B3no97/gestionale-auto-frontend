@@ -48,5 +48,13 @@ describe('Strumenti fiscali avanzati', () => {
     expect(rendered).toContain('TRX-3');
     expect(rendered).toContain('private/orphan-1');
     expect(rendered).toContain('Cancellazioni eseguite: No');
+    const fields = component.campiPropostaF24({
+      codiceTributo: '6031', annoRiferimento: 2026, impostaBase: 1200,
+      interessi: 12, importoTotale: 1212, scadenza: '2027-02-16', acconto6035Applicato: 0
+    });
+    expect(fields.map(field => field.valore)).toEqual([
+      '6031', 2026, 1200, 12, 1212, 0, '2027-02-16'
+    ]);
+    expect(fields.map(field => field.etichetta)).toContain('Interessi / maggiorazione 1% (se dovuta)');
   });
 });
