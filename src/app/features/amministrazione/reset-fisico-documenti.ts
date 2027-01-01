@@ -228,6 +228,7 @@ export class ResetFisicoDocumentiComponent {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 0) return 'BACKUP_TRANSPORT_INTERRUPTED: connessione interrotta o risposta server troncata nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
       if (error.status === 428) return 'BACKUP_PREVIEW_REQUIRED: eseguire una nuova anteprima amministrativa prima del download.';
+      if (error.status === 403) return 'BACKUP_PREVIEW_INVALID: token anteprima scaduto o non appartenente all’admin corrente; ricaricare l’anteprima.';
       if (error.status === 408 || error.status === 504) return 'BACKUP_SERVER_TIMEOUT: timeout HTTP ' + error.status + ' nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
       if (error.status >= 500) return 'BACKUP_SERVER_FAILED: errore HTTP ' + error.status + ' nella fase DOWNLOAD_STREAMING. Nessuna prova valida; ripetere il download.';
       const message = error.error?.message || error.error?.error || error.message;
