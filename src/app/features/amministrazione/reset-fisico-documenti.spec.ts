@@ -7,8 +7,9 @@ import { environment } from '../../../environments/environment';
 describe('ResetFisicoDocumentiComponent - streaming backup', () => {
   let http: HttpTestingController;
   let component: ResetFisicoDocumentiComponent;
-  const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup`;
+  const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup?previewToken=${previewToken}`;
   const proof = 'signed-admin-fingerprint-proof';
+  const previewToken = 'current-preview-token';
 
   function zipFixture(includeMarker: boolean): Blob {
     const start = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00]);
@@ -35,6 +36,7 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
     });
     http = TestBed.inject(HttpTestingController);
     component = TestBed.createComponent(ResetFisicoDocumentiComponent).componentInstance;
+    component.preview = { token: previewToken } as any;
     spyOn(URL, 'createObjectURL').and.returnValue('blob:test-backup');
     spyOn(URL, 'revokeObjectURL');
     spyOn(HTMLAnchorElement.prototype, 'click').and.stub();
