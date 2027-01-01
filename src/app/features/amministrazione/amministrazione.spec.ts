@@ -3,8 +3,20 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
-import { AmministrazioneComponent } from './amministrazione';
+import { AmministrazioneComponent, messaggioErroreBackend } from './amministrazione';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
+
+describe('diagnostica errori backend importazione', () => {
+  it('preferisce dettaglio leggibile del backend al fallback generico', () => {
+    expect(messaggioErroreBackend({ status: 422, error: {
+      message: 'Conferma unificata non completata nella fase IVA: la data di ricezione non può precedere il documento.'
+    } })).toContain('data di ricezione');
+    expect(messaggioErroreBackend({ status: 409, error: {
+      detail: 'Documento già acquisito ma registrazione IVA non riprendibile.'
+    } })).toContain('non riprendibile');
+    expect(messaggioErroreBackend({ status: 500, error: {} })).toBeNull();
+  });
+});
 
 describe('Amministrazione - flussi documentali', () => {
   it('conferma una fattura con documento e IVA nella stessa operazione', async () => {
