@@ -16,6 +16,16 @@ describe('AttiManualiComponent', () => {
     expect(c.valido).toBeFalse();
     expect(c.confermaInCorso).toBeFalse();
   });
+  it('consente di completare un atto senza PDF allegato', () => {
+    const fixture = TestBed.createComponent(AttiManualiComponent);
+    const component = fixture.componentInstance;
+    component.attivo = { id: 21, nomeOriginale: 'Atto manuale', stato: 'DA_REVISIONARE' } as any;
+    component.pdfUrl = null;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nessun PDF allegato');
+    expect(fixture.nativeElement.textContent).toContain('PDF è facoltativo');
+  });
+
   it('non considera quadratura coerente quando i versamenti non tornano', () => {
     const c = TestBed.createComponent(AttiManualiComponent).componentInstance;
     c.campi['importiVersati'] = { emolumenti: 13.5, bollo: 32, totale: 46 };
