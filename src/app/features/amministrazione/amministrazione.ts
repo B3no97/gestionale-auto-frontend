@@ -264,7 +264,6 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const filtrati = this.documentiVisibili.filter(d => {
       const direzione = this.direzionePerDocumento(d);
       const iva = this.registrazioniIva.get(d.id);
-      const automazione = this.automazioniContabili.get(d.id);
       const coda = this.importazioniPerDocumento(d.id);
       const origine = this.origineDocumento(d);
       const batch = this.batchDocumento(d);

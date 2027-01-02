@@ -278,7 +278,7 @@ export function anomaliePercorsoIva(anomalie: any[] = []): any[] {
 })
 export class IvaRevisioneComponent implements OnInit {
   private readonly http = inject(HttpClient);
-  private readonly route = inject(ActivatedRoute);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly ivaAvanzata = inject(IvaAvanzataService);
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
@@ -636,7 +636,7 @@ export class IvaRevisioneComponent implements OnInit {
     const intervallo = this.periodoFiscale.intervallo();
     this.dal = intervallo.dal;
     this.al = intervallo.al;
-    const statoQuery = this.route.snapshot.queryParamMap.get('stato');
+    const statoQuery = this.route?.snapshot.queryParamMap.get('stato');
     if (statoQuery && ['DA_CONFERMARE', 'CONFERMATA', 'STORNATA'].includes(statoQuery)) {
       this.filtroStato = statoQuery as typeof this.filtroStato;
     }
