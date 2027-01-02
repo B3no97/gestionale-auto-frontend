@@ -1289,7 +1289,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     return this.importazioneIdAttiva ? 'importazione:' + this.importazioneIdAttiva : '';
   }
 
-  private salvaDecisioneIvaBozzaLocale(): void {
+  salvaDecisioneIvaBozzaLocale(): void {
     const chiave = this.chiaveBozzaDecisioneIva();
     if (!chiave) return;
     this.decisioneIvaBozza.salva(chiave, {
