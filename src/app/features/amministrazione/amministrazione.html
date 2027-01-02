@@ -319,20 +319,13 @@
                 <tbody><tr *ngFor="let r of anteprimaImportazione?.riepiloghiIva; let i = index">
                   <td>{{ i + 1 }}</td><td>{{ r['natura'] || 'Ordinaria' }} · {{ r['aliquotaIva'] || 0 }}%</td>
                   <td>{{ r['imponibile'] }}</td><td>{{ r['imposta'] }}</td>
-                  <td><select [name]="'classificazioneIva' + i" [(ngModel)]="decisioneIvaClassificazioni[i]" required>
-                    <option value="DA_VERIFICARE">Da verificare</option>
-                    <option value="SPESA_DETRAIBILE">Spesa detraibile</option>
-                    <option value="SPESA_INDETRAIBILE">Spesa indetraibile</option>
-                    <option value="SPESA_PARZIALE">Spesa parzialmente detraibile</option>
-                    <option value="VENDITA_ORDINARIA">Vendita ordinaria</option>
-                    <option value="REVERSE_CHARGE">Reverse charge</option>
-                    <option value="ESENTE">Esente</option><option value="NON_IMPONIBILE">Non imponibile</option>
-                    <option value="FUORI_CAMPO">Fuori campo</option>
-                    <option value="ACQUISTO_VEICOLO_MARGINE">Acquisto veicolo — margine</option>
-                    <option value="VENDITA_VEICOLO_MARGINE">Vendita veicolo — margine</option>
-                    <option value="SPESA_RIPARAZIONE_MARGINE">Riparazione — margine</option>
-                    <option value="SPESA_ACCESSORIA_MARGINE">Spesa accessoria — margine</option>
-                  </select></td>
+                  <td><app-decisione-iva-condivisa
+                    [name]="'classificazioneIva' + i"
+                    [classification]="decisioneIvaClassificazioni[i]"
+                    [natura]="r['natura'] || null"
+                    [direction]="direzioneDocumento"
+                    (classificationChange)="aggiornaClassificazioneIva(i, $event)">
+                  </app-decisione-iva-condivisa></td>
                   <td>
                     <input *ngIf="direzioneDocumento === 'ACQUISTO' && decisioneIvaClassificazioni[i] === 'SPESA_PARZIALE'"
                       type="number" min="0" max="100" step="0.01" [name]="'percentualeDetraibilita' + i"
