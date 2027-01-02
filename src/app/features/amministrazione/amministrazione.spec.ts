@@ -509,7 +509,11 @@ describe('Amministrazione - flussi documentali', () => {
 
   it('gestisce targa non trovata e mantiene il dettaglio completo del codice errore', async () => {
     component.n5RicercaTarga = 'ZZ999ZZ';
-    const get = spyOn((component as any).http, 'get').and.returnValue(of([]));
+    const get = spyOn((component as any).http, 'get').and.returnValue(of([{
+      id: null, targa: null, numeroTelaio: null, marca: null, modello: null,
+      stato: 'DA_VERIFICARE', statoVeicolo: null, codiceErrore: 'TARGA_NON_TROVATA',
+      messaggio: 'Nessun veicolo presente nell’inventario VECTO corrisponde alla targa ZZ999ZZ.', riga: 1
+    }]));
     await component.cercaVeicoloN5();
     expect(get).toHaveBeenCalled();
     expect(component.n5ErroreVeicolo).toContain('TARGA_NON_TROVATA');
