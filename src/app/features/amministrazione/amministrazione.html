@@ -83,6 +83,36 @@
             <button type="button" class="secondary" (click)="apriAnteprimaArchiviazioneCoda()" [disabled]="archiviazioneCodaInCorso || importazioniSelezionateArchiviazione.size === 0">Anteprima pulizia coda ({{ importazioniSelezionateArchiviazione.size }})</button>
             <button type="button" class="secondary" (click)="azzeraSelezioneCoda()" [disabled]="archiviazioneCodaInCorso">Azzera selezione coda</button>
           </div>
+          <section class="queue-purge-tool" aria-labelledby="queue-purge-title">
+            <h3 id="queue-purge-title">Svuota tutta la coda importazioni</h3>
+            <p class="helper">Solo amministratori. Elimina fisicamente le registrazioni della coda, i batch e le voci ZIP e le scansioni orphan. I documenti definitivi, gli allegati collegati, IVA, liquidazioni, anagrafiche e veicoli sono preservati.</p>
+            <button type="button" class="secondary" (click)="anteprimaSvuotaCoda()" [disabled]="svuotaCodaAnteprimaInCorso || svuotaCodaInCorso">
+              {{ svuotaCodaAnteprimaInCorso ? 'Calcolo conteggi…' : 'Anteprima svuotamento coda' }}
+            </button>
+            <div class="massive-summary" *ngIf="svuotaCodaPreview as purge">
+              <strong>Conteggi da eliminare (anteprima)</strong>
+              <div class="confirmation-counts">
+                <div *ngFor="let entry of (purge.conteggi | keyvalue)"><strong>{{ entry.value }}</strong><span>{{ entry.key }}</span></div>
+              </div>
+              <p>{{ purge.avviso }}</p>
+              <small>Anteprima valida fino a {{ purge.scadeIl | date:'dd/MM/yyyy HH:mm:ss' }}. Il server rifiuta conteggi cambiati o token di un altro amministratore.</small>
+              <label>Per confermare, digita esattamente <strong>SVUOTA CODA IMPORTAZIONI</strong>
+                <input type="text" [(ngModel)]="svuotaCodaConferma" autocomplete="off" spellcheck="false">
+              </label>
+              <div class="confirmation-actions">
+                <button type="button" class="secondary" (click)="svuotaCodaPreview = null; svuotaCodaConferma = ''" [disabled]="svuotaCodaInCorso">Annulla</button>
+                <button type="button" class="primary" (click)="eseguiSvuotaCoda()" [disabled]="svuotaCodaInCorso || svuotaCodaConferma !== 'SVUOTA CODA IMPORTAZIONI'">
+                  {{ svuotaCodaInCorso ? 'Svuotamento…' : 'Conferma svuotamento fisico' }}
+                </button>
+              </div>
+            </div>
+            <div class="massive-summary" *ngIf="svuotaCodaEsito as result" role="status" aria-live="polite">
+              <strong>Esito: {{ result.esito }}</strong>
+              <p>{{ result.messaggio }}</p>
+              <p>Righe eliminate: {{ result.totaleRigheEliminate }} · File storage eliminati: {{ result.fileStorageEliminati }} · File preservati: {{ result.fileStoragePreservati }} · Temporanei eliminati: {{ result.fileTemporaneiEliminati }}</p>
+              <ul><li *ngFor="let entry of (result.eliminati | keyvalue)">{{ entry.key }}: {{ entry.value }}</li></ul>
+            </div>
+          </section>
         </details>
 
 
