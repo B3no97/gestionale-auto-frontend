@@ -184,7 +184,7 @@
             <select name="tipoImport" [(ngModel)]="nuovoDocumento.tipo" (ngModelChange)="aggiornaOrigineCampo('tipo')" required>
               <option value="FATTURA_ACQUISTO">Fattura di acquisto</option><option value="FATTURA_VENDITA">Fattura di vendita</option>
               <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
-              <option value="ATTO_ACQUISTO">Atto di acquisto</option><option value="ATTO_VENDITA">Atto di vendita</option>
+              <option *ngIf="preview.formato === 'PDF_ATTO_PRIVATO'" value="ATTO_ACQUISTO">Atto di acquisto</option>
               <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
             </select>
           </label>
