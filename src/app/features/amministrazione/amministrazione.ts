@@ -7,6 +7,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { DecisioneIvaCondivisaComponent, validaDecisioneIvaCondivisa } from '../../shared/decisione-iva-condivisa/decisione-iva-condivisa';
+import { AttiManualiComponent } from './atti-manuali';
 import { DecisioneIvaBozzaService } from '../../shared/decisione-iva-condivisa/decisione-iva-bozza.service';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
@@ -223,7 +224,7 @@ interface EventoRegistrazioneIva {
 @Component({
   selector: 'app-amministrazione',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, DecisioneIvaCondivisaComponent],
+  imports: [CommonModule, FormsModule, RouterModule, DecisioneIvaCondivisaComponent, AttiManualiComponent],
   templateUrl: './amministrazione.html',
   styleUrl: './amministrazione.scss'
 })
@@ -1223,6 +1224,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const totale = totaleEstratto ?? prezzoAtto;
     const direzione = fields['direzioneSuggerita'];
     this.direzioneDocumento = preview.formato === 'PDF_ATTO_PRIVATO'
+      || preview.formato.startsWith('ATTO_') || preview.formato.startsWith('PDF_ATTO_')
       ? 'ACQUISTO'
       : direzione === 'VENDITA' || direzione === 'ACQUISTO' || direzione === 'ANOMALIA'
         ? direzione : 'DA_VERIFICARE';
@@ -1272,7 +1274,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.n5MancataDetrazioneDocumentata = false; this.n5RiferimentoProva = '';
     this.n5RicercaTarga = preview.veicolo?.['targa'] || '';
     this.n5VeicoliTrovati = []; this.n5VeicoloSelezionato = null; this.n5EsitoProposta = null; this.n5ErroreVeicolo = '';
-    if (elemento.id) {
+    if (elemento.id && !preview.formato.startsWith('ATTO_') && !preview.formato.startsWith('PDF_ATTO_')) {
       this.caricaDecisioneIvaBozzaLocale(elemento.id);
       void this.caricaBozzaFattura(elemento.id);
       void this.caricaPropostaVeicoloN5(elemento.id);
@@ -1504,6 +1506,27 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.errore = 'Generazione del PDF di verifica non riuscita. Riprova.';
     } finally {
       this.pdfVerificaInCorso = false;
+    }
+  }
+
+  get attoManualeAttivo(): boolean {
+    const formato = this.anteprimaImportazione?.formato || '';
+    return formato.startsWith('ATTO_') || formato.startsWith('PDF_ATTO_');
+  }
+
+  async onAttoManualeCreato(id: number): Promise<void> {
+    await this.caricaCodaImportazioni();
+    const index = this.codaImportazioni.findIndex(item => item.id === id);
+    if (index >= 0) this.attivaImportazione(index);
+  }
+
+  async onAttoManualeCompletato(): Promise<void> {
+    const id = this.importazioneIdAttiva;
+    await this.caricaCodaImportazioni();
+    if (id && !this.codaImportazioni.some(item => item.id === id) && !this.importazioneIdAttiva) {
+      this.anteprimaImportazione = null;
+      this.nomeFileImportazione = '';
+      this.indiceImportazioneAttiva = -1;
     }
   }
 
