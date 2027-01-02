@@ -171,6 +171,7 @@
         </label>
         <div class="form-actions wide">
           <button type="submit" class="primary" [disabled]="!classificazione.autoId || !veicoloForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva classificazione' }}</button>
+          <button type="button" class="secondary" (click)="avviaOperazioneDaVeicolo(classificazione.autoId)" [disabled]="!classificazione.autoId">Avvia operazione margine per questo veicolo</button>
         </div>
       </form>
     </section>
@@ -431,6 +432,9 @@
             <td>{{ etichettaStatoRegistrazione(r.stato) }}</td>
             <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ etichettaTrattamentoIva(riga.trattamento) }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}<ng-container *ngIf="r.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container></small></td>
             <td>
+              <a class="file-link" *ngIf="r.direzione === 'ACQUISTO' || r.direzione === 'VENDITA'"
+                [routerLink]="['/admin/fiscale/registro-margine']"
+                [queryParams]="{ documentoId: r.documentoId, tipo: r.direzione }">Avvia operazione margine</a>
               <button type="button" class="file-link danger-link" *ngIf="r.stato === 'DA_VERIFICARE'" (click)="azioneRegistrazioneIva(r, 'annulla')" [disabled]="salvataggio">Annulla</button>
               <button type="button" class="file-link danger-link" *ngIf="r.stato === 'VALIDATA'" (click)="azioneRegistrazioneIva(r, 'storna')" [disabled]="salvataggio">Storna</button>
               <small *ngIf="r.stato === 'ANNULLATA' || r.stato === 'STORNATA'">Storico conservato</small>
