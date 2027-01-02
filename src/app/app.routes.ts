@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { AdminLayoutComponent } from './layouts/admin-layout';
 import { PublicLayoutComponent } from './layouts/public-layout';
 import { authGuard, publicGuard, resetAdminGuard } from './guards/auth.guard';
+import { CONTABILITA_UI_ABILITATA } from './layouts/admin-nav';
 
 export const routes: Routes = [
   // ==========================================
@@ -119,7 +120,7 @@ export const routes: Routes = [
       { path: 'iva-revisione', redirectTo: 'fiscale/revisione-fatture', pathMatch: 'full' },
       {
         path: 'contabilita',
-        children: [
+        children: CONTABILITA_UI_ABILITATA ? [
           { path: '', redirectTo: 'prima-nota', pathMatch: 'full' },
           { path: 'causali-gruppi', loadComponent: () => import('./features/contabilita/causali-gruppi/causali-gruppi').then(m => m.CausaliGruppiComponent) },
           ...[
@@ -135,7 +136,7 @@ export const routes: Routes = [
             data: { sezione },
             loadComponent: () => import('./features/contabilita/contabilita').then(m => m.ContabilitaComponent)
           }))
-        ]
+        ] : [{ path: '**', redirectTo: '/admin/dashboard' }]
       },
       {
         path: 'marketing',
