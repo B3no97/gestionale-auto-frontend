@@ -1,7 +1,15 @@
 import { of, Subject } from 'rxjs';
-import { conteggioGruppo, formattaEuroSeguro, IvaComponent, parametriAnteprimaAggregata, payloadApprovazioneAggregata } from './iva';
+import { conteggioGruppo, formattaEuroSeguro, IvaComponent, parametriAnteprimaAggregata, payloadApprovazioneAggregata, messaggioErroreIva } from './iva';
 import { propostaF24Trimestrale, propostaAccontoIva } from './iva-f24-proposta';
 
+
+describe('errori liquidazione IVA', () => {
+  it('mostra il dettaglio ProblemDetail del backend invece del messaggio generico', () => {
+    expect(messaggioErroreIva({ status: 409, error: {
+      detail: 'Liquidazione bloccata: approvare prima l’anteprima IVA trimestrale aggregata.'
+    } })).toContain('approvare prima');
+  });
+});
 
 describe('proposta F24 trimestrale per opzione e regime speciale', () => {
   it('usa il trimestrale per opzione come regime di default', () => {

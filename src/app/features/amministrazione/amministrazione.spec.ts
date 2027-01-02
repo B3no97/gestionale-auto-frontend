@@ -168,6 +168,25 @@ describe('Amministrazione - flussi documentali', () => {
     expect(component.errore).toContain('modificata da un’altra sessione');
   });
 
+  it('crea una bozza IVA manuale per la fattura ordinaria e alimenta il conteggio da confermare', async () => {
+    component.nuovoDocumentoManuale = { ...component.nuovoDocumentoManuale, tipo: 'FATTURA_ACQUISTO',
+      dataDocumento: '2026-10-15', anagraficaId: 7, imponibile: 100, imposta: 22, totale: 122 } as any;
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    const post = spyOn((component as any).http, 'post').and.returnValues(
+      of({ id: 45, tipo: 'FATTURA_ACQUISTO', dataDocumento: '2026-10-15',
+        imponibile: 100, imposta: 22, totale: 122 } as any),
+      of({ id: 81, stato: 'DA_VERIFICARE' } as any)
+    );
+    await component.salvaDocumento();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.calls.argsFor(1)[0]).toContain('/iva/documenti/45/registrazione/bozza-manuale');
+    expect(post.calls.argsFor(1)[1]).toEqual(jasmine.objectContaining({ direzione: 'ACQUISTO',
+      righe: jasmine.arrayContaining([jasmine.objectContaining({
+        aliquotaIva: 22, imponibile: 100, imposta: 22, trattamento: 'DA_VERIFICARE'
+      })]) }));
+    expect(component.nuovoDocumentoManuale.descrizione).toBe('');
+  });
+
   it('conferma solo la bozza server-side e non invia JSON fiscale arbitrario', async () => {
     component.importazioneIdAttiva = 13;
     component.anteprimaImportazione = { formato: 'XML_FATTURAPA', riepiloghiIva: [{ natura: 'N1', aliquotaIva: '0', imponibile: '100', imposta: '0' }], righe: [],
