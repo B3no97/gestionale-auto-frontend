@@ -1295,7 +1295,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   private dettaglioErroreVeicolo(error: any, fallbackCode: string): string {
     const body = error?.error;
-    const message = body?.message || body?.detail || body?.reason || body?.error_description || error?.message;
+    const message = body?.message || body?.messaggio || body?.detail || body?.reason || body?.error_description || error?.message;
     const code = body?.codiceErrore || body?.code || fallbackCode;
     const row = body?.riga ? ' · Riga ' + body.riga : '';
     return String(code) + ' — ' + String(message || 'Errore nella verifica del veicolo.') + row;
