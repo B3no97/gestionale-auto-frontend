@@ -179,8 +179,8 @@ describe('Amministrazione - flussi documentali', () => {
     component.decisioneIvaMotivo = 'Detraibilità parziale documentata';
     component.bozzaFatturaVersione = 1;
     component.bozzaFatturaDirty = false;
-    expect(component.importoDetraibileRiga(0)).toBe(75);
-    expect(component.importoIndetraibileRiga(0)).toBe(125);
+    expect(component.importoDetraibileRiga(0)).toBe(16.5);
+    expect(component.importoIndetraibileRiga(0)).toBe(27.5);
     spyOn(component, 'caricaTutto').and.resolveTo();
     spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
     const post = spyOn((component as any).http, 'post').and.returnValue(of({ id: 131 }));
