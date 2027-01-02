@@ -27,8 +27,8 @@ describe('VECTO canonical route map', () => {
   it('groups technical maintenance outside the ordinary path', () => {
     expect(NAV.find(section => section.title === 'Strumenti tecnici')?.items.length).toBe(3);
     expect(NAV.some(section => section.items.some(item => item.label === 'Strumenti avanzati'))).toBeFalse();
-    expect(findRoute('fiscale/strumenti-tecnici')?.loadComponent).toBeTruthy();
-    const reset = findRoute('fiscale')?.children?.find((r: any) => r.path === 'strumenti-tecnici/reset-documenti');
+    expect(findRoute('fiscale/strumenti-tecnici')?.children?.find((r: any) => r.path === '')?.loadComponent).toBeTruthy();
+    const reset = findRoute('fiscale/strumenti-tecnici')?.children?.find((r: any) => r.path === 'reset-documenti');
     expect(reset?.loadComponent).toBeTruthy(); expect(reset?.canActivate?.length).toBeGreaterThan(0);
     expect(findRoute('fiscale/strumenti-tecnici/coda')?.data?.['strumentiCoda']).toBeTrue();
     expect(findRoute('fiscale/strumenti-avanzati')?.redirectTo).toBe('strumenti-tecnici');
