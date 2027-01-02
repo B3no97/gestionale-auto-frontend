@@ -1261,10 +1261,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         this.baseUrl + '/importazioni/' + id + '/veicolo-proposto'));
       if (this.importazioneIdAttiva !== id) return;
       this.n5EsitoProposta = result;
-      if (result.id) {
-        this.n5VeicoloSelezionato = result;
-        this.n5VeicoloId = String(result.id);
-      } else {
+      if (!result.id) {
         this.n5VeicoloSelezionato = null; this.n5VeicoloId = '';
         this.n5ErroreVeicolo = [result.codiceErrore, result.messaggio].filter(Boolean).join(' — ');
       }
@@ -1284,6 +1281,10 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     } catch (error: any) {
       this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'RICERCA_VEICOLO_NON_DISPONIBILE');
     } finally { this.n5RicercaInCorso = false; }
+  }
+
+  selezionaPropostaVeicoloN5(): void {
+    if (this.n5EsitoProposta?.id) this.selezionaVeicoloN5(this.n5EsitoProposta);
   }
 
   selezionaVeicoloN5(vehicle: VeicoloImportazioneView): void {
