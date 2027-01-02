@@ -96,6 +96,29 @@ describe('Amministrazione - flussi documentali', () => {
     expect(component.eventiIva.get(77)?.[0].utente).toBe('operatore-test');
   });
 
+  it('calcola avanzamento della revisione singola senza azioni massive', () => {
+    component.codaImportazioni = [
+      { id: 1, nomeFile: 'a.xml', stato: 'COMPLETATO' } as any,
+      { id: 2, nomeFile: 'b.xml', stato: 'PRONTO' } as any,
+      { id: 3, nomeFile: 'c.xml', stato: 'IGNORATO' } as any
+    ];
+    expect(component.avanzamentoRevisioneCoda).toEqual({ completate: 2, totali: 3, daVerificare: 1 });
+  });
+
+  it('mantiene origini e diagnostica nel disclosure avanzato chiuso', () => {
+    component.anteprimaImportazione = { formato: 'XML_FATTURAPA', righe: [], riepiloghiIva: [],
+      campiDocumento: { quadraturaIva: { coerente: true }, xmlCompleto: '<FatturaElettronica />' },
+      avvisi: ['Avviso sintetico'], pagamenti: [], veicolo: {}, cedentePrestatore: {},
+      cessionarioCommittente: {} } as any;
+    component.originiCampo = { totale: 'XML' };
+    fixture.detectChanges();
+    const details = (Array.from(fixture.nativeElement.querySelectorAll('details')) as HTMLDetailsElement[])
+      .find(element => element.textContent?.includes('Strumenti avanzati — origini'));
+    expect(details).toBeTruthy();
+    expect(details?.open).toBeFalse();
+    expect(details?.textContent).toContain('Origine dei campi modificati');
+  });
+
   it('non espone conferma massiva nel percorso principale', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
@@ -155,6 +178,31 @@ describe('Amministrazione - flussi documentali', () => {
       decisioneIva: jasmine.objectContaining({ direzione: 'ACQUISTO', righe: jasmine.arrayContaining([
         jasmine.objectContaining({ classificazione: 'FUORI_CAMPO', imponibileConfermato: 100 })
       ]), dataRicezione: '2026-12-02', dataCompetenzaDetrazione: '2026-12-01' }) }));
+  });
+
+  it('ricalcola e invia detraibilità parziale modificata per una riga mista', async () => {
+    component.importazioneIdAttiva = 131;
+    component.anteprimaImportazione = { formato: 'XML_FATTURAPA',
+      riepiloghiIva: [{ natura: null, aliquotaIva: '22', imponibile: '200.00', imposta: '44.00' }],
+      righe: [], campiDocumento: {}, avvisi: [] } as any;
+    component.nuovoDocumento = { ...component.nuovoDocumento, tipo: 'FATTURA_ACQUISTO',
+      dataDocumento: '2026-12-01', imponibile: 200, imposta: 44, totale: 244 } as any;
+    component.direzioneDocumento = 'ACQUISTO';
+    component.decisioneIvaClassificazioni = ['SPESA_PARZIALE'];
+    component.decisioneIvaPercentuali = [37.5];
+    component.decisioneIvaMotivo = 'Detraibilità parziale documentata';
+    component.bozzaFatturaVersione = 1;
+    component.bozzaFatturaDirty = false;
+    expect(component.importoDetraibileRiga(0)).toBe(16.5);
+    expect(component.importoIndetraibileRiga(0)).toBe(27.5);
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({ id: 131 }));
+
+    await component.confermaFatturaUnificata();
+
+    const payload = post.calls.mostRecent().args[1] as any;
+    expect(payload.decisioneIva.righe[0].percentualeDetraibilita).toBe(37.5);
   });
 
   it('dopo la conferma marca la fattura corrente e apre la successiva pronta', async () => {
@@ -453,4 +501,85 @@ describe('Amministrazione - flussi documentali', () => {
     await component.eseguiArchiviazioneBatch();
     expect(post).not.toHaveBeenCalled();
   });
+
+  it('mostra svuota-coda solo negli strumenti avanzati e richiede anteprima e frase esatta', async () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Strumenti avanzati di coda');
+    expect(fixture.nativeElement.textContent).toContain('Svuota tutta la coda importazioni');
+    const get = spyOn((component as any).http, 'get').and.returnValue(of({
+      previewToken: 'admin-preview', conteggi: { importazioni_DA_REVISIONARE: 2, importazioni_zip_batch: 1 },
+      totale: 3, scadeIl: '2027-01-02T10:00:00Z', avviso: 'Solo coda'
+    }));
+    await component.anteprimaSvuotaCoda();
+    expect(get.calls.mostRecent().args[0]).toContain('/importazioni/coda/svuota/anteprima');
+    expect(component.svuotaCodaPreview?.previewToken).toBe('admin-preview');
+
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({
+      esito: 'COMPLETATO', eliminati: { importazioni_documentali: 2 }, fileStorageEliminati: 1,
+      fileStoragePreservati: 0, fileTemporaneiEliminati: 0, totaleRigheEliminate: 2, messaggio: 'Coda svuotata'
+    }));
+    component.svuotaCodaConferma = 'SVUOTA CODA IMPORTAZIONI';
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    await component.eseguiSvuotaCoda();
+    expect(post.calls.mostRecent().args[0]).toContain('/importazioni/coda/svuota');
+    expect((post.calls.mostRecent().args[1] as Record<string, unknown>)['previewToken']).toBe('admin-preview');
+    expect(component.svuotaCodaEsito?.esito).toBe('COMPLETATO');
+  });
+
+  it('non invia la cancellazione se la frase di conferma non è esatta', async () => {
+    component.svuotaCodaPreview = { previewToken: 'admin-preview', conteggi: {}, totale: 0,
+      scadeIl: '2027-01-02T10:00:00Z', avviso: 'Solo coda' };
+    component.svuotaCodaConferma = 'SVUOTA TUTTO';
+    const post = spyOn((component as any).http, 'post');
+    await component.eseguiSvuotaCoda();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+
+  it('mostra la proposta N5 e richiede selezione esplicita del veicolo', async () => {
+    component.importazioneIdAttiva = 41;
+    const get = spyOn((component as any).http, 'get').and.returnValue(of({
+      id: 8, targa: 'AB123CD', numeroTelaio: 'VIN123', marca: 'Fiat', modello: 'Panda',
+      stato: 'PROPOSTO', statoVeicolo: 'Disponibile', codiceErrore: null, messaggio: 'Corrispondenza esatta; selezione esplicita richiesta.'
+    }));
+    await component.caricaPropostaVeicoloN5(41);
+    expect(get).toHaveBeenCalledWith((component as any).baseUrl + '/importazioni/41/veicolo-proposto');
+    expect(component.n5VeicoloId).toBe('');
+    expect(component.n5VeicoloSelezionato).toBeNull();
+    component.selezionaPropostaVeicoloN5();
+    expect(component.n5VeicoloId).toBe('8');
+    expect(component.n5VeicoloSelezionato?.targa).toBe('AB123CD');
+    component.selezionaVeicoloN5({ id: 9, targa: 'CD456EF', numeroTelaio: null, marca: 'Ford',
+      modello: 'Focus', stato: 'TROVATO', statoVeicolo: 'Disponibile', codiceErrore: null, messaggio: null, riga: null });
+    expect(component.n5VeicoloId).toBe('9');
+    expect(component.n5VeicoloSelezionato?.targa).toBe('CD456EF');
+  });
+
+  it('gestisce targa non trovata e mantiene il dettaglio completo del codice errore', async () => {
+    component.n5RicercaTarga = 'ZZ999ZZ';
+    const get = spyOn((component as any).http, 'get').and.returnValue(of([{
+      id: null, targa: null, numeroTelaio: null, marca: null, modello: null,
+      stato: 'DA_VERIFICARE', statoVeicolo: null, codiceErrore: 'TARGA_NON_TROVATA',
+      messaggio: 'Nessun veicolo presente nell’inventario VECTO corrisponde alla targa ZZ999ZZ.', riga: 1
+    }]));
+    await component.cercaVeicoloN5();
+    expect(get).toHaveBeenCalled();
+    expect(component.n5ErroreVeicolo).toContain('TARGA_NON_TROVATA');
+    expect(component.n5ErroreVeicolo).toContain('ZZ999ZZ');
+  });
+
+  it('mostra codice, messaggio e riga per incoerenza veicolo backend', async () => {
+    component.importazioneIdAttiva = 41;
+    component.n5RicercaTarga = 'AB123CD';
+    const get = spyOn((component as any).http, 'get').and.returnValue(of({
+      id: null, targa: null, numeroTelaio: null, marca: null, modello: null,
+      stato: 'DA_VERIFICARE', statoVeicolo: null, codiceErrore: 'VEICOLO_INCOERENTE',
+      messaggio: 'Targa e telaio identificano veicoli diversi.', riga: 2
+    }));
+    await component.caricaPropostaVeicoloN5(41);
+    expect(component.n5ErroreVeicolo).toContain('VEICOLO_INCOERENTE');
+    expect(component.n5ErroreVeicolo).toContain('Targa e telaio identificano veicoli diversi.');
+    expect(component.n5ErroreVeicolo).toContain('Riga 2');
+  });
+
 });
