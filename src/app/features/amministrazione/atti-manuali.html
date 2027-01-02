@@ -1,5 +1,5 @@
-<main class="manual-page" [class.embedded]="embedded">
-  <header class="heading"><div><p class="eyebrow">AMMINISTRAZIONE · ATTI</p><h1>Atti di acquisto</h1><p>Inserisci i dati manualmente. Il PDF è facoltativo e può essere allegato anche in seguito.</p></div><button type="button" class="primary" (click)="nuovoAttoManuale()" [disabled]="uploadInCorso">Nuovo atto manuale</button></header>
+<section class="manual-page" [class.embedded]="embedded">
+  <header class="heading"><div><p class="eyebrow">AMMINISTRAZIONE · ATTI</p><h1 *ngIf="!embedded">Atti di acquisto</h1><h2 *ngIf="embedded">Atti manuali di acquisto</h2><p>Inserisci i dati manualmente. Il PDF è facoltativo e può essere allegato anche in seguito.</p></div><button type="button" class="primary" (click)="nuovoAttoManuale()" [disabled]="uploadInCorso">Nuovo atto manuale</button></header>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
   <section class="upload panel">
@@ -58,4 +58,4 @@
     </section>
     <ng-template #empty><section class="panel empty">Seleziona un atto dalla coda o carica un nuovo PDF.</section></ng-template>
   </div>
-</main>
+</section>
