@@ -1283,7 +1283,7 @@ export class IvaRevisioneComponent implements OnInit {
     const validazioneCondivisa = validaDecisioneIvaCondivisa(
       this.righe.map(r => ({ naturaXml: r.naturaXml, classificazione: r.classificazione,
         percentualeDetraibilita: r.percentualeDetraibilita })),
-      this.direzioneCondivisa, this.motivo
+      this.direzione === 'ACQUISTO' || this.direzione === 'VENDITA' ? this.direzione : 'DA_VERIFICARE', this.motivo
     );
     if (validazioneCondivisa) { this.errore = validazioneCondivisa; return; }
     if (this.righe.some(r => !r.classificazione.includes('MARGINE') && r.ammessaAlMargine)) {
