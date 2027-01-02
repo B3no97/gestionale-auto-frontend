@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 describe('ResetFisicoDocumentiComponent - streaming backup', () => {
   let http: HttpTestingController;
   let component: ResetFisicoDocumentiComponent;
+  let fixture: any;
   const proof = 'signed_admin_fingerprint.proof_signature';
   const previewToken = 'current-preview-token';
   const endpoint = `${environment.apiUrl}/amministrazione/reset-fisico-documenti/backup?previewToken=${previewToken}`;
@@ -35,14 +36,20 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()]
     });
     http = TestBed.inject(HttpTestingController);
-    component = TestBed.createComponent(ResetFisicoDocumentiComponent).componentInstance;
+    fixture = TestBed.createComponent(ResetFisicoDocumentiComponent);
+    component = fixture.componentInstance;
     component.preview = { token: previewToken } as any;
+    fixture.detectChanges();
     spyOn(URL, 'createObjectURL').and.returnValue('blob:test-backup');
     spyOn(URL, 'revokeObjectURL');
     spyOn(HTMLAnchorElement.prototype, 'click').and.stub();
   });
 
   afterEach(() => http.verify());
+
+  it('renderizza il testo Reset senza sequenze di escape letterali', () => {
+    expect(fixture.nativeElement.textContent).not.toContain('\\n');
+  });
 
   it('accetta il marker firmato solo con terminatore ZIP completo e scarica il Blob', async () => {
     const blob = zipFixture(true);

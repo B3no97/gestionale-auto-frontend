@@ -202,6 +202,11 @@ describe('Amministrazione - flussi documentali', () => {
         aliquotaIva: 22, imponibile: 100, imposta: 22, trattamento: 'DA_VERIFICARE'
       })]) }));
     expect(component.nuovoDocumentoManuale.descrizione).toBe('');
+    component.documenti = [{ id: 45, stato: 'BOZZA' } as any];
+    component.codaImportazioni = [];
+    component.registrazioniIva = new Map([[45, { stato: 'DA_VERIFICARE' } as any]]);
+    expect(component.conteggiStatiSemplificati.daConfermare).toBe(1);
+    expect(component.conteggiStatiSemplificati.ivaDaConfermare).toBe(1);
   });
 
   it('conferma solo la bozza server-side e non invia JSON fiscale arbitrario', async () => {
