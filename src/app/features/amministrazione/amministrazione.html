@@ -2,8 +2,8 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">AREA AMMINISTRATIVA</p>
-      <h1>{{ sezione === 'anagrafiche' ? 'Anagrafiche' : (vistaArchivio === 'ARCHIVIATI' ? 'Archivio documenti' : 'Documenti da controllare') }}</h1>
-      <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
+      <h1>{{ mostraStrumentiCoda ? 'Strumenti tecnici · Manutenzione coda' : (sezione === 'anagrafiche' ? 'Anagrafiche' : (vistaArchivio === 'ARCHIVIATI' ? 'Archivio documenti' : 'Documenti da controllare')) }}</h1>
+      <p class="subtitle">{{ mostraStrumentiCoda ? 'Manutenzione, audit e pulizia controllata della coda di acquisizione.' : 'Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.' }}</p>
     </div>
     <div class="heading-meta" aria-live="polite">
       <span *ngIf="caricamento" class="skeleton-count" aria-label="Caricamento conteggi"></span>
@@ -14,10 +14,10 @@
     </div>
   </header>
 
-  <div class="notice" role="note">
+  <div class="notice" role="note" *ngIf="!mostraStrumentiCoda">
     I dati di questa sezione sono autonomi: non vengono importati né sincronizzati automaticamente con Parco Auto e Movimenti.
   </div>
-  <section class="workflow-panel" aria-labelledby="workflow-title">
+  <section class="workflow-panel" aria-labelledby="workflow-title" *ngIf="!mostraStrumentiCoda">
     <div class="section-heading">
       <div><h2 id="workflow-title">Ciclo amministrativo</h2><p>Avanza dal documento alla registrazione, mantenendo sotto controllo gli stati effettivi.</p></div>
     </div>
@@ -28,7 +28,7 @@
       <li><a routerLink="/admin/fiscale/liquidazione"><span class="step-number">4</span><span><strong>Liquidazione IVA</strong><small>Prospetti e verifiche del periodo</small></span><span aria-hidden="true">→</span></a></li>
     </ol>
   </section>
-  <section class="simple-status" aria-label="Stati documentali">
+  <section class="simple-status" aria-label="Stati documentali" *ngIf="!mostraStrumentiCoda">
     <div><strong>{{ conteggiStatiSemplificati.daConfermare }}</strong><span>Da confermare</span></div>
     <div><strong>{{ conteggiStatiSemplificati.documentoConfermato }}</strong><span>Documento confermato</span></div>
     <div><strong>{{ conteggiStatiSemplificati.ivaDaConfermare }}</strong><span>IVA da confermare</span></div>
