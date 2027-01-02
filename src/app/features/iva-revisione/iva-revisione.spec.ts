@@ -587,6 +587,7 @@ describe('conferma IVA singola', () => {
     const api = jasmine.createSpyObj('IvaAvanzataService', ['confermaSingola']);
     api.confermaSingola.and.returnValue(of({}));
     component.ivaAvanzata = api;
+    component.decisioneIvaBozza = { elimina: jasmine.createSpy('elimina') };
     component.attivo = { documentoId: 42 };
     component.direzione = 'ACQUISTO';
     component.motivo = 'Classificazione verificata';

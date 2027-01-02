@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, effect, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -237,6 +237,32 @@ interface LiquidazionePeriodicaIvaSalvata {
   motivoAnnullamento?: string | null;
 }
 
+interface DifferimentoIvaView {
+  id: number; liquidazioneId: number; anno: number; trimestre: number;
+  importoPeriodo: number; importoRiportato: number; importoAggregato: number;
+  importoDaVersare: number; stato: string; codiceTributo?: string | null; scadenza?: string | null;
+}
+interface PropostaAccontoAnnualeView {
+  id: number; annoRiferimento: number; codiceTributo: string; baseCalcolo: number; importoProposto: number;
+  importoGiaVersato: number; scadenza: string; metodoCalcolo: string;
+}
+interface RiconciliazioneAnnualeView {
+  id: number; anno: number; stato: string; saldoDichiarazione: number;
+  accontoF24Riconciliato: number; versamentiPeriodiciF24Riconciliati: number;
+}
+interface PropostaF24DaLiquidazione {
+  id: number;
+  liquidazioneId: number;
+  codiceTributo: string;
+  annoRiferimento: number;
+  impostaBase: number;
+  interessi: number;
+  importoTotale: number;
+  hashLiquidazione: string;
+  scadenza: string;
+  acconto6035Applicato: number;
+}
+
 interface MovimentoF24 {
   id: number;
   dataPagamento: string;
@@ -278,6 +304,7 @@ export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly actionDialog = inject(ActionDialogService);
   private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router);
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   readonly versioneFrontend = environment.apiContractVersion;
@@ -303,6 +330,10 @@ export class IvaComponent implements OnInit {
       this.ultimoPeriodo = periodo;
       this.ultimaVersioneDati = versioneDati;
       if (deveAggiornare) {
+        this.propostaF24DaLiquidazione = null;
+        this.propostaF24DaLiquidazioneErrore = '';
+        this.liquidazioneF24SelezionataId = null;
+        this.differimentoLiquidazioneSelezionata = null;
         // Il cambio periodo invalida subito ogni risposta partita sul trimestre precedente.
         this.registroGenerazione++;
         this.anteprimaGenerazione++;
@@ -381,6 +412,27 @@ export class IvaComponent implements OnInit {
   accontoIvaDaVersare = 0;
   movimentiF24: MovimentoF24[] = [];
   caricamentoF24 = false;
+  propostaF24DaLiquidazione: PropostaF24DaLiquidazione | null = null;
+  propostaF24DaLiquidazioneErrore = '';
+  propostaF24DaLiquidazioneInCorso = false;
+  liquidazioneF24SelezionataId: number | null = null;
+  differimentoLiquidazioneSelezionata: DifferimentoIvaView | null = null;
+  differimentoErrore = '';
+  riconciliazioneAnnualeInCorso = false;
+  riconciliazioneAnnualeErrore = '';
+  riconciliazioneAnnualeRisultato: RiconciliazioneAnnualeView | null = null;
+  riconciliazioneAnnuale = {
+    anno: new Date().getFullYear(), saldoDichiarazione: 0, interessiDichiarazione: 0,
+    accontoDichiarato: 0, versamentiPeriodiciDichiarati: 0,
+    riferimentoDichiarazione: '', hashDichiarazione: '', motivo: ''
+  };
+  accontoAnnualeInCorso = false;
+  accontoAnnualeErrore = '';
+  accontoAnnualeRisultato: PropostaAccontoAnnualeView | null = null;
+  accontoAnnuale = {
+    annoRiferimento: new Date().getFullYear(), metodoCalcolo: 'STORICO',
+    baseCalcolo: 0, riferimentoProva: '', hashProva: ''
+  };
   registroInCaricamento = false;
   registroSuccesso = '';
   liquidazioniInCaricamento = false;
@@ -491,6 +543,26 @@ export class IvaComponent implements OnInit {
     });
   }
 
+  get registrazioniPeriodo(): RegistrazioneIva[] {
+    const { dal, al } = this.periodoFiscale.intervallo();
+    return this.registrazioni.filter(r => {
+      const data = (r.dataRegistrazione || r.dataDocumento || '').slice(0, 10);
+      return !!data && data >= dal && data <= al;
+    });
+  }
+
+  get registrazioniAttivePeriodo(): RegistrazioneIva[] {
+    return this.registrazioniPeriodo.filter(r => r.stato !== 'ANNULLATA' && r.stato !== 'STORNATA');
+  }
+
+  get operazioniMarginePeriodo(): OperazioneMargine[] {
+    const { dal, al } = this.periodoFiscale.intervallo();
+    return this.operazioni.filter(op => {
+      const data = (op.dataOperazione || op.dataDocumento || '').slice(0, 10);
+      return !!data && data >= dal && data <= al;
+    });
+  }
+
   get registrazioniAttive(): RegistrazioneIva[] {
     return this.registrazioni.filter(r => r.stato !== 'ANNULLATA' && r.stato !== 'STORNATA');
   }
@@ -512,7 +584,25 @@ export class IvaComponent implements OnInit {
     }] as RigaIvaManuale[]
   };
 
+  avviaOperazioneDaVeicolo(veicoloId: number | null): void {
+    if (!veicoloId) return;
+    void this.router.navigate(['/admin/fiscale/registro-margine'], { queryParams: { veicoloId } });
+  }
+
   ngOnInit(): void {
+    this.route?.data.subscribe(data => {
+      const routeSection = data['sezione'];
+      if (typeof routeSection === 'string') this.sezione = routeSection as typeof this.sezione;
+    });
+    this.route?.queryParamMap.subscribe(params => {
+      const veicoloId = Number(params.get('veicoloId'));
+      const documentoId = Number(params.get('documentoId'));
+      const tipo = params.get('tipo');
+      this.nuovaOperazione.autoId = veicoloId > 0 ? veicoloId : null;
+      this.nuovaOperazione.documentoId = documentoId > 0 ? documentoId : null;
+      if (tipo === 'ACQUISTO' || tipo === 'VENDITA') this.nuovaOperazione.tipo = tipo;
+      if (veicoloId > 0 || documentoId > 0) this.sezione = 'margine';
+    });
     this.inizializzato = true;
     const sezione = this.route?.snapshot.data['sezione'];
     const sezioni: string[] = ['periodo', 'configurazione', 'veicoli', 'margine', 'registrazioni', 'registro', 'anteprima', 'liquidazione', 'f24'];
@@ -872,6 +962,114 @@ export class IvaComponent implements OnInit {
   get liquidazioniPeriodichePeriodo(): LiquidazionePeriodicaIvaSalvata[] {
     const { dal, al } = this.periodoFiscale.intervallo();
     return this.liquidazioniPeriodiche.filter(l => l.prospetto.dal === dal && l.prospetto.al === al);
+  }
+
+  get anniFiscaliDisponibili(): number[] {
+    const years = this.liquidazioniPeriodiche.filter(l => l.stato === 'CONFERMATA')
+      .map(l => Number(l.prospetto.al.slice(0, 4))).filter(y => y >= 2000 && y <= 2100);
+    const current = new Date().getFullYear();
+    return [...new Set([...years, current])].sort((a, b) => b - a);
+  }
+
+  rettificaLiquidazionePeriodica(liquidazione: LiquidazionePeriodicaIvaSalvata): void {
+    if (liquidazione.stato !== 'CONFERMATA' || this.salvataggio) return;
+    this.apriAzioneModal('Rettifica liquidazione del periodo',
+      'La rettifica ricalcola la liquidazione selezionata e i periodi confermati successivi. La versione precedente resta nello storico; indica il motivo e verifica la sequenza prima di procedere.',
+      'Avvia rettifica', true, async motivo => {
+        this.salvataggio = true; this.errore = '';
+        try {
+          await firstValueFrom(this.http.post(this.apiUrl + '/iva/liquidazioni-periodiche/' + liquidazione.id + '/rettifiche', { motivo }));
+          await this.caricaLiquidazioniPeriodiche();
+          this.mostraSuccesso('Rettifica registrata con storico versioni. Verifica nuovamente le proposte F24 dei periodi coinvolti.');
+        } catch (error: any) { this.errore = messaggioErroreIva(error) || 'Rettifica della liquidazione non riuscita.'; throw new Error(this.errore); }
+        finally { this.salvataggio = false; }
+      });
+  }
+
+  async registraDifferimentoLiquidazione(liquidazione: LiquidazionePeriodicaIvaSalvata): Promise<void> {
+    if (liquidazione.stato !== 'CONFERMATA' || this.salvataggio) return;
+    this.salvataggio = true; this.differimentoErrore = ''; this.differimentoLiquidazioneSelezionata = null;
+    try {
+      this.differimentoLiquidazioneSelezionata = await firstValueFrom(this.http.post<DifferimentoIvaView>(
+        this.apiUrl + '/iva/liquidazioni-periodiche/' + liquidazione.id + '/differimento', null
+      ));
+      this.mostraSuccesso('Esito del differimento registrato per la liquidazione selezionata.');
+    } catch (error: any) { this.differimentoErrore = messaggioErroreIva(error) || 'Non è stato possibile registrare il differimento.'; }
+    finally { this.salvataggio = false; }
+  }
+
+  async confermaRiconciliazioneAnnuale(): Promise<void> {
+    const form = this.riconciliazioneAnnuale;
+    if (this.riconciliazioneAnnualeInCorso || !this.anniFiscaliDisponibili.includes(form.anno)
+        || !form.riferimentoDichiarazione.trim() || !/^[0-9a-fA-F]{64}$/.test(form.hashDichiarazione)
+        || !form.motivo.trim() || [form.saldoDichiarazione, form.accontoDichiarato, form.versamentiPeriodiciDichiarati]
+          .some(v => !Number.isFinite(v) || v < 0)) {
+      this.riconciliazioneAnnualeErrore = 'Completa anno, importi non negativi, riferimento, hash SHA-256 e motivazione.';
+      return;
+    }
+    this.riconciliazioneAnnualeInCorso = true; this.riconciliazioneAnnualeErrore = '';
+    try {
+      this.riconciliazioneAnnualeRisultato = await firstValueFrom(this.http.post<RiconciliazioneAnnualeView>(
+        this.apiUrl + '/iva/riconciliazioni-annuali', form
+      ));
+      this.mostraSuccesso('Riconciliazione annuale salvata con riferimento e hash della dichiarazione.');
+    } catch (error: any) { this.riconciliazioneAnnualeErrore = messaggioErroreIva(error) || 'Riconciliazione annuale non riuscita.'; }
+    finally { this.riconciliazioneAnnualeInCorso = false; }
+  }
+
+  async generaPropostaAccontoAnnuale(): Promise<void> {
+    const form = this.accontoAnnuale;
+    if (this.accontoAnnualeInCorso || !this.anniFiscaliDisponibili.includes(form.annoRiferimento)
+        || !form.riferimentoProva.trim() || !/^[0-9a-fA-F]{64}$/.test(form.hashProva)
+        || !Number.isFinite(form.baseCalcolo) || form.baseCalcolo < 0) {
+      this.accontoAnnualeErrore = 'Completa anno, base non negativa, riferimento della prova e hash SHA-256.';
+      return;
+    }
+    this.accontoAnnualeInCorso = true; this.accontoAnnualeErrore = '';
+    try {
+      this.accontoAnnualeRisultato = await firstValueFrom(this.http.post<PropostaAccontoAnnualeView>(
+        this.apiUrl + '/iva/f24/6035/proposta', form
+      ));
+      this.mostraSuccesso('Proposta acconto 6035 calcolata dalla base e dalla prova selezionate. Nessun pagamento eseguito.');
+    } catch (error: any) { this.accontoAnnualeErrore = messaggioErroreIva(error) || 'Proposta acconto non riuscita.'; }
+    finally { this.accontoAnnualeInCorso = false; }
+  }
+
+  get liquidazioniConfermatePeriodo(): LiquidazionePeriodicaIvaSalvata[] {
+    return this.liquidazioniPeriodichePeriodo.filter(l => l.stato === 'CONFERMATA');
+  }
+
+  get liquidazioneDellaPropostaF24(): LiquidazionePeriodicaIvaSalvata | null {
+    const id = this.propostaF24DaLiquidazione?.liquidazioneId;
+    return id ? this.liquidazioniPeriodiche.find(l => l.id === id) || null : null;
+  }
+
+  get liquidazioneSelezionataF24(): LiquidazionePeriodicaIvaSalvata | null {
+    return this.liquidazioniConfermatePeriodo.find(l => l.id === this.liquidazioneF24SelezionataId) || null;
+  }
+
+  async generaPropostaF24DaLiquidazione(): Promise<void> {
+    const liquidazione = this.liquidazioneSelezionataF24;
+    if (!liquidazione || this.propostaF24DaLiquidazioneInCorso) return;
+    this.propostaF24DaLiquidazioneInCorso = true;
+    this.propostaF24DaLiquidazioneErrore = '';
+    this.propostaF24DaLiquidazione = null;
+    try {
+      const proposta = await firstValueFrom(this.http.post<PropostaF24DaLiquidazione>(
+        this.apiUrl + '/iva/liquidazioni-periodiche/' + liquidazione.id + '/f24-proposta', null
+      ));
+      if (proposta.liquidazioneId !== liquidazione.id || !proposta.scadenza
+          || !Number.isFinite(Number(proposta.importoTotale)) || Number(proposta.importoTotale) < 0) {
+        throw new Error('Il backend ha restituito una proposta F24 non coerente con la liquidazione selezionata.');
+      }
+      this.propostaF24DaLiquidazione = proposta;
+      this.mostraSuccesso('Proposta F24 generata dalla liquidazione confermata. Nessun pagamento o invio è stato eseguito.');
+    } catch (error: any) {
+      this.propostaF24DaLiquidazioneErrore = error?.error?.message || error?.message
+        || 'Non è stato possibile generare la proposta F24 dalla liquidazione selezionata.';
+    } finally {
+      this.propostaF24DaLiquidazioneInCorso = false;
+    }
   }
 
   get liquidazioniMarginePeriodo(): LiquidazioneMargineSalvata[] {

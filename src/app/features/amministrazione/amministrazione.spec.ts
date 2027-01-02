@@ -562,7 +562,10 @@ describe('Amministrazione - flussi documentali', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('mostra svuota-coda solo negli strumenti avanzati e richiede anteprima e frase esatta', async () => {
+  it('mostra svuota-coda solo negli strumenti tecnici e richiede anteprima e frase esatta', async () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Svuota tutta la coda importazioni');
+    component.mostraStrumentiCoda = true;
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Manutenzione coda e audit');
     expect(fixture.nativeElement.textContent).toContain('Svuota tutta la coda importazioni');
@@ -642,4 +645,23 @@ describe('Amministrazione - flussi documentali', () => {
     expect(component.n5ErroreVeicolo).toContain('Riga 2');
   });
 
+});
+
+
+describe('coda unica documenti e atti', () => {
+  it('filtra gli atti manuali dalla stessa coda importazioni senza creare una lista separata', () => {
+    const component = Object.create(AmministrazioneComponent.prototype) as any;
+    component.filtroBatchCoda = '';
+    component.filtroTipo = 'ATTI';
+    component.filtroCoda = 'TUTTI';
+    component.codaImportazioni = [
+      { id: 1, stato: 'PRONTO', preview: { tipoSuggerito: 'ATTO_ACQUISTO', formato: 'ATTO_ACQUISTO_MANUALE' } },
+      { id: 2, stato: 'PRONTO', preview: { tipoSuggerito: 'FATTURA_ACQUISTO', formato: 'XML_FATTURAPA' } }
+    ];
+    expect(component.codaImportazioniVisibili.map((x: any) => x.id)).toEqual([1]);
+    component.anteprimaImportazione = { formato: 'PDF_ATTO_ACQUISTO_MANUALE' };
+    expect(component.attoManualeAttivo).toBeTrue();
+    component.anteprimaImportazione = { formato: 'PDF_ATTO_PRIVATO' };
+    expect(component.attoManualeAttivo).toBeFalse();
+  });
 });

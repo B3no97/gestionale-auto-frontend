@@ -261,3 +261,51 @@ describe('isolamento richieste IVA al cambio periodo', () => {
     expect(component.registroSuccesso).toContain('T4 2026');
   });
 });
+
+
+describe('liquidazioni guidate per periodo F24', () => {
+  it('mostra soltanto liquidazioni confermate del periodo selezionato', () => {
+    const component = Object.create(IvaComponent.prototype) as IvaComponent;
+    (component as any).periodoFiscale = {
+      intervallo: () => ({ dal: '2026-07-01', al: '2026-09-30' })
+    };
+    component.liquidazioniPeriodiche = [
+      { id: 1, stato: 'BOZZA', prospetto: { dal: '2026-07-01', al: '2026-09-30' } },
+      { id: 2, stato: 'CONFERMATA', prospetto: { dal: '2026-07-01', al: '2026-09-30' } },
+      { id: 3, stato: 'CONFERMATA', prospetto: { dal: '2026-10-01', al: '2026-12-31' } }
+    ] as any;
+    expect(component.liquidazioniConfermatePeriodo.map(l => l.id)).toEqual([2]);
+  });
+
+  it('limita la proposta F24 alla liquidazione confermata selezionata', () => {
+    const component = Object.create(IvaComponent.prototype) as IvaComponent;
+    (component as any).periodoFiscale = {
+      intervallo: () => ({ dal: '2026-07-01', al: '2026-09-30' })
+    };
+    component.liquidazioniPeriodiche = [
+      { id: 2, stato: 'CONFERMATA', prospetto: { dal: '2026-07-01', al: '2026-09-30' } }
+    ] as any;
+    component.liquidazioneF24SelezionataId = 2;
+    expect(component.liquidazioneSelezionataF24?.id).toBe(2);
+    component.liquidazioneF24SelezionataId = 999;
+    expect(component.liquidazioneSelezionataF24).toBeNull();
+  });
+});
+
+
+describe('registri IVA con periodo esplicito', () => {
+  it('filtra registrazioni e movimenti margine sul trimestre selezionato', () => {
+    const component = Object.create(IvaComponent.prototype) as IvaComponent;
+    (component as any).periodoFiscale = { intervallo: () => ({ dal: '2026-07-01', al: '2026-09-30' }) };
+    component.registrazioni = [
+      { id: 1, dataDocumento: '2026-08-01', stato: 'VALIDATA' },
+      { id: 2, dataDocumento: '2026-10-01', stato: 'VALIDATA' }
+    ] as any;
+    component.operazioni = [
+      { id: 1, dataOperazione: '2026-07-15' },
+      { id: 2, dataOperazione: '2026-10-02' }
+    ] as any;
+    expect(component.registrazioniPeriodo.map(x => x.id)).toEqual([1]);
+    expect(component.operazioniMarginePeriodo.map(x => x.id)).toEqual([1]);
+  });
+});
