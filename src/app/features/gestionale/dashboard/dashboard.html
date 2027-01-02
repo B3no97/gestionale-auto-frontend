@@ -28,6 +28,31 @@
         </li>
       </ul>
 
+      <h3 class="section-title">Attività amministrative e fiscali</h3>
+      <p class="helper" *ngIf="attivitaLoading" role="status">Caricamento delle attività amministrative e fiscali…</p>
+      <nz-alert *ngIf="attivitaErrore" nzType="warning" nzShowIcon
+        nzMessage="Attività amministrative non disponibili"
+        nzDescription="I conteggi non sono mostrati finché i dati non sono disponibili."
+        [nzAction]="riprovaAttivita"></nz-alert>
+      <ng-template #riprovaAttivita><button nz-button nzSize="small" (click)="caricaAttivitaAmministrative()">Riprova</button></ng-template>
+      <div class="stat-grid" *ngIf="attivitaAmministrative as a">
+        <a class="revision-stat-link" routerLink="/admin/amministrazione/documenti" [queryParams]="{ stato: 'BOZZA', coda: 'DA_CONTROLLARE' }">
+          <app-stat label="Documenti da controllare" [value]="a.documenti">Coda unica di documenti e atti</app-stat>
+        </a>
+        <a class="revision-stat-link" routerLink="/admin/fiscale/da-classificare" [queryParams]="{ stato: 'DA_CONFERMARE' }">
+          <app-stat label="IVA da classificare" [value]="a.iva">Decisioni ancora da confermare</app-stat>
+        </a>
+        <a class="revision-stat-link" routerLink="/admin/fiscale/liquidazione">
+          <app-stat label="Liquidazioni del periodo" [value]="a.liquidazioni">Periodo fiscale selezionato</app-stat>
+        </a>
+        <a class="revision-stat-link" routerLink="/admin/fiscale/f24">
+          <app-stat label="F24 da verificare" [value]="a.f24">Collegati al periodo selezionato</app-stat>
+        </a>
+        <a class="revision-stat-link" routerLink="/admin/amministrazione/documenti" [queryParams]="{ tipo: 'FATTURA_VENDITA', stato: 'IVA_DA_VERIFICARE' }">
+          <app-stat label="Vendite senza chiusura fiscale" [value]="a.vendite">Documenti di vendita non confermati fiscalmente</app-stat>
+        </a>
+      </div>
+
       <h3 class="section-title">Parco auto</h3>
       <div class="stat-grid">
         <app-stat label="Auto disponibili" [value]="d.autoInStock"></app-stat>

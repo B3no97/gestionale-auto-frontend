@@ -18,7 +18,7 @@ export class FiscaleWorkspaceNavComponent {
   readonly periodo = inject(PeriodoFiscaleService);
   readonly passi: { id: PassoFiscale; label: string; path: string }[] = [
     { id: 'periodo', label: 'Periodo', path: '/admin/fiscale/periodo' },
-    { id: 'revisione', label: 'Revisione fatture', path: '/admin/fiscale/revisione-fatture' },
+    { id: 'revisione', label: 'Da classificare', path: '/admin/fiscale/da-classificare' },
     { id: 'registri', label: 'Registri', path: '/admin/fiscale/registri' },
     { id: 'liquidazione', label: 'Liquidazione', path: '/admin/fiscale/liquidazione' },
     { id: 'f24', label: 'F24', path: '/admin/fiscale/f24' }

@@ -2,7 +2,7 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">AREA AMMINISTRATIVA</p>
-      <h1>Amministrazione</h1>
+      <h1>{{ sezione === 'anagrafiche' ? 'Anagrafiche' : (vistaArchivio === 'ARCHIVIATI' ? 'Archivio documenti' : 'Documenti da controllare') }}</h1>
       <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
     </div>
     <div class="heading-meta" aria-live="polite">
@@ -52,14 +52,14 @@
     <div id="panel-documenti" role="tabpanel" aria-labelledby="tab-documenti">
     <section class="panel import-panel">
       <div class="section-heading">
-        <div><h2>Carica documenti</h2><p>Carica fatture XML, atti PDF o archivi ZIP. VECTO prepara la coda: controlla e conferma una fattura alla volta.</p></div>
+        <div><h2>Carica documenti</h2><p>Carica fatture XML, atti PDF o archivi ZIP. Documenti e atti condividono la stessa coda; ogni elemento viene controllato e confermato singolarmente.</p></div>
       </div>
       <label class="import-picker">Seleziona XML, PDF o archivio ZIP
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
       <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
       <div class="import-queue" tabindex="-1">
-        <strong>Coda importazioni ({{ codaImportazioniVisibili.length }} visualizzate / {{ codaImportazioni.length }} file)</strong>
+        <strong>Coda unica documenti e atti ({{ codaImportazioniVisibili.length }} visualizzati / {{ codaImportazioni.length }} file)</strong>
         <p class="helper" role="status" aria-live="polite">Avanzamento revisione singola: {{ avanzamentoRevisioneCoda.completate }} / {{ avanzamentoRevisioneCoda.totali }} completate o saltate · {{ avanzamentoRevisioneCoda.daVerificare }} da verificare.</p>
         <label class="queue-batch-filter">Filtra per batch ZIP
           <input type="search" [(ngModel)]="filtroBatchCoda" placeholder="Batch ID; vuoto = tutti">
@@ -75,8 +75,8 @@
           </details>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
-        <details class="advanced-tools">
-          <summary>Strumenti avanzati di coda</summary>
+        <details class="advanced-tools" [open]="mostraStrumentiCoda">
+          <summary>Manutenzione coda e audit</summary>
           <p class="helper">Operazioni batch separate dal percorso semplificato. Ogni fattura deve essere confermata singolarmente.</p>
           <div class="massive-actions">
             <button type="button" class="secondary" (click)="selezionaErroriCoda()" [disabled]="archiviazioneCodaInCorso">Seleziona errori/ignorati</button>
@@ -173,7 +173,7 @@
           </button>
           <small>Il PDF viene generato al momento e non viene archiviato da VECTO.</small>
         </div>
-        <div class="feedback warning">La conferma crea soltanto il documento e conserva l'originale. Non crea prima nota, registrazione IVA validata, movimento margine, liquidazione o F24.</div>
+        <div class="feedback warning">La conferma crea il documento e conserva l'originale. La classificazione IVA, la liquidazione e l'F24 restano passaggi distinti.</div>
         <form class="form-grid review-grid" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
           <label>Tipologia
             <select name="tipoImport" [(ngModel)]="nuovoDocumento.tipo" (ngModelChange)="aggiornaOrigineCampo('tipo')" required>
@@ -183,7 +183,7 @@
               <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
             </select>
           </label>
-          <label>Direzione contabile
+          <label>Direzione del documento
             <select name="direzioneImport" [(ngModel)]="direzioneDocumento" (ngModelChange)="aggiornaControparteDaDirezione()" required>
               <option value="ACQUISTO">Acquisto</option>
               <option value="VENDITA">Vendita</option>
@@ -250,7 +250,7 @@
           </div>
           <details class="wide" *ngIf="preview.testoEstratto"><summary>Testo letto dal PDF</summary><pre>{{ preview.testoEstratto }}</pre></details>
           <details class="wide advanced-tools">
-            <summary>Strumenti avanzati — origini, regole e diagnostica</summary>
+            <summary>Dettagli tecnici del documento</summary>
             <h4>Origine dei campi modificati</h4>
             <pre>{{ originiCampo | json }}</pre>
             <h4>Avvisi e diagnostica del parser</h4>
@@ -431,7 +431,7 @@
         </label>
         <label>Tipologia
           <select name="filtroTipo" [(ngModel)]="filtroTipo" (ngModelChange)="onFiltriDocumentiCambiati()">
-            <option value="TUTTI">Tutte</option>
+            <option value="TUTTI">Tutte</option><option value="ATTI">Atti manuali</option>
             <option value="FATTURA_ACQUISTO">Fattura acquisto</option><option value="FATTURA_VENDITA">Fattura vendita</option>
             <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
             <option value="ATTO_ACQUISTO">Atto acquisto</option><option value="ATTO_VENDITA">Atto vendita</option>
@@ -450,7 +450,7 @@
           <select name="filtroStato" [(ngModel)]="filtroStato" (ngModelChange)="onFiltriDocumentiCambiati()">
             <option value="TUTTI">Tutti</option><option value="BOZZA">Bozza</option><option value="REGISTRATO">Registrato</option>
             <option value="IVA_DA_VERIFICARE">Da revisionare IVA</option><option value="IVA_CONFERMATA">IVA confermata</option>
-            <option value="CONTABILIZZATO">Contabilizzato</option>
+            
           </select>
         </label>
         <label>Origine importazione
@@ -810,7 +810,7 @@
             <p *ngIf="evento.descrizione">{{ evento.descrizione }}</p>
           </li>
         </ol>
-        <p class="helper">Timeline aggregata da timestamp documento, coda importazioni, allegati, eventi IVA e prima nota collegata. Non è un audit completo: le fonti storiche non registrano tutte le transizioni di stato del documento e la modifica documento espone solo l'ultimo timestamp.</p>
+        <p class="helper">Timeline aggregata da timestamp documento, coda importazioni, allegati, eventi IVA e passaggi amministrativi collegati. Non è un audit completo: le fonti storiche non registrano tutte le transizioni di stato del documento e la modifica documento espone solo l'ultimo timestamp.</p>
       </section>
       <nav class="detail-next" aria-label="Passo successivo">
         <a routerLink="/admin/fiscale/revisione-fatture">Vai alla revisione IVA →</a>
