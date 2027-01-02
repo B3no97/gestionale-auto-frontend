@@ -182,7 +182,7 @@
               <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
               <option value="ATTO_ACQUISTO">Atto di acquisto</option><option value="ATTO_VENDITA">Atto di vendita</option>
               <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
-            </select><small class="field-origin">Origine: {{ originiCampo['tipo'] || 'NON_DOCUMENTATO' }}</small>
+            </select>
           </label>
           <label>Direzione contabile
             <select name="direzioneImport" [(ngModel)]="direzioneDocumento" (ngModelChange)="aggiornaControparteDaDirezione()" required>
@@ -190,20 +190,20 @@
               <option value="VENDITA">Vendita</option>
               <option value="DA_VERIFICARE">Da verificare</option>
               <option value="ANOMALIA">Anomalia da risolvere</option>
-            </select><small class="field-origin">Origine: {{ originiCampo['direzione'] || 'NON_DOCUMENTATO' }}</small>
+            </select>
           </label>
-          <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" (ngModelChange)="aggiornaOrigineCampo('numeroDocumento')" maxlength="80"><small class="field-origin">Origine: {{ originiCampo['numeroDocumento'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Data documento<input type="date" name="dataImport" [(ngModel)]="nuovoDocumento.dataDocumento" (ngModelChange)="aggiornaOrigineCampo('dataDocumento')" required><small class="field-origin">Origine: {{ originiCampo['dataDocumento'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="nuovoDocumento.dataScadenza" (ngModelChange)="aggiornaOrigineCampo('dataScadenza')"><small class="field-origin">Origine: {{ originiCampo['dataScadenza'] || 'NON_DOCUMENTATO' }}</small></label>
+          <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" (ngModelChange)="aggiornaOrigineCampo('numeroDocumento')" maxlength="80"></label>
+          <label>Data documento<input type="date" name="dataImport" [(ngModel)]="nuovoDocumento.dataDocumento" (ngModelChange)="aggiornaOrigineCampo('dataDocumento')" required></label>
+          <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="nuovoDocumento.dataScadenza" (ngModelChange)="aggiornaOrigineCampo('dataScadenza')"></label>
           <label>Controparte
             <select name="controparteImport" [(ngModel)]="nuovoDocumento.anagraficaId" (ngModelChange)="aggiornaOrigineCampo('anagraficaId', $event ? 'INVENTARIO' : 'NON_DOCUMENTATO')">
               <option [ngValue]="null">Da associare successivamente</option>
               <option *ngFor="let a of anagrafiche" [ngValue]="a.id">{{ a.denominazione }}</option>
-            </select><small class="field-origin">Origine: {{ originiCampo['anagraficaId'] || 'NON_DOCUMENTATO' }}</small>
+            </select>
           </label>
-          <label>Imponibile (€)<input type="number" name="imponibileImport" [(ngModel)]="nuovoDocumento.imponibile" (ngModelChange)="aggiornaOrigineCampo('imponibile')" step="0.01"><small class="field-origin">Origine: {{ originiCampo['imponibile'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Imposta (€)<input type="number" name="impostaImport" [(ngModel)]="nuovoDocumento.imposta" (ngModelChange)="aggiornaOrigineCampo('imposta')" step="0.01"><small class="field-origin">Origine: {{ originiCampo['imposta'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" (ngModelChange)="aggiornaOrigineCampo('totale')" step="0.01"><small class="field-origin">Origine: {{ originiCampo['totale'] || 'NON_DOCUMENTATO' }}</small></label>
+          <label>Imponibile (€)<input type="number" name="imponibileImport" [(ngModel)]="nuovoDocumento.imponibile" (ngModelChange)="aggiornaOrigineCampo('imponibile')" step="0.01"></label>
+          <label>Imposta (€)<input type="number" name="impostaImport" [(ngModel)]="nuovoDocumento.imposta" (ngModelChange)="aggiornaOrigineCampo('imposta')" step="0.01"></label>
+          <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" (ngModelChange)="aggiornaOrigineCampo('totale')" step="0.01"></label>
           <label>Valuta<input name="valutaImport" [(ngModel)]="nuovoDocumento.valuta" (ngModelChange)="aggiornaOrigineCampo('valuta')" maxlength="3"></label>
           <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="nuovoDocumento.descrizione" (ngModelChange)="aggiornaOrigineCampo('descrizione')" rows="2"></textarea></label>
           <div class="wide extraction-details">
@@ -250,9 +250,18 @@
             <p>Prezzo rilevato: {{ preview.campiDocumento['prezzo'] || 'Non riconosciuto con certezza' }} · Pagamento: {{ preview.campiDocumento['modalitaPagamento'] || '—' }}</p>
           </div>
           <details class="wide" *ngIf="preview.testoEstratto"><summary>Testo letto dal PDF</summary><pre>{{ preview.testoEstratto }}</pre></details>
-          <details class="wide" *ngIf="preview.formato === 'XML_FATTURAPA'">
-            <summary>Tutti i dati strutturati presenti nell'XML (inclusi attributi e campi non mappati)</summary>
-            <pre>{{ preview.campiDocumento['xmlCompleto'] | json }}</pre>
+          <details class="wide advanced-tools">
+            <summary>Strumenti avanzati — origini, regole e diagnostica</summary>
+            <h4>Origine dei campi modificati</h4>
+            <pre>{{ originiCampo | json }}</pre>
+            <h4>Avvisi e diagnostica del parser</h4>
+            <pre>{{ preview.avvisi | json }}</pre>
+            <h4>Quadratura canonica</h4>
+            <pre>{{ preview.campiDocumento['quadraturaIva'] | json }}</pre>
+            <details *ngIf="preview.formato === 'XML_FATTURAPA'">
+              <summary>XML completo e campi non mappati</summary>
+              <pre>{{ preview.campiDocumento['xmlCompleto'] | json }}</pre>
+            </details>
           </details>
           <section class="wide extraction-details" *ngIf="nuovoDocumento.tipo === 'FATTURA_ACQUISTO' || nuovoDocumento.tipo === 'FATTURA_VENDITA'">
             <h3>Decisione IVA — da confermare insieme al documento</h3>
