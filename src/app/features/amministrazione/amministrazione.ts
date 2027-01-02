@@ -1152,6 +1152,10 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       }
       const primoPronto = this.codaImportazioni.findIndex(item => item.stato === 'PRONTO');
       if (primoPronto >= 0) this.attivaImportazione(primoPronto);
+      else if (this.importazioneIdAttiva && !this.codaImportazioni.some(item => item.id === this.importazioneIdAttiva)) {
+        this.importazioneIdAttiva = null; this.indiceImportazioneAttiva = -1;
+        this.anteprimaImportazione = null; this.nomeFileImportazione = '';
+      }
       else if (!this.codaImportazioni.some(item => item.stato === 'PRONTO')) {
         this.errore = 'Nessun documento è pronto per la revisione. Controlla gli errori nella coda.';
       }
@@ -1521,13 +1525,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
   async onAttoManualeCompletato(): Promise<void> {
-    const id = this.importazioneIdAttiva;
     await this.caricaCodaImportazioni();
-    if (id && !this.codaImportazioni.some(item => item.id === id) && !this.importazioneIdAttiva) {
-      this.anteprimaImportazione = null;
-      this.nomeFileImportazione = '';
-      this.indiceImportazioneAttiva = -1;
-    }
   }
 
   get direzioneIvaCondivisa(): 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' {
