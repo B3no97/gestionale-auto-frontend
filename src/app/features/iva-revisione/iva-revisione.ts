@@ -993,6 +993,10 @@ export class IvaRevisioneComponent implements OnInit {
     if (row.classificazione === 'SPESA_INDETRAIBILE') return 'NON_DETRAIBILE';
     return 'DA_VERIFICARE';
   }
+  get direzioneCondivisa(): 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' {
+    return this.direzione === 'ACQUISTO' || this.direzione === 'VENDITA' ? this.direzione : 'DA_VERIFICARE';
+  }
+
   classificazioneCondivisa(row: EditableRow): string {
     return row.classificazione || 'DA_VERIFICARE';
   }
