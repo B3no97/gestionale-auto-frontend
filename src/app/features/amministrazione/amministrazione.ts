@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
+import { DecisioneIvaCondivisaComponent } from '../../shared/decisione-iva-condivisa/decisione-iva-condivisa';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
 import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
@@ -221,7 +222,7 @@ interface EventoRegistrazioneIva {
 @Component({
   selector: 'app-amministrazione',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, DecisioneIvaCondivisaComponent],
   templateUrl: './amministrazione.html',
   styleUrl: './amministrazione.scss'
 })
@@ -1460,6 +1461,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     } finally {
       this.pdfVerificaInCorso = false;
     }
+  }
+
+  aggiornaClassificazioneIva(index: number, classificazione: string): void {
+    this.decisioneIvaClassificazioni[index] = classificazione;
+    if (classificazione !== 'SPESA_PARZIALE') this.decisioneIvaPercentuali[index] = null;
+    this.bozzaFatturaDirty = true;
   }
 
   async confermaImportazione(): Promise<void> {
