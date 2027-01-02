@@ -1018,7 +1018,7 @@ export class IvaRevisioneComponent implements OnInit {
     }
     if (classificazione.includes('MARGINE')) {
       row.classificazione = classificazione; row.trattamento = 'REGIME_MARGINE';
-      row.percentualeDetraibilita = 0; row.ammessaAlMargine = false;
+      row.percentualeDetraibilita = 0; row.ammessaAlMargine = true;
       if (!row.veicoloId && this.attivo?.veicoloMarginePrevalidatoId) row.veicoloId = this.attivo.veicoloMarginePrevalidatoId;
     }
   }
