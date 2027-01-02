@@ -1105,14 +1105,23 @@ export class IvaRevisioneComponent implements OnInit {
     this.mostraSoloDocumento = false;
     try {
       const saved = this.decisioneIvaBozza.carica<any>('documento:' + doc.documentoId);
-      if (saved && saved.documentoId === doc.documentoId && Array.isArray(saved.righe)) {
+      if (saved && saved.documentoId === doc.documentoId) {
         this.direzione = saved.direzione || this.direzione;
         this.motivo = saved.motivo || '';
         this.dataRicezione = saved.dataRicezione || this.dataRicezione;
         this.dataCompetenzaDetrazione = saved.dataCompetenzaDetrazione || this.dataCompetenzaDetrazione;
-        for (const draftRow of saved.righe) {
-          const row = this.righe.find(r => r.numeroRiga === draftRow.numeroRiga);
-          if (row) Object.assign(row, draftRow);
+        if (Array.isArray(saved.righe)) {
+          for (const draftRow of saved.righe) {
+            const row = this.righe.find(r => r.numeroRiga === draftRow.numeroRiga);
+            if (row) Object.assign(row, draftRow);
+          }
+        } else if (Array.isArray(saved.classificazioni)) {
+          this.righe.forEach((row, index) => {
+            const decisione = saved.classificazioni[index];
+            if (decisione) this.applicaClassificazioneCondivisa(row, decisione);
+            if (Array.isArray(saved.percentuali) && saved.percentuali[index] != null)
+              row.percentualeDetraibilita = saved.percentuali[index];
+          });
         }
       }
     } catch { /* Bozza locale non leggibile: si usa il contenuto XML corrente. */ }
