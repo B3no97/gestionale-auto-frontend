@@ -496,6 +496,9 @@ describe('Amministrazione - flussi documentali', () => {
     }));
     await component.caricaPropostaVeicoloN5(41);
     expect(get).toHaveBeenCalledWith((component as any).baseUrl + '/importazioni/41/veicolo-proposto');
+    expect(component.n5VeicoloId).toBe('');
+    expect(component.n5VeicoloSelezionato).toBeNull();
+    component.selezionaPropostaVeicoloN5();
     expect(component.n5VeicoloId).toBe('8');
     expect(component.n5VeicoloSelezionato?.targa).toBe('AB123CD');
     component.selezionaVeicoloN5({ id: 9, targa: 'CD456EF', numeroTelaio: null, marca: 'Ford',
