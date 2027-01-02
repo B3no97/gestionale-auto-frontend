@@ -940,6 +940,15 @@ export class IvaRevisioneComponent implements OnInit {
     const index = this.documentiFiltrati.findIndex(d => d.documentoId === this.attivo?.documentoId);
     return index < 0 ? 0 : index + 1;
   }
+  testoEccezione(issue: string): string {
+    const code = String(issue || '').toUpperCase();
+    if (code.includes('SNAPSHOT_STALE')) return 'I dati della fattura sono cambiati dopo l’ultima analisi. Aggiorna la revisione.';
+    if (code.includes('CONTROPARTE_NON_VERIFICATA')) return 'Verifica o associa la controparte indicata nel documento.';
+    if (code.includes('ALIQUOTA_DA_VERIFICARE')) return 'Verifica l’aliquota IVA della riga.';
+    if (code.includes('DETRAIBILITA_DA_VERIFICARE')) return 'Indica la percentuale di IVA detraibile.';
+    return issue;
+  }
+
   get confermaDisabilitata(): boolean {
     const nonN5SenzaMotivo = this.righe.some(r => r.naturaXml?.toUpperCase() !== 'N5') && !this.motivo.trim();
     const margineSenzaVeicolo = this.righe.some(r => r.classificazione.includes('MARGINE') && !r.veicoloId);

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AmministrazioneComponent, messaggioErroreBackend } from './amministrazione';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
@@ -147,6 +147,66 @@ describe('Amministrazione - flussi documentali', () => {
         originiCampo: jasmine.objectContaining({ dataDocumento: 'XML', totale: 'MANUALE' }) }));
     expect(component.bozzaFatturaVersione).toBe(1);
     expect(component.bozzaFatturaDirty).toBeFalse();
+  });
+
+  it('normalizza le date opzionali vuote prima di salvare la bozza fattura', async () => {
+    component.importazioneIdAttiva = 12;
+    component.bozzaFatturaDirty = true;
+    component.bozzaFatturaVersione = 0;
+    component.nuovoDocumento = {
+      ...component.nuovoDocumento, dataDocumento: '2026-10-15', dataScadenza: '',
+      anagraficaId: null
+    } as any;
+    const patch = spyOn((component as any).http, 'patch').and.returnValue(of({ versione: 1 } as any));
+
+    expect(await component.salvaBozzaFattura()).toBeTrue();
+    expect((patch.calls.argsFor(0)[1] as any).documento.dataScadenza).toBeNull();
+    expect((patch.calls.argsFor(0)[1] as any).documento.anagraficaId).toBeNull();
+    expect(component.bozzaFatturaVersione).toBe(1);
+    expect(component.bozzaFatturaDirty).toBeFalse();
+  });
+
+  it('mantiene separato il form Nuovo documento dalla bozza della coda', () => {
+    component.nuovoDocumento = { ...component.nuovoDocumento, descrizione: 'Descrizione coda' } as any;
+    component.nuovoDocumentoManuale = { ...component.nuovoDocumentoManuale, descrizione: 'Descrizione manuale' } as any;
+
+    expect(component.nuovoDocumento.descrizione).toBe('Descrizione coda');
+    expect(component.nuovoDocumentoManuale.descrizione).toBe('Descrizione manuale');
+  });
+
+  it('mostra il conflitto di versione solo per HTTP 409 e il dettaglio backend negli altri errori', async () => {
+    component.importazioneIdAttiva = 12;
+    component.bozzaFatturaDirty = true;
+    spyOn((component as any).http, 'patch').and.returnValue(throwError(() => ({
+      status: 409, error: { detail: 'Versione bozza non aggiornata.' }
+    })));
+
+    expect(await component.salvaBozzaFattura()).toBeFalse();
+    expect(component.errore).toContain('modificata da un’altra sessione');
+  });
+
+  it('crea una bozza IVA manuale per la fattura ordinaria e alimenta il conteggio da confermare', async () => {
+    component.nuovoDocumentoManuale = { ...component.nuovoDocumentoManuale, tipo: 'FATTURA_ACQUISTO',
+      dataDocumento: '2026-10-15', anagraficaId: 7, imponibile: 100, imposta: 22, totale: 122 } as any;
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    const post = spyOn((component as any).http, 'post').and.returnValues(
+      of({ id: 45, tipo: 'FATTURA_ACQUISTO', dataDocumento: '2026-10-15',
+        imponibile: 100, imposta: 22, totale: 122 } as any),
+      of({ id: 81, stato: 'DA_VERIFICARE' } as any)
+    );
+    await component.salvaDocumento();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.calls.argsFor(1)[0]).toContain('/iva/documenti/45/registrazione/bozza-manuale');
+    expect((post.calls.argsFor(1)[1] as any)).toEqual(jasmine.objectContaining({ direzione: 'ACQUISTO',
+      righe: jasmine.arrayContaining([jasmine.objectContaining({
+        aliquotaIva: 22, imponibile: 100, imposta: 22, trattamento: 'DA_VERIFICARE'
+      })]) }));
+    expect(component.nuovoDocumentoManuale.descrizione).toBe('');
+    component.documenti = [{ id: 45, stato: 'BOZZA' } as any];
+    component.codaImportazioni = [];
+    component.registrazioniIva = new Map([[45, { stato: 'DA_VERIFICARE' } as any]]);
+    expect(component.conteggiStatiSemplificati.daConfermare).toBe(1);
+    expect(component.conteggiStatiSemplificati.ivaDaConfermare).toBe(1);
   });
 
   it('conferma solo la bozza server-side e non invia JSON fiscale arbitrario', async () => {

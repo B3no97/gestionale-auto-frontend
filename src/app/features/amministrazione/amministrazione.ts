@@ -733,6 +733,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
   nuovoDocumento = this.formDocumentoVuoto();
+  nuovoDocumentoManuale = this.formDocumentoVuoto();
 
   async ngOnInit(): Promise<void> {
     this.sezione = this.route?.snapshot.data['sezione'] === 'anagrafiche' ? 'anagrafiche' : 'documenti';
@@ -1003,7 +1004,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
   get conteggiStatiSemplificati(): { daConfermare: number; documentoConfermato: number; ivaDaConfermare: number; ivaConfermata: number; errore: number } {
-    const daConfermare = this.codaImportazioni.filter(item => item.stato === 'PRONTO').length;
+    const daConfermare = this.codaImportazioni.filter(item => item.stato === 'PRONTO').length
+      + this.documentiAttivi.filter(documento => documento.stato === 'BOZZA').length;
     const errore = this.codaImportazioni.filter(item => item.stato === 'ERRORE').length;
     let documentoConfermato = 0, ivaDaConfermare = 0, ivaConfermata = 0;
     for (const documento of this.documentiAttivi) {
@@ -1334,7 +1336,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       const response = await firstValueFrom(this.http.patch<ImportazioneBozzaFatturaView>(
         this.baseUrl + '/importazioni/' + this.importazioneIdAttiva + '/bozza-fattura', {
           versioneAttesa: this.bozzaFatturaVersione,
-          documento: { ...this.nuovoDocumento, stato: 'REGISTRATO' },
+          documento: {
+            ...this.nuovoDocumento,
+            dataScadenza: this.nuovoDocumento.dataScadenza || null,
+            anagraficaId: this.nuovoDocumento.anagraficaId || null,
+            stato: 'REGISTRATO'
+          },
           direzione: this.direzioneDocumento,
           originiCampo: this.originiCampo
         }));
@@ -1343,7 +1350,9 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.mostraSuccesso('Bozza fattura salvata.');
       return true;
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Salvataggio bozza non riuscito. Ricaricare la versione corrente.';
+      this.errore = error?.status === 409
+        ? 'La bozza è stata modificata da un’altra sessione. Ricarica la versione corrente prima di riprovare.'
+        : messaggioErroreBackend(error) || 'Salvataggio bozza non riuscito. Verifica la connessione e riprova.';
       return false;
     } finally { this.bozzaFatturaSaving = false; }
   }
@@ -1625,19 +1634,43 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
   }
 
+  private async creaBozzaIvaManuale(documento: Documento): Promise<void> {
+    if (documento.tipo !== 'FATTURA_ACQUISTO' && documento.tipo !== 'FATTURA_VENDITA') return;
+    const imponibile = Number(documento.imponibile), imposta = Number(documento.imposta), totale = Number(documento.totale);
+    if (![imponibile, imposta, totale].every(Number.isFinite) || imponibile <= 0 || imposta < 0)
+      throw new Error('Per la revisione IVA inserisci imponibile, imposta e totale validi.');
+    if (Math.abs(imponibile + imposta - totale) > 0.02)
+      throw new Error('Imponibile, imposta e totale non quadrano: correggi gli importi prima di salvare.');
+    if (!this.nuovoDocumentoManuale.anagraficaId)
+      throw new Error('Seleziona la controparte della fattura prima di creare la bozza IVA.');
+    const aliquota = Math.round((imposta / imponibile) * 100 * 10000) / 10000;
+    if (!Number.isFinite(aliquota) || aliquota < 0 || aliquota > 100)
+      throw new Error('L’aliquota calcolata non è valida. Verifica imponibile e imposta.');
+    const direzione = documento.tipo === 'FATTURA_VENDITA' ? 'VENDITA' : 'ACQUISTO';
+    await firstValueFrom(this.http.post<RegistrazioneIva>(
+      `${environment.apiUrl}/iva/documenti/${documento.id}/registrazione/bozza-manuale`,
+      { dataRegistrazione: documento.dataDocumento, direzione, tipoDocumentoXml: 'TD01',
+        motivo: 'Bozza da inserimento manuale; verificare aliquota e detraibilità prima della conferma.',
+        righe: [{ numeroRiga: 1, aliquotaIva: aliquota, natura: null, imponibile, imposta,
+          esigibilitaIva: null, riferimentoNormativo: null, trattamento: 'DA_VERIFICARE',
+          percentualeDetraibilita: null }] }
+    ));
+  }
+
   async salvaDocumento(): Promise<void> {
-    if (!this.nuovoDocumento.dataDocumento) return;
+    if (!this.nuovoDocumentoManuale.dataDocumento) return;
     this.salvataggio = true;
     this.errore = '';
     try {
-      const payload = { ...this.nuovoDocumento, dataScadenza: this.nuovoDocumento.dataScadenza || null, anagraficaId: this.nuovoDocumento.anagraficaId || null };
-      await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/documenti`, payload));
+      const payload = { ...this.nuovoDocumentoManuale, dataScadenza: this.nuovoDocumentoManuale.dataScadenza || null, anagraficaId: this.nuovoDocumentoManuale.anagraficaId || null };
+      const creato = await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/documenti`, payload));
+      await this.creaBozzaIvaManuale(creato);
       this.periodoFiscale.notificaModificaDati();
-      this.nuovoDocumento = this.formDocumentoVuoto();
+      this.nuovoDocumentoManuale = this.formDocumentoVuoto();
       await this.caricaTutto();
       this.mostraSuccesso('Documento registrato. Puoi aggiungere il PDF o l’XML dalla riga del documento.');
-    } catch {
-      this.errore = 'Salvataggio documento non riuscito.';
+    } catch (error: any) {
+      this.errore = messaggioErroreBackend(error) || error?.message || 'Salvataggio documento non riuscito.';
     } finally {
       this.salvataggio = false;
     }

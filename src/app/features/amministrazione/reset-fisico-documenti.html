@@ -27,7 +27,8 @@
         {{ caricamentoPreview ? 'Caricamento…' : '2. Carica diagnostica e anteprima' }}
       </button>
     </div>
-    <p class="success" *ngIf="backupSha256">Backup ZIP completo; prova firmata admin/fingerprint: <code>{{ backupSha256 }}</code></p>\n    <p class="feedback error" *ngIf="backupScaricatoHash && !backupCompleto">Backup ZIP scaricato per diagnosi, ma non valido per il reset: <code>{{ backupScaricatoHash }}</code></p>
+    <p class="success" *ngIf="backupSha256">Backup ZIP completo; prova firmata admin/fingerprint: <code>{{ backupSha256 }}</code></p>
+    <p class="feedback error" *ngIf="backupScaricatoHash && !backupCompleto">Backup ZIP scaricato per diagnosi, ma non valido per il reset: <code>{{ backupScaricatoHash }}</code></p>
   </section>
 
   <section class="panel" *ngIf="preview as p">
@@ -101,7 +102,8 @@
       <button type="button" class="secondary" (click)="scaricaBackup()" [disabled]="caricamentoBackup">
         {{ caricamentoBackup ? 'Preparazione ZIP…' : 'Scarica backup ZIP' }}
       </button>
-      <p class="success" *ngIf="backupSha256">Backup ZIP completo; prova firmata admin/fingerprint: <code>{{ backupSha256 }}</code></p>\n      <p class="feedback error" *ngIf="backupScaricatoHash && !backupCompleto">Backup incompleto scaricato per diagnosi. Non utilizzabile per il reset.</p>
+      <p class="success" *ngIf="backupSha256">Backup ZIP completo; prova firmata admin/fingerprint: <code>{{ backupSha256 }}</code></p>
+      <p class="feedback error" *ngIf="backupScaricatoHash && !backupCompleto">Backup incompleto scaricato per diagnosi. Non utilizzabile per il reset.</p>
     </div>
 
     <div class="execute-step">
