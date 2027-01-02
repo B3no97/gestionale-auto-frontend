@@ -53,14 +53,15 @@
     <div id="panel-documenti" role="tabpanel" aria-labelledby="tab-documenti">
     <section class="panel import-panel">
       <div class="section-heading">
-        <div><h2>Importazione automatica</h2><p>Importa XML singoli, PDF di atti privati o ZIP scaricati da Agenzia delle Entrate. Ogni fattura viene revisionata singolarmente.</p></div>
+        <div><h2>Carica documenti</h2><p>Carica fatture XML, atti PDF o archivi ZIP. VECTO prepara la coda: controlla e conferma una fattura alla volta.</p></div>
       </div>
       <label class="import-picker">Seleziona XML, PDF o archivio ZIP
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
       <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
-      <div class="import-queue" tabindex="-1" *ngIf="codaImportazioni.length">
+      <div class="import-queue" tabindex="-1">
         <strong>Coda importazioni ({{ codaImportazioniVisibili.length }} visualizzate / {{ codaImportazioni.length }} file)</strong>
+        <p class="helper" role="status" aria-live="polite">Avanzamento revisione singola: {{ avanzamentoRevisioneCoda.completate }} / {{ avanzamentoRevisioneCoda.totali }} completate o saltate · {{ avanzamentoRevisioneCoda.daVerificare }} da verificare.</p>
         <label class="queue-batch-filter">Filtra per batch ZIP
           <input type="search" [(ngModel)]="filtroBatchCoda" placeholder="Batch ID; vuoto = tutti">
         </label>
@@ -69,8 +70,10 @@
             (click)="vediOriginaleImportazione(item)">Vedi originale</button>
           <span>{{ item.nomeFile }}</span>
           <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : item.stato === 'ARCHIVIATO' ? 'Archiviato' : 'Ignorato' }}</small>
-          <small *ngIf="item.origine || item.batchId">Origine {{ item.origine || 'n.d.' }} · Batch {{ item.batchId || 'storico non classificato' }}</small>
-          <small *ngIf="item.sha256">SHA-256 {{ item.sha256 }}</small>
+          <details class="queue-technical-details" *ngIf="item.origine || item.batchId || item.sha256"><summary>Dettagli tecnici</summary>
+            <small *ngIf="item.origine || item.batchId">Origine {{ item.origine || 'n.d.' }} · Batch {{ item.batchId || 'storico non classificato' }}</small>
+            <small *ngIf="item.sha256">SHA-256 {{ item.sha256 }}</small>
+          </details>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
         <details class="advanced-tools">
@@ -81,6 +84,36 @@
             <button type="button" class="secondary" (click)="apriAnteprimaArchiviazioneCoda()" [disabled]="archiviazioneCodaInCorso || importazioniSelezionateArchiviazione.size === 0">Anteprima pulizia coda ({{ importazioniSelezionateArchiviazione.size }})</button>
             <button type="button" class="secondary" (click)="azzeraSelezioneCoda()" [disabled]="archiviazioneCodaInCorso">Azzera selezione coda</button>
           </div>
+          <section class="queue-purge-tool" aria-labelledby="queue-purge-title">
+            <h3 id="queue-purge-title">Svuota tutta la coda importazioni</h3>
+            <p class="helper">Solo amministratori. Elimina fisicamente le registrazioni della coda, i batch e le voci ZIP e le scansioni orphan. I documenti definitivi, gli allegati collegati, IVA, liquidazioni, anagrafiche e veicoli sono preservati.</p>
+            <button type="button" class="secondary" (click)="anteprimaSvuotaCoda()" [disabled]="svuotaCodaAnteprimaInCorso || svuotaCodaInCorso">
+              {{ svuotaCodaAnteprimaInCorso ? 'Calcolo conteggi…' : 'Anteprima svuotamento coda' }}
+            </button>
+            <div class="massive-summary" *ngIf="svuotaCodaPreview as purge">
+              <strong>Conteggi da eliminare (anteprima)</strong>
+              <div class="confirmation-counts">
+                <div *ngFor="let entry of (purge.conteggi | keyvalue)"><strong>{{ entry.value }}</strong><span>{{ entry.key }}</span></div>
+              </div>
+              <p>{{ purge.avviso }}</p>
+              <small>Anteprima valida fino a {{ purge.scadeIl | date:'dd/MM/yyyy HH:mm:ss' }}. Il server rifiuta conteggi cambiati o token di un altro amministratore.</small>
+              <label>Per confermare, digita esattamente <strong>SVUOTA CODA IMPORTAZIONI</strong>
+                <input type="text" [(ngModel)]="svuotaCodaConferma" autocomplete="off" spellcheck="false">
+              </label>
+              <div class="confirmation-actions">
+                <button type="button" class="secondary" (click)="svuotaCodaPreview = null; svuotaCodaConferma = ''" [disabled]="svuotaCodaInCorso">Annulla</button>
+                <button type="button" class="primary" (click)="eseguiSvuotaCoda()" [disabled]="svuotaCodaInCorso || svuotaCodaConferma !== 'SVUOTA CODA IMPORTAZIONI'">
+                  {{ svuotaCodaInCorso ? 'Svuotamento…' : 'Conferma svuotamento fisico' }}
+                </button>
+              </div>
+            </div>
+            <div class="massive-summary" *ngIf="svuotaCodaEsito as result" role="status" aria-live="polite">
+              <strong>Esito: {{ result.esito }}</strong>
+              <p>{{ result.messaggio }}</p>
+              <p>Righe eliminate: {{ result.totaleRigheEliminate }} · File storage eliminati: {{ result.fileStorageEliminati }} · File preservati: {{ result.fileStoragePreservati }} · Temporanei eliminati: {{ result.fileTemporaneiEliminati }}</p>
+              <ul><li *ngFor="let entry of (result.eliminati | keyvalue)">{{ entry.key }}: {{ entry.value }}</li></ul>
+            </div>
+          </section>
         </details>
 
 
@@ -149,7 +182,7 @@
               <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
               <option value="ATTO_ACQUISTO">Atto di acquisto</option><option value="ATTO_VENDITA">Atto di vendita</option>
               <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
-            </select><small class="field-origin">Origine: {{ originiCampo['tipo'] || 'NON_DOCUMENTATO' }}</small>
+            </select>
           </label>
           <label>Direzione contabile
             <select name="direzioneImport" [(ngModel)]="direzioneDocumento" (ngModelChange)="aggiornaControparteDaDirezione()" required>
@@ -157,20 +190,20 @@
               <option value="VENDITA">Vendita</option>
               <option value="DA_VERIFICARE">Da verificare</option>
               <option value="ANOMALIA">Anomalia da risolvere</option>
-            </select><small class="field-origin">Origine: {{ originiCampo['direzione'] || 'NON_DOCUMENTATO' }}</small>
+            </select>
           </label>
-          <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" (ngModelChange)="aggiornaOrigineCampo('numeroDocumento')" maxlength="80"><small class="field-origin">Origine: {{ originiCampo['numeroDocumento'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Data documento<input type="date" name="dataImport" [(ngModel)]="nuovoDocumento.dataDocumento" (ngModelChange)="aggiornaOrigineCampo('dataDocumento')" required><small class="field-origin">Origine: {{ originiCampo['dataDocumento'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="nuovoDocumento.dataScadenza" (ngModelChange)="aggiornaOrigineCampo('dataScadenza')"><small class="field-origin">Origine: {{ originiCampo['dataScadenza'] || 'NON_DOCUMENTATO' }}</small></label>
+          <label>Numero documento<input name="numeroImport" [(ngModel)]="nuovoDocumento.numeroDocumento" (ngModelChange)="aggiornaOrigineCampo('numeroDocumento')" maxlength="80"></label>
+          <label>Data documento<input type="date" name="dataImport" [(ngModel)]="nuovoDocumento.dataDocumento" (ngModelChange)="aggiornaOrigineCampo('dataDocumento')" required></label>
+          <label>Scadenza pagamento<input type="date" name="scadenzaImport" [(ngModel)]="nuovoDocumento.dataScadenza" (ngModelChange)="aggiornaOrigineCampo('dataScadenza')"></label>
           <label>Controparte
             <select name="controparteImport" [(ngModel)]="nuovoDocumento.anagraficaId" (ngModelChange)="aggiornaOrigineCampo('anagraficaId', $event ? 'INVENTARIO' : 'NON_DOCUMENTATO')">
               <option [ngValue]="null">Da associare successivamente</option>
               <option *ngFor="let a of anagrafiche" [ngValue]="a.id">{{ a.denominazione }}</option>
-            </select><small class="field-origin">Origine: {{ originiCampo['anagraficaId'] || 'NON_DOCUMENTATO' }}</small>
+            </select>
           </label>
-          <label>Imponibile (€)<input type="number" name="imponibileImport" [(ngModel)]="nuovoDocumento.imponibile" (ngModelChange)="aggiornaOrigineCampo('imponibile')" step="0.01"><small class="field-origin">Origine: {{ originiCampo['imponibile'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Imposta (€)<input type="number" name="impostaImport" [(ngModel)]="nuovoDocumento.imposta" (ngModelChange)="aggiornaOrigineCampo('imposta')" step="0.01"><small class="field-origin">Origine: {{ originiCampo['imposta'] || 'NON_DOCUMENTATO' }}</small></label>
-          <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" (ngModelChange)="aggiornaOrigineCampo('totale')" step="0.01"><small class="field-origin">Origine: {{ originiCampo['totale'] || 'NON_DOCUMENTATO' }}</small></label>
+          <label>Imponibile (€)<input type="number" name="imponibileImport" [(ngModel)]="nuovoDocumento.imponibile" (ngModelChange)="aggiornaOrigineCampo('imponibile')" step="0.01"></label>
+          <label>Imposta (€)<input type="number" name="impostaImport" [(ngModel)]="nuovoDocumento.imposta" (ngModelChange)="aggiornaOrigineCampo('imposta')" step="0.01"></label>
+          <label>Totale (€)<input type="number" name="totaleImport" [(ngModel)]="nuovoDocumento.totale" (ngModelChange)="aggiornaOrigineCampo('totale')" step="0.01"></label>
           <label>Valuta<input name="valutaImport" [(ngModel)]="nuovoDocumento.valuta" (ngModelChange)="aggiornaOrigineCampo('valuta')" maxlength="3"></label>
           <label class="wide">Descrizione / causale<textarea name="descrizioneImport" [(ngModel)]="nuovoDocumento.descrizione" (ngModelChange)="aggiornaOrigineCampo('descrizione')" rows="2"></textarea></label>
           <div class="wide extraction-details">
@@ -217,9 +250,18 @@
             <p>Prezzo rilevato: {{ preview.campiDocumento['prezzo'] || 'Non riconosciuto con certezza' }} · Pagamento: {{ preview.campiDocumento['modalitaPagamento'] || '—' }}</p>
           </div>
           <details class="wide" *ngIf="preview.testoEstratto"><summary>Testo letto dal PDF</summary><pre>{{ preview.testoEstratto }}</pre></details>
-          <details class="wide" *ngIf="preview.formato === 'XML_FATTURAPA'">
-            <summary>Tutti i dati strutturati presenti nell'XML (inclusi attributi e campi non mappati)</summary>
-            <pre>{{ preview.campiDocumento['xmlCompleto'] | json }}</pre>
+          <details class="wide advanced-tools">
+            <summary>Strumenti avanzati — origini, regole e diagnostica</summary>
+            <h4>Origine dei campi modificati</h4>
+            <pre>{{ originiCampo | json }}</pre>
+            <h4>Avvisi e diagnostica del parser</h4>
+            <pre>{{ preview.avvisi | json }}</pre>
+            <h4>Quadratura canonica</h4>
+            <pre>{{ preview.campiDocumento['quadraturaIva'] | json }}</pre>
+            <details *ngIf="preview.formato === 'XML_FATTURAPA'">
+              <summary>XML completo e campi non mappati</summary>
+              <pre>{{ preview.campiDocumento['xmlCompleto'] | json }}</pre>
+            </details>
           </details>
           <section class="wide extraction-details" *ngIf="nuovoDocumento.tipo === 'FATTURA_ACQUISTO' || nuovoDocumento.tipo === 'FATTURA_VENDITA'">
             <h3>Decisione IVA — da confermare insieme al documento</h3>
@@ -233,7 +275,38 @@
             </div>
             <section class="notice warning" *ngIf="contieneRigheN5">
               <h4>Verifica documentale N5 — obbligatoria se si conferma il margine</h4>
-              <label>Veicolo già presente in VECTO (ID)<input name="n5VeicoloId" [(ngModel)]="n5VeicoloId"></label>
+              <div class="n5-vehicle-picker">
+                <h5>Veicolo associato alla riga N5</h5>
+                <p class="helper">VECTO propone una corrispondenza esatta per targa/telaio. La proposta non seleziona il veicolo in automatico: conferma esplicitamente la scelta. Non viene mai creato un nuovo veicolo.</p>
+                <div class="vehicle-summary" *ngIf="n5EsitoProposta as proposal">
+                  <strong>{{ proposal.codiceErrore ? 'Proposta non determinabile' : 'Proposta da documento' }}</strong>
+                  <span>{{ proposal.messaggio }}</span>
+                  <span *ngIf="proposal.id">{{ proposal.marca }} {{ proposal.modello }} · Targa {{ proposal.targa }} · Telaio {{ proposal.numeroTelaio || 'non censito' }} · Stato {{ proposal.statoVeicolo || 'n.d.' }} · ID {{ proposal.id }}</span>
+                  <button *ngIf="proposal.id" type="button" class="secondary" (click)="selezionaPropostaVeicoloN5()">Seleziona veicolo proposto</button>
+                </div>
+                <div class="form-grid">
+                  <label>Cerca targa nell'inventario
+                    <input name="n5RicercaTarga" [(ngModel)]="n5RicercaTarga" maxlength="15" autocomplete="off">
+                  </label>
+                  <div class="form-actions">
+                    <button type="button" class="secondary" (click)="cercaVeicoloN5()" [disabled]="n5RicercaInCorso || !n5RicercaTarga.trim()">
+                      {{ n5RicercaInCorso ? 'Ricerca…' : 'Cerca targa' }}
+                    </button>
+                  </div>
+                </div>
+                <div class="vehicle-search-results" *ngIf="n5VeicoliTrovati.length">
+                  <div *ngFor="let vehicle of n5VeicoliTrovati">
+                    <span>{{ vehicle.marca }} {{ vehicle.modello }} · {{ vehicle.targa }} · {{ vehicle.numeroTelaio || 'Telaio n.d.' }} · ID {{ vehicle.id }}</span>
+                    <button type="button" class="secondary" (click)="selezionaVeicoloN5(vehicle)">Seleziona veicolo</button>
+                  </div>
+                </div>
+                <div class="vehicle-summary selected" *ngIf="n5VeicoloSelezionato as selected">
+                  <strong>Veicolo selezionato esplicitamente</strong>
+                  <span>{{ selected.marca }} {{ selected.modello }} · Targa {{ selected.targa }} · Telaio {{ selected.numeroTelaio || 'non censito' }} · Stato {{ selected.statoVeicolo || 'n.d.' }} · ID {{ selected.id }}</span>
+                  <button type="button" class="secondary" (click)="n5VeicoloSelezionato = null; n5VeicoloId = ''; n5ErroreVeicolo = 'VEICOLO_MANCANTE — Selezionare un veicolo esistente prima di confermare il margine.'">Rimuovi selezione</button>
+                </div>
+                <p class="feedback warning" *ngIf="n5ErroreVeicolo" role="alert">{{ n5ErroreVeicolo }}</p>
+              </div>
               <label>Aliquota margine (%)<input type="number" min="0.01" max="99.99" step="0.01" name="n5AliquotaMargine" [(ngModel)]="n5AliquotaMargine"></label>
               <label>Tipologia cedente<select name="n5TipologiaCedente" [(ngModel)]="n5TipologiaCedente"><option value="PRIVATO">Privato</option><option value="RIVENDITORE_MARGINE">Rivenditore margine</option><option value="FRANCHIGIA_UE">Franchigia UE</option><option value="ESENTE_NON_DETRAIBILITA">Esente / mancata detrazione</option><option value="ALTRO">Altro</option></select></label>
               <label>Riferimento prova documentale<input name="n5RiferimentoProva" [(ngModel)]="n5RiferimentoProva" maxlength="500"></label>
@@ -243,7 +316,7 @@
               <p class="helper">La prevalidazione N5 del documento non sostituisce le sei evidenze del regime IVA del veicolo. Per verificarle e registrarle apri <a routerLink="/admin/fiscale/strumenti-avanzati">Strumenti fiscali avanzati</a>.</p>
             </section>
             <div class="table-wrap" *ngIf="anteprimaImportazione?.riepiloghiIva?.length">
-              <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th></tr></thead>
+              <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th><th>Detraibilità</th><th>IVA detraibile</th><th>IVA indetraibile</th></tr></thead>
                 <tbody><tr *ngFor="let r of anteprimaImportazione?.riepiloghiIva; let i = index">
                   <td>{{ i + 1 }}</td><td>{{ r['natura'] || 'Ordinaria' }} · {{ r['aliquotaIva'] || 0 }}%</td>
                   <td>{{ r['imponibile'] }}</td><td>{{ r['imposta'] }}</td>
@@ -261,6 +334,14 @@
                     <option value="SPESA_RIPARAZIONE_MARGINE">Riparazione — margine</option>
                     <option value="SPESA_ACCESSORIA_MARGINE">Spesa accessoria — margine</option>
                   </select></td>
+                  <td>
+                    <input *ngIf="direzioneDocumento === 'ACQUISTO' && decisioneIvaClassificazioni[i] === 'SPESA_PARZIALE'"
+                      type="number" min="0" max="100" step="0.01" [name]="'percentualeDetraibilita' + i"
+                      [(ngModel)]="decisioneIvaPercentuali[i]" required aria-label="Percentuale detraibilità riga">
+                    <span *ngIf="decisioneIvaClassificazioni[i] !== 'SPESA_PARZIALE'">{{ percentualeDetraibilitaRiga(i) ?? '—' }}%</span>
+                  </td>
+                  <td>{{ importoDetraibileRiga(i) === null ? '—' : formattaEuro(importoDetraibileRiga(i)!) }}</td>
+                  <td>{{ importoIndetraibileRiga(i) === null ? '—' : formattaEuro(importoIndetraibileRiga(i)!) }}</td>
                 </tr></tbody>
               </table>
             </div>
@@ -274,7 +355,7 @@
               {{ salvataggio ? 'Conferma…' : 'Conferma fattura e passa alla successiva' }}
             </button>
             <button class="secondary" type="button" (click)="confermaSoloDocumento()" [disabled]="salvataggio || bozzaFatturaLoading || bozzaFatturaSaving">Conferma solo documento, IVA da verificare</button>
-            <button class="secondary" type="button" (click)="passaAllaProssimaImportazione()">Ignora e passa alla successiva</button>
+            <button class="secondary" type="button" (click)="passaAllaProssimaImportazione()">Salta</button>
           </div>
         </form>
       </ng-container>
