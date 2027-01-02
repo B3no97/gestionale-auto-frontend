@@ -362,6 +362,7 @@ export class IvaComponent implements OnInit {
   liquidazioniMargine: LiquidazioneMargineSalvata[] = [];
   riportoNegativoIniziale: number | null = null;
   liquidazioniPeriodiche: LiquidazionePeriodicaIvaSalvata[] = [];
+  liquidazioniMargineInCaricamento = false;
   creditoIvaPrecedente: number | null = null;
   anteprimaDal = '';
   anteprimaAl = '';
@@ -662,6 +663,7 @@ export class IvaComponent implements OnInit {
 
   async caricaLiquidazioniMargine(): Promise<void> {
     const generazione = ++this.margineGenerazione;
+    this.liquidazioniMargineInCaricamento = true;
     try {
       const risultato = await firstValueFrom(this.http.get<LiquidazioneMargineSalvata[]>(
         `${this.apiUrl}/iva/margine/liquidazioni`
@@ -671,6 +673,8 @@ export class IvaComponent implements OnInit {
       if (generazione === this.margineGenerazione) {
         this.errore = error?.error?.message || 'Storico chiusure margine non disponibile.';
       }
+    } finally {
+      if (generazione === this.margineGenerazione) this.liquidazioniMargineInCaricamento = false;
     }
   }
 
@@ -864,6 +868,16 @@ export class IvaComponent implements OnInit {
     }
   }
 
+
+  get liquidazioniPeriodichePeriodo(): LiquidazionePeriodicaIvaSalvata[] {
+    const { dal, al } = this.periodoFiscale.intervallo();
+    return this.liquidazioniPeriodiche.filter(l => l.prospetto.dal === dal && l.prospetto.al === al);
+  }
+
+  get liquidazioniMarginePeriodo(): LiquidazioneMargineSalvata[] {
+    const { dal, al } = this.periodoFiscale.intervallo();
+    return this.liquidazioniMargine.filter(l => l.prospetto.dal === dal && l.prospetto.al === al);
+  }
 
   get liquidazioneIvaPrecedenteDaGestire(): LiquidazionePeriodicaIvaSalvata | null {
     return this.liquidazioniPeriodiche

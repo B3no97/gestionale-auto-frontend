@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { RouterModule, ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { IvaAvanzataService } from '../iva/iva-avanzata.service';
@@ -278,6 +278,7 @@ export function anomaliePercorsoIva(anomalie: any[] = []): any[] {
 })
 export class IvaRevisioneComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly route = inject(ActivatedRoute);
   private readonly ivaAvanzata = inject(IvaAvanzataService);
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
@@ -635,6 +636,10 @@ export class IvaRevisioneComponent implements OnInit {
     const intervallo = this.periodoFiscale.intervallo();
     this.dal = intervallo.dal;
     this.al = intervallo.al;
+    const statoQuery = this.route.snapshot.queryParamMap.get('stato');
+    if (statoQuery && ['DA_CONFERMARE', 'CONFERMATA', 'STORNATA'].includes(statoQuery)) {
+      this.filtroStato = statoQuery as typeof this.filtroStato;
+    }
     this.inizializzato = true;
     void this.carica();
   }

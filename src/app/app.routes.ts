@@ -73,7 +73,13 @@ export const routes: Routes = [
           },
           {
             path: 'atti-manuali',
-            loadComponent: () => import('./features/amministrazione/atti-manuali').then(m => m.AttiManualiComponent)
+            redirectTo: 'documenti?tipo=ATTI',
+            pathMatch: 'full'
+          },
+          {
+            path: 'archivio',
+            data: { sezione: 'documenti', vista: 'ARCHIVIATI' },
+            loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
           },
           {
             path: 'strumenti-avanzati/reset-documenti',
@@ -96,8 +102,13 @@ export const routes: Routes = [
             loadComponent: () => import('./features/iva/strumenti-avanzati').then(m => m.IvaStrumentiAvanzatiComponent)
           },
           {
-            path: 'revisione-fatture',
+            path: 'da-classificare',
             loadComponent: () => import('./features/iva-revisione/iva-revisione').then(m => m.IvaRevisioneComponent)
+          },
+          {
+            path: 'revisione-fatture',
+            redirectTo: 'da-classificare',
+            pathMatch: 'full'
           },
           ...[
             { path: 'periodo', sezione: 'periodo' },
@@ -117,7 +128,7 @@ export const routes: Routes = [
         ]
       },
       { path: 'iva', redirectTo: 'fiscale/registri', pathMatch: 'full' },
-      { path: 'iva-revisione', redirectTo: 'fiscale/revisione-fatture', pathMatch: 'full' },
+      { path: 'iva-revisione', redirectTo: 'fiscale/da-classificare', pathMatch: 'full' },
       {
         path: 'contabilita',
         children: CONTABILITA_UI_ABILITATA ? [

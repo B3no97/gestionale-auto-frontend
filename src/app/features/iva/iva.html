@@ -327,12 +327,13 @@
     </section>
     <section class="panel">
       <div class="section-heading"><div><h2>Chiusure periodiche del margine</h2><p>Le bozze restano modificabili tramite le operazioni ancora aperte. La conferma congela definitivamente il periodo.</p></div></div>
-      <div class="notice warning">La prima chiusura richiede il saldo negativo iniziale riconciliato con la contabilità precedente. I periodi successivi ereditano automaticamente il riporto dalla chiusura immediatamente precedente. Una volta confermato, il periodo non può essere modificato o stornato.</div>
-      <div class="empty" *ngIf="liquidazioniMargine.length === 0">Nessuna chiusura periodica salvata.</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="liquidazioniMargine.length">
+      <div class="notice warning">La prima chiusura richiede il saldo negativo iniziale documentato e riconciliato con i dati fiscali precedenti. I periodi successivi ereditano automaticamente il riporto dalla chiusura immediatamente precedente. Una volta confermato, il periodo non può essere modificato o stornato.</div>
+      <p class="helper" *ngIf="liquidazioniMargineInCaricamento" role="status">Aggiornamento chiusure del periodo…</p>
+      <div class="empty" *ngIf="!liquidazioniMargineInCaricamento && !errore && liquidazioniMarginePeriodo.length === 0">Nessuna chiusura periodica salvata per il periodo selezionato.</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!liquidazioniMargineInCaricamento && liquidazioniMarginePeriodo.length">
         <table>
           <thead><tr><th>Periodo</th><th>Stato</th><th>Margine periodo</th><th>Riporto iniziale</th><th>Margine positivo</th><th>Negativo da riportare</th><th>Azioni</th></tr></thead>
-          <tbody><tr *ngFor="let l of liquidazioniMargine">
+          <tbody><tr *ngFor="let l of liquidazioniMarginePeriodo">
             <td>{{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }}<small>{{ l.prospetto.periodicita }}</small></td>
             <td>{{ etichettaStatoLiquidazione(l.stato) }}</td>
             <td>{{ formattaEuro(l.prospetto.margineDelPeriodo) }}</td>
@@ -356,7 +357,7 @@
       <div class="section-heading"><div><h2>Registrazioni IVA da fatture</h2><p>Riepiloghi importati dalle fatture elettroniche. La validazione fiscale e la liquidazione saranno sviluppate nelle fasi successive.</p></div></div>
       <section class="panel nested-panel">
         <h3>Bozza IVA manuale</h3>
-        <p>Per documenti senza DatiRiepilogo XML (atti, documenti manuali o XML incompleti) inserisci le righe IVA esplicitamente. La bozza resta DA_VERIFICARE e non contabilizza né liquida.</p>
+        <p>Per documenti senza DatiRiepilogo XML (atti, documenti manuali o XML incompleti) inserisci le righe IVA esplicitamente. La bozza resta da verificare e non conferma né chiude fiscalmente il documento.</p>
         <form class="form-grid" #manualVatForm="ngForm" (ngSubmit)="creaBozzaRegistrazioneManuale()">
           <label class="wide">Documento amministrativo
             <select name="manualDocumento" [(ngModel)]="nuovaRegistrazioneManuale.documentoId" required>
@@ -615,7 +616,7 @@
       <div class="section-heading">
         <div><h2>Nuova liquidazione IVA periodica</h2><p>Combina IVA sulle vendite ordinarie, IVA sul margine globale e IVA detraibile sugli acquisti.</p></div>
       </div>
-      <div class="notice warning">Prospetto gestionale: non è una liquidazione ufficiale. La prima liquidazione richiede il credito iniziale riconciliato con la contabilità precedente; i periodi successivi ereditano automaticamente il credito dalla liquidazione confermata precedente. Le registrazioni vengono bloccate dopo la conferma.</div>
+      <div class="notice warning">Prospetto gestionale: non è una liquidazione ufficiale. La prima liquidazione richiede il credito iniziale documentato e riconciliato con i dati fiscali precedenti; i periodi successivi ereditano automaticamente il credito dalla liquidazione confermata precedente. Le registrazioni vengono bloccate dopo la conferma.</div>
       <div class="notice info">
         <strong>Anteprima trimestrale senza salvataggio</strong>
         <p>Il riepilogo aggregato e gli scenari comparativi sono visualizzati sopra, nello stesso workspace e sul medesimo trimestre.</p>
@@ -638,11 +639,11 @@
       <div class="section-heading"><div><h2>Storico liquidazioni IVA</h2><p>Ogni periodo deve essere confermato in sequenza, senza salti.</p></div></div>
       <p class="helper" *ngIf="liquidazioniInCaricamento" role="status">Aggiornamento storico liquidazioni…</p>
       <p class="notice warning" *ngIf="liquidazioniErrore" role="alert">{{ liquidazioniErrore }}</p>
-      <div class="empty" *ngIf="liquidazioniPeriodiche.length === 0">Nessuna liquidazione IVA salvata.</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="liquidazioniPeriodiche.length">
+      <div class="empty" *ngIf="!liquidazioniInCaricamento && !liquidazioniErrore && liquidazioniPeriodichePeriodo.length === 0">Nessuna liquidazione IVA salvata per il periodo selezionato.</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!liquidazioniInCaricamento && liquidazioniPeriodichePeriodo.length">
         <table>
           <thead><tr><th>Periodo</th><th>Stato</th><th>IVA vendite ordinarie</th><th>IVA margine</th><th>IVA detraibile</th><th>Credito precedente</th><th>Importo proposto / confermato</th><th>Saldo ufficiale</th><th>Credito da riportare</th><th>Azioni</th></tr></thead>
-          <tbody><tr *ngFor="let l of liquidazioniPeriodiche">
+          <tbody><tr *ngFor="let l of liquidazioniPeriodichePeriodo">
             <td>{{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }}<small>{{ l.prospetto.periodicita }}</small></td>
             <td>{{ etichettaStatoLiquidazione(l.stato) }}</td>
             <td>{{ formattaEuro(l.prospetto.ivaVenditeOrdinarie) }}</td>

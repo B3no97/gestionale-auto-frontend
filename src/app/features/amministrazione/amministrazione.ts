@@ -237,10 +237,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   documenti: Documento[] = [];
   vistaArchivio: 'ATTIVI' | 'ARCHIVIATI' = 'ATTIVI';
   ricercaDocumenti = '';
-  filtroTipo: TipoDocumento | 'TUTTI' = 'TUTTI';
+  filtroTipo: TipoDocumento | 'ATTI' | 'TUTTI' = 'TUTTI';
+  filtroCoda: 'TUTTI' | 'DA_CONTROLLARE' | 'ERRORE' = 'TUTTI';
+  mostraStrumentiCoda = false;
   filtroDirezione: 'TUTTE' | 'ACQUISTO' | 'VENDITA' = 'TUTTE';
   filtroPeriodo = '';
-  filtroStato: 'TUTTI' | 'BOZZA' | 'REGISTRATO' | 'IVA_DA_VERIFICARE' | 'IVA_CONFERMATA' | 'CONTABILIZZATO' = 'TUTTI';
+  filtroStato: 'TUTTI' | 'BOZZA' | 'REGISTRATO' | 'IVA_DA_VERIFICARE' | 'IVA_CONFERMATA' = 'TUTTI';
   filtroOrigine: 'TUTTE' | 'ZIP' | 'IMPORTAZIONE_STORICA' | 'MANUALE' = 'TUTTE';
   filtroStatoCoda: 'TUTTI' | 'REGISTRATA' | 'DA_REVISIONARE' | 'ERRORE' | 'IGNORATA' | 'ARCHIVIATA' = 'TUTTI';
   filtroAcquisizioneDal = '';
@@ -275,11 +277,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         || (this.filtroStato === 'REGISTRATO' && d.stato === 'REGISTRATO')
         || (this.filtroStato === 'IVA_DA_VERIFICARE' && iva?.stato === 'DA_VERIFICARE')
         || (this.filtroStato === 'IVA_CONFERMATA' && iva?.stato === 'VALIDATA')
-        || (this.filtroStato === 'CONTABILIZZATO' && (iva?.stato === 'CONTABILIZZATA' || automazione?.stato === 'CONTABILIZZATA'));
+        ;
       return (!query || [d.tipo, d.numeroDocumento || '', d.descrizione || '', d.dataDocumento || '',
         d.anagrafica?.denominazione || '', String(d.id), batch, hash].some(value =>
           value.toLocaleLowerCase('it-IT').includes(query)))
-        && (this.filtroTipo === 'TUTTI' || d.tipo === this.filtroTipo)
+        && (this.filtroTipo === 'TUTTI' || d.tipo === this.filtroTipo
+          || (this.filtroTipo === 'ATTI' && (d.tipo === 'ATTO_ACQUISTO' || d.tipo === 'ATTO_VENDITA')))
         && (this.filtroDirezione === 'TUTTE' || direzione === this.filtroDirezione)
         && (!this.filtroPeriodo || (d.dataDocumento || '').startsWith(this.filtroPeriodo))
         && statoCompatibile
@@ -328,7 +331,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   get codaImportazioniVisibili(): ElementoCodaImportazione[] {
     const batch = this.filtroBatchCoda.trim().toLowerCase();
-    return this.codaImportazioni.filter(item => !batch || (item.batchId || '').toLowerCase().includes(batch));
+    return this.codaImportazioni.filter(item =>
+      (!batch || (item.batchId || '').toLowerCase().includes(batch))
+      && (this.filtroTipo !== 'ATTI' || ['ATTO_ACQUISTO', 'ATTO_VENDITA'].includes(item.preview?.tipoSuggerito || ''))
+      && (this.filtroCoda === 'TUTTI' || (this.filtroCoda === 'DA_CONTROLLARE' && ['PRONTO', 'ERRORE'].includes(item.stato))
+        || (this.filtroCoda === 'ERRORE' && item.stato === 'ERRORE'))
+    );
   }
   importazioniPerDocumento(documentoId: number): ImportazioneCodaView[] {
     return this.importazioniPersistenti.filter(item => item.documentoId === documentoId);
@@ -737,6 +745,16 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   async ngOnInit(): Promise<void> {
     this.sezione = this.route?.snapshot.data['sezione'] === 'anagrafiche' ? 'anagrafiche' : 'documenti';
+    this.vistaArchivio = this.route?.snapshot.data['vista'] === 'ARCHIVIATI'
+      || this.route?.snapshot.queryParamMap.get('vista') === 'ARCHIVIATI' ? 'ARCHIVIATI' : 'ATTIVI';
+    const tipoQuery = this.route?.snapshot.queryParamMap.get('tipo');
+    if (tipoQuery === 'ATTI') this.filtroTipo = 'ATTI';
+    else if (tipoQuery && ['FATTURA_ACQUISTO','FATTURA_VENDITA','NOTA_CREDITO','NOTA_DEBITO','ATTO_ACQUISTO','ATTO_VENDITA','RICEVUTA','SPESE','ALTRO'].includes(tipoQuery)) this.filtroTipo = tipoQuery as TipoDocumento;
+    const statoQuery = this.route?.snapshot.queryParamMap.get('stato');
+    if (statoQuery && ['BOZZA','REGISTRATO','IVA_DA_VERIFICARE','IVA_CONFERMATA'].includes(statoQuery)) this.filtroStato = statoQuery as typeof this.filtroStato;
+    const codaQuery = this.route?.snapshot.queryParamMap.get('coda');
+    if (codaQuery === 'DA_CONTROLLARE' || codaQuery === 'ERRORE') this.filtroCoda = codaQuery;
+    this.mostraStrumentiCoda = this.route?.snapshot.queryParamMap.get('strumenti') === 'coda';
     const documentoId = Number(this.route?.snapshot.queryParamMap.get('documentoId'));
     await this.caricaTutto();
     if (Number.isInteger(documentoId) && documentoId > 0) {
