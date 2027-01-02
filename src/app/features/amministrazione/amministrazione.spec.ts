@@ -105,6 +105,20 @@ describe('Amministrazione - flussi documentali', () => {
     expect(component.avanzamentoRevisioneCoda).toEqual({ completate: 2, totali: 3, daVerificare: 1 });
   });
 
+  it('mantiene origini e diagnostica nel disclosure avanzato chiuso', () => {
+    component.anteprimaImportazione = { formato: 'XML_FATTURAPA', righe: [], riepiloghiIva: [],
+      campiDocumento: { quadraturaIva: { coerente: true }, xmlCompleto: '<FatturaElettronica />' },
+      avvisi: ['Avviso sintetico'], pagamenti: [], veicolo: {}, cedentePrestatore: {},
+      cessionarioCommittente: {} } as any;
+    component.originiCampo = { totale: 'XML' };
+    fixture.detectChanges();
+    const details = Array.from(fixture.nativeElement.querySelectorAll('details'))
+      .find((element: any) => element.textContent.includes('Strumenti avanzati — origini'));
+    expect(details).toBeTruthy();
+    expect(details.open).toBeFalse();
+    expect(details.textContent).toContain('Origine dei campi modificati');
+  });
+
   it('non espone conferma massiva nel percorso principale', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
