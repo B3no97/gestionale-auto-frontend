@@ -487,4 +487,44 @@ describe('Amministrazione - flussi documentali', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+
+  it('mostra la proposta N5 e richiede selezione esplicita del veicolo', async () => {
+    component.importazioneIdAttiva = 41;
+    const get = spyOn((component as any).http, 'get').and.returnValue(of({
+      id: 8, targa: 'AB123CD', numeroTelaio: 'VIN123', marca: 'Fiat', modello: 'Panda',
+      stato: 'PROPOSTO', codiceErrore: null, messaggio: 'Corrispondenza esatta; selezione esplicita richiesta.'
+    }));
+    await component.caricaPropostaVeicoloN5(41);
+    expect(get).toHaveBeenCalledWith((component as any).baseUrl + '/importazioni/41/veicolo-proposto');
+    expect(component.n5VeicoloId).toBe('8');
+    expect(component.n5VeicoloSelezionato?.targa).toBe('AB123CD');
+    component.selezionaVeicoloN5({ id: 9, targa: 'CD456EF', numeroTelaio: null, marca: 'Ford',
+      modello: 'Focus', stato: 'TROVATO', codiceErrore: null, messaggio: null, riga: null });
+    expect(component.n5VeicoloId).toBe('9');
+    expect(component.n5VeicoloSelezionato?.targa).toBe('CD456EF');
+  });
+
+  it('gestisce targa non trovata e mantiene il dettaglio completo del codice errore', async () => {
+    component.n5RicercaTarga = 'ZZ999ZZ';
+    const get = spyOn((component as any).http, 'get').and.returnValue(of([]));
+    await component.cercaVeicoloN5();
+    expect(get).toHaveBeenCalled();
+    expect(component.n5ErroreVeicolo).toContain('TARGA_NON_TROVATA');
+    expect(component.n5ErroreVeicolo).toContain('ZZ999ZZ');
+  });
+
+  it('mostra codice, messaggio e riga per incoerenza veicolo backend', async () => {
+    component.importazioneIdAttiva = 41;
+    component.n5RicercaTarga = 'AB123CD';
+    const get = spyOn((component as any).http, 'get').and.returnValue(of({
+      id: null, targa: null, numeroTelaio: null, marca: null, modello: null,
+      stato: 'DA_VERIFICARE', codiceErrore: 'VEICOLO_INCOERENTE',
+      messaggio: 'Targa e telaio identificano veicoli diversi.', riga: 2
+    }));
+    await component.caricaPropostaVeicoloN5(41);
+    expect(component.n5ErroreVeicolo).toContain('VEICOLO_INCOERENTE');
+    expect(component.n5ErroreVeicolo).toContain('Targa e telaio identificano veicoli diversi.');
+    expect(component.n5ErroreVeicolo).toContain('riga 2');
+  });
+
 });
