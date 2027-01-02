@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { routes } from './app.routes';
-import { NAV } from './layouts/admin-nav';
+import { CONTABILITA_UI_ABILITATA, NAV } from './layouts/admin-nav';
 
 function findRoute(path: string): any {
   const admin = routes.find(route => route.path === 'admin');
@@ -40,12 +40,24 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('fiscale/impostazioni')?.data?.['sezione']).toBe('configurazione');
   });
 
-  it('routes accounting workspaces to the existing accounting feature', () => {
-    expect(findRoute('contabilita/prima-nota')?.data?.['sezione']).toBe('prima-nota');
-    expect(findRoute('contabilita/partitari')?.data?.['sezione']).toBe('partitario');
-    expect(findRoute('contabilita/bilancio')?.data?.['sezione']).toBe('bilancio');
-    expect(findRoute('contabilita/scadenze')?.data?.['sezione']).toBe('scadenze');
-    expect(findRoute('contabilita/impostazioni')?.data?.['sezione']).toBe('conti');
+  it('temporarily hides accounting navigation and redirects direct accounting routes', () => {
+    expect(CONTABILITA_UI_ABILITATA).toBeFalse();
+    expect(NAV.some(section => section.title === 'Contabilità')).toBeFalse();
+    const accounting = findRoute('contabilita');
+    expect(accounting?.children?.length).toBe(1);
+    expect(accounting?.children?.[0]?.path).toBe('**');
+    expect(accounting?.children?.[0]?.redirectTo).toBe('/admin/dashboard');
+  });
+
+  it('keeps administration and fiscal navigation visible while accounting is hidden', () => {
+    expect(NAV.some(section => section.title === 'Amministrazione')).toBeTrue();
+    expect(NAV.some(section => section.title === 'Fiscale e IVA')).toBeTrue();
+    expect(findRoute('amministrazione/documenti')?.loadComponent).toBeTruthy();
+    expect(findRoute('fiscale/revisione-fatture')?.loadComponent).toBeTruthy();
+    expect(findRoute('fiscale/registri')?.data?.['sezione']).toBe('registro');
+    expect(findRoute('fiscale/liquidazione')?.data?.['sezione']).toBe('liquidazione');
+    expect(findRoute('fiscale/f24')?.data?.['sezione']).toBe('f24');
+    expect(findRoute('fiscale/strumenti-avanzati')?.loadComponent).toBeTruthy();
   });
 
   it('exposes the VECTO glossary as a canonical route', () => {
@@ -56,6 +68,6 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('iva')?.redirectTo).toBe('fiscale/registri');
     expect(findRoute('iva-revisione')?.redirectTo).toBe('fiscale/revisione-fatture');
     expect(findRoute('amministrazione')?.children?.[0]?.redirectTo).toBe('documenti');
-    expect(findRoute('contabilita')?.children?.[0]?.redirectTo).toBe('prima-nota');
+    expect(findRoute('contabilita')?.children?.[0]?.redirectTo).toBe('/admin/dashboard');
   });
 });
