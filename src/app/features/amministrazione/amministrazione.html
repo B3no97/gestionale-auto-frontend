@@ -2,8 +2,8 @@
   <header class="page-heading">
     <div>
       <p class="eyebrow">AREA AMMINISTRATIVA</p>
-      <h1>{{ sezione === 'anagrafiche' ? 'Anagrafiche' : (vistaArchivio === 'ARCHIVIATI' ? 'Archivio documenti' : 'Documenti da controllare') }}</h1>
-      <p class="subtitle">Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.</p>
+      <h1>{{ mostraStrumentiCoda ? 'Strumenti tecnici · Manutenzione coda' : (sezione === 'anagrafiche' ? 'Anagrafiche' : (vistaArchivio === 'ARCHIVIATI' ? 'Archivio documenti' : 'Documenti da controllare')) }}</h1>
+      <p class="subtitle">{{ mostraStrumentiCoda ? 'Manutenzione, audit e pulizia controllata della coda di acquisizione.' : 'Documenti e anagrafiche amministrative, separati dalla gestione operativa dei veicoli.' }}</p>
     </div>
     <div class="heading-meta" aria-live="polite">
       <span *ngIf="caricamento" class="skeleton-count" aria-label="Caricamento conteggi"></span>
@@ -14,10 +14,10 @@
     </div>
   </header>
 
-  <div class="notice" role="note">
+  <div class="notice" role="note" *ngIf="!mostraStrumentiCoda">
     I dati di questa sezione sono autonomi: non vengono importati né sincronizzati automaticamente con Parco Auto e Movimenti.
   </div>
-  <section class="workflow-panel" aria-labelledby="workflow-title">
+  <section class="workflow-panel" aria-labelledby="workflow-title" *ngIf="!mostraStrumentiCoda">
     <div class="section-heading">
       <div><h2 id="workflow-title">Ciclo amministrativo</h2><p>Avanza dal documento alla registrazione, mantenendo sotto controllo gli stati effettivi.</p></div>
     </div>
@@ -28,7 +28,7 @@
       <li><a routerLink="/admin/fiscale/liquidazione"><span class="step-number">4</span><span><strong>Liquidazione IVA</strong><small>Prospetti e verifiche del periodo</small></span><span aria-hidden="true">→</span></a></li>
     </ol>
   </section>
-  <section class="simple-status" aria-label="Stati documentali">
+  <section class="simple-status" aria-label="Stati documentali" *ngIf="!mostraStrumentiCoda">
     <div><strong>{{ conteggiStatiSemplificati.daConfermare }}</strong><span>Da confermare</span></div>
     <div><strong>{{ conteggiStatiSemplificati.documentoConfermato }}</strong><span>Documento confermato</span></div>
     <div><strong>{{ conteggiStatiSemplificati.ivaDaConfermare }}</strong><span>IVA da confermare</span></div>
@@ -39,7 +39,7 @@
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
 
-  <nav class="tabs" role="tablist" aria-label="Sezioni amministrazione">
+  <nav class="tabs" role="tablist" aria-label="Sezioni amministrazione" *ngIf="!mostraStrumentiCoda">
     <button id="tab-documenti" type="button" role="tab" [attr.aria-selected]="sezione === 'documenti'"
       aria-controls="panel-documenti" [tabIndex]="sezione === 'documenti' ? 0 : -1"
       [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
@@ -52,12 +52,12 @@
     <div id="panel-documenti" role="tabpanel" aria-labelledby="tab-documenti">
     <section class="panel import-panel">
       <div class="section-heading">
-        <div><h2>Carica documenti</h2><p>Carica fatture XML, atti PDF o archivi ZIP. Documenti e atti condividono la stessa coda; ogni elemento viene controllato e confermato singolarmente.</p></div>
+        <div><h2>{{ mostraStrumentiCoda ? 'Manutenzione coda importazioni' : 'Carica documenti' }}</h2><p *ngIf="!mostraStrumentiCoda">Carica fatture XML, atti PDF o archivi ZIP. Documenti e atti condividono la stessa coda; ogni elemento viene controllato e confermato singolarmente.</p></div>
       </div>
-      <label class="import-picker">Seleziona XML, PDF o archivio ZIP
+      <label class="import-picker" *ngIf="!mostraStrumentiCoda">Seleziona XML, PDF o archivio ZIP
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
-      <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
+      <p class="helper" *ngIf="!mostraStrumentiCoda">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
       <div class="import-queue" tabindex="-1">
         <strong>Coda unica documenti e atti ({{ codaImportazioniVisibili.length }} visualizzati / {{ codaImportazioni.length }} file)</strong>
         <p class="helper" role="status" aria-live="polite">Avanzamento revisione singola: {{ avanzamentoRevisioneCoda.completate }} / {{ avanzamentoRevisioneCoda.totali }} completate o saltate · {{ avanzamentoRevisioneCoda.daVerificare }} da verificare.</p>
@@ -75,7 +75,7 @@
           </details>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
-        <details class="advanced-tools" [open]="mostraStrumentiCoda">
+        <details class="advanced-tools" *ngIf="mostraStrumentiCoda" open>
           <summary>Manutenzione coda e audit</summary>
           <p class="helper">Operazioni batch separate dal percorso semplificato. Ogni fattura deve essere confermata singolarmente.</p>
           <div class="massive-actions">
@@ -118,7 +118,12 @@
 
       </div>
       <p class="helper" *ngIf="analisiInCorso">Analisi del documento in corso…</p>
-      <ng-container *ngIf="anteprimaImportazione as preview">
+      <app-atti-manuali *ngIf="!mostraStrumentiCoda" [embedded]="true"
+        [importazioneId]="attoManualeAttivo ? importazioneIdAttiva : null"
+        (created)="onAttoManualeCreato($event)"
+        (completed)="onAttoManualeCompletato()">
+      </app-atti-manuali>
+      <ng-container *ngIf="!mostraStrumentiCoda && anteprimaImportazione as preview">
         <div class="preview-heading">
           <strong>{{ preview.formato === 'XML_FATTURAPA' ? 'Fattura elettronica XML' : 'Atto PDF' }} · {{ nomeFileImportazione }}</strong>
           <span>{{ preview.metodoEstrazione === 'TESSERACT_OCR' ? 'OCR locale' : preview.metodoEstrazione === 'PDF_TEXT' ? 'Testo PDF' : 'Lettura XML strutturata' }}</span>
@@ -174,12 +179,12 @@
           <small>Il PDF viene generato al momento e non viene archiviato da VECTO.</small>
         </div>
         <div class="feedback warning">La conferma crea il documento e conserva l'originale. La classificazione IVA, la liquidazione e l'F24 restano passaggi distinti.</div>
-        <form class="form-grid review-grid" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
+        <form class="form-grid review-grid" *ngIf="!attoManualeAttivo" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
           <label>Tipologia
             <select name="tipoImport" [(ngModel)]="nuovoDocumento.tipo" (ngModelChange)="aggiornaOrigineCampo('tipo')" required>
               <option value="FATTURA_ACQUISTO">Fattura di acquisto</option><option value="FATTURA_VENDITA">Fattura di vendita</option>
               <option value="NOTA_CREDITO">Nota di credito</option><option value="NOTA_DEBITO">Nota di debito</option>
-              <option value="ATTO_ACQUISTO">Atto di acquisto</option><option value="ATTO_VENDITA">Atto di vendita</option>
+              <option *ngIf="preview.formato === 'PDF_ATTO_PRIVATO'" value="ATTO_ACQUISTO">Atto di acquisto</option>
               <option value="RICEVUTA">Ricevuta</option><option value="SPESE">Documento spese</option><option value="ALTRO">Altro</option>
             </select>
           </label>
@@ -266,7 +271,7 @@
             <h3>Decisione IVA — da confermare insieme al documento</h3>
             <p>Le proposte XML sono modificabili. La conferma ordinaria valida documento e IVA nella stessa transazione; se una validazione fallisce, nessuna delle due parti viene confermata.</p>
             <label>Motivazione classificazione IVA (obbligatoria per righe non-N5)
-              <textarea name="decisioneIvaMotivo" [(ngModel)]="decisioneIvaMotivo" rows="2" maxlength="1000"></textarea>
+              <textarea name="decisioneIvaMotivo" [(ngModel)]="decisioneIvaMotivo" (ngModelChange)="bozzaFatturaDirty = true; salvaDecisioneIvaBozzaLocale()" rows="2" maxlength="1000"></textarea>
             </label>
             <div class="form-grid">
               <label>Data ricezione <input type="date" name="dataRicezione" [(ngModel)]="dataRicezione"></label>
@@ -312,31 +317,24 @@
               <label>Motivazione verifica N5<textarea name="n5Motivo" [(ngModel)]="n5Motivo" maxlength="1000"></textarea></label>
               <label><input type="checkbox" name="n5ProvenienzaVerificata" [(ngModel)]="n5ProvenienzaVerificata"> Provenienza verificata</label>
               <label><input type="checkbox" name="n5MancataDetrazioneDocumentata" [(ngModel)]="n5MancataDetrazioneDocumentata"> Mancata detrazione IVA a monte documentata</label>
-              <p class="helper">La prevalidazione N5 del documento non sostituisce le sei evidenze del regime IVA del veicolo. Per verificarle e registrarle apri <a routerLink="/admin/fiscale/strumenti-avanzati">Strumenti fiscali avanzati</a>.</p>
+              <p class="helper">La prevalidazione N5 del documento non sostituisce le sei evidenze del regime IVA del veicolo. Per verificarle e registrarle apri <a routerLink="/admin/fiscale/strumenti-tecnici">Strumenti tecnici</a>.</p>
             </section>
             <div class="table-wrap" *ngIf="anteprimaImportazione?.riepiloghiIva?.length">
               <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th><th>Detraibilità</th><th>IVA detraibile</th><th>IVA indetraibile</th></tr></thead>
                 <tbody><tr *ngFor="let r of anteprimaImportazione?.riepiloghiIva; let i = index">
                   <td>{{ i + 1 }}</td><td>{{ r['natura'] || 'Ordinaria' }} · {{ r['aliquotaIva'] || 0 }}%</td>
                   <td>{{ r['imponibile'] }}</td><td>{{ r['imposta'] }}</td>
-                  <td><select [name]="'classificazioneIva' + i" [(ngModel)]="decisioneIvaClassificazioni[i]" required>
-                    <option value="DA_VERIFICARE">Da verificare</option>
-                    <option value="SPESA_DETRAIBILE">Spesa detraibile</option>
-                    <option value="SPESA_INDETRAIBILE">Spesa indetraibile</option>
-                    <option value="SPESA_PARZIALE">Spesa parzialmente detraibile</option>
-                    <option value="VENDITA_ORDINARIA">Vendita ordinaria</option>
-                    <option value="REVERSE_CHARGE">Reverse charge</option>
-                    <option value="ESENTE">Esente</option><option value="NON_IMPONIBILE">Non imponibile</option>
-                    <option value="FUORI_CAMPO">Fuori campo</option>
-                    <option value="ACQUISTO_VEICOLO_MARGINE">Acquisto veicolo — margine</option>
-                    <option value="VENDITA_VEICOLO_MARGINE">Vendita veicolo — margine</option>
-                    <option value="SPESA_RIPARAZIONE_MARGINE">Riparazione — margine</option>
-                    <option value="SPESA_ACCESSORIA_MARGINE">Spesa accessoria — margine</option>
-                  </select></td>
+                  <td><app-decisione-iva-condivisa
+                    [name]="'classificazioneIva' + i"
+                    [classification]="decisioneIvaClassificazioni[i]"
+                    [natura]="r['natura'] || null"
+                    [direction]="direzioneIvaCondivisa"
+                    (classificationChange)="aggiornaClassificazioneIva(i, $event)">
+                  </app-decisione-iva-condivisa></td>
                   <td>
                     <input *ngIf="direzioneDocumento === 'ACQUISTO' && decisioneIvaClassificazioni[i] === 'SPESA_PARZIALE'"
                       type="number" min="0" max="100" step="0.01" [name]="'percentualeDetraibilita' + i"
-                      [(ngModel)]="decisioneIvaPercentuali[i]" required aria-label="Percentuale detraibilità riga">
+                      [(ngModel)]="decisioneIvaPercentuali[i]" (ngModelChange)="bozzaFatturaDirty = true; salvaDecisioneIvaBozzaLocale()" required aria-label="Percentuale detraibilità riga">
                     <span *ngIf="decisioneIvaClassificazioni[i] !== 'SPESA_PARZIALE'">{{ percentualeDetraibilitaRiga(i) ?? '—' }}%</span>
                   </td>
                   <td>{{ importoDetraibileRiga(i) === null ? '—' : formattaEuro(importoDetraibileRiga(i)!) }}</td>
@@ -360,7 +358,7 @@
       </ng-container>
     </section>
 
-    <section class="panel">
+    <section class="panel" *ngIf="!mostraStrumentiCoda">
       <details class="form-disclosure">
         <summary>Nuovo documento</summary>
       <div class="section-heading">
@@ -373,8 +371,6 @@
             <option value="FATTURA_VENDITA">Fattura di vendita</option>
             <option value="NOTA_CREDITO">Nota di credito</option>
             <option value="NOTA_DEBITO">Nota di debito</option>
-            <option value="ATTO_ACQUISTO">Atto di acquisto</option>
-            <option value="ATTO_VENDITA">Atto di vendita</option>
             <option value="RICEVUTA">Ricevuta</option>
             <option value="SPESE">Documento spese</option>
             <option value="ALTRO">Altro</option>
@@ -414,7 +410,7 @@
       </details>
     </section>
 
-    <section class="panel">
+    <section class="panel" *ngIf="!mostraStrumentiCoda">
       <div class="section-heading">
         <div><h2>{{ vistaArchivio === 'ATTIVI' ? 'Documenti attivi' : 'Documenti archiviati' }}</h2>
           <p>Attivi: {{ documentiAttivi.length }} · Archiviati: {{ documentiArchiviati.length }}.</p></div>
@@ -512,7 +508,10 @@
             <ng-container *ngFor="let d of documentiPaginati">
             <tr>
 
-              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button></td>
+              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button>
+                <a class="file-link" *ngIf="direzionePerDocumento(d) === 'ACQUISTO' || direzionePerDocumento(d) === 'VENDITA'"
+                  [routerLink]="['/admin/fiscale/registro-margine']"
+                  [queryParams]="{ documentoId: d.id, tipo: direzionePerDocumento(d) }">Avvia operazione margine</a></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, Input, Output, EventEmitter, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -25,6 +25,17 @@ interface AutoView { id: number; targa: string; marca?: string; modello?: string
   styleUrl: './atti-manuali.scss'
 })
 export class AttiManualiComponent implements OnInit, OnDestroy {
+  @Input() embedded = false;
+  @Output() created = new EventEmitter<number>();
+  @Output() completed = new EventEmitter<void>();
+  private idImportazioneInput: number | null = null;
+  @Input() set importazioneId(value: number | null) {
+    this.idImportazioneInput = value || null;
+    if (!this.idImportazioneInput) { this.attivo = null; this.bozza = null; this.revocaPdf(); return; }
+    const item = this.coda.find(x => x.id === this.idImportazioneInput);
+    if (item) void this.apri(item); else void this.caricaCoda();
+  }
+  get importazioneId(): number | null { return this.idImportazioneInput; }
   private readonly http = inject(HttpClient);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly base = environment.apiUrl + '/amministrazione';
@@ -82,6 +93,7 @@ export class AttiManualiComponent implements OnInit, OnDestroy {
       await this.caricaCoda();
       const item = this.coda.find(x => x.id === result.importazioneId);
       if (item) await this.apri(item);
+      this.created.emit(result.importazioneId);
       this.successo = 'Nuovo atto creato. Compila i dati: nessun file è stato caricato e nessuna analisi automatica è stata eseguita.';
     } catch (e) { this.errore = this.messaggio(e, 'Impossibile creare il nuovo atto.'); }
     finally { this.uploadInCorso = false; }
@@ -110,6 +122,10 @@ export class AttiManualiComponent implements OnInit, OnDestroy {
       const rows = await firstValueFrom(this.http.get<CodaAtto[]>(this.base + '/importazioni/coda'));
       this.coda = (rows || []).filter(x => x.stato === 'DA_REVISIONARE' || x.stato === 'REGISTRATA')
         .sort((a, b) => (b.creatoIl || '').localeCompare(a.creatoIl || ''));
+      if (this.idImportazioneInput) {
+        const selected = this.coda.find(x => x.id === this.idImportazioneInput);
+        if (selected && this.attivo?.id !== selected.id) await this.apri(selected);
+      }
     } catch (e) { this.errore = this.messaggio(e, 'Impossibile caricare la coda importazioni.'); }
     finally { this.caricamento = false; }
   }
@@ -134,6 +150,7 @@ export class AttiManualiComponent implements OnInit, OnDestroy {
       await this.caricaCoda();
       const item = this.coda.find(x => x.id === result.importazioneId);
       if (item) await this.apri(item);
+      this.created.emit(result.importazioneId);
       this.successo = result.duplicato ? 'PDF già presente: ripresa la revisione esistente.' : 'PDF acquisito. Puoi compilare subito, senza attendere OCR.';
       this.fileSelezionato = null;
     } catch (e) { this.errore = this.messaggio(e, 'Acquisizione PDF non riuscita.'); }
@@ -227,7 +244,7 @@ export class AttiManualiComponent implements OnInit, OnDestroy {
     if (!this.attivo?.id || this.attivo.stato !== 'DA_REVISIONARE') return;
     try {
       await firstValueFrom(this.http.post(this.base + '/importazioni/' + this.attivo.id + '/ignora', {}));
-      this.successo = 'Importazione ignorata.'; this.revocaPdf(); this.attivo = null; await this.caricaCoda();
+      this.successo = 'Importazione ignorata.'; this.revocaPdf(); this.attivo = null; await this.caricaCoda(); this.completed.emit();
     } catch (e) { this.errore = this.messaggio(e, 'Impossibile ignorare il documento.'); }
   }
   async conferma(): Promise<void> {
@@ -246,6 +263,7 @@ export class AttiManualiComponent implements OnInit, OnDestroy {
       if (avvisi.length) this.successo += ' ' + avvisi.join(' ');
       this.attivo.stato = 'REGISTRATA'; this.attivo.documentoId = result.documentoId || null; this.revocaPdf();
       await this.caricaCoda();
+      this.completed.emit();
     } catch (e) { this.errore = this.messaggio(e, 'Conferma non riuscita.'); }
     finally { this.confermaInCorso = false; }
   }

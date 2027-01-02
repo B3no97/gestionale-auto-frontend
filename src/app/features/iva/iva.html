@@ -8,14 +8,14 @@
     </div>
     <div class="heading-meta">
       <span>{{ regimi.length }} veicoli classificati</span>
-      <span>{{ operazioni.length }} operazioni margine</span>
-      <span>{{ registrazioniAttive.length }} registrazioni IVA attive</span>
-      <span>{{ registrazioni.length - registrazioniAttive.length }} annullate/stornate nello storico</span>
+      <span>{{ operazioniMarginePeriodo.length }} operazioni margine nel periodo</span>
+      <span>{{ registrazioniAttivePeriodo.length }} registrazioni IVA attive</span>
+      <span>{{ registrazioniPeriodo.length - registrazioniAttivePeriodo.length }} annullate/stornate nel periodo</span>
       <span>Build UI {{ versioneFrontend }}</span>
     </div>
   </header>
 
-  <p class="advanced-tools-link"><a routerLink="/admin/fiscale/strumenti-avanzati">Apri strumenti fiscali avanzati →</a></p>
+  <p class="advanced-tools-link"><a routerLink="/admin/fiscale/strumenti-tecnici">Apri strumenti tecnici →</a></p>
 
   <app-fiscale-workspace-nav [activeStep]="sezione === 'registro' || sezione === 'margine' || sezione === 'registrazioni' ? 'registri' : sezione === 'anteprima' || sezione === 'liquidazione' ? 'liquidazione' : sezione === 'f24' ? 'f24' : 'periodo'"></app-fiscale-workspace-nav>
 
@@ -24,6 +24,10 @@
   </div>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
+  <div class="loading" *ngIf="caricamento" role="status" aria-live="polite">
+    <span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span>
+    Caricamento dati fiscali del periodo…
+  </div>
 
   <ng-container *ngIf="sezione === 'periodo'">
     <section class="panel period-overview">
@@ -167,13 +171,14 @@
         </label>
         <div class="form-actions wide">
           <button type="submit" class="primary" [disabled]="!classificazione.autoId || !veicoloForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva classificazione' }}</button>
+          <button type="button" class="secondary" (click)="avviaOperazioneDaVeicolo(classificazione.autoId)" [disabled]="!classificazione.autoId">Avvia operazione margine per questo veicolo</button>
         </div>
       </form>
     </section>
     <section class="panel">
       <div class="section-heading"><div><h2>Veicoli classificati</h2><p>Solo i veicoli validati con trattamento margine possono avere operazioni del margine validate.</p></div></div>
-      <div class="empty" *ngIf="regimi.length === 0">Nessun veicolo classificato.</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="regimi.length">
+      <div class="empty" *ngIf="!caricamento && regimi.length === 0">Nessun veicolo classificato.</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!caricamento && regimi.length">
         <table>
           <thead><tr><th>Veicolo</th><th>Provenienza</th><th>Trattamento</th><th>Metodo</th><th>Verifica</th></tr></thead>
           <tbody><tr *ngFor="let r of regimi">
@@ -245,11 +250,11 @@
     </section>
     <section class="panel">
       <div class="section-heading"><div><h2>Movimenti del margine globale</h2><p>Le operazioni validate sono pronte per il successivo motore di calcolo, ma non producono ancora liquidazioni.</p></div></div>
-      <div class="empty" *ngIf="operazioni.length === 0">Nessuna operazione inserita.</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="operazioni.length">
+      <div class="empty" *ngIf="!caricamento && operazioniMarginePeriodo.length === 0">Nessuna operazione inserita.</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!caricamento && operazioniMarginePeriodo.length">
         <table>
           <thead><tr><th>Protocollo margine</th><th>Data</th><th>Veicolo</th><th>Documento</th><th>Tipo</th><th>Importo lordo</th><th>Aliquota</th><th>Stato</th><th>Azioni</th></tr></thead>
-          <tbody><tr *ngFor="let op of operazioni">
+          <tbody><tr *ngFor="let op of operazioniMarginePeriodo">
             <td>{{ op.numeroProtocollo ? (op.numeroProtocollo + '/' + op.annoProtocollo) : 'Non protocollata' }}</td>
             <td>{{ op.dataOperazione | date:'dd/MM/yyyy' }}</td>
             <td><strong>{{ op.targa }}</strong><small>{{ op.veicolo }}</small></td>
@@ -415,11 +420,11 @@
         </form>
         <p class="warning-text">TD04 richiede importi negativi; TD05 richiede importi positivi. Per TD02/TD03 la bozza resta bloccata alla verifica finché l'acconto non è collegato alla fattura finale.</p>
       </section>
-      <div class="empty" *ngIf="registrazioni.length === 0">Nessuna registrazione IVA generata. Puoi creare una bozza manuale qui sopra o generarla da un documento XML.</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="registrazioni.length">
+      <div class="empty" *ngIf="!caricamento && registrazioniPeriodo.length === 0">Nessuna registrazione IVA generata. Puoi creare una bozza manuale qui sopra o generarla da un documento XML.</div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!caricamento && registrazioniPeriodo.length">
         <table>
           <thead><tr><th>Protocollo</th><th>Documento</th><th>Data</th><th>Direzione</th><th>Stato</th><th>Riepiloghi</th><th>Azioni</th></tr></thead>
-          <tbody><tr *ngFor="let r of registrazioni">
+          <tbody><tr *ngFor="let r of registrazioniPeriodo">
             <td>{{ r.numeroProtocollo ? (r.numeroProtocollo + '/' + r.annoProtocollo) : 'Non protocollata' }}<small>{{ r.registroProtocollo || '—' }}</small></td>
             <td><strong>#{{ r.documentoId }}</strong><small>{{ r.numeroDocumento || 'Numero non indicato' }}</small></td>
             <td>{{ r.dataDocumento | date:'dd/MM/yyyy' }}</td>
@@ -427,6 +432,9 @@
             <td>{{ etichettaStatoRegistrazione(r.stato) }}</td>
             <td><small *ngFor="let riga of r.righe">{{ riga.natura || ((riga.aliquotaIva ?? 0) + '%') }} · {{ etichettaTrattamentoIva(riga.trattamento) }} · {{ formattaEuro(riga.imponibile) }} · IVA {{ formattaEuro(riga.imposta) }}<ng-container *ngIf="r.direzione === 'ACQUISTO'"> · detraibilità {{ riga.percentualeDetraibilita ?? 'da definire' }}%</ng-container></small></td>
             <td>
+              <a class="file-link" *ngIf="r.direzione === 'ACQUISTO' || r.direzione === 'VENDITA'"
+                [routerLink]="['/admin/fiscale/registro-margine']"
+                [queryParams]="{ documentoId: r.documentoId, tipo: r.direzione }">Avvia operazione margine</a>
               <button type="button" class="file-link danger-link" *ngIf="r.stato === 'DA_VERIFICARE'" (click)="azioneRegistrazioneIva(r, 'annulla')" [disabled]="salvataggio">Annulla</button>
               <button type="button" class="file-link danger-link" *ngIf="r.stato === 'VALIDATA'" (click)="azioneRegistrazioneIva(r, 'storna')" [disabled]="salvataggio">Storna</button>
               <small *ngIf="r.stato === 'ANNULLATA' || r.stato === 'STORNATA'">Storico conservato</small>
@@ -656,12 +664,20 @@
             <td>
               <button type="button" class="file-link" *ngIf="l.stato === 'BOZZA'" (click)="confermaLiquidazionePeriodica(l)" [disabled]="salvataggio">Conferma</button>
               <button type="button" class="file-link danger-link" *ngIf="l.stato === 'BOZZA'" (click)="annullaBozzaLiquidazionePeriodica(l)" [disabled]="salvataggio">Annulla</button>
+              <button type="button" class="file-link" *ngIf="l.stato === 'CONFERMATA'" (click)="rettificaLiquidazionePeriodica(l)" [disabled]="salvataggio">Rettifica</button>
+              <button type="button" class="file-link" *ngIf="l.stato === 'CONFERMATA'" (click)="registraDifferimentoLiquidazione(l)" [disabled]="salvataggio">Verifica differimento</button>
               <small *ngIf="l.confermataIl">Confermata il {{ l.confermataIl | date:'dd/MM/yyyy HH:mm' }}</small>
               <small *ngIf="l.motivoAnnullamento">Annullata: {{ l.motivoAnnullamento }}</small>
             </td>
           </tr></tbody>
         </table>
       </div>
+      <p class="feedback error" *ngIf="differimentoErrore" role="alert">{{ differimentoErrore }}</p>
+      <section class="notice" *ngIf="differimentoLiquidazioneSelezionata as differimento">
+        <h3>Esito differimento — {{ differimento.trimestre }}° trimestre {{ differimento.anno }}</h3>
+        <p>Stato: <strong>{{ differimento.stato }}</strong> · importo periodo {{ formattaEuro(differimento.importoPeriodo) }} · riportato {{ formattaEuro(differimento.importoRiportato) }} · aggregato {{ formattaEuro(differimento.importoAggregato) }}.</p>
+        <p>Da versare: {{ formattaEuro(differimento.importoDaVersare) }} · codice {{ differimento.codiceTributo || '—' }} · scadenza {{ differimento.scadenza ? (differimento.scadenza | date:'dd/MM/yyyy') : '—' }}.</p>
+      </section>
     </section>
   </ng-container>
 
@@ -709,7 +725,103 @@
   <ng-container *ngIf="sezione === 'f24'">
     <section class="panel">
       <div class="section-heading">
-        <div><h2>Predisposizione F24 — sola simulazione</h2>
+        <div><h2>F24 dalla liquidazione confermata</h2>
+          <p>La proposta deriva dal prospetto salvato del periodo selezionato, compresi credito riportato, debito e regole di maggiorazione. Non registra un pagamento e non trasmette il modello.</p></div>
+      </div>
+      <div class="report-filters">
+        <div class="period-readonly"><small>Periodo fiscale</small><strong>{{ periodoFiscale.etichetta }}</strong>
+          <span>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</span></div>
+        <label>Liquidazione confermata
+          <select name="liquidazioneF24SelezionataId" [(ngModel)]="liquidazioneF24SelezionataId"
+            (ngModelChange)="propostaF24DaLiquidazione = null; propostaF24DaLiquidazioneErrore = ''">
+            <option [ngValue]="null">Seleziona la liquidazione del periodo</option>
+            <option *ngFor="let l of liquidazioniConfermatePeriodo" [ngValue]="l.id">
+              {{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }} · debito {{ formattaEuro(l.prospetto.importoDaVersare) }} · credito {{ formattaEuro(l.prospetto.creditoDaRiportare) }}
+            </option>
+          </select>
+        </label>
+        <button type="button" class="primary" (click)="generaPropostaF24DaLiquidazione()"
+          [disabled]="!liquidazioneSelezionataF24 || propostaF24DaLiquidazioneInCorso">
+          {{ propostaF24DaLiquidazioneInCorso ? 'Calcolo proposta…' : 'Genera proposta F24' }}
+        </button>
+      </div>
+      <p class="helper" *ngIf="!liquidazioniConfermatePeriodo.length && !liquidazioniInCaricamento">
+        Nessuna liquidazione confermata per il periodo selezionato. Prima completa la revisione e conferma la liquidazione.
+      </p>
+      <p class="feedback error" *ngIf="propostaF24DaLiquidazioneErrore" role="alert">{{ propostaF24DaLiquidazioneErrore }}</p>
+      <div class="summary-grid" *ngIf="propostaF24DaLiquidazione as proposta">
+        <div><small>Codice tributo</small><strong>{{ proposta.codiceTributo }}</strong></div>
+        <div><small>Scadenza proposta</small><strong>{{ proposta.scadenza | date:'dd/MM/yyyy' }}</strong></div>
+        <div><small>Debito netto da liquidazione</small><strong>{{ formattaEuro(proposta.impostaBase) }}</strong></div>
+        <div><small>Maggiorazione / interessi</small><strong>{{ formattaEuro(proposta.interessi) }}</strong></div>
+        <div><small>Acconto 6035 scomputato</small><strong>{{ formattaEuro(proposta.acconto6035Applicato) }}</strong></div>
+        <div><small>Totale F24 proposto</small><strong>{{ formattaEuro(proposta.importoTotale) }}</strong></div>
+      </div>
+      <div class="summary-grid" *ngIf="liquidazioneDellaPropostaF24 as liquidazione">
+        <div><small>Credito precedente</small><strong>{{ formattaEuro(liquidazione.prospetto.creditoPrecedente) }}</strong></div>
+        <div><small>Credito riportato al periodo successivo</small><strong>{{ formattaEuro(liquidazione.prospetto.creditoDaRiportare) }}</strong></div>
+        <div><small>Saldo periodo</small><strong>{{ formattaEuro(liquidazione.prospetto.saldo) }}</strong></div>
+        <div><small>IVA margine</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaMargine) }}</strong></div>
+        <div><small>IVA vendite ordinarie</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaVenditeOrdinarie) }}</strong></div>
+        <div><small>IVA detraibile</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaDetraibile) }}</strong></div>
+      </div>
+      <p class="helper" *ngIf="propostaF24DaLiquidazione">Proposta #{{ propostaF24DaLiquidazione.id }} · Stato: PROPOSTA (non pagata, non inviata). Periodo {{ liquidazioneDellaPropostaF24?.prospetto?.dal | date:'dd/MM/yyyy' }} – {{ liquidazioneDellaPropostaF24?.prospetto?.al | date:'dd/MM/yyyy' }}. Hash di provenienza: {{ propostaF24DaLiquidazione.hashLiquidazione }}. Nessun F24 reale creato.</p>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Riconciliazione annuale documentata</h2>
+        <p>Avvia la riconciliazione dall'anno fiscale. Richiede i valori della dichiarazione, il riferimento e l'hash del documento probatorio; non invia né paga un F24.</p></div></div>
+      <div class="form-grid">
+        <label>Anno fiscale
+          <select name="riconciliazioneAnno" [(ngModel)]="riconciliazioneAnnuale.anno">
+            <option *ngFor="let anno of anniFiscaliDisponibili" [ngValue]="anno">{{ anno }}</option>
+          </select>
+        </label>
+        <label>Saldo da dichiarazione (€)<input type="number" name="ricSaldo" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.saldoDichiarazione"></label>
+        <label>Interessi da dichiarazione (€)<input type="number" name="ricInteressi" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.interessiDichiarazione"></label>
+        <label>Acconto dichiarato (€)<input type="number" name="ricAcconto" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.accontoDichiarato"></label>
+        <label>Versamenti periodici dichiarati (€)<input type="number" name="ricVersamenti" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.versamentiPeriodiciDichiarati"></label>
+        <label>Riferimento dichiarazione<input name="ricRiferimento" maxlength="500" [(ngModel)]="riconciliazioneAnnuale.riferimentoDichiarazione" placeholder="Protocollo / nome documento"></label>
+        <label>Hash SHA-256 dichiarazione<input name="ricHash" minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}" [(ngModel)]="riconciliazioneAnnuale.hashDichiarazione"></label>
+        <label class="wide">Motivo della riconciliazione<textarea name="ricMotivo" maxlength="1000" [(ngModel)]="riconciliazioneAnnuale.motivo"></textarea></label>
+        <div class="form-actions wide"><button type="button" class="primary" (click)="confermaRiconciliazioneAnnuale()" [disabled]="riconciliazioneAnnualeInCorso">
+          {{ riconciliazioneAnnualeInCorso ? 'Salvataggio…' : 'Conferma riconciliazione annuale' }}</button></div>
+      </div>
+      <p class="feedback error" *ngIf="riconciliazioneAnnualeErrore" role="alert">{{ riconciliazioneAnnualeErrore }}</p>
+      <div class="notice" *ngIf="riconciliazioneAnnualeRisultato as riconciliazione">
+        Riconciliazione {{ riconciliazione.anno }} · {{ riconciliazione.stato }} · saldo dichiarato {{ formattaEuro(riconciliazione.saldoDichiarazione) }} · acconto F24 riconciliato {{ formattaEuro(riconciliazione.accontoF24Riconciliato) }} · versamenti periodici {{ formattaEuro(riconciliazione.versamentiPeriodiciF24Riconciliati) }}.
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Proposta acconto IVA 6035</h2>
+        <p>Seleziona l'anno e documenta il metodo e la base di calcolo. La proposta non equivale a pagamento.</p></div></div>
+      <div class="form-grid">
+        <label>Anno di riferimento
+          <select name="accontoAnno" [(ngModel)]="accontoAnnuale.annoRiferimento">
+            <option *ngFor="let anno of anniFiscaliDisponibili" [ngValue]="anno">{{ anno }}</option>
+          </select>
+        </label>
+        <label>Metodo di calcolo
+          <select name="accontoMetodo" [(ngModel)]="accontoAnnuale.metodoCalcolo">
+            <option value="STORICO">Storico</option><option value="PREVISIONALE">Previsionale</option><option value="ANALITICO">Analitico</option>
+          </select>
+        </label>
+        <label>Base di calcolo (€)<input type="number" name="accontoBase" min="0" step="0.01" [(ngModel)]="accontoAnnuale.baseCalcolo"></label>
+        <label>Riferimento della prova<input name="accontoRiferimento" maxlength="500" [(ngModel)]="accontoAnnuale.riferimentoProva"></label>
+        <label class="wide">Hash SHA-256 della prova<input name="accontoHash" minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}" [(ngModel)]="accontoAnnuale.hashProva"></label>
+        <div class="form-actions wide"><button type="button" class="primary" (click)="generaPropostaAccontoAnnuale()" [disabled]="accontoAnnualeInCorso">
+          {{ accontoAnnualeInCorso ? 'Calcolo…' : 'Genera proposta 6035' }}</button></div>
+      </div>
+      <p class="feedback error" *ngIf="accontoAnnualeErrore" role="alert">{{ accontoAnnualeErrore }}</p>
+      <div class="summary-grid" *ngIf="accontoAnnualeRisultato as acconto">
+        <div><small>Codice tributo</small><strong>{{ acconto.codiceTributo }}</strong></div>
+        <div><small>Scadenza</small><strong>{{ acconto.scadenza | date:'dd/MM/yyyy' }}</strong></div>
+        <div><small>Base di calcolo</small><strong>{{ formattaEuro(acconto.baseCalcolo) }}</strong></div>
+        <div><small>Importo proposto</small><strong>{{ formattaEuro(acconto.importoProposto) }}</strong></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Scenario manuale non collegato a liquidazione — sola analisi</h2><p>Non genera una proposta fiscale né un modello F24. Il flusso ordinario parte dalla liquidazione confermata nel periodo selezionato.</p>
           <p>VECTO propone codice e scadenza a partire dall’anteprima IVA. Non crea movimenti F24, non valida versamenti e non trasmette modelli.</p></div>
       </div>
       <div class="notice warning">

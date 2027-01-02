@@ -8,6 +8,8 @@ import { environment } from '../../../environments/environment';
 import { IvaAvanzataService } from '../iva/iva-avanzata.service';
 import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
+import { DecisioneIvaCondivisaComponent, validaDecisioneIvaCondivisa } from '../../shared/decisione-iva-condivisa/decisione-iva-condivisa';
+import { DecisioneIvaBozzaService } from '../../shared/decisione-iva-condivisa/decisione-iva-bozza.service';
 
 export type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
 
@@ -272,7 +274,7 @@ export function anomaliePercorsoIva(anomalie: any[] = []): any[] {
 @Component({
   selector: 'app-iva-revisione',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, FiscaleWorkspaceNavComponent],
+  imports: [CommonModule, FormsModule, RouterModule, FiscaleWorkspaceNavComponent, DecisioneIvaCondivisaComponent],
   templateUrl: './iva-revisione.html',
   styleUrl: './iva-revisione.scss'
 })
@@ -280,6 +282,7 @@ export class IvaRevisioneComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly ivaAvanzata = inject(IvaAvanzataService);
+  private readonly decisioneIvaBozza = inject(DecisioneIvaBozzaService);
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   private inizializzato = false;
@@ -990,6 +993,40 @@ export class IvaRevisioneComponent implements OnInit {
     if (row.classificazione === 'SPESA_INDETRAIBILE') return 'NON_DETRAIBILE';
     return 'DA_VERIFICARE';
   }
+  get direzioneCondivisa(): 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' {
+    return this.direzione === 'ACQUISTO' || this.direzione === 'VENDITA' ? this.direzione : 'DA_VERIFICARE';
+  }
+
+  classificazioneCondivisa(row: EditableRow): string {
+    return row.classificazione || 'DA_VERIFICARE';
+  }
+
+  applicaClassificazioneCondivisa(row: EditableRow, classificazione: string): void {
+    if (classificazione === 'SPESA_DETRAIBILE') return this.impostaDecisioneSemplice(row, 'ORDINARIO_DETRAIBILE');
+    if (classificazione === 'SPESA_INDETRAIBILE') return this.impostaDecisioneSemplice(row, 'NON_DETRAIBILE');
+    if (classificazione === 'DA_VERIFICARE') return this.impostaDecisioneSemplice(row, 'DA_VERIFICARE');
+    if (classificazione === 'SPESA_PARZIALE') {
+      row.classificazione = classificazione; row.trattamento = 'ORDINARIO';
+      row.ammessaAlMargine = false; row.veicoloId = '';
+      return;
+    }
+    if (classificazione === 'VENDITA_ORDINARIA') {
+      row.classificazione = classificazione; row.trattamento = 'ORDINARIO';
+      row.percentualeDetraibilita = null; row.ammessaAlMargine = false; row.veicoloId = '';
+      return;
+    }
+    if (['REVERSE_CHARGE', 'ESENTE', 'NON_IMPONIBILE', 'FUORI_CAMPO'].includes(classificazione)) {
+      row.classificazione = classificazione; row.trattamento = classificazione as Treatment;
+      row.percentualeDetraibilita = null; row.ammessaAlMargine = false; row.veicoloId = '';
+      return;
+    }
+    if (classificazione.includes('MARGINE')) {
+      row.classificazione = classificazione; row.trattamento = 'REGIME_MARGINE';
+      row.percentualeDetraibilita = 0; row.ammessaAlMargine = row.naturaXml?.toUpperCase() !== 'N5';
+      if (!row.veicoloId && this.attivo?.veicoloMarginePrevalidatoId) row.veicoloId = this.attivo.veicoloMarginePrevalidatoId;
+    }
+  }
+
   impostaDecisioneSemplice(row: EditableRow, decisione: string): void {
     if (decisione === 'ORDINARIO_DETRAIBILE') {
       row.classificazione = this.direzione === 'VENDITA' ? 'VENDITA_ORDINARIA' : 'SPESA_DETRAIBILE';
@@ -999,7 +1036,7 @@ export class IvaRevisioneComponent implements OnInit {
     } else if (decisione === 'MARGINE') {
       row.classificazione = this.direzione === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'ACQUISTO_VEICOLO_MARGINE';
       row.trattamento = 'REGIME_MARGINE'; row.percentualeDetraibilita = 0;
-      row.ammessaAlMargine = true;
+      row.ammessaAlMargine = row.naturaXml?.toUpperCase() !== 'N5';
       if (!row.veicoloId && this.attivo?.veicoloMarginePrevalidatoId) row.veicoloId = this.attivo.veicoloMarginePrevalidatoId;
     } else if (decisione === 'NON_DETRAIBILE') {
       row.classificazione = 'SPESA_INDETRAIBILE'; row.trattamento = 'ORDINARIO';
@@ -1018,7 +1055,7 @@ export class IvaRevisioneComponent implements OnInit {
         impostaConfermata: r.impostaConfermata, percentualeDetraibilita: r.percentualeDetraibilita,
         aliquotaMargine: r.aliquotaMargine, tipoSpesa: r.tipoSpesa,
         ammessaAlMargine: r.ammessaAlMargine, veicoloId: r.veicoloId })) };
-    localStorage.setItem('vecto-iva-draft-' + this.attivo.documentoId, JSON.stringify(draft));
+    this.decisioneIvaBozza.salva('documento:' + this.attivo.documentoId, draft);
     this.successo = 'Bozza salvata su questo dispositivo.';
   }
 
@@ -1067,15 +1104,33 @@ export class IvaRevisioneComponent implements OnInit {
     this.correggiImporti = false;
     this.mostraSoloDocumento = false;
     try {
-      const saved = JSON.parse(localStorage.getItem('vecto-iva-draft-' + doc.documentoId) || 'null');
-      if (saved && saved.documentoId === doc.documentoId && Array.isArray(saved.righe)) {
+      const saved = this.decisioneIvaBozza.carica<any>('documento:' + doc.documentoId);
+      if (saved && saved.documentoId === doc.documentoId) {
         this.direzione = saved.direzione || this.direzione;
         this.motivo = saved.motivo || '';
         this.dataRicezione = saved.dataRicezione || this.dataRicezione;
         this.dataCompetenzaDetrazione = saved.dataCompetenzaDetrazione || this.dataCompetenzaDetrazione;
-        for (const draftRow of saved.righe) {
-          const row = this.righe.find(r => r.numeroRiga === draftRow.numeroRiga);
-          if (row) Object.assign(row, draftRow);
+        if (saved.n5) {
+          this.veicoloIdN5 = saved.n5.veicoloId || '';
+          this.aliquotaMargineN5 = saved.n5.aliquotaMargine ?? this.aliquotaMargineN5;
+          this.motivoN5 = saved.n5.motivo || '';
+          this.tipologiaCedenteN5 = saved.n5.tipologiaCedente || this.tipologiaCedenteN5;
+          this.provenienzaVerificataN5 = !!saved.n5.provenienzaVerificata;
+          this.mancataDetrazioneDocumentataN5 = !!saved.n5.mancataDetrazioneDocumentata;
+          this.riferimentoProvaN5 = saved.n5.riferimentoProva || '';
+        }
+        if (Array.isArray(saved.righe)) {
+          for (const draftRow of saved.righe) {
+            const row = this.righe.find(r => r.numeroRiga === draftRow.numeroRiga);
+            if (row) Object.assign(row, draftRow);
+          }
+        } else if (Array.isArray(saved.classificazioni)) {
+          this.righe.forEach((row, index) => {
+            const decisione = saved.classificazioni[index];
+            if (decisione) this.applicaClassificazioneCondivisa(row, decisione);
+            if (Array.isArray(saved.percentuali) && saved.percentuali[index] != null)
+              row.percentualeDetraibilita = saved.percentuali[index];
+          });
         }
       }
     } catch { /* Bozza locale non leggibile: si usa il contenuto XML corrente. */ }
@@ -1243,6 +1298,12 @@ export class IvaRevisioneComponent implements OnInit {
       this.errore = 'Per il registro margine devi confermare esplicitamente l’ammissibilità documentale del veicolo e della provenienza.';
       return;
     }
+    const validazioneCondivisa = validaDecisioneIvaCondivisa(
+      this.righe.map(r => ({ naturaXml: r.naturaXml, classificazione: r.classificazione,
+        percentualeDetraibilita: r.percentualeDetraibilita })),
+      this.direzione === 'ACQUISTO' || this.direzione === 'VENDITA' ? this.direzione : 'DA_VERIFICARE', this.motivo
+    );
+    if (validazioneCondivisa) { this.errore = validazioneCondivisa; return; }
     if (this.righe.some(r => !r.classificazione.includes('MARGINE') && r.ammessaAlMargine)) {
       this.errore = 'Un bene dichiarato ammissibile al margine non può essere trattato come ordinario per scelta libera su singola cessione nel metodo globale.';
       return;
@@ -1263,7 +1324,7 @@ export class IvaRevisioneComponent implements OnInit {
         }))
       };
       await firstValueFrom(this.ivaAvanzata.confermaSingola(this.attivo.documentoId, body));
-      localStorage.removeItem('vecto-iva-draft-' + documentoCorrenteId);
+      this.decisioneIvaBozza.elimina('documento:' + documentoCorrenteId);
       this.successo = 'Fattura confermata.';
       this.modaleAperta = false; this.attivo = null;
       await this.carica();

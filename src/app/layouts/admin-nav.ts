@@ -20,9 +20,9 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
     { label: 'F24', icon: 'wallet', path: '/admin/fiscale/f24' },
   ]},
   { title: 'Strumenti tecnici', items: [
-    { label: 'Manutenzione coda e audit', icon: 'setting', path: '/admin/amministrazione/documenti?strumenti=coda' },
-    { label: 'Reset documenti', icon: 'setting', path: '/admin/amministrazione/strumenti-avanzati/reset-documenti' },
-    { label: 'Configurazioni IVA', icon: 'setting', path: '/admin/fiscale/strumenti-avanzati' },
+    { label: 'Manutenzione coda e audit', icon: 'setting', path: '/admin/fiscale/strumenti-tecnici/coda' },
+    { label: 'Reset documenti', icon: 'setting', path: '/admin/fiscale/strumenti-tecnici/reset-documenti' },
+    { label: 'Configurazioni e audit IVA', icon: 'setting', path: '/admin/fiscale/strumenti-tecnici' },
   ]},
   { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
   { title: 'Riferimenti', items: [{ label: 'Glossario', icon: 'book', path: '/admin/glossario' }] },

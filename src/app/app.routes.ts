@@ -82,9 +82,14 @@ export const routes: Routes = [
             loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
           },
           {
-            path: 'strumenti-avanzati/reset-documenti',
-            canActivate: [resetAdminGuard],
-            loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
+            path: 'strumenti-avanzati',
+            children: [
+              {
+                path: 'reset-documenti',
+                redirectTo: '/admin/fiscale/strumenti-tecnici/reset-documenti',
+                pathMatch: 'full'
+              }
+            ]
           },
           {
             path: 'anagrafiche',
@@ -98,8 +103,29 @@ export const routes: Routes = [
         children: [
           { path: '', redirectTo: 'periodo', pathMatch: 'full' },
           {
+            path: 'strumenti-tecnici',
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () => import('./features/iva/strumenti-avanzati').then(m => m.IvaStrumentiAvanzatiComponent)
+              },
+              {
+                path: 'coda',
+                data: { sezione: 'documenti', strumentiCoda: true },
+                loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+              },
+              {
+                path: 'reset-documenti',
+                canActivate: [resetAdminGuard],
+                loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
+              }
+            ]
+          },
+          {
             path: 'strumenti-avanzati',
-            loadComponent: () => import('./features/iva/strumenti-avanzati').then(m => m.IvaStrumentiAvanzatiComponent)
+            redirectTo: 'strumenti-tecnici',
+            pathMatch: 'full'
           },
           {
             path: 'da-classificare',
