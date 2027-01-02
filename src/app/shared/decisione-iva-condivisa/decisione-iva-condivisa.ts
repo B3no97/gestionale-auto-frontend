@@ -2,6 +2,28 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+export interface RigaDecisioneIvaCondivisa {
+  naturaXml?: string | null;
+  classificazione: string;
+  percentualeDetraibilita?: number | null;
+}
+
+export function validaDecisioneIvaCondivisa(
+  righe: RigaDecisioneIvaCondivisa[], direzione: 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE', motivo: string
+): string | null {
+  if (!righe?.length) return 'Il documento non contiene riepiloghi IVA da classificare.';
+  if (direzione === 'DA_VERIFICARE') return 'Seleziona la direzione IVA prima della conferma.';
+  if (righe.some(r => !r.classificazione || r.classificazione === 'DA_VERIFICARE'))
+    return 'Classifica ogni riepilogo IVA prima della conferma.';
+  if (righe.some(r => r.naturaXml?.toUpperCase() !== 'N5') && !motivo.trim())
+    return 'Indica la motivazione della scelta IVA per le righe diverse da N5.';
+  if (righe.some(r => r.classificazione === 'SPESA_PARZIALE'
+      && (r.percentualeDetraibilita == null || !Number.isFinite(r.percentualeDetraibilita)
+        || r.percentualeDetraibilita < 0 || r.percentualeDetraibilita > 100)))
+    return 'Indica per ogni spesa parzialmente detraibile una percentuale compresa tra 0 e 100.';
+  return null;
+}
+
 export type ClassificazioneIvaCondivisa =
   | 'DA_VERIFICARE' | 'SPESA_DETRAIBILE' | 'SPESA_INDETRAIBILE' | 'SPESA_PARZIALE'
   | 'VENDITA_ORDINARIA' | 'REVERSE_CHARGE' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO'
