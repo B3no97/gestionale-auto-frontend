@@ -276,7 +276,7 @@
               {{ salvataggio ? 'Conferma…' : 'Conferma fattura e passa alla successiva' }}
             </button>
             <button class="secondary" type="button" (click)="confermaSoloDocumento()" [disabled]="salvataggio || bozzaFatturaLoading || bozzaFatturaSaving">Conferma solo documento, IVA da verificare</button>
-            <button class="secondary" type="button" (click)="passaAllaProssimaImportazione()">Ignora e passa alla successiva</button>
+            <button class="secondary" type="button" (click)="passaAllaProssimaImportazione()">Salta</button>
           </div>
         </form>
       </ng-container>
