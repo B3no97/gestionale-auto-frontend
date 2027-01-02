@@ -3,7 +3,7 @@ import { of } from 'rxjs';
 import { IvaAvanzataService } from './iva-avanzata.service';
 import { IvaStrumentiAvanzatiComponent } from './strumenti-avanzati';
 
-describe('Strumenti fiscali avanzati', () => {
+describe('Strumenti tecnici', () => {
   it('mostra stato e voci batch, prove pagamento e report orfani senza azioni distruttive', async () => {
     const api = jasmine.createSpyObj<IvaAvanzataService>('IvaAvanzataService', [
       'importaZipBatch', 'zipBatch', 'zipBatchVoci', 'provePagamento', 'scansioneOrfani', 'reportScansioniOrfani',
