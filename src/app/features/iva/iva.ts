@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, effect, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -583,7 +583,25 @@ export class IvaComponent implements OnInit {
     }] as RigaIvaManuale[]
   };
 
+  avviaOperazioneDaVeicolo(veicoloId: number | null): void {
+    if (!veicoloId) return;
+    void this.router.navigate(['/admin/fiscale/registro-margine'], { queryParams: { veicoloId } });
+  }
+
   ngOnInit(): void {
+    this.route.data.subscribe(data => {
+      const routeSection = data['sezione'];
+      if (typeof routeSection === 'string') this.sezione = routeSection as typeof this.sezione;
+    });
+    this.route.queryParamMap.subscribe(params => {
+      const veicoloId = Number(params.get('veicoloId'));
+      const documentoId = Number(params.get('documentoId'));
+      const tipo = params.get('tipo');
+      this.nuovaOperazione.autoId = veicoloId > 0 ? veicoloId : null;
+      this.nuovaOperazione.documentoId = documentoId > 0 ? documentoId : null;
+      if (tipo === 'ACQUISTO' || tipo === 'VENDITA') this.nuovaOperazione.tipo = tipo;
+      if (veicoloId > 0 || documentoId > 0) this.sezione = 'margine';
+    });
     this.inizializzato = true;
     const sezione = this.route?.snapshot.data['sezione'];
     const sezioni: string[] = ['periodo', 'configurazione', 'veicoli', 'margine', 'registrazioni', 'registro', 'anteprima', 'liquidazione', 'f24'];
