@@ -1507,6 +1507,11 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
   }
 
+  get direzioneIvaCondivisa(): 'ACQUISTO' | 'VENDITA' | 'DA_VERIFICARE' {
+    return this.direzioneDocumento === 'ACQUISTO' || this.direzioneDocumento === 'VENDITA'
+      ? this.direzioneDocumento : 'DA_VERIFICARE';
+  }
+
   aggiornaClassificazioneIva(index: number, classificazione: string): void {
     this.decisioneIvaClassificazioni[index] = classificazione;
     if (classificazione !== 'SPESA_PARZIALE') this.decisioneIvaPercentuali[index] = null;
@@ -1552,7 +1557,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.anteprimaImportazione.riepiloghiIva.map((r, i) => ({
         naturaXml: String(r['natura'] || ''), classificazione: this.decisioneIvaClassificazioni[i],
         percentualeDetraibilita: this.decisioneIvaPercentuali[i]
-      })), this.direzioneDocumento, this.decisioneIvaMotivo
+      })), this.direzioneIvaCondivisa, this.decisioneIvaMotivo
     );
     if (validazioneCondivisa) { this.errore = validazioneCondivisa; return; }
     if (!['ACQUISTO', 'VENDITA'].includes(this.direzioneDocumento)) {
