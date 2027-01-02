@@ -1263,7 +1263,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.n5EsitoProposta = result;
       if (!result.id) {
         this.n5VeicoloSelezionato = null; this.n5VeicoloId = '';
-        this.n5ErroreVeicolo = [result.codiceErrore, result.messaggio].filter(Boolean).join(' — ');
+        this.n5ErroreVeicolo = this.dettaglioErroreVeicolo({ error: result }, result.codiceErrore || 'VEICOLO_NON_DETERMINABILE');
       }
     } catch (error: any) {
       this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'PROPOSTA_VEICOLO_NON_DISPONIBILE');
