@@ -508,7 +508,10 @@
             <ng-container *ngFor="let d of documentiPaginati">
             <tr>
 
-              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button></td>
+              <td><strong>{{ nomeTipo(d.tipo) }}</strong><small>{{ d.numeroDocumento || 'Numero non indicato' }} · {{ d.stato === 'BOZZA' ? 'Bozza' : d.stato === 'REGISTRATO' ? 'Registrato' : 'Archiviato' }}</small><button type="button" class="file-link" (click)="apriDettaglioDocumento(d)">Apri scheda</button>
+                <a class="file-link" *ngIf="direzionePerDocumento(d) === 'ACQUISTO' || direzionePerDocumento(d) === 'VENDITA'"
+                  [routerLink]="['/admin/fiscale/registro-margine']"
+                  [queryParams]="{ documentoId: d.id, tipo: direzionePerDocumento(d) }">Avvia operazione margine</a></td>
               <td>{{ d.anagrafica?.denominazione || '—' }}</td>
               <td>{{ d.dataDocumento | date:'dd/MM/yyyy' }}</td>
               <td>{{ formattaEuro(d.totale) }}</td>
