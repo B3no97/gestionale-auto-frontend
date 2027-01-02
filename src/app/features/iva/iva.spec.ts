@@ -291,3 +291,21 @@ describe('liquidazioni guidate per periodo F24', () => {
     expect(component.liquidazioneSelezionataF24).toBeNull();
   });
 });
+
+
+describe('registri IVA con periodo esplicito', () => {
+  it('filtra registrazioni e movimenti margine sul trimestre selezionato', () => {
+    const component = Object.create(IvaComponent.prototype) as IvaComponent;
+    (component as any).periodoFiscale = { intervallo: () => ({ dal: '2026-07-01', al: '2026-09-30' }) };
+    component.registrazioni = [
+      { id: 1, dataDocumento: '2026-08-01', stato: 'VALIDATA' },
+      { id: 2, dataDocumento: '2026-10-01', stato: 'VALIDATA' }
+    ] as any;
+    component.operazioni = [
+      { id: 1, dataOperazione: '2026-07-15' },
+      { id: 2, dataOperazione: '2026-10-02' }
+    ] as any;
+    expect(component.registrazioniPeriodo.map(x => x.id)).toEqual([1]);
+    expect(component.operazioniMarginePeriodo.map(x => x.id)).toEqual([1]);
+  });
+});
