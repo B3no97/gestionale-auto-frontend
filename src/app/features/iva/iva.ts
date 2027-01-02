@@ -10,6 +10,13 @@ import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 import { propostaF24Trimestrale, propostaAccontoIva as calcolaPropostaAccontoIva, RegimeVersamentoTrimestrale, PropostaF24Iva } from './iva-f24-proposta';
+export function messaggioErroreIva(error: any): string | null {
+  const value = [error?.error?.message, error?.error?.detail, error?.error?.title,
+    error?.error?.reason, error?.error?.error]
+    .find(item => typeof item === 'string' && item.trim().length > 0);
+  return value ? String(value).trim() : null;
+}
+
 
 type MetodoMargine = 'DA_VERIFICARE' | 'GLOBALE' | 'ANALITICO' | 'NON_APPLICABILE';
 type ProvenienzaAcquisto = 'DA_VERIFICARE' | 'PRIVATO' | 'REGIME_MARGINE' | 'FRANCHIGIA_UE' | 'IVA_NON_DETRATTA' | 'ESENTE_ART_10_27_QUINQUIES' | 'ACQUISTO_IVA_DETRAIBILE' | 'IVA_ORDINARIA' | 'INTRACOMUNITARIO' | 'EXTRA_UE' | 'ALTRO';
@@ -883,7 +890,7 @@ export class IvaComponent implements OnInit {
       if (generazione === this.liquidazioniGenerazione) this.liquidazioniPeriodiche = risultato;
     } catch (error: any) {
       if (generazione === this.liquidazioniGenerazione) {
-        this.liquidazioniErrore = error?.error?.message || 'Storico liquidazioni non disponibile: riprovare.';
+        this.liquidazioniErrore = messaggioErroreIva(error) || 'Storico liquidazioni non disponibile: riprovare.';
       }
     } finally {
       if (generazione === this.liquidazioniGenerazione) this.liquidazioniInCaricamento = false;
@@ -911,7 +918,7 @@ export class IvaComponent implements OnInit {
       this.creditoIvaPrecedente = null;
       this.mostraSuccesso('Bozza di liquidazione IVA salvata. Verifica i dati prima della conferma.');
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Non è stato possibile creare la bozza di liquidazione IVA.';
+      this.errore = messaggioErroreIva(error) || 'Non è stato possibile creare la bozza di liquidazione IVA.';
     } finally {
       this.salvataggio = false;
     }

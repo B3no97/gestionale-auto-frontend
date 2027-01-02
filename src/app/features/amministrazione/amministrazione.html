@@ -369,7 +369,7 @@
       </div>
       <form class="form-grid" #documentoForm="ngForm" (ngSubmit)="salvaDocumento()">
         <label>Tipologia
-          <select name="tipo" [(ngModel)]="nuovoDocumento.tipo" required>
+          <select name="tipo" [(ngModel)]="nuovoDocumentoManuale.tipo" required>
             <option value="FATTURA_ACQUISTO">Fattura di acquisto</option>
             <option value="FATTURA_VENDITA">Fattura di vendita</option>
             <option value="NOTA_CREDITO">Nota di credito</option>
@@ -382,31 +382,31 @@
           </select>
         </label>
         <label>Numero documento
-          <input name="numeroDocumento" [(ngModel)]="nuovoDocumento.numeroDocumento" maxlength="80" placeholder="Es. 12/2026">
+          <input name="numeroDocumento" [(ngModel)]="nuovoDocumentoManuale.numeroDocumento" maxlength="80" placeholder="Es. 12/2026">
         </label>
         <label>Data documento
-          <input type="date" name="dataDocumento" [(ngModel)]="nuovoDocumento.dataDocumento" required>
+          <input type="date" name="dataDocumento" [(ngModel)]="nuovoDocumentoManuale.dataDocumento" required>
         </label>
         <label>Scadenza pagamento
-          <input type="date" name="dataScadenza" [(ngModel)]="nuovoDocumento.dataScadenza">
+          <input type="date" name="dataScadenza" [(ngModel)]="nuovoDocumentoManuale.dataScadenza">
         </label>
         <label>Controparte
-          <select name="anagraficaId" [(ngModel)]="nuovoDocumento.anagraficaId">
+          <select name="anagraficaId" [(ngModel)]="nuovoDocumentoManuale.anagraficaId">
             <option [ngValue]="null">Non specificata</option>
             <option *ngFor="let a of anagrafiche" [ngValue]="a.id">{{ a.denominazione }}</option>
           </select>
         </label>
         <label>Imponibile (€)
-          <input type="number" name="imponibile" [(ngModel)]="nuovoDocumento.imponibile" min="0" step="0.01">
+          <input type="number" name="imponibile" [(ngModel)]="nuovoDocumentoManuale.imponibile" min="0" step="0.01">
         </label>
         <label>Imposta (€)
-          <input type="number" name="imposta" [(ngModel)]="nuovoDocumento.imposta" min="0" step="0.01">
+          <input type="number" name="imposta" [(ngModel)]="nuovoDocumentoManuale.imposta" min="0" step="0.01">
         </label>
         <label>Totale documento (€)
-          <input type="number" name="totale" [(ngModel)]="nuovoDocumento.totale" step="0.01">
+          <input type="number" name="totale" [(ngModel)]="nuovoDocumentoManuale.totale" step="0.01">
         </label>
         <label class="wide">Descrizione / causale
-          <textarea name="descrizione" [(ngModel)]="nuovoDocumento.descrizione" rows="2" maxlength="4000"></textarea>
+          <textarea name="descrizione" [(ngModel)]="nuovoDocumentoManuale.descrizione" rows="2" maxlength="4000"></textarea>
         </label>
         <div class="form-actions wide">
           <button class="primary" type="submit" [disabled]="!documentoForm.valid || salvataggio">{{ salvataggio ? 'Salvataggio…' : 'Salva documento' }}</button>
