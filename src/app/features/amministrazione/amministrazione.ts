@@ -7,6 +7,7 @@ import { ActivatedRoute, RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { DecisioneIvaCondivisaComponent, validaDecisioneIvaCondivisa } from '../../shared/decisione-iva-condivisa/decisione-iva-condivisa';
+import { DecisioneIvaBozzaService } from '../../shared/decisione-iva-condivisa/decisione-iva-bozza.service';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
 import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
@@ -229,6 +230,7 @@ interface EventoRegistrazioneIva {
 export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   private readonly http = inject(HttpClient);
   private readonly actionDialog = inject(ActionDialogService);
+  private readonly decisioneIvaBozza = inject(DecisioneIvaBozzaService);
   private readonly route = inject(ActivatedRoute, { optional: true });
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   private readonly baseUrl = `${environment.apiUrl}/amministrazione`;
@@ -1271,9 +1273,50 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.n5RicercaTarga = preview.veicolo?.['targa'] || '';
     this.n5VeicoliTrovati = []; this.n5VeicoloSelezionato = null; this.n5EsitoProposta = null; this.n5ErroreVeicolo = '';
     if (elemento.id) {
+      this.caricaDecisioneIvaBozzaLocale(elemento.id);
       void this.caricaBozzaFattura(elemento.id);
       void this.caricaPropostaVeicoloN5(elemento.id);
     }
+  }
+
+  private chiaveBozzaDecisioneIva(): string {
+    return this.importazioneIdAttiva ? 'importazione:' + this.importazioneIdAttiva : '';
+  }
+
+  private salvaDecisioneIvaBozzaLocale(): void {
+    const chiave = this.chiaveBozzaDecisioneIva();
+    if (!chiave) return;
+    this.decisioneIvaBozza.salva(chiave, {
+      classificazioni: this.decisioneIvaClassificazioni,
+      percentuali: this.decisioneIvaPercentuali,
+      motivo: this.decisioneIvaMotivo,
+      dataRicezione: this.dataRicezione,
+      dataCompetenzaDetrazione: this.dataCompetenzaDetrazione,
+      n5: { veicoloId: this.n5VeicoloId, aliquotaMargine: this.n5AliquotaMargine,
+        motivo: this.n5Motivo, tipologiaCedente: this.n5TipologiaCedente,
+        provenienzaVerificata: this.n5ProvenienzaVerificata,
+        mancataDetrazioneDocumentata: this.n5MancataDetrazioneDocumentata,
+        riferimentoProva: this.n5RiferimentoProva }
+    });
+  }
+
+  private caricaDecisioneIvaBozzaLocale(id: number): void {
+    const draft = this.decisioneIvaBozza.carica<any>('importazione:' + id);
+    if (!draft) return;
+    if (Array.isArray(draft.classificazioni) && draft.classificazioni.length === this.decisioneIvaClassificazioni.length)
+      this.decisioneIvaClassificazioni = [...draft.classificazioni];
+    if (Array.isArray(draft.percentuali) && draft.percentuali.length === this.decisioneIvaPercentuali.length)
+      this.decisioneIvaPercentuali = [...draft.percentuali];
+    this.decisioneIvaMotivo = draft.motivo || '';
+    this.dataRicezione = draft.dataRicezione || '';
+    this.dataCompetenzaDetrazione = draft.dataCompetenzaDetrazione || '';
+    if (draft.n5) Object.assign(this, {
+      n5VeicoloId: draft.n5.veicoloId || '', n5AliquotaMargine: draft.n5.aliquotaMargine ?? 22,
+      n5Motivo: draft.n5.motivo || '', n5TipologiaCedente: draft.n5.tipologiaCedente || 'PRIVATO',
+      n5ProvenienzaVerificata: !!draft.n5.provenienzaVerificata,
+      n5MancataDetrazioneDocumentata: !!draft.n5.mancataDetrazioneDocumentata,
+      n5RiferimentoProva: draft.n5.riferimentoProva || ''
+    });
   }
 
   async caricaPropostaVeicoloN5(id: number): Promise<void> {
@@ -1365,6 +1408,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         }));
       this.bozzaFatturaVersione = response.versione;
       this.bozzaFatturaDirty = false;
+      this.salvaDecisioneIvaBozzaLocale();
       this.mostraSuccesso('Bozza fattura salvata.');
       return true;
     } catch (error: any) {
@@ -1467,6 +1511,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.decisioneIvaClassificazioni[index] = classificazione;
     if (classificazione !== 'SPESA_PARZIALE') this.decisioneIvaPercentuali[index] = null;
     this.bozzaFatturaDirty = true;
+    this.salvaDecisioneIvaBozzaLocale();
   }
 
   async confermaImportazione(): Promise<void> {
@@ -1585,7 +1630,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           mancataDetrazioneDocumentata: this.n5MancataDetrazioneDocumentata, riferimentoProva: this.n5RiferimentoProva
         } : null
       }));
-      await this.completaImportazioneConfermata();
+      await this.completaImportazioneConfermata(true);
       this.mostraSuccesso('Fattura e decisione IVA confermate insieme. Nessuna registrazione contabile automatica.');
     } catch (error: any) {
       this.errore = messaggioErroreBackend(error) || 'Conferma unificata non riuscita: documento e IVA non sono stati confermati.';
@@ -1606,7 +1651,9 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     } finally { this.salvataggio = false; }
   }
 
-  private async completaImportazioneConfermata(): Promise<void> {
+  private async completaImportazioneConfermata(confermaIva = false): Promise<void> {
+    const importazioneConfermata = this.importazioneIdAttiva;
+    if (confermaIva && importazioneConfermata) this.decisioneIvaBozza.elimina('importazione:' + importazioneConfermata);
     this.periodoFiscale.notificaModificaDati();
     const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
     if (corrente) corrente.stato = 'COMPLETATO';
