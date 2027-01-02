@@ -709,6 +709,42 @@
   <ng-container *ngIf="sezione === 'f24'">
     <section class="panel">
       <div class="section-heading">
+        <div><h2>F24 dalla liquidazione confermata</h2>
+          <p>La proposta deriva dal prospetto salvato del periodo selezionato, compresi credito riportato, debito e regole di maggiorazione. Non registra un pagamento e non trasmette il modello.</p></div>
+      </div>
+      <div class="report-filters">
+        <div class="period-readonly"><small>Periodo fiscale</small><strong>{{ periodoFiscale.etichetta }}</strong>
+          <span>{{ periodoFiscale.intervallo().dal | date:'dd/MM/yyyy' }} – {{ periodoFiscale.intervallo().al | date:'dd/MM/yyyy' }}</span></div>
+        <label>Liquidazione confermata
+          <select name="liquidazioneF24SelezionataId" [(ngModel)]="liquidazioneF24SelezionataId"
+            (ngModelChange)="propostaF24DaLiquidazione = null; propostaF24DaLiquidazioneErrore = ''">
+            <option [ngValue]="null">Seleziona la liquidazione del periodo</option>
+            <option *ngFor="let l of liquidazioniConfermatePeriodo" [ngValue]="l.id">
+              {{ l.prospetto.dal | date:'dd/MM/yyyy' }} – {{ l.prospetto.al | date:'dd/MM/yyyy' }} · debito {{ formattaEuro(l.prospetto.importoDaVersare) }} · credito {{ formattaEuro(l.prospetto.creditoDaRiportare) }}
+            </option>
+          </select>
+        </label>
+        <button type="button" class="primary" (click)="generaPropostaF24DaLiquidazione()"
+          [disabled]="!liquidazioneSelezionataF24 || propostaF24DaLiquidazioneInCorso">
+          {{ propostaF24DaLiquidazioneInCorso ? 'Calcolo proposta…' : 'Genera proposta F24' }}
+        </button>
+      </div>
+      <p class="helper" *ngIf="!liquidazioniConfermatePeriodo.length && !liquidazioniInCaricamento">
+        Nessuna liquidazione confermata per il periodo selezionato. Prima completa la revisione e conferma la liquidazione.
+      </p>
+      <p class="feedback error" *ngIf="propostaF24DaLiquidazioneErrore" role="alert">{{ propostaF24DaLiquidazioneErrore }}</p>
+      <div class="summary-grid" *ngIf="propostaF24DaLiquidazione as proposta">
+        <div><small>Codice tributo</small><strong>{{ proposta.codiceTributo }}</strong></div>
+        <div><small>Scadenza proposta</small><strong>{{ proposta.scadenza | date:'dd/MM/yyyy' }}</strong></div>
+        <div><small>Debito da liquidazione / base</small><strong>{{ formattaEuro(proposta.impostaBase) }}</strong></div>
+        <div><small>Maggiorazione / interessi</small><strong>{{ formattaEuro(proposta.interessi) }}</strong></div>
+        <div><small>Acconto 6035 scomputato</small><strong>{{ formattaEuro(proposta.acconto6035Applicato) }}</strong></div>
+        <div><small>Totale F24 proposto</small><strong>{{ formattaEuro(proposta.importoTotale) }}</strong></div>
+      </div>
+      <p class="helper" *ngIf="propostaF24DaLiquidazione">Proposta persistita con riferimento alla liquidazione selezionata. Hash di provenienza: {{ propostaF24DaLiquidazione.hashLiquidazione }}. Nessun F24 reale creato.</p>
+    </section>
+    <section class="panel">
+      <div class="section-heading">
         <div><h2>Predisposizione F24 — sola simulazione</h2>
           <p>VECTO propone codice e scadenza a partire dall’anteprima IVA. Non crea movimenti F24, non valida versamenti e non trasmette modelli.</p></div>
       </div>
