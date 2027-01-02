@@ -304,6 +304,7 @@ export class IvaComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly actionDialog = inject(ActionDialogService);
   private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly router = inject(Router);
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   readonly versioneFrontend = environment.apiContractVersion;
@@ -589,11 +590,11 @@ export class IvaComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.route.data.subscribe(data => {
+    this.route?.data.subscribe(data => {
       const routeSection = data['sezione'];
       if (typeof routeSection === 'string') this.sezione = routeSection as typeof this.sezione;
     });
-    this.route.queryParamMap.subscribe(params => {
+    this.route?.queryParamMap.subscribe(params => {
       const veicoloId = Number(params.get('veicoloId'));
       const documentoId = Number(params.get('documentoId'));
       const tipo = params.get('tipo');
