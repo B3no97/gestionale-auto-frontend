@@ -123,7 +123,7 @@
             (classificationChange)="applicaClassificazioneCondivisa(row, $event)">
           </app-decisione-iva-condivisa>
 
-          <label class="vehicle-select" *ngIf="direzione === 'ACQUISTO' && row.classificazione === 'SPESA_DETRAIBILE'">Percentuale IVA detraibile
+          <label class="vehicle-select" *ngIf="direzione === 'ACQUISTO' && (row.classificazione === 'SPESA_DETRAIBILE' || row.classificazione === 'SPESA_PARZIALE')">Percentuale IVA detraibile
             <input type="number" min="0" max="100" step="0.01" [(ngModel)]="row.percentualeDetraibilita" [ngModelOptions]="{standalone:true}">
           </label>
           <label class="vehicle-select" *ngIf="direzione === 'VENDITA' && row.classificazione.startsWith('VENDITA_VEICOLO')">Aliquota di ripartizione del margine (%)
