@@ -39,7 +39,7 @@
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
 
-  <nav class="tabs" role="tablist" aria-label="Sezioni amministrazione">
+  <nav class="tabs" role="tablist" aria-label="Sezioni amministrazione" *ngIf="!mostraStrumentiCoda">
     <button id="tab-documenti" type="button" role="tab" [attr.aria-selected]="sezione === 'documenti'"
       aria-controls="panel-documenti" [tabIndex]="sezione === 'documenti' ? 0 : -1"
       [class.active]="sezione === 'documenti'" (click)="selezionaSezione('documenti')">Documenti</button>
@@ -52,12 +52,12 @@
     <div id="panel-documenti" role="tabpanel" aria-labelledby="tab-documenti">
     <section class="panel import-panel">
       <div class="section-heading">
-        <div><h2>Carica documenti</h2><p>Carica fatture XML, atti PDF o archivi ZIP. Documenti e atti condividono la stessa coda; ogni elemento viene controllato e confermato singolarmente.</p></div>
+        <div><h2>{{ mostraStrumentiCoda ? 'Manutenzione coda importazioni' : 'Carica documenti' }}</h2><p *ngIf="!mostraStrumentiCoda">Carica fatture XML, atti PDF o archivi ZIP. Documenti e atti condividono la stessa coda; ogni elemento viene controllato e confermato singolarmente.</p></div>
       </div>
-      <label class="import-picker">Seleziona XML, PDF o archivio ZIP
+      <label class="import-picker" *ngIf="!mostraStrumentiCoda">Seleziona XML, PDF o archivio ZIP
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
-      <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
+      <p class="helper" *ngIf="!mostraStrumentiCoda">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
       <div class="import-queue" tabindex="-1">
         <strong>Coda unica documenti e atti ({{ codaImportazioniVisibili.length }} visualizzati / {{ codaImportazioni.length }} file)</strong>
         <p class="helper" role="status" aria-live="polite">Avanzamento revisione singola: {{ avanzamentoRevisioneCoda.completate }} / {{ avanzamentoRevisioneCoda.totali }} completate o saltate · {{ avanzamentoRevisioneCoda.daVerificare }} da verificare.</p>
@@ -118,12 +118,12 @@
 
       </div>
       <p class="helper" *ngIf="analisiInCorso">Analisi del documento in corso…</p>
-      <app-atti-manuali [embedded]="true"
+      <app-atti-manuali *ngIf="!mostraStrumentiCoda" [embedded]="true"
         [importazioneId]="attoManualeAttivo ? importazioneIdAttiva : null"
         (created)="onAttoManualeCreato($event)"
         (completed)="onAttoManualeCompletato()">
       </app-atti-manuali>
-      <ng-container *ngIf="anteprimaImportazione as preview">
+      <ng-container *ngIf="!mostraStrumentiCoda && anteprimaImportazione as preview">
         <div class="preview-heading">
           <strong>{{ preview.formato === 'XML_FATTURAPA' ? 'Fattura elettronica XML' : 'Atto PDF' }} · {{ nomeFileImportazione }}</strong>
           <span>{{ preview.metodoEstrazione === 'TESSERACT_OCR' ? 'OCR locale' : preview.metodoEstrazione === 'PDF_TEXT' ? 'Testo PDF' : 'Lettura XML strutturata' }}</span>
@@ -410,7 +410,7 @@
       </details>
     </section>
 
-    <section class="panel">
+    <section class="panel" *ngIf="!mostraStrumentiCoda">
       <div class="section-heading">
         <div><h2>{{ vistaArchivio === 'ATTIVI' ? 'Documenti attivi' : 'Documenti archiviati' }}</h2>
           <p>Attivi: {{ documentiAttivi.length }} · Archiviati: {{ documentiArchiviati.length }}.</p></div>
