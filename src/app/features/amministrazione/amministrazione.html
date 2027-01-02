@@ -307,7 +307,7 @@
               <p class="helper">La prevalidazione N5 del documento non sostituisce le sei evidenze del regime IVA del veicolo. Per verificarle e registrarle apri <a routerLink="/admin/fiscale/strumenti-avanzati">Strumenti fiscali avanzati</a>.</p>
             </section>
             <div class="table-wrap" *ngIf="anteprimaImportazione?.riepiloghiIva?.length">
-              <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th><th>Detraibilità</th><th>Detraibile</th><th>Indetraibile</th></tr></thead>
+              <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th><th>Detraibilità</th><th>IVA detraibile</th><th>IVA indetraibile</th></tr></thead>
                 <tbody><tr *ngFor="let r of anteprimaImportazione?.riepiloghiIva; let i = index">
                   <td>{{ i + 1 }}</td><td>{{ r['natura'] || 'Ordinaria' }} · {{ r['aliquotaIva'] || 0 }}%</td>
                   <td>{{ r['imponibile'] }}</td><td>{{ r['imposta'] }}</td>
