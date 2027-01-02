@@ -113,7 +113,7 @@ describe('Amministrazione - flussi documentali', () => {
     component.originiCampo = { totale: 'XML' };
     fixture.detectChanges();
     const details = (Array.from(fixture.nativeElement.querySelectorAll('details')) as HTMLDetailsElement[])
-      .find(element => element.textContent?.includes('Strumenti avanzati — origini'));
+      .find(element => element.textContent?.includes('Dettagli tecnici del documento'));
     expect(details).toBeTruthy();
     expect(details?.open).toBeFalse();
     expect(details?.textContent).toContain('Origine dei campi modificati');
@@ -564,7 +564,7 @@ describe('Amministrazione - flussi documentali', () => {
 
   it('mostra svuota-coda solo negli strumenti avanzati e richiede anteprima e frase esatta', async () => {
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Strumenti avanzati di coda');
+    expect(fixture.nativeElement.textContent).toContain('Manutenzione coda e audit');
     expect(fixture.nativeElement.textContent).toContain('Svuota tutta la coda importazioni');
     const get = spyOn((component as any).http, 'get').and.returnValue(of({
       previewToken: 'admin-preview', conteggi: { importazioni_DA_REVISIONARE: 2, importazioni_zip_batch: 1 },

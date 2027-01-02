@@ -72,7 +72,7 @@ describe('Panoramica', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).not.toContain('Ciclo amministrativo');
-    expect(text).not.toContain('Fiscale e IVA');
+    expect(text).toContain('Attività amministrative e fiscali');
     const links = Array.from(fixture.nativeElement.querySelectorAll('a.revision-stat-link')) as HTMLAnchorElement[];
     expect(links.length).toBe(2);
     expect(links[0].getAttribute('href')).toContain('/admin/inventario?revisione=scadute');
