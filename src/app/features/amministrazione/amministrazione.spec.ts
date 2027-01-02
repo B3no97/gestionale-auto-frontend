@@ -527,7 +527,7 @@ describe('Amministrazione - flussi documentali', () => {
     await component.caricaPropostaVeicoloN5(41);
     expect(component.n5ErroreVeicolo).toContain('VEICOLO_INCOERENTE');
     expect(component.n5ErroreVeicolo).toContain('Targa e telaio identificano veicoli diversi.');
-    expect(component.n5ErroreVeicolo).toContain('riga 2');
+    expect(component.n5ErroreVeicolo).toContain('Riga 2');
   });
 
 });
