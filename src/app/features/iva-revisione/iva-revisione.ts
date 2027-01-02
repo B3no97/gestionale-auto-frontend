@@ -9,6 +9,7 @@ import { IvaAvanzataService } from '../iva/iva-avanzata.service';
 import { FiscaleWorkspaceNavComponent } from '../fiscale/fiscale-workspace-nav';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
 import { DecisioneIvaCondivisaComponent, validaDecisioneIvaCondivisa } from '../../shared/decisione-iva-condivisa/decisione-iva-condivisa';
+import { DecisioneIvaBozzaService } from '../../shared/decisione-iva-condivisa/decisione-iva-bozza.service';
 
 export type Treatment = 'DA_VERIFICARE' | 'ORDINARIO' | 'ESENTE' | 'NON_IMPONIBILE' | 'FUORI_CAMPO' | 'REGIME_MARGINE' | 'REVERSE_CHARGE' | 'ALTRO';
 
@@ -281,6 +282,7 @@ export class IvaRevisioneComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly ivaAvanzata = inject(IvaAvanzataService);
+  private readonly decisioneIvaBozza = inject(DecisioneIvaBozzaService);
   private readonly apiUrl = environment.apiUrl;
   readonly periodoFiscale = inject(PeriodoFiscaleService);
   private inizializzato = false;
@@ -1049,7 +1051,7 @@ export class IvaRevisioneComponent implements OnInit {
         impostaConfermata: r.impostaConfermata, percentualeDetraibilita: r.percentualeDetraibilita,
         aliquotaMargine: r.aliquotaMargine, tipoSpesa: r.tipoSpesa,
         ammessaAlMargine: r.ammessaAlMargine, veicoloId: r.veicoloId })) };
-    localStorage.setItem('vecto-iva-draft-' + this.attivo.documentoId, JSON.stringify(draft));
+    this.decisioneIvaBozza.salva('documento:' + this.attivo.documentoId, draft);
     this.successo = 'Bozza salvata su questo dispositivo.';
   }
 
@@ -1098,7 +1100,7 @@ export class IvaRevisioneComponent implements OnInit {
     this.correggiImporti = false;
     this.mostraSoloDocumento = false;
     try {
-      const saved = JSON.parse(localStorage.getItem('vecto-iva-draft-' + doc.documentoId) || 'null');
+      const saved = this.decisioneIvaBozza.carica<any>('documento:' + doc.documentoId);
       if (saved && saved.documentoId === doc.documentoId && Array.isArray(saved.righe)) {
         this.direzione = saved.direzione || this.direzione;
         this.motivo = saved.motivo || '';
@@ -1300,7 +1302,7 @@ export class IvaRevisioneComponent implements OnInit {
         }))
       };
       await firstValueFrom(this.ivaAvanzata.confermaSingola(this.attivo.documentoId, body));
-      localStorage.removeItem('vecto-iva-draft-' + documentoCorrenteId);
+      this.decisioneIvaBozza.elimina('documento:' + documentoCorrenteId);
       this.successo = 'Fattura confermata.';
       this.modaleAperta = false; this.attivo = null;
       await this.carica();
