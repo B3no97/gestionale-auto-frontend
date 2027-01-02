@@ -109,6 +109,11 @@ interface ElementoCodaImportazione {
   creatoIl?: string;
 }
 
+interface VeicoloImportazioneView {
+  id: number | null; targa: string | null; numeroTelaio: string | null;
+  marca: string | null; modello: string | null; stato: string; statoVeicolo: string | null;
+  codiceErrore: string | null; messaggio: string | null; riga: number | null;
+}
 interface ImportazioneBozzaFatturaView {
   importazioneId: number;
   versione: number;
@@ -511,6 +516,46 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
   }
 
+
+  async anteprimaSvuotaCoda(): Promise<void> {
+    if (this.svuotaCodaAnteprimaInCorso || this.svuotaCodaInCorso) return;
+    this.svuotaCodaAnteprimaInCorso = true;
+    this.svuotaCodaEsito = null;
+    this.errore = '';
+    try {
+      this.svuotaCodaPreview = await firstValueFrom(this.http.get<NonNullable<typeof this.svuotaCodaPreview>>(
+        this.baseUrl + '/importazioni/coda/svuota/anteprima'));
+      this.svuotaCodaConferma = '';
+    } catch (error: any) {
+      this.svuotaCodaPreview = null;
+      this.errore = messaggioErroreBackend(error) || (error?.status === 403
+        ? 'Operazione riservata a un amministratore attivo (403).'
+        : error?.status === 401 ? 'Sessione non valida: accedi nuovamente (401).' : 'Anteprima svuota-coda non disponibile.');
+    } finally { this.svuotaCodaAnteprimaInCorso = false; }
+  }
+
+  async eseguiSvuotaCoda(): Promise<void> {
+    const preview = this.svuotaCodaPreview;
+    if (!preview || this.svuotaCodaInCorso || this.svuotaCodaConferma !== 'SVUOTA CODA IMPORTAZIONI') return;
+    this.svuotaCodaInCorso = true;
+    this.errore = '';
+    try {
+      const result = await firstValueFrom(this.http.post<NonNullable<typeof this.svuotaCodaEsito>>(
+        this.baseUrl + '/importazioni/coda/svuota',
+        { previewToken: preview.previewToken, conferma: this.svuotaCodaConferma }));
+      this.svuotaCodaEsito = result;
+      this.svuotaCodaPreview = null;
+      this.svuotaCodaConferma = '';
+      await this.caricaCodaImportazioni();
+      this.mostraSuccesso(result.messaggio);
+    } catch (error: any) {
+      this.errore = messaggioErroreBackend(error) || (error?.status === 403
+        ? 'Operazione riservata a un amministratore attivo (403).'
+        : error?.status === 401 ? 'Sessione non valida: accedi nuovamente (401).' : 'Svuotamento non riuscito: ripeti l’anteprima e verifica i conteggi.');
+      this.svuotaCodaPreview = null;
+    } finally { this.svuotaCodaInCorso = false; }
+  }
+
   apriDettaglioDocumento(documento: Documento): void {
     if (typeof document !== 'undefined') this.elementoFocusDrawer = document.activeElement as HTMLElement;
     this.drawerFocusDaImpostare = true;
@@ -648,7 +693,15 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   dataRicezione = '';
   dataCompetenzaDetrazione = '';
   decisioneIvaClassificazioni: string[] = [];
+  decisioneIvaPercentuali: Array<number | null> = [];
   n5VeicoloId = '';
+  n5RicercaTarga = '';
+  n5RicercaInCorso = false;
+  n5PropostaInCorso = false;
+  n5VeicoliTrovati: VeicoloImportazioneView[] = [];
+  n5VeicoloSelezionato: VeicoloImportazioneView | null = null;
+  n5EsitoProposta: VeicoloImportazioneView | null = null;
+  n5ErroreVeicolo = '';
   n5AliquotaMargine = 22;
   n5Motivo = '';
   n5TipologiaCedente = 'PRIVATO';
@@ -671,6 +724,11 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   confermaArchiviazioneCoda = '';
   archiviazioneCodaInCorso = false;
   caricamentoAnteprimaCoda = false;
+  svuotaCodaPreview: { previewToken: string; conteggi: Record<string, number>; totale: number; scadeIl: string; avviso: string } | null = null;
+  svuotaCodaEsito: { esito: string; eliminati: Record<string, number>; fileStorageEliminati: number; fileStoragePreservati: number; fileTemporaneiEliminati: number; totaleRigheEliminate: number; messaggio: string } | null = null;
+  svuotaCodaConferma = '';
+  svuotaCodaInCorso = false;
+  svuotaCodaAnteprimaInCorso = false;
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
@@ -1186,10 +1244,64 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.dataRicezione = '';
     this.dataCompetenzaDetrazione = '';
     this.decisioneIvaClassificazioni = preview.riepiloghiIva.map(() => 'DA_VERIFICARE');
+    this.decisioneIvaPercentuali = preview.riepiloghiIva.map(() => null);
     this.n5VeicoloId = ''; this.n5AliquotaMargine = 22; this.n5Motivo = '';
     this.n5TipologiaCedente = 'PRIVATO'; this.n5ProvenienzaVerificata = false;
     this.n5MancataDetrazioneDocumentata = false; this.n5RiferimentoProva = '';
-    if (elemento.id) void this.caricaBozzaFattura(elemento.id);
+    this.n5RicercaTarga = preview.veicolo?.['targa'] || '';
+    this.n5VeicoliTrovati = []; this.n5VeicoloSelezionato = null; this.n5EsitoProposta = null; this.n5ErroreVeicolo = '';
+    if (elemento.id) {
+      void this.caricaBozzaFattura(elemento.id);
+      void this.caricaPropostaVeicoloN5(elemento.id);
+    }
+  }
+
+  async caricaPropostaVeicoloN5(id: number): Promise<void> {
+    this.n5PropostaInCorso = true; this.n5ErroreVeicolo = '';
+    try {
+      const result = await firstValueFrom(this.http.get<VeicoloImportazioneView>(
+        this.baseUrl + '/importazioni/' + id + '/veicolo-proposto'));
+      if (this.importazioneIdAttiva !== id) return;
+      this.n5EsitoProposta = result;
+      if (!result.id) {
+        this.n5VeicoloSelezionato = null; this.n5VeicoloId = '';
+        this.n5ErroreVeicolo = this.dettaglioErroreVeicolo({ error: result }, result.codiceErrore || 'VEICOLO_NON_DETERMINABILE');
+      }
+    } catch (error: any) {
+      this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'PROPOSTA_VEICOLO_NON_DISPONIBILE');
+    } finally { this.n5PropostaInCorso = false; }
+  }
+
+  async cercaVeicoloN5(): Promise<void> {
+    const plate = this.n5RicercaTarga.trim();
+    if (!plate || this.n5RicercaInCorso) return;
+    this.n5RicercaInCorso = true; this.n5ErroreVeicolo = ''; this.n5VeicoliTrovati = [];
+    try {
+      this.n5VeicoliTrovati = await firstValueFrom(this.http.get<VeicoloImportazioneView[]>(
+        this.baseUrl + '/importazioni/veicoli/ricerca', { params: { targa: plate, riga: '1' } }));
+      const failure = this.n5VeicoliTrovati.find(vehicle => vehicle.codiceErrore);
+      if (failure) { this.n5ErroreVeicolo = this.dettaglioErroreVeicolo({ error: failure }, failure.codiceErrore || 'TARGA_NON_TROVATA'); this.n5VeicoliTrovati = []; }
+    } catch (error: any) {
+      this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'RICERCA_VEICOLO_NON_DISPONIBILE');
+    } finally { this.n5RicercaInCorso = false; }
+  }
+
+  selezionaPropostaVeicoloN5(): void {
+    if (this.n5EsitoProposta?.id) this.selezionaVeicoloN5(this.n5EsitoProposta);
+  }
+
+  selezionaVeicoloN5(vehicle: VeicoloImportazioneView): void {
+    if (!vehicle.id) return;
+    this.n5VeicoloSelezionato = vehicle; this.n5VeicoloId = String(vehicle.id);
+    this.n5ErroreVeicolo = ''; this.bozzaFatturaDirty = true;
+  }
+
+  private dettaglioErroreVeicolo(error: any, fallbackCode: string): string {
+    const body = error?.error;
+    const message = body?.message || body?.messaggio || body?.detail || body?.reason || body?.error_description || error?.message;
+    const code = body?.codiceErrore || body?.code || fallbackCode;
+    const row = body?.riga ? ' · Riga ' + body.riga : '';
+    return String(code) + ' — ' + String(message || 'Errore nella verifica del veicolo.') + row;
   }
 
   private async caricaBozzaFattura(id: number): Promise<void> {
@@ -1258,6 +1370,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     );
     this.nuovoDocumento.anagraficaId = controparte?.id ?? null;
     this.aggiornaOrigineCampo('anagraficaId', controparte ? 'INVENTARIO' : 'NON_DOCUMENTATO');
+  }
+
+  get avanzamentoRevisioneCoda(): { completate: number; totali: number; daVerificare: number } {
+    const totali = this.codaImportazioni.length;
+    const completate = this.codaImportazioni.filter(item => item.stato === 'COMPLETATO' || item.stato === 'IGNORATO').length;
+    return { completate, totali, daVerificare: this.codaImportazioni.filter(item => item.stato === 'PRONTO').length };
   }
 
   async passaAllaProssimaImportazione(): Promise<void> {
@@ -1331,6 +1449,25 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     return !!this.anteprimaImportazione?.riepiloghiIva?.some(r => String(r['natura'] || '').toUpperCase() === 'N5');
   }
 
+  percentualeDetraibilitaRiga(index: number): number | null {
+    const classification = this.decisioneIvaClassificazioni[index];
+    if (classification === 'SPESA_DETRAIBILE') return 100;
+    if (classification === 'SPESA_INDETRAIBILE') return 0;
+    return this.decisioneIvaPercentuali[index] ?? null;
+  }
+
+  importoDetraibileRiga(index: number): number | null {
+    const value = this.percentualeDetraibilitaRiga(index);
+    const imposta = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imposta']);
+    return value === null || imposta === null ? null : Math.round(imposta * value) / 100;
+  }
+
+  importoIndetraibileRiga(index: number): number | null {
+    const value = this.percentualeDetraibilitaRiga(index);
+    const imposta = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imposta']);
+    return value === null || imposta === null ? null : Math.round(imposta * (100 - value)) / 100;
+  }
+
   async confermaFatturaUnificata(): Promise<void> {
     if (!this.anteprimaImportazione || !this.importazioneIdAttiva || this.salvataggio) return;
     if (!['ACQUISTO', 'VENDITA'].includes(this.direzioneDocumento)) {
@@ -1345,6 +1482,16 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     if (richiedeN5 && classificazioneN5 && !tutteRigheN5) {
       this.errore = 'Documento con riepiloghi misti N5/non-N5: la prevalidazione N5 non può essere applicata all’intero documento. Lascia l’IVA da verificare.'; return;
     }
+    if (richiedeN5 && classificazioneN5 && this.n5VeicoloId.trim()) {
+      try {
+        const verified = await firstValueFrom(this.http.get<VeicoloImportazioneView>(
+          this.baseUrl + '/importazioni/' + this.importazioneIdAttiva + '/veicoli/' + this.n5VeicoloId + '/verifica',
+          { params: { riga: '1' } }));
+        if (verified.codiceErrore) { this.n5ErroreVeicolo = this.dettaglioErroreVeicolo({ error: verified }, verified.codiceErrore); this.errore = this.n5ErroreVeicolo; return; }
+      } catch (error: any) {
+        this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'VEICOLO_INCOERENTE'); this.errore = this.n5ErroreVeicolo; return;
+      }
+    }
     if (richiedeN5 && classificazioneN5 && (!this.n5VeicoloId.trim() || !this.n5Motivo.trim() ||
         !this.n5RiferimentoProva.trim() || !this.n5ProvenienzaVerificata ||
         !this.n5MancataDetrazioneDocumentata || !this.n5AliquotaMargine)) {
@@ -1353,6 +1500,14 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     if (this.decisioneIvaClassificazioni.length !== this.anteprimaImportazione.riepiloghiIva.length ||
         this.decisioneIvaClassificazioni.some(x => !x || x === 'DA_VERIFICARE')) {
       this.errore = 'Classifica ogni riepilogo IVA prima della conferma unificata.'; return;
+    }
+    const percentualiNonValide = this.decisioneIvaClassificazioni.some((classification, index) =>
+      this.direzioneDocumento === 'ACQUISTO' && classification === 'SPESA_PARZIALE' &&
+      (this.decisioneIvaPercentuali[index] === null || !Number.isFinite(this.decisioneIvaPercentuali[index]) ||
+        this.decisioneIvaPercentuali[index]! < 0 || this.decisioneIvaPercentuali[index]! > 100));
+    if (percentualiNonValide) {
+      this.errore = 'Indica per ogni spesa parzialmente detraibile una percentuale compresa tra 0 e 100.';
+      return;
     }
     if (!(await this.salvaBozzaFattura())) return;
     this.salvataggio = true; this.errore = '';
@@ -1369,7 +1524,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           trattamento: margine ? 'REGIME_MARGINE' : (classificazione === 'REVERSE_CHARGE' ? 'REVERSE_CHARGE' : ['ESENTE','NON_IMPONIBILE','FUORI_CAMPO'].includes(classificazione) ? classificazione : 'ORDINARIO'),
           imponibileConfermato: imponibile, impostaConfermata: imposta,
           percentualeDetraibilita: this.direzioneDocumento === 'ACQUISTO' && !margine && ['SPESA_DETRAIBILE','SPESA_INDETRAIBILE','SPESA_PARZIALE'].includes(classificazione)
-            ? (classificazione === 'SPESA_DETRAIBILE' ? 100 : classificazione === 'SPESA_INDETRAIBILE' ? 0 : null) : null,
+            ? (classificazione === 'SPESA_DETRAIBILE' ? 100 : classificazione === 'SPESA_INDETRAIBILE' ? 0 : this.decisioneIvaPercentuali[i]) : null,
           aliquotaConfermata: aliquota, classificazione, ammessaAlMargine: margine && !!this.n5VeicoloId,
           tipoSpesa: this.direzioneDocumento === 'ACQUISTO' ? 'ACCESSORIA_ACQUISTO' : null,
           veicoloId: margine ? this.n5VeicoloId : null,
