@@ -1293,6 +1293,8 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const chiave = this.chiaveBozzaDecisioneIva();
     if (!chiave) return;
     this.decisioneIvaBozza.salva(chiave, {
+      documentoId: null,
+      direzione: this.direzioneIvaCondivisa,
       classificazioni: this.decisioneIvaClassificazioni,
       percentuali: this.decisioneIvaPercentuali,
       motivo: this.decisioneIvaMotivo,
@@ -1667,9 +1669,15 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     if (!this.importazioneIdAttiva || this.salvataggio || !(await this.salvaBozzaFattura())) return;
     this.salvataggio = true; this.errore = '';
     try {
-      await firstValueFrom(this.http.post<Documento>(
-        this.baseUrl + '/importazioni/' + this.importazioneIdAttiva + '/conferma-fattura',
+      const importazioneId = this.importazioneIdAttiva;
+      const documento = await firstValueFrom(this.http.post<Documento>(
+        this.baseUrl + '/importazioni/' + importazioneId + '/conferma-fattura',
         { versioneAttesa: this.bozzaFatturaVersione }));
+      const bozzaIva = this.decisioneIvaBozza.carica<any>('importazione:' + importazioneId);
+      if (documento?.id && bozzaIva) {
+        this.decisioneIvaBozza.salva('documento:' + documento.id, { ...bozzaIva, documentoId: documento.id });
+      }
+      this.decisioneIvaBozza.elimina('importazione:' + importazioneId);
       await this.completaImportazioneConfermata();
       this.mostraSuccesso('Solo documento confermato. IVA lasciata da verificare.');
     } catch (error: any) {
