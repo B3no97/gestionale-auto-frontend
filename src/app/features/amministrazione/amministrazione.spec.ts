@@ -643,3 +643,20 @@ describe('Amministrazione - flussi documentali', () => {
   });
 
 });
+
+
+describe('coda unica documenti e atti', () => {
+  it('filtra gli atti manuali dalla stessa coda importazioni senza creare una lista separata', () => {
+    const component = Object.create(AmministrazioneComponent.prototype) as any;
+    component.filtroBatchCoda = '';
+    component.filtroTipo = 'ATTI';
+    component.filtroCoda = 'TUTTI';
+    component.codaImportazioni = [
+      { id: 1, stato: 'PRONTO', preview: { tipoSuggerito: 'ATTO_ACQUISTO', formato: 'ATTO_ACQUISTO_MANUALE' } },
+      { id: 2, stato: 'PRONTO', preview: { tipoSuggerito: 'FATTURA_ACQUISTO', formato: 'XML_FATTURAPA' } }
+    ];
+    expect(component.codaImportazioniVisibili.map((x: any) => x.id)).toEqual([1]);
+    component.anteprimaImportazione = { formato: 'PDF_ATTO_ACQUISTO_MANUALE' };
+    expect(component.attoManualeAttivo).toBeTrue();
+  });
+});
