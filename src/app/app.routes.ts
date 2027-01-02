@@ -83,8 +83,8 @@ export const routes: Routes = [
           },
           {
             path: 'strumenti-avanzati/reset-documenti',
-            canActivate: [resetAdminGuard],
-            loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
+            redirectTo: '/admin/fiscale/strumenti-tecnici/reset-documenti',
+            pathMatch: 'full'
           },
           {
             path: 'anagrafiche',
@@ -98,8 +98,23 @@ export const routes: Routes = [
         children: [
           { path: '', redirectTo: 'periodo', pathMatch: 'full' },
           {
-            path: 'strumenti-avanzati',
+            path: 'strumenti-tecnici',
             loadComponent: () => import('./features/iva/strumenti-avanzati').then(m => m.IvaStrumentiAvanzatiComponent)
+          },
+          {
+            path: 'strumenti-tecnici/coda',
+            data: { sezione: 'documenti', strumentiCoda: true },
+            loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+          },
+          {
+            path: 'strumenti-tecnici/reset-documenti',
+            canActivate: [resetAdminGuard],
+            loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
+          },
+          {
+            path: 'strumenti-avanzati',
+            redirectTo: 'strumenti-tecnici',
+            pathMatch: 'full'
           },
           {
             path: 'da-classificare',
