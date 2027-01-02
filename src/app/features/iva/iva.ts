@@ -542,6 +542,26 @@ export class IvaComponent implements OnInit {
     });
   }
 
+  get registrazioniPeriodo(): RegistrazioneIva[] {
+    const { dal, al } = this.periodoFiscale.intervallo();
+    return this.registrazioni.filter(r => {
+      const data = (r.dataDocumento || r.dataRegistrazione || '').slice(0, 10);
+      return !!data && data >= dal && data <= al;
+    });
+  }
+
+  get registrazioniAttivePeriodo(): RegistrazioneIva[] {
+    return this.registrazioniPeriodo.filter(r => r.stato !== 'ANNULLATA' && r.stato !== 'STORNATA');
+  }
+
+  get operazioniMarginePeriodo(): OperazioneMargine[] {
+    const { dal, al } = this.periodoFiscale.intervallo();
+    return this.operazioni.filter(op => {
+      const data = (op.dataOperazione || op.dataDocumento || '').slice(0, 10);
+      return !!data && data >= dal && data <= al;
+    });
+  }
+
   get registrazioniAttive(): RegistrazioneIva[] {
     return this.registrazioni.filter(r => r.stato !== 'ANNULLATA' && r.stato !== 'STORNATA');
   }
