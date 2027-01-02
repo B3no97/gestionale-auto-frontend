@@ -272,6 +272,7 @@
                   <strong>{{ proposal.codiceErrore ? 'Proposta non determinabile' : 'Proposta da documento' }}</strong>
                   <span>{{ proposal.messaggio }}</span>
                   <span *ngIf="proposal.id">{{ proposal.marca }} {{ proposal.modello }} · Targa {{ proposal.targa }} · Telaio {{ proposal.numeroTelaio || 'non censito' }} · ID {{ proposal.id }}</span>
+                  <button *ngIf="proposal.id" type="button" class="secondary" (click)="selezionaPropostaVeicoloN5()">Seleziona veicolo proposto</button>
                 </div>
                 <div class="form-grid">
                   <label>Cerca targa nell'inventario
