@@ -30,6 +30,10 @@ describe('VECTO canonical route map', () => {
     expect(findRoute('fiscale/strumenti-tecnici')?.loadComponent).toBeTruthy();
     const reset = findRoute('fiscale')?.children?.find((r: any) => r.path === 'strumenti-tecnici/reset-documenti');
     expect(reset?.loadComponent).toBeTruthy(); expect(reset?.canActivate?.length).toBeGreaterThan(0);
+    expect(findRoute('fiscale/strumenti-tecnici/coda')?.data?.['strumentiCoda']).toBeTrue();
+    expect(findRoute('fiscale/strumenti-avanzati')?.redirectTo).toBe('strumenti-tecnici');
+    expect(findRoute('amministrazione/strumenti-avanzati/reset-documenti')?.redirectTo)
+      .toBe('/admin/fiscale/strumenti-tecnici/reset-documenti');
   });
   it('keeps accounting hidden and its code/routes reversible', () => {
     expect(CONTABILITA_UI_ABILITATA).toBeFalse(); expect(NAV.some(section => section.title === 'Contabilità')).toBeFalse();
