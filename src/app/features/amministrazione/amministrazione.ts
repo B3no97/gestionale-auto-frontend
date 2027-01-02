@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { PeriodoFiscaleService } from '../fiscale/periodo-fiscale.service';
-import { DecisioneIvaCondivisaComponent } from '../../shared/decisione-iva-condivisa/decisione-iva-condivisa';
+import { DecisioneIvaCondivisaComponent, validaDecisioneIvaCondivisa } from '../../shared/decisione-iva-condivisa/decisione-iva-condivisa';
 import { parseImportoEstratto, soggettoPerDirezione, sommaImportiEstratti } from './importazione-sicurezza';
 import type { DirezioneImportazione } from './importazione-sicurezza';
 import { nomeStatoAutomazione, puoRiprovareAutomazione } from './automazione-contabile';
@@ -1503,6 +1503,13 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   async confermaFatturaUnificata(): Promise<void> {
     if (!this.anteprimaImportazione || !this.importazioneIdAttiva || this.salvataggio) return;
+    const validazioneCondivisa = validaDecisioneIvaCondivisa(
+      this.anteprimaImportazione.riepiloghiIva.map((r, i) => ({
+        naturaXml: String(r['natura'] || ''), classificazione: this.decisioneIvaClassificazioni[i],
+        percentualeDetraibilita: this.decisioneIvaPercentuali[i]
+      })), this.direzioneDocumento, this.decisioneIvaMotivo
+    );
+    if (validazioneCondivisa) { this.errore = validazioneCondivisa; return; }
     if (!['ACQUISTO', 'VENDITA'].includes(this.direzioneDocumento)) {
       this.errore = 'Seleziona la direzione IVA prima della conferma.'; return;
     }
