@@ -492,7 +492,7 @@ describe('Amministrazione - flussi documentali', () => {
     component.importazioneIdAttiva = 41;
     const get = spyOn((component as any).http, 'get').and.returnValue(of({
       id: 8, targa: 'AB123CD', numeroTelaio: 'VIN123', marca: 'Fiat', modello: 'Panda',
-      stato: 'PROPOSTO', codiceErrore: null, messaggio: 'Corrispondenza esatta; selezione esplicita richiesta.'
+      stato: 'PROPOSTO', statoVeicolo: 'Disponibile', codiceErrore: null, messaggio: 'Corrispondenza esatta; selezione esplicita richiesta.'
     }));
     await component.caricaPropostaVeicoloN5(41);
     expect(get).toHaveBeenCalledWith((component as any).baseUrl + '/importazioni/41/veicolo-proposto');
