@@ -11,8 +11,8 @@ describe('Glossario VECTO', () => {
 
   it('filtra per categoria e mostra lo stato vuoto quando non ci sono corrispondenze', () => {
     const component = new GlossarioComponent();
-    component.categoria = 'Contabilità';
-    expect(component.vociFiltrate.every(v => v.categoria === 'Contabilità')).toBeTrue();
+    component.categoria = 'IVA e regimi';
+    expect(component.vociFiltrate.every(v => v.categoria === 'IVA e regimi')).toBeTrue();
     component.ricerca = 'termine inesistente';
     expect(component.vociFiltrate.length).toBe(0);
   });
