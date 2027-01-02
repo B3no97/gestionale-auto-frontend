@@ -9,6 +9,9 @@ export interface NavItem {
 
 export const BRAND = { name: 'VECTO', monogram: 'V' };
 
+/** Disabilita temporaneamente l'accesso UI alla contabilità generale senza rimuoverne codice o API. */
+export const CONTABILITA_UI_ABILITATA = false;
+
 export const NAV: { title?: string; items: NavItem[] }[] = [
   { items: [{ label: 'Panoramica', icon: 'dashboard', path: '/admin/dashboard' }] },
   {
@@ -53,4 +56,4 @@ export const NAV: { title?: string; items: NavItem[] }[] = [
   },
   { title: 'Analisi', items: [{ label: 'Report', icon: 'bar-chart', path: '/admin/report' }] },
   { title: 'Riferimenti', items: [{ label: 'Glossario', icon: 'book', path: '/admin/glossario' }] },
-];
+].filter(section => CONTABILITA_UI_ABILITATA || section.title !== 'Contabilità');
