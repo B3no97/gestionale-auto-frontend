@@ -757,7 +757,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     if (statoQuery && ['BOZZA','REGISTRATO','IVA_DA_VERIFICARE','IVA_CONFERMATA'].includes(statoQuery)) this.filtroStato = statoQuery as typeof this.filtroStato;
     const codaQuery = this.route?.snapshot.queryParamMap.get('coda');
     if (codaQuery === 'DA_CONTROLLARE' || codaQuery === 'ERRORE') this.filtroCoda = codaQuery;
-    this.mostraStrumentiCoda = this.route?.snapshot.queryParamMap.get('strumenti') === 'coda';
+    this.mostraStrumentiCoda = this.route?.snapshot.data['strumentiCoda'] === true || this.route?.snapshot.queryParamMap.get('strumenti') === 'coda';
     const documentoId = Number(this.route?.snapshot.queryParamMap.get('documentoId'));
     await this.caricaTutto();
     if (Number.isInteger(documentoId) && documentoId > 0) {
