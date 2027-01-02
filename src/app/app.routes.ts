@@ -82,9 +82,14 @@ export const routes: Routes = [
             loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
           },
           {
-            path: 'strumenti-avanzati/reset-documenti',
-            redirectTo: '/admin/fiscale/strumenti-tecnici/reset-documenti',
-            pathMatch: 'full'
+            path: 'strumenti-avanzati',
+            children: [
+              {
+                path: 'reset-documenti',
+                redirectTo: '/admin/fiscale/strumenti-tecnici/reset-documenti',
+                pathMatch: 'full'
+              }
+            ]
           },
           {
             path: 'anagrafiche',
