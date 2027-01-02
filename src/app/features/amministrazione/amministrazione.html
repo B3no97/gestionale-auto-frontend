@@ -75,7 +75,7 @@
           </details>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
-        <details class="advanced-tools" [open]="mostraStrumentiCoda">
+        <details class="advanced-tools" *ngIf="mostraStrumentiCoda" open>
           <summary>Manutenzione coda e audit</summary>
           <p class="helper">Operazioni batch separate dal percorso semplificato. Ogni fattura deve essere confermata singolarmente.</p>
           <div class="massive-actions">
