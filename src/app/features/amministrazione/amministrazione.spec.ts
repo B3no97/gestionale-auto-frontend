@@ -661,5 +661,7 @@ describe('coda unica documenti e atti', () => {
     expect(component.codaImportazioniVisibili.map((x: any) => x.id)).toEqual([1]);
     component.anteprimaImportazione = { formato: 'PDF_ATTO_ACQUISTO_MANUALE' };
     expect(component.attoManualeAttivo).toBeTrue();
+    component.anteprimaImportazione = { formato: 'PDF_ATTO_PRIVATO' };
+    expect(component.attoManualeAttivo).toBeFalse();
   });
 });
