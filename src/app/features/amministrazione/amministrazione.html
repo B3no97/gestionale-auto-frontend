@@ -271,7 +271,7 @@
                 <div class="vehicle-summary" *ngIf="n5EsitoProposta as proposal">
                   <strong>{{ proposal.codiceErrore ? 'Proposta non determinabile' : 'Proposta da documento' }}</strong>
                   <span>{{ proposal.messaggio }}</span>
-                  <span *ngIf="proposal.id">{{ proposal.marca }} {{ proposal.modello }} · Targa {{ proposal.targa }} · Telaio {{ proposal.numeroTelaio || 'non censito' }} · ID {{ proposal.id }}</span>
+                  <span *ngIf="proposal.id">{{ proposal.marca }} {{ proposal.modello }} · Targa {{ proposal.targa }} · Telaio {{ proposal.numeroTelaio || 'non censito' }} · Stato {{ proposal.statoVeicolo || 'n.d.' }} · ID {{ proposal.id }}</span>
                   <button *ngIf="proposal.id" type="button" class="secondary" (click)="selezionaPropostaVeicoloN5()">Seleziona veicolo proposto</button>
                 </div>
                 <div class="form-grid">
@@ -292,7 +292,7 @@
                 </div>
                 <div class="vehicle-summary selected" *ngIf="n5VeicoloSelezionato as selected">
                   <strong>Veicolo selezionato esplicitamente</strong>
-                  <span>{{ selected.marca }} {{ selected.modello }} · Targa {{ selected.targa }} · Telaio {{ selected.numeroTelaio || 'non censito' }} · ID {{ selected.id }}</span>
+                  <span>{{ selected.marca }} {{ selected.modello }} · Targa {{ selected.targa }} · Telaio {{ selected.numeroTelaio || 'non censito' }} · Stato {{ selected.statoVeicolo || 'n.d.' }} · ID {{ selected.id }}</span>
                   <button type="button" class="secondary" (click)="n5VeicoloSelezionato = null; n5VeicoloId = ''; n5ErroreVeicolo = 'VEICOLO_MANCANTE — Selezionare un veicolo esistente prima di confermare il margine.'">Rimuovi selezione</button>
                 </div>
                 <p class="feedback warning" *ngIf="n5ErroreVeicolo" role="alert">{{ n5ErroreVeicolo }}</p>
