@@ -109,6 +109,11 @@ interface ElementoCodaImportazione {
   creatoIl?: string;
 }
 
+interface VeicoloImportazioneView {
+  id: number | null; targa: string | null; numeroTelaio: string | null;
+  marca: string | null; modello: string | null; stato: string;
+  codiceErrore: string | null; messaggio: string | null; riga: number | null;
+}
 interface ImportazioneBozzaFatturaView {
   importazioneId: number;
   versione: number;
@@ -689,6 +694,13 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   dataCompetenzaDetrazione = '';
   decisioneIvaClassificazioni: string[] = [];
   n5VeicoloId = '';
+  n5RicercaTarga = '';
+  n5RicercaInCorso = false;
+  n5PropostaInCorso = false;
+  n5VeicoliTrovati: VeicoloImportazioneView[] = [];
+  n5VeicoloSelezionato: VeicoloImportazioneView | null = null;
+  n5EsitoProposta: VeicoloImportazioneView | null = null;
+  n5ErroreVeicolo = '';
   n5AliquotaMargine = 22;
   n5Motivo = '';
   n5TipologiaCedente = 'PRIVATO';
@@ -1234,7 +1246,58 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.n5VeicoloId = ''; this.n5AliquotaMargine = 22; this.n5Motivo = '';
     this.n5TipologiaCedente = 'PRIVATO'; this.n5ProvenienzaVerificata = false;
     this.n5MancataDetrazioneDocumentata = false; this.n5RiferimentoProva = '';
-    if (elemento.id) void this.caricaBozzaFattura(elemento.id);
+    this.n5RicercaTarga = preview.veicolo?.['targa'] || '';
+    this.n5VeicoliTrovati = []; this.n5VeicoloSelezionato = null; this.n5EsitoProposta = null; this.n5ErroreVeicolo = '';
+    if (elemento.id) {
+      void this.caricaBozzaFattura(elemento.id);
+      void this.caricaPropostaVeicoloN5(elemento.id);
+    }
+  }
+
+  async caricaPropostaVeicoloN5(id: number): Promise<void> {
+    this.n5PropostaInCorso = true; this.n5ErroreVeicolo = '';
+    try {
+      const result = await firstValueFrom(this.http.get<VeicoloImportazioneView>(
+        this.baseUrl + '/importazioni/' + id + '/veicolo-proposto'));
+      if (this.importazioneIdAttiva !== id) return;
+      this.n5EsitoProposta = result;
+      if (result.id) {
+        this.n5VeicoloSelezionato = result;
+        this.n5VeicoloId = String(result.id);
+      } else {
+        this.n5VeicoloSelezionato = null; this.n5VeicoloId = '';
+        this.n5ErroreVeicolo = [result.codiceErrore, result.messaggio].filter(Boolean).join(' — ');
+      }
+    } catch (error: any) {
+      this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'PROPOSTA_VEICOLO_NON_DISPONIBILE');
+    } finally { this.n5PropostaInCorso = false; }
+  }
+
+  async cercaVeicoloN5(): Promise<void> {
+    const plate = this.n5RicercaTarga.trim();
+    if (!plate || this.n5RicercaInCorso) return;
+    this.n5RicercaInCorso = true; this.n5ErroreVeicolo = ''; this.n5VeicoliTrovati = [];
+    try {
+      this.n5VeicoliTrovati = await firstValueFrom(this.http.get<VeicoloImportazioneView[]>(
+        this.baseUrl + '/importazioni/veicoli/ricerca', { params: { targa: plate } }));
+      if (!this.n5VeicoliTrovati.length) this.n5ErroreVeicolo = 'TARGA_NON_TROVATA — Nessun veicolo presente nell’inventario VECTO corrisponde alla targa ' + plate + '.';
+    } catch (error: any) {
+      this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'RICERCA_VEICOLO_NON_DISPONIBILE');
+    } finally { this.n5RicercaInCorso = false; }
+  }
+
+  selezionaVeicoloN5(vehicle: VeicoloImportazioneView): void {
+    if (!vehicle.id) return;
+    this.n5VeicoloSelezionato = vehicle; this.n5VeicoloId = String(vehicle.id);
+    this.n5ErroreVeicolo = ''; this.bozzaFatturaDirty = true;
+  }
+
+  private dettaglioErroreVeicolo(error: any, fallbackCode: string): string {
+    const body = error?.error;
+    const message = body?.message || body?.detail || body?.reason || body?.error_description || error?.message;
+    const code = body?.codiceErrore || body?.code || fallbackCode;
+    const row = body?.riga ? ' · Riga ' + body.riga : '';
+    return String(code) + ' — ' + String(message || 'Errore nella verifica del veicolo.') + row;
   }
 
   private async caricaBozzaFattura(id: number): Promise<void> {
@@ -1389,6 +1452,16 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     const tutteRigheN5 = this.anteprimaImportazione.riepiloghiIva.every(r => String(r['natura'] || '').toUpperCase() === 'N5');
     if (richiedeN5 && classificazioneN5 && !tutteRigheN5) {
       this.errore = 'Documento con riepiloghi misti N5/non-N5: la prevalidazione N5 non può essere applicata all’intero documento. Lascia l’IVA da verificare.'; return;
+    }
+    if (richiedeN5 && classificazioneN5 && this.n5VeicoloId.trim()) {
+      try {
+        const verified = await firstValueFrom(this.http.get<VeicoloImportazioneView>(
+          this.baseUrl + '/importazioni/' + this.importazioneIdAttiva + '/veicoli/' + this.n5VeicoloId + '/verifica',
+          { params: { riga: '1' } }));
+        if (verified.codiceErrore) { this.n5ErroreVeicolo = this.dettaglioErroreVeicolo({ error: verified }, verified.codiceErrore); this.errore = this.n5ErroreVeicolo; return; }
+      } catch (error: any) {
+        this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'VEICOLO_INCOERENTE'); this.errore = this.n5ErroreVeicolo; return;
+      }
     }
     if (richiedeN5 && classificazioneN5 && (!this.n5VeicoloId.trim() || !this.n5Motivo.trim() ||
         !this.n5RiferimentoProva.trim() || !this.n5ProvenienzaVerificata ||
