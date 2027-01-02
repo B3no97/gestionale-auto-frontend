@@ -748,10 +748,18 @@
       <div class="summary-grid" *ngIf="propostaF24DaLiquidazione as proposta">
         <div><small>Codice tributo</small><strong>{{ proposta.codiceTributo }}</strong></div>
         <div><small>Scadenza proposta</small><strong>{{ proposta.scadenza | date:'dd/MM/yyyy' }}</strong></div>
-        <div><small>Debito da liquidazione / base</small><strong>{{ formattaEuro(proposta.impostaBase) }}</strong></div>
+        <div><small>Debito netto da liquidazione</small><strong>{{ formattaEuro(proposta.impostaBase) }}</strong></div>
         <div><small>Maggiorazione / interessi</small><strong>{{ formattaEuro(proposta.interessi) }}</strong></div>
         <div><small>Acconto 6035 scomputato</small><strong>{{ formattaEuro(proposta.acconto6035Applicato) }}</strong></div>
         <div><small>Totale F24 proposto</small><strong>{{ formattaEuro(proposta.importoTotale) }}</strong></div>
+      </div>
+      <div class="summary-grid" *ngIf="liquidazioneDellaPropostaF24 as liquidazione">
+        <div><small>Credito precedente</small><strong>{{ formattaEuro(liquidazione.prospetto.creditoPrecedente) }}</strong></div>
+        <div><small>Credito riportato al periodo successivo</small><strong>{{ formattaEuro(liquidazione.prospetto.creditoDaRiportare) }}</strong></div>
+        <div><small>Saldo periodo</small><strong>{{ formattaEuro(liquidazione.prospetto.saldo) }}</strong></div>
+        <div><small>IVA margine</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaMargine) }}</strong></div>
+        <div><small>IVA vendite ordinarie</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaVenditeOrdinarie) }}</strong></div>
+        <div><small>IVA detraibile</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaDetraibile) }}</strong></div>
       </div>
       <p class="helper" *ngIf="propostaF24DaLiquidazione">Proposta persistita con riferimento alla liquidazione selezionata. Hash di provenienza: {{ propostaF24DaLiquidazione.hashLiquidazione }}. Nessun F24 reale creato.</p>
     </section>
