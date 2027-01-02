@@ -545,7 +545,7 @@ export class IvaComponent implements OnInit {
   get registrazioniPeriodo(): RegistrazioneIva[] {
     const { dal, al } = this.periodoFiscale.intervallo();
     return this.registrazioni.filter(r => {
-      const data = (r.dataDocumento || r.dataRegistrazione || '').slice(0, 10);
+      const data = (r.dataRegistrazione || r.dataDocumento || '').slice(0, 10);
       return !!data && data >= dal && data <= al;
     });
   }
