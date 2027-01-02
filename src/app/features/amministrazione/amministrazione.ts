@@ -1278,7 +1278,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.n5MancataDetrazioneDocumentata = false; this.n5RiferimentoProva = '';
     this.n5RicercaTarga = preview.veicolo?.['targa'] || '';
     this.n5VeicoliTrovati = []; this.n5VeicoloSelezionato = null; this.n5EsitoProposta = null; this.n5ErroreVeicolo = '';
-    if (elemento.id && !preview.formato.startsWith('ATTO_') && !preview.formato.startsWith('PDF_ATTO_')) {
+    if (elemento.id && !this.attoManualeAttivo) {
       this.caricaDecisioneIvaBozzaLocale(elemento.id);
       void this.caricaBozzaFattura(elemento.id);
       void this.caricaPropostaVeicoloN5(elemento.id);
@@ -1515,7 +1515,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   get attoManualeAttivo(): boolean {
     const formato = this.anteprimaImportazione?.formato || '';
-    return formato.startsWith('ATTO_') || formato.startsWith('PDF_ATTO_');
+    return formato === 'ATTO_ACQUISTO_MANUALE' || formato === 'PDF_ATTO_ACQUISTO_MANUALE';
   }
 
   async onAttoManualeCreato(id: number): Promise<void> {
