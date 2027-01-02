@@ -502,7 +502,7 @@ describe('Amministrazione - flussi documentali', () => {
     expect(component.n5VeicoloId).toBe('8');
     expect(component.n5VeicoloSelezionato?.targa).toBe('AB123CD');
     component.selezionaVeicoloN5({ id: 9, targa: 'CD456EF', numeroTelaio: null, marca: 'Ford',
-      modello: 'Focus', stato: 'TROVATO', codiceErrore: null, messaggio: null, riga: null });
+      modello: 'Focus', stato: 'TROVATO', statoVeicolo: 'Disponibile', codiceErrore: null, messaggio: null, riga: null });
     expect(component.n5VeicoloId).toBe('9');
     expect(component.n5VeicoloSelezionato?.targa).toBe('CD456EF');
   });
@@ -521,7 +521,7 @@ describe('Amministrazione - flussi documentali', () => {
     component.n5RicercaTarga = 'AB123CD';
     const get = spyOn((component as any).http, 'get').and.returnValue(of({
       id: null, targa: null, numeroTelaio: null, marca: null, modello: null,
-      stato: 'DA_VERIFICARE', codiceErrore: 'VEICOLO_INCOERENTE',
+      stato: 'DA_VERIFICARE', statoVeicolo: null, codiceErrore: 'VEICOLO_INCOERENTE',
       messaggio: 'Targa e telaio identificano veicoli diversi.', riga: 2
     }));
     await component.caricaPropostaVeicoloN5(41);
