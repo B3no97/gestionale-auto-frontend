@@ -1390,7 +1390,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   async salvaBozzaFattura(): Promise<boolean> {
     if (!this.importazioneIdAttiva || this.bozzaFatturaSaving || this.bozzaFatturaLoading) return false;
-    if (!this.bozzaFatturaDirty && this.bozzaFatturaVersione > 0) return true;
+    if (!this.bozzaFatturaDirty && this.bozzaFatturaVersione > 0) { this.salvaDecisioneIvaBozzaLocale(); return true; }
     this.bozzaFatturaSaving = true;
     this.errore = '';
     try {
