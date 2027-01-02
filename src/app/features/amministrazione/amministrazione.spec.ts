@@ -149,6 +149,23 @@ describe('Amministrazione - flussi documentali', () => {
     expect(component.bozzaFatturaDirty).toBeFalse();
   });
 
+  it('normalizza le date opzionali vuote prima di salvare la bozza fattura', async () => {
+    component.importazioneIdAttiva = 12;
+    component.bozzaFatturaDirty = true;
+    component.bozzaFatturaVersione = 0;
+    component.nuovoDocumento = {
+      ...component.nuovoDocumento, dataDocumento: '2026-10-15', dataScadenza: '',
+      anagraficaId: null
+    } as any;
+    const patch = spyOn((component as any).http, 'patch').and.returnValue(of({ versione: 1 } as any));
+
+    expect(await component.salvaBozzaFattura()).toBeTrue();
+    expect(patch.calls.argsFor(0)[1].documento.dataScadenza).toBeNull();
+    expect(patch.calls.argsFor(0)[1].documento.anagraficaId).toBeNull();
+    expect(component.bozzaFatturaVersione).toBe(1);
+    expect(component.bozzaFatturaDirty).toBeFalse();
+  });
+
   it('mantiene separato il form Nuovo documento dalla bozza della coda', () => {
     component.nuovoDocumento = { ...component.nuovoDocumento, descrizione: 'Descrizione coda' } as any;
     component.nuovoDocumentoManuale = { ...component.nuovoDocumentoManuale, descrizione: 'Descrizione manuale' } as any;

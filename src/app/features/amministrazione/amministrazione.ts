@@ -1336,7 +1336,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       const response = await firstValueFrom(this.http.patch<ImportazioneBozzaFatturaView>(
         this.baseUrl + '/importazioni/' + this.importazioneIdAttiva + '/bozza-fattura', {
           versioneAttesa: this.bozzaFatturaVersione,
-          documento: { ...this.nuovoDocumento, stato: 'REGISTRATO' },
+          documento: {
+            ...this.nuovoDocumento,
+            dataScadenza: this.nuovoDocumento.dataScadenza || null,
+            anagraficaId: this.nuovoDocumento.anagraficaId || null,
+            stato: 'REGISTRATO'
+          },
           direzione: this.direzioneDocumento,
           originiCampo: this.originiCampo
         }));
