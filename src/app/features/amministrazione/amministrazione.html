@@ -265,7 +265,37 @@
             </div>
             <section class="notice warning" *ngIf="contieneRigheN5">
               <h4>Verifica documentale N5 — obbligatoria se si conferma il margine</h4>
-              <label>Veicolo già presente in VECTO (ID)<input name="n5VeicoloId" [(ngModel)]="n5VeicoloId"></label>
+              <div class="n5-vehicle-picker">
+                <h5>Veicolo associato alla riga N5</h5>
+                <p class="helper">VECTO propone una corrispondenza esatta per targa/telaio. La proposta non seleziona il veicolo in automatico: conferma esplicitamente la scelta. Non viene mai creato un nuovo veicolo.</p>
+                <div class="vehicle-summary" *ngIf="n5EsitoProposta as proposal">
+                  <strong>{{ proposal.codiceErrore ? 'Proposta non determinabile' : 'Proposta da documento' }}</strong>
+                  <span>{{ proposal.messaggio }}</span>
+                  <span *ngIf="proposal.id">{{ proposal.marca }} {{ proposal.modello }} · Targa {{ proposal.targa }} · Telaio {{ proposal.numeroTelaio || 'non censito' }} · ID {{ proposal.id }}</span>
+                </div>
+                <div class="form-grid">
+                  <label>Cerca targa nell'inventario
+                    <input name="n5RicercaTarga" [(ngModel)]="n5RicercaTarga" maxlength="15" autocomplete="off">
+                  </label>
+                  <div class="form-actions">
+                    <button type="button" class="secondary" (click)="cercaVeicoloN5()" [disabled]="n5RicercaInCorso || !n5RicercaTarga.trim()">
+                      {{ n5RicercaInCorso ? 'Ricerca…' : 'Cerca targa' }}
+                    </button>
+                  </div>
+                </div>
+                <div class="vehicle-search-results" *ngIf="n5VeicoliTrovati.length">
+                  <div *ngFor="let vehicle of n5VeicoliTrovati">
+                    <span>{{ vehicle.marca }} {{ vehicle.modello }} · {{ vehicle.targa }} · {{ vehicle.numeroTelaio || 'Telaio n.d.' }} · ID {{ vehicle.id }}</span>
+                    <button type="button" class="secondary" (click)="selezionaVeicoloN5(vehicle)">Seleziona veicolo</button>
+                  </div>
+                </div>
+                <div class="vehicle-summary selected" *ngIf="n5VeicoloSelezionato as selected">
+                  <strong>Veicolo selezionato esplicitamente</strong>
+                  <span>{{ selected.marca }} {{ selected.modello }} · Targa {{ selected.targa }} · Telaio {{ selected.numeroTelaio || 'non censito' }} · ID {{ selected.id }}</span>
+                  <button type="button" class="secondary" (click)="n5VeicoloSelezionato = null; n5VeicoloId = ''; n5ErroreVeicolo = 'VEICOLO_MANCANTE — Selezionare un veicolo esistente prima di confermare il margine.'">Rimuovi selezione</button>
+                </div>
+                <p class="feedback warning" *ngIf="n5ErroreVeicolo" role="alert">{{ n5ErroreVeicolo }}</p>
+              </div>
               <label>Aliquota margine (%)<input type="number" min="0.01" max="99.99" step="0.01" name="n5AliquotaMargine" [(ngModel)]="n5AliquotaMargine"></label>
               <label>Tipologia cedente<select name="n5TipologiaCedente" [(ngModel)]="n5TipologiaCedente"><option value="PRIVATO">Privato</option><option value="RIVENDITORE_MARGINE">Rivenditore margine</option><option value="FRANCHIGIA_UE">Franchigia UE</option><option value="ESENTE_NON_DETRAIBILITA">Esente / mancata detrazione</option><option value="ALTRO">Altro</option></select></label>
               <label>Riferimento prova documentale<input name="n5RiferimentoProva" [(ngModel)]="n5RiferimentoProva" maxlength="500"></label>
