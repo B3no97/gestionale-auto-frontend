@@ -453,4 +453,38 @@ describe('Amministrazione - flussi documentali', () => {
     await component.eseguiArchiviazioneBatch();
     expect(post).not.toHaveBeenCalled();
   });
+
+  it('mostra svuota-coda solo negli strumenti avanzati e richiede anteprima e frase esatta', async () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Strumenti avanzati di coda');
+    expect(fixture.nativeElement.textContent).toContain('Svuota tutta la coda importazioni');
+    const get = spyOn((component as any).http, 'get').and.returnValue(of({
+      previewToken: 'admin-preview', conteggi: { importazioni_DA_REVISIONARE: 2, importazioni_zip_batch: 1 },
+      totale: 3, scadeIl: '2027-01-02T10:00:00Z', avviso: 'Solo coda'
+    }));
+    await component.anteprimaSvuotaCoda();
+    expect(get.calls.mostRecent().args[0]).toContain('/importazioni/coda/svuota/anteprima');
+    expect(component.svuotaCodaPreview?.previewToken).toBe('admin-preview');
+
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({
+      esito: 'COMPLETATO', eliminati: { importazioni_documentali: 2 }, fileStorageEliminati: 1,
+      fileStoragePreservati: 0, fileTemporaneiEliminati: 0, totaleRigheEliminate: 2, messaggio: 'Coda svuotata'
+    }));
+    component.svuotaCodaConferma = 'SVUOTA CODA IMPORTAZIONI';
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    await component.eseguiSvuotaCoda();
+    expect(post.calls.mostRecent().args[0]).toContain('/importazioni/coda/svuota');
+    expect((post.calls.mostRecent().args[1] as Record<string, unknown>)['previewToken']).toBe('admin-preview');
+    expect(component.svuotaCodaEsito?.esito).toBe('COMPLETATO');
+  });
+
+  it('non invia la cancellazione se la frase di conferma non è esatta', async () => {
+    component.svuotaCodaPreview = { previewToken: 'admin-preview', conteggi: {}, totale: 0,
+      scadeIl: '2027-01-02T10:00:00Z', avviso: 'Solo coda' };
+    component.svuotaCodaConferma = 'SVUOTA TUTTO';
+    const post = spyOn((component as any).http, 'post');
+    await component.eseguiSvuotaCoda();
+    expect(post).not.toHaveBeenCalled();
+  });
+
 });
