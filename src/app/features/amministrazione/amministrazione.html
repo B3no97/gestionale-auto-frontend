@@ -118,6 +118,11 @@
 
       </div>
       <p class="helper" *ngIf="analisiInCorso">Analisi del documento in corso…</p>
+      <app-atti-manuali [embedded]="true"
+        [importazioneId]="attoManualeAttivo ? importazioneIdAttiva : null"
+        (created)="onAttoManualeCreato($event)"
+        (completed)="onAttoManualeCompletato()">
+      </app-atti-manuali>
       <ng-container *ngIf="anteprimaImportazione as preview">
         <div class="preview-heading">
           <strong>{{ preview.formato === 'XML_FATTURAPA' ? 'Fattura elettronica XML' : 'Atto PDF' }} · {{ nomeFileImportazione }}</strong>
@@ -174,7 +179,7 @@
           <small>Il PDF viene generato al momento e non viene archiviato da VECTO.</small>
         </div>
         <div class="feedback warning">La conferma crea il documento e conserva l'originale. La classificazione IVA, la liquidazione e l'F24 restano passaggi distinti.</div>
-        <form class="form-grid review-grid" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
+        <form class="form-grid review-grid" *ngIf="!attoManualeAttivo" #importForm="ngForm" (ngSubmit)="confermaImportazione()">
           <label>Tipologia
             <select name="tipoImport" [(ngModel)]="nuovoDocumento.tipo" (ngModelChange)="aggiornaOrigineCampo('tipo')" required>
               <option value="FATTURA_ACQUISTO">Fattura di acquisto</option><option value="FATTURA_VENDITA">Fattura di vendita</option>
@@ -366,8 +371,6 @@
             <option value="FATTURA_VENDITA">Fattura di vendita</option>
             <option value="NOTA_CREDITO">Nota di credito</option>
             <option value="NOTA_DEBITO">Nota di debito</option>
-            <option value="ATTO_ACQUISTO">Atto di acquisto</option>
-            <option value="ATTO_VENDITA">Atto di vendita</option>
             <option value="RICEVUTA">Ricevuta</option>
             <option value="SPESE">Documento spese</option>
             <option value="ALTRO">Altro</option>
