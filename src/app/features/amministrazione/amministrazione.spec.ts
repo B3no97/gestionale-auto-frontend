@@ -115,8 +115,8 @@ describe('Amministrazione - flussi documentali', () => {
     const details = (Array.from(fixture.nativeElement.querySelectorAll('details')) as HTMLDetailsElement[])
       .find(element => element.textContent?.includes('Strumenti avanzati — origini'));
     expect(details).toBeTruthy();
-    expect(details.open).toBeFalse();
-    expect(details.textContent).toContain('Origine dei campi modificati');
+    expect(details?.open).toBeFalse();
+    expect(details?.textContent).toContain('Origine dei campi modificati');
   });
 
   it('non espone conferma massiva nel percorso principale', () => {
