@@ -38,7 +38,13 @@ describe('ResetFisicoDocumentiComponent - streaming backup', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ResetFisicoDocumentiComponent);
     component = fixture.componentInstance;
-    component.preview = { token: previewToken } as any;
+    component.preview = {
+      token: previewToken, scadenzaToken: '2027-01-02T10:00:00Z', resetConsentito: false,
+      conteggi: {}, bloccanti: [], preservati: [],
+      diagnosticaStorage: { attesi: 0, presentiVerificati: 0, eccezioniEsplicite: 0,
+        mancanti: 0, hashDiscordanti: 0, nonLeggibili: 0, perTipo: {},
+        perStatoDocumentoCoda: {}, eccezioni: [], bloccanti: [] }
+    } as any;
     fixture.detectChanges();
     spyOn(URL, 'createObjectURL').and.returnValue('blob:test-backup');
     spyOn(URL, 'revokeObjectURL');
