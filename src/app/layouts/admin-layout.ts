@@ -24,7 +24,7 @@ export class AdminLayoutComponent {
   readonly brand = BRAND;
   readonly nav = computed(() => NAV.map(group => ({
     ...group,
-    items: group.items.filter(item => item.path !== '/admin/amministrazione/strumenti-avanzati/reset-documenti'
+    items: group.items.filter(item => item.path !== '/admin/fiscale/strumenti-tecnici/reset-documenti'
       || this.authService.canResetDocuments())
   })).filter(group => group.items.length > 0));
 
