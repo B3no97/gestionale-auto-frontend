@@ -511,6 +511,45 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     }
   }
 
+
+  async anteprimaSvuotaCoda(): Promise<void> {
+    if (this.svuotaCodaAnteprimaInCorso || this.svuotaCodaInCorso) return;
+    this.svuotaCodaAnteprimaInCorso = true;
+    this.svuotaCodaEsito = null;
+    this.errore = '';
+    try {
+      this.svuotaCodaPreview = await firstValueFrom(this.http.get<NonNullable<typeof this.svuotaCodaPreview>>(
+        this.baseUrl + '/importazioni/coda/svuota/anteprima'));
+      this.svuotaCodaConferma = '';
+    } catch (error: any) {
+      this.svuotaCodaPreview = null;
+      this.errore = messaggioErroreBackend(error) || (error?.status === 403
+        ? 'Operazione riservata a un amministratore attivo (403).'
+        : error?.status === 401 ? 'Sessione non valida: accedi nuovamente (401).' : 'Anteprima svuota-coda non disponibile.');
+    } finally { this.svuotaCodaAnteprimaInCorso = false; }
+  }
+
+  async eseguiSvuotaCoda(): Promise<void> {
+    const preview = this.svuotaCodaPreview;
+    if (!preview || this.svuotaCodaInCorso || this.svuotaCodaConferma !== 'SVUOTA CODA IMPORTAZIONI') return;
+    this.svuotaCodaInCorso = true;
+    this.errore = '';
+    try {
+      this.svuotaCodaEsito = await firstValueFrom(this.http.post<NonNullable<typeof this.svuotaCodaEsito>>(
+        this.baseUrl + '/importazioni/coda/svuota',
+        { previewToken: preview.previewToken, conferma: this.svuotaCodaConferma }));
+      this.svuotaCodaPreview = null;
+      this.svuotaCodaConferma = '';
+      await this.caricaCodaImportazioni();
+      this.mostraSuccesso(this.svuotaCodaEsito.messaggio);
+    } catch (error: any) {
+      this.errore = messaggioErroreBackend(error) || (error?.status === 403
+        ? 'Operazione riservata a un amministratore attivo (403).'
+        : error?.status === 401 ? 'Sessione non valida: accedi nuovamente (401).' : 'Svuotamento non riuscito: ripeti l’anteprima e verifica i conteggi.');
+      this.svuotaCodaPreview = null;
+    } finally { this.svuotaCodaInCorso = false; }
+  }
+
   apriDettaglioDocumento(documento: Documento): void {
     if (typeof document !== 'undefined') this.elementoFocusDrawer = document.activeElement as HTMLElement;
     this.drawerFocusDaImpostare = true;
@@ -671,6 +710,11 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   confermaArchiviazioneCoda = '';
   archiviazioneCodaInCorso = false;
   caricamentoAnteprimaCoda = false;
+  svuotaCodaPreview: { previewToken: string; conteggi: Record<string, number>; totale: number; scadeIl: string; avviso: string } | null = null;
+  svuotaCodaEsito: { esito: string; eliminati: Record<string, number>; fileStorageEliminati: number; fileStoragePreservati: number; fileTemporaneiEliminati: number; totaleRigheEliminate: number; messaggio: string } | null = null;
+  svuotaCodaConferma = '';
+  svuotaCodaInCorso = false;
+  svuotaCodaAnteprimaInCorso = false;
 
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
