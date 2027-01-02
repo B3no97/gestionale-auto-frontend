@@ -112,8 +112,8 @@ describe('Amministrazione - flussi documentali', () => {
       cessionarioCommittente: {} } as any;
     component.originiCampo = { totale: 'XML' };
     fixture.detectChanges();
-    const details = Array.from(fixture.nativeElement.querySelectorAll('details'))
-      .find((element: any) => element.textContent.includes('Strumenti avanzati — origini'));
+    const details = (Array.from(fixture.nativeElement.querySelectorAll('details')) as HTMLDetailsElement[])
+      .find(element => element.textContent?.includes('Strumenti avanzati — origini'));
     expect(details).toBeTruthy();
     expect(details.open).toBeFalse();
     expect(details.textContent).toContain('Origine dei campi modificati');
