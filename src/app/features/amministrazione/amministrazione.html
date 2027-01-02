@@ -266,7 +266,7 @@
             <h3>Decisione IVA — da confermare insieme al documento</h3>
             <p>Le proposte XML sono modificabili. La conferma ordinaria valida documento e IVA nella stessa transazione; se una validazione fallisce, nessuna delle due parti viene confermata.</p>
             <label>Motivazione classificazione IVA (obbligatoria per righe non-N5)
-              <textarea name="decisioneIvaMotivo" [(ngModel)]="decisioneIvaMotivo" rows="2" maxlength="1000"></textarea>
+              <textarea name="decisioneIvaMotivo" [(ngModel)]="decisioneIvaMotivo" (ngModelChange)="bozzaFatturaDirty = true; salvaDecisioneIvaBozzaLocale()" rows="2" maxlength="1000"></textarea>
             </label>
             <div class="form-grid">
               <label>Data ricezione <input type="date" name="dataRicezione" [(ngModel)]="dataRicezione"></label>
@@ -329,7 +329,7 @@
                   <td>
                     <input *ngIf="direzioneDocumento === 'ACQUISTO' && decisioneIvaClassificazioni[i] === 'SPESA_PARZIALE'"
                       type="number" min="0" max="100" step="0.01" [name]="'percentualeDetraibilita' + i"
-                      [(ngModel)]="decisioneIvaPercentuali[i]" required aria-label="Percentuale detraibilità riga">
+                      [(ngModel)]="decisioneIvaPercentuali[i]" (ngModelChange)="bozzaFatturaDirty = true; salvaDecisioneIvaBozzaLocale()" required aria-label="Percentuale detraibilità riga">
                     <span *ngIf="decisioneIvaClassificazioni[i] !== 'SPESA_PARZIALE'">{{ percentualeDetraibilitaRiga(i) ?? '—' }}%</span>
                   </td>
                   <td>{{ importoDetraibileRiga(i) === null ? '—' : formattaEuro(importoDetraibileRiga(i)!) }}</td>
