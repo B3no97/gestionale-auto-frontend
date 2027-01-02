@@ -75,6 +75,9 @@ describe('AttiManualiComponent', () => {
 
 
 describe('coda atti condivisa', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [AttiManualiComponent], providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+  });
   it('in modalità embedded nasconde la seconda lista e mantiene la creazione manuale', () => {
     const fixture = TestBed.createComponent(AttiManualiComponent);
     fixture.componentInstance.embedded = true;
