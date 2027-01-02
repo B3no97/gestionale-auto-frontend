@@ -1372,6 +1372,12 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.aggiornaOrigineCampo('anagraficaId', controparte ? 'INVENTARIO' : 'NON_DOCUMENTATO');
   }
 
+  get avanzamentoRevisioneCoda(): { completate: number; totali: number; daVerificare: number } {
+    const totali = this.codaImportazioni.length;
+    const completate = this.codaImportazioni.filter(item => item.stato === 'COMPLETATO' || item.stato === 'IGNORATO').length;
+    return { completate, totali, daVerificare: this.codaImportazioni.filter(item => item.stato === 'PRONTO').length };
+  }
+
   async passaAllaProssimaImportazione(): Promise<void> {
     if (this.indiceImportazioneAttiva >= 0) {
       const corrente = this.codaImportazioni[this.indiceImportazioneAttiva];
