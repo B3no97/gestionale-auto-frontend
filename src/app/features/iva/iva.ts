@@ -237,6 +237,19 @@ interface LiquidazionePeriodicaIvaSalvata {
   motivoAnnullamento?: string | null;
 }
 
+interface PropostaF24DaLiquidazione {
+  id: number;
+  liquidazioneId: number;
+  codiceTributo: string;
+  annoRiferimento: number;
+  impostaBase: number;
+  interessi: number;
+  importoTotale: number;
+  hashLiquidazione: string;
+  scadenza: string;
+  acconto6035Applicato: number;
+}
+
 interface MovimentoF24 {
   id: number;
   dataPagamento: string;
@@ -381,6 +394,10 @@ export class IvaComponent implements OnInit {
   accontoIvaDaVersare = 0;
   movimentiF24: MovimentoF24[] = [];
   caricamentoF24 = false;
+  propostaF24DaLiquidazione: PropostaF24DaLiquidazione | null = null;
+  propostaF24DaLiquidazioneErrore = '';
+  propostaF24DaLiquidazioneInCorso = false;
+  liquidazioneF24SelezionataId: number | null = null;
   registroInCaricamento = false;
   registroSuccesso = '';
   liquidazioniInCaricamento = false;
@@ -872,6 +889,38 @@ export class IvaComponent implements OnInit {
   get liquidazioniPeriodichePeriodo(): LiquidazionePeriodicaIvaSalvata[] {
     const { dal, al } = this.periodoFiscale.intervallo();
     return this.liquidazioniPeriodiche.filter(l => l.prospetto.dal === dal && l.prospetto.al === al);
+  }
+
+  get liquidazioniConfermatePeriodo(): LiquidazionePeriodicaIvaSalvata[] {
+    return this.liquidazioniPeriodichePeriodo.filter(l => l.stato === 'CONFERMATA');
+  }
+
+  get liquidazioneSelezionataF24(): LiquidazionePeriodicaIvaSalvata | null {
+    return this.liquidazioniConfermatePeriodo.find(l => l.id === this.liquidazioneF24SelezionataId) || null;
+  }
+
+  async generaPropostaF24DaLiquidazione(): Promise<void> {
+    const liquidazione = this.liquidazioneSelezionataF24;
+    if (!liquidazione || this.propostaF24DaLiquidazioneInCorso) return;
+    this.propostaF24DaLiquidazioneInCorso = true;
+    this.propostaF24DaLiquidazioneErrore = '';
+    this.propostaF24DaLiquidazione = null;
+    try {
+      const proposta = await firstValueFrom(this.http.post<PropostaF24DaLiquidazione>(
+        this.apiUrl + '/iva/liquidazioni-periodiche/' + liquidazione.id + '/f24-proposta', null
+      ));
+      if (proposta.liquidazioneId !== liquidazione.id || !proposta.scadenza
+          || !Number.isFinite(Number(proposta.importoTotale)) || Number(proposta.importoTotale) < 0) {
+        throw new Error('Il backend ha restituito una proposta F24 non coerente con la liquidazione selezionata.');
+      }
+      this.propostaF24DaLiquidazione = proposta;
+      this.mostraSuccesso('Proposta F24 generata dalla liquidazione confermata. Nessun pagamento o invio è stato eseguito.');
+    } catch (error: any) {
+      this.propostaF24DaLiquidazioneErrore = error?.error?.message || error?.message
+        || 'Non è stato possibile generare la proposta F24 dalla liquidazione selezionata.';
+    } finally {
+      this.propostaF24DaLiquidazioneInCorso = false;
+    }
   }
 
   get liquidazioniMarginePeriodo(): LiquidazioneMargineSalvata[] {
