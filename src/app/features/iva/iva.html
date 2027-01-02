@@ -656,12 +656,20 @@
             <td>
               <button type="button" class="file-link" *ngIf="l.stato === 'BOZZA'" (click)="confermaLiquidazionePeriodica(l)" [disabled]="salvataggio">Conferma</button>
               <button type="button" class="file-link danger-link" *ngIf="l.stato === 'BOZZA'" (click)="annullaBozzaLiquidazionePeriodica(l)" [disabled]="salvataggio">Annulla</button>
+              <button type="button" class="file-link" *ngIf="l.stato === 'CONFERMATA'" (click)="rettificaLiquidazionePeriodica(l)" [disabled]="salvataggio">Rettifica</button>
+              <button type="button" class="file-link" *ngIf="l.stato === 'CONFERMATA'" (click)="registraDifferimentoLiquidazione(l)" [disabled]="salvataggio">Verifica differimento</button>
               <small *ngIf="l.confermataIl">Confermata il {{ l.confermataIl | date:'dd/MM/yyyy HH:mm' }}</small>
               <small *ngIf="l.motivoAnnullamento">Annullata: {{ l.motivoAnnullamento }}</small>
             </td>
           </tr></tbody>
         </table>
       </div>
+      <p class="feedback error" *ngIf="differimentoErrore" role="alert">{{ differimentoErrore }}</p>
+      <section class="notice" *ngIf="differimentoLiquidazioneSelezionata as differimento">
+        <h3>Esito differimento — {{ differimento.trimestre }}° trimestre {{ differimento.anno }}</h3>
+        <p>Stato: <strong>{{ differimento.stato }}</strong> · importo periodo {{ formattaEuro(differimento.importoPeriodo) }} · riportato {{ formattaEuro(differimento.importoRiportato) }} · aggregato {{ formattaEuro(differimento.importoAggregato) }}.</p>
+        <p>Da versare: {{ formattaEuro(differimento.importoDaVersare) }} · codice {{ differimento.codiceTributo || '—' }} · scadenza {{ differimento.scadenza ? (differimento.scadenza | date:'dd/MM/yyyy') : '—' }}.</p>
+      </section>
     </section>
   </ng-container>
 
@@ -742,6 +750,58 @@
         <div><small>Totale F24 proposto</small><strong>{{ formattaEuro(proposta.importoTotale) }}</strong></div>
       </div>
       <p class="helper" *ngIf="propostaF24DaLiquidazione">Proposta persistita con riferimento alla liquidazione selezionata. Hash di provenienza: {{ propostaF24DaLiquidazione.hashLiquidazione }}. Nessun F24 reale creato.</p>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Riconciliazione annuale documentata</h2>
+        <p>Avvia la riconciliazione dall'anno fiscale. Richiede i valori della dichiarazione, il riferimento e l'hash del documento probatorio; non invia né paga un F24.</p></div></div>
+      <div class="form-grid">
+        <label>Anno fiscale
+          <select name="riconciliazioneAnno" [(ngModel)]="riconciliazioneAnnuale.anno">
+            <option *ngFor="let anno of anniFiscaliDisponibili" [ngValue]="anno">{{ anno }}</option>
+          </select>
+        </label>
+        <label>Saldo da dichiarazione (€)<input type="number" name="ricSaldo" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.saldoDichiarazione"></label>
+        <label>Interessi da dichiarazione (€)<input type="number" name="ricInteressi" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.interessiDichiarazione"></label>
+        <label>Acconto dichiarato (€)<input type="number" name="ricAcconto" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.accontoDichiarato"></label>
+        <label>Versamenti periodici dichiarati (€)<input type="number" name="ricVersamenti" min="0" step="0.01" [(ngModel)]="riconciliazioneAnnuale.versamentiPeriodiciDichiarati"></label>
+        <label>Riferimento dichiarazione<input name="ricRiferimento" maxlength="500" [(ngModel)]="riconciliazioneAnnuale.riferimentoDichiarazione" placeholder="Protocollo / nome documento"></label>
+        <label>Hash SHA-256 dichiarazione<input name="ricHash" minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}" [(ngModel)]="riconciliazioneAnnuale.hashDichiarazione"></label>
+        <label class="wide">Motivo della riconciliazione<textarea name="ricMotivo" maxlength="1000" [(ngModel)]="riconciliazioneAnnuale.motivo"></textarea></label>
+        <div class="form-actions wide"><button type="button" class="primary" (click)="confermaRiconciliazioneAnnuale()" [disabled]="riconciliazioneAnnualeInCorso">
+          {{ riconciliazioneAnnualeInCorso ? 'Salvataggio…' : 'Conferma riconciliazione annuale' }}</button></div>
+      </div>
+      <p class="feedback error" *ngIf="riconciliazioneAnnualeErrore" role="alert">{{ riconciliazioneAnnualeErrore }}</p>
+      <div class="notice" *ngIf="riconciliazioneAnnualeRisultato as riconciliazione">
+        Riconciliazione {{ riconciliazione.anno }} · {{ riconciliazione.stato }} · saldo dichiarato {{ formattaEuro(riconciliazione.saldoDichiarazione) }} · acconto F24 riconciliato {{ formattaEuro(riconciliazione.accontoF24Riconciliato) }} · versamenti periodici {{ formattaEuro(riconciliazione.versamentiPeriodiciF24Riconciliati) }}.
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Proposta acconto IVA 6035</h2>
+        <p>Seleziona l'anno e documenta il metodo e la base di calcolo. La proposta non equivale a pagamento.</p></div></div>
+      <div class="form-grid">
+        <label>Anno di riferimento
+          <select name="accontoAnno" [(ngModel)]="accontoAnnuale.annoRiferimento">
+            <option *ngFor="let anno of anniFiscaliDisponibili" [ngValue]="anno">{{ anno }}</option>
+          </select>
+        </label>
+        <label>Metodo di calcolo
+          <select name="accontoMetodo" [(ngModel)]="accontoAnnuale.metodoCalcolo">
+            <option value="STORICO">Storico</option><option value="PREVISIONALE">Previsionale</option><option value="ANALITICO">Analitico</option>
+          </select>
+        </label>
+        <label>Base di calcolo (€)<input type="number" name="accontoBase" min="0" step="0.01" [(ngModel)]="accontoAnnuale.baseCalcolo"></label>
+        <label>Riferimento della prova<input name="accontoRiferimento" maxlength="500" [(ngModel)]="accontoAnnuale.riferimentoProva"></label>
+        <label class="wide">Hash SHA-256 della prova<input name="accontoHash" minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}" [(ngModel)]="accontoAnnuale.hashProva"></label>
+        <div class="form-actions wide"><button type="button" class="primary" (click)="generaPropostaAccontoAnnuale()" [disabled]="accontoAnnualeInCorso">
+          {{ accontoAnnualeInCorso ? 'Calcolo…' : 'Genera proposta 6035' }}</button></div>
+      </div>
+      <p class="feedback error" *ngIf="accontoAnnualeErrore" role="alert">{{ accontoAnnualeErrore }}</p>
+      <div class="summary-grid" *ngIf="accontoAnnualeRisultato as acconto">
+        <div><small>Codice tributo</small><strong>{{ acconto.codiceTributo }}</strong></div>
+        <div><small>Scadenza</small><strong>{{ acconto.scadenza | date:'dd/MM/yyyy' }}</strong></div>
+        <div><small>Base di calcolo</small><strong>{{ formattaEuro(acconto.baseCalcolo) }}</strong></div>
+        <div><small>Importo proposto</small><strong>{{ formattaEuro(acconto.importoProposto) }}</strong></div>
+      </div>
     </section>
     <section class="panel">
       <div class="section-heading">
