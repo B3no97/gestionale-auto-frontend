@@ -99,17 +99,23 @@ export const routes: Routes = [
           { path: '', redirectTo: 'periodo', pathMatch: 'full' },
           {
             path: 'strumenti-tecnici',
-            loadComponent: () => import('./features/iva/strumenti-avanzati').then(m => m.IvaStrumentiAvanzatiComponent)
-          },
-          {
-            path: 'strumenti-tecnici/coda',
-            data: { sezione: 'documenti', strumentiCoda: true },
-            loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
-          },
-          {
-            path: 'strumenti-tecnici/reset-documenti',
-            canActivate: [resetAdminGuard],
-            loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () => import('./features/iva/strumenti-avanzati').then(m => m.IvaStrumentiAvanzatiComponent)
+              },
+              {
+                path: 'coda',
+                data: { sezione: 'documenti', strumentiCoda: true },
+                loadComponent: () => import('./features/amministrazione/amministrazione').then(m => m.AmministrazioneComponent)
+              },
+              {
+                path: 'reset-documenti',
+                canActivate: [resetAdminGuard],
+                loadComponent: () => import('./features/amministrazione/reset-fisico-documenti').then(m => m.ResetFisicoDocumentiComponent)
+              }
+            ]
           },
           {
             path: 'strumenti-avanzati',
