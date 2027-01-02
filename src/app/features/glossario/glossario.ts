@@ -24,7 +24,7 @@ export class GlossarioComponent {
     { termine: 'Acquisito', categoria: 'Documenti', descrizione: 'Il documento originale è stato importato e conservato. Non significa che sia stato verificato fiscalmente o registrato.' },
     { termine: 'Da revisionare IVA', categoria: 'Documenti', descrizione: 'Il documento è in coda di controllo: direzione, righe, imponibili, imposte e trattamento devono essere verificati.' },
     { termine: 'IVA confermata', categoria: 'Documenti', descrizione: 'La revisione IVA è stata confermata. La conferma non equivale alla chiusura fiscale del periodo.' },
-    { termine: 'Registrato', categoria: 'Documenti', descrizione: 'Il documento è stato registrato nel flusso amministrativo. Lo stato non prova da solo che l'IVA sia stata classificata o che il periodo sia stato chiuso.' },
+    { termine: 'Registrato', categoria: 'Documenti', descrizione: 'Il documento è stato registrato nel flusso amministrativo. Lo stato non prova da solo che l’IVA sia stata classificata o che il periodo sia stato chiuso.' },
     { termine: 'Archiviato', categoria: 'Documenti', descrizione: 'Il documento è conservato nell’archivio e non compare nella vista degli elementi attivi.' },
     { termine: 'Anomalia', categoria: 'Documenti', descrizione: 'È presente una condizione che richiede verifica. VECTO non deve trasformare automaticamente un’anomalia in una registrazione.' },
     { termine: 'N5', categoria: 'IVA e regimi', descrizione: 'Codice Natura XML associato al regime del margine. È l’unico codice che può proporre automaticamente il trattamento margine.', dettaglio: 'La proposta non sostituisce i controlli documentali e di quadratura.' },
