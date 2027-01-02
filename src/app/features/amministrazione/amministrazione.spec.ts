@@ -160,8 +160,8 @@ describe('Amministrazione - flussi documentali', () => {
     const patch = spyOn((component as any).http, 'patch').and.returnValue(of({ versione: 1 } as any));
 
     expect(await component.salvaBozzaFattura()).toBeTrue();
-    expect(patch.calls.argsFor(0)[1].documento.dataScadenza).toBeNull();
-    expect(patch.calls.argsFor(0)[1].documento.anagraficaId).toBeNull();
+    expect((patch.calls.argsFor(0)[1] as any).documento.dataScadenza).toBeNull();
+    expect((patch.calls.argsFor(0)[1] as any).documento.anagraficaId).toBeNull();
     expect(component.bozzaFatturaVersione).toBe(1);
     expect(component.bozzaFatturaDirty).toBeFalse();
   });
@@ -197,7 +197,7 @@ describe('Amministrazione - flussi documentali', () => {
     await component.salvaDocumento();
     expect(post).toHaveBeenCalledTimes(2);
     expect(post.calls.argsFor(1)[0]).toContain('/iva/documenti/45/registrazione/bozza-manuale');
-    expect(post.calls.argsFor(1)[1]).toEqual(jasmine.objectContaining({ direzione: 'ACQUISTO',
+    expect((post.calls.argsFor(1)[1] as any)).toEqual(jasmine.objectContaining({ direzione: 'ACQUISTO',
       righe: jasmine.arrayContaining([jasmine.objectContaining({
         aliquotaIva: 22, imponibile: 100, imposta: 22, trattamento: 'DA_VERIFICARE'
       })]) }));
