@@ -1,4 +1,4 @@
-<main class="manual-page">
+<main class="manual-page" [class.embedded]="embedded">
   <header class="heading"><div><p class="eyebrow">AMMINISTRAZIONE · ATTI</p><h1>Atti di acquisto</h1><p>Inserisci i dati manualmente. Il PDF è facoltativo e può essere allegato anche in seguito.</p></div><button type="button" class="primary" (click)="nuovoAttoManuale()" [disabled]="uploadInCorso">Nuovo atto manuale</button></header>
   <div class="feedback error" *ngIf="errore" role="alert">{{ errore }}</div>
   <div class="feedback success" *ngIf="successo" role="status">{{ successo }}</div>
@@ -9,11 +9,11 @@
     <small>Massimo 15 MB. L'originale resta nello storage privato e viene mostrato subito dopo l'acquisizione.</small>
   </section>
   <div class="workspace">
-    <aside class="queue panel" aria-label="Coda atti da revisionare"><h2>Coda importazioni</h2><p *ngIf="caricamento">Caricamento…</p>
+    <aside class="queue panel" *ngIf="!embedded" aria-label="Coda atti da revisionare"><h2>Coda importazioni</h2><p *ngIf="caricamento">Caricamento…</p>
       <button type="button" class="queue-row" *ngFor="let item of coda" [class.selected]="attivo?.id === item.id" (click)="apri(item)">
         <strong>{{ item.nomeOriginale }}</strong><small>#{{ item.id }} · {{ item.stato === 'DA_REVISIONARE' ? 'Da revisionare' : 'Documento confermato' }}</small>
       </button>
-      <p *ngIf="!caricamento && !coda.length">Nessun atto in coda.</p>
+      <p *ngIf="!embedded && !caricamento && !coda.length">Nessun atto in coda.</p>
     </aside>
     <section class="editor" *ngIf="attivo; else empty">
       <div class="mobile-tabs" role="tablist" aria-label="Schede atto">
