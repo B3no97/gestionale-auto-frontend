@@ -177,7 +177,7 @@
     <section class="panel">
       <div class="section-heading"><div><h2>Veicoli classificati</h2><p>Solo i veicoli validati con trattamento margine possono avere operazioni del margine validate.</p></div></div>
       <div class="empty" *ngIf="!caricamento && regimi.length === 0">Nessun veicolo classificato.</div>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="regimi.length">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dati; scorrere orizzontalmente per altre colonne" *ngIf="!caricamento && regimi.length">
         <table>
           <thead><tr><th>Veicolo</th><th>Provenienza</th><th>Trattamento</th><th>Metodo</th><th>Verifica</th></tr></thead>
           <tbody><tr *ngFor="let r of regimi">
