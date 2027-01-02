@@ -329,6 +329,10 @@ export class IvaComponent implements OnInit {
       this.ultimoPeriodo = periodo;
       this.ultimaVersioneDati = versioneDati;
       if (deveAggiornare) {
+        this.propostaF24DaLiquidazione = null;
+        this.propostaF24DaLiquidazioneErrore = '';
+        this.liquidazioneF24SelezionataId = null;
+        this.differimentoLiquidazioneSelezionata = null;
         // Il cambio periodo invalida subito ogni risposta partita sul trimestre precedente.
         this.registroGenerazione++;
         this.anteprimaGenerazione++;
