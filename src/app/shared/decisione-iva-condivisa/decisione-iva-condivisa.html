@@ -1,0 +1,10 @@
+<label class="shared-iva-decision">
+  <span>Decisione IVA</span>
+  <select [name]="name" [ngModel]="classification" (ngModelChange)="cambia($event)" [disabled]="disabled" [required]="true">
+    <option *ngFor="let opzione of opzioni" [ngValue]="opzione.value"
+      [disabled]="natura?.toUpperCase() === 'N5' && !opzione.value.includes('MARGINE') && opzione.value !== 'DA_VERIFICARE'">
+      {{ opzione.label }}
+    </option>
+  </select>
+  <small *ngIf="natura?.toUpperCase() === 'N5'">N5 richiede verifica documentale del regime del margine: non viene classificato automaticamente.</small>
+</label>
