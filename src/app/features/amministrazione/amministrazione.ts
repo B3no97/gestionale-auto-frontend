@@ -1276,8 +1276,9 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.n5RicercaInCorso = true; this.n5ErroreVeicolo = ''; this.n5VeicoliTrovati = [];
     try {
       this.n5VeicoliTrovati = await firstValueFrom(this.http.get<VeicoloImportazioneView[]>(
-        this.baseUrl + '/importazioni/veicoli/ricerca', { params: { targa: plate } }));
-      if (!this.n5VeicoliTrovati.length) this.n5ErroreVeicolo = 'TARGA_NON_TROVATA — Nessun veicolo presente nell’inventario VECTO corrisponde alla targa ' + plate + '.';
+        this.baseUrl + '/importazioni/veicoli/ricerca', { params: { targa: plate, riga: '1' } }));
+      const failure = this.n5VeicoliTrovati.find(vehicle => vehicle.codiceErrore);
+      if (failure) { this.n5ErroreVeicolo = this.dettaglioErroreVeicolo({ error: failure }, failure.codiceErrore || 'TARGA_NON_TROVATA'); this.n5VeicoliTrovati = []; }
     } catch (error: any) {
       this.n5ErroreVeicolo = this.dettaglioErroreVeicolo(error, 'RICERCA_VEICOLO_NON_DISPONIBILE');
     } finally { this.n5RicercaInCorso = false; }
