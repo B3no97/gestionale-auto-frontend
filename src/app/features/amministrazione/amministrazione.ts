@@ -1495,6 +1495,14 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
         this.decisioneIvaClassificazioni.some(x => !x || x === 'DA_VERIFICARE')) {
       this.errore = 'Classifica ogni riepilogo IVA prima della conferma unificata.'; return;
     }
+    const percentualiNonValide = this.decisioneIvaClassificazioni.some((classification, index) =>
+      this.direzioneDocumento === 'ACQUISTO' && classification === 'SPESA_PARZIALE' &&
+      (this.decisioneIvaPercentuali[index] === null || !Number.isFinite(this.decisioneIvaPercentuali[index]) ||
+        this.decisioneIvaPercentuali[index]! < 0 || this.decisioneIvaPercentuali[index]! > 100));
+    if (percentualiNonValide) {
+      this.errore = 'Indica per ogni spesa parzialmente detraibile una percentuale compresa tra 0 e 100.';
+      return;
+    }
     if (!(await this.salvaBozzaFattura())) return;
     this.salvataggio = true; this.errore = '';
     const id = this.importazioneIdAttiva;
