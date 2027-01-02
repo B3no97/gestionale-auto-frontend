@@ -693,6 +693,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   dataRicezione = '';
   dataCompetenzaDetrazione = '';
   decisioneIvaClassificazioni: string[] = [];
+  decisioneIvaPercentuali: Array<number | null> = [];
   n5VeicoloId = '';
   n5RicercaTarga = '';
   n5RicercaInCorso = false;
@@ -1243,6 +1244,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.dataRicezione = '';
     this.dataCompetenzaDetrazione = '';
     this.decisioneIvaClassificazioni = preview.riepiloghiIva.map(() => 'DA_VERIFICARE');
+    this.decisioneIvaPercentuali = preview.riepiloghiIva.map(() => null);
     this.n5VeicoloId = ''; this.n5AliquotaMargine = 22; this.n5Motivo = '';
     this.n5TipologiaCedente = 'PRIVATO'; this.n5ProvenienzaVerificata = false;
     this.n5MancataDetrazioneDocumentata = false; this.n5RiferimentoProva = '';
@@ -1441,6 +1443,25 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     return !!this.anteprimaImportazione?.riepiloghiIva?.some(r => String(r['natura'] || '').toUpperCase() === 'N5');
   }
 
+  percentualeDetraibilitaRiga(index: number): number | null {
+    const classification = this.decisioneIvaClassificazioni[index];
+    if (classification === 'SPESA_DETRAIBILE') return 100;
+    if (classification === 'SPESA_INDETRAIBILE') return 0;
+    return this.decisioneIvaPercentuali[index] ?? null;
+  }
+
+  importoDetraibileRiga(index: number): number | null {
+    const value = this.percentualeDetraibilitaRiga(index);
+    const imponibile = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imponibile']);
+    return value === null || imponibile === null ? null : Math.round(imponibile * value) / 100;
+  }
+
+  importoIndetraibileRiga(index: number): number | null {
+    const value = this.percentualeDetraibilitaRiga(index);
+    const imponibile = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imponibile']);
+    return value === null || imponibile === null ? null : Math.round(imponibile * (100 - value)) / 100;
+  }
+
   async confermaFatturaUnificata(): Promise<void> {
     if (!this.anteprimaImportazione || !this.importazioneIdAttiva || this.salvataggio) return;
     if (!['ACQUISTO', 'VENDITA'].includes(this.direzioneDocumento)) {
@@ -1489,7 +1510,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
           trattamento: margine ? 'REGIME_MARGINE' : (classificazione === 'REVERSE_CHARGE' ? 'REVERSE_CHARGE' : ['ESENTE','NON_IMPONIBILE','FUORI_CAMPO'].includes(classificazione) ? classificazione : 'ORDINARIO'),
           imponibileConfermato: imponibile, impostaConfermata: imposta,
           percentualeDetraibilita: this.direzioneDocumento === 'ACQUISTO' && !margine && ['SPESA_DETRAIBILE','SPESA_INDETRAIBILE','SPESA_PARZIALE'].includes(classificazione)
-            ? (classificazione === 'SPESA_DETRAIBILE' ? 100 : classificazione === 'SPESA_INDETRAIBILE' ? 0 : null) : null,
+            ? (classificazione === 'SPESA_DETRAIBILE' ? 100 : classificazione === 'SPESA_INDETRAIBILE' ? 0 : this.decisioneIvaPercentuali[i]) : null,
           aliquotaConfermata: aliquota, classificazione, ammessaAlMargine: margine && !!this.n5VeicoloId,
           tipoSpesa: this.direzioneDocumento === 'ACQUISTO' ? 'ACCESSORIA_ACQUISTO' : null,
           veicoloId: margine ? this.n5VeicoloId : null,
