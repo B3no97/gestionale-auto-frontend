@@ -1,4 +1,4 @@
-import { DecisioneIvaCondivisaComponent } from './decisione-iva-condivisa';
+import { DecisioneIvaCondivisaComponent, validaDecisioneIvaCondivisa } from './decisione-iva-condivisa';
 
 describe('DecisioneIvaCondivisaComponent', () => {
   it('espone le stesse classificazioni manuali in acquisto e vendita', () => {
@@ -28,5 +28,19 @@ describe('DecisioneIvaCondivisaComponent', () => {
     component.disabled = true;
     component.cambia('SPESA_PARZIALE');
     expect(emitted).toEqual(['SPESA_DETRAIBILE']);
+  });
+});
+
+
+describe('validazione condivisa della decisione IVA', () => {
+  it('richiede direzione e decisione esplicite', () => {
+    expect(validaDecisioneIvaCondivisa([{ naturaXml: 'N5', classificazione: 'DA_VERIFICARE' }], 'DA_VERIFICARE', '')).toContain('direzione');
+    expect(validaDecisioneIvaCondivisa([{ naturaXml: 'N5', classificazione: 'DA_VERIFICARE' }], 'ACQUISTO', '')).toContain('Classifica');
+  });
+
+  it('richiede motivazione per le righe non N5 e percentuale valida per la detraibilità parziale', () => {
+    expect(validaDecisioneIvaCondivisa([{ naturaXml: 'N2.2', classificazione: 'SPESA_DETRAIBILE' }], 'ACQUISTO', '')).toContain('motivazione');
+    expect(validaDecisioneIvaCondivisa([{ naturaXml: 'N2.2', classificazione: 'SPESA_PARZIALE', percentualeDetraibilita: null }], 'ACQUISTO', 'verifica')).toContain('percentuale');
+    expect(validaDecisioneIvaCondivisa([{ naturaXml: 'N2.2', classificazione: 'SPESA_PARZIALE', percentualeDetraibilita: 40 }], 'ACQUISTO', 'verifica')).toBeNull();
   });
 });
