@@ -1020,6 +1020,11 @@ export class IvaComponent implements OnInit {
     return this.liquidazioniPeriodichePeriodo.filter(l => l.stato === 'CONFERMATA');
   }
 
+  get liquidazioneDellaPropostaF24(): LiquidazionePeriodicaIvaSalvata | null {
+    const id = this.propostaF24DaLiquidazione?.liquidazioneId;
+    return id ? this.liquidazioniPeriodiche.find(l => l.id === id) || null : null;
+  }
+
   get liquidazioneSelezionataF24(): LiquidazionePeriodicaIvaSalvata | null {
     return this.liquidazioniConfermatePeriodo.find(l => l.id === this.liquidazioneF24SelezionataId) || null;
   }
