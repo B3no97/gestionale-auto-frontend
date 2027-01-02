@@ -535,13 +535,14 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
     this.svuotaCodaInCorso = true;
     this.errore = '';
     try {
-      this.svuotaCodaEsito = await firstValueFrom(this.http.post<NonNullable<typeof this.svuotaCodaEsito>>(
+      const result = await firstValueFrom(this.http.post<NonNullable<typeof this.svuotaCodaEsito>>(
         this.baseUrl + '/importazioni/coda/svuota',
         { previewToken: preview.previewToken, conferma: this.svuotaCodaConferma }));
+      this.svuotaCodaEsito = result;
       this.svuotaCodaPreview = null;
       this.svuotaCodaConferma = '';
       await this.caricaCodaImportazioni();
-      this.mostraSuccesso(this.svuotaCodaEsito.messaggio);
+      this.mostraSuccesso(result.messaggio);
     } catch (error: any) {
       this.errore = messaggioErroreBackend(error) || (error?.status === 403
         ? 'Operazione riservata a un amministratore attivo (403).'
