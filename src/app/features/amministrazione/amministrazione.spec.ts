@@ -562,7 +562,10 @@ describe('Amministrazione - flussi documentali', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it('mostra svuota-coda solo negli strumenti avanzati e richiede anteprima e frase esatta', async () => {
+  it('mostra svuota-coda solo negli strumenti tecnici e richiede anteprima e frase esatta', async () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Svuota tutta la coda importazioni');
+    component.mostraStrumentiCoda = true;
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Manutenzione coda e audit');
     expect(fixture.nativeElement.textContent).toContain('Svuota tutta la coda importazioni');
