@@ -111,7 +111,7 @@ interface ElementoCodaImportazione {
 
 interface VeicoloImportazioneView {
   id: number | null; targa: string | null; numeroTelaio: string | null;
-  marca: string | null; modello: string | null; stato: string;
+  marca: string | null; modello: string | null; stato: string; statoVeicolo: string | null;
   codiceErrore: string | null; messaggio: string | null; riga: number | null;
 }
 interface ImportazioneBozzaFatturaView {
