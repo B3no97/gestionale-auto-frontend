@@ -765,7 +765,7 @@
         <div><small>IVA vendite ordinarie</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaVenditeOrdinarie) }}</strong></div>
         <div><small>IVA detraibile</small><strong>{{ formattaEuro(liquidazione.prospetto.ivaDetraibile) }}</strong></div>
       </div>
-      <p class="helper" *ngIf="propostaF24DaLiquidazione">Proposta persistita con riferimento alla liquidazione selezionata. Hash di provenienza: {{ propostaF24DaLiquidazione.hashLiquidazione }}. Nessun F24 reale creato.</p>
+      <p class="helper" *ngIf="propostaF24DaLiquidazione">Proposta #{{ propostaF24DaLiquidazione.id }} · Stato: PROPOSTA (non pagata, non inviata). Periodo {{ liquidazioneDellaPropostaF24?.prospetto?.dal | date:'dd/MM/yyyy' }} – {{ liquidazioneDellaPropostaF24?.prospetto?.al | date:'dd/MM/yyyy' }}. Hash di provenienza: {{ propostaF24DaLiquidazione.hashLiquidazione }}. Nessun F24 reale creato.</p>
     </section>
     <section class="panel">
       <div class="section-heading"><div><h2>Riconciliazione annuale documentata</h2>
@@ -821,7 +821,7 @@
     </section>
     <section class="panel">
       <div class="section-heading">
-        <div><h2>Predisposizione F24 — sola simulazione</h2>
+        <div><h2>Scenario manuale non collegato a liquidazione — sola analisi</h2><p>Non genera una proposta fiscale né un modello F24. Il flusso ordinario parte dalla liquidazione confermata nel periodo selezionato.</p>
           <p>VECTO propone codice e scadenza a partire dall’anteprima IVA. Non crea movimenti F24, non valida versamenti e non trasmette modelli.</p></div>
       </div>
       <div class="notice warning">
