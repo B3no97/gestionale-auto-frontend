@@ -1458,14 +1458,14 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
 
   importoDetraibileRiga(index: number): number | null {
     const value = this.percentualeDetraibilitaRiga(index);
-    const imponibile = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imponibile']);
-    return value === null || imponibile === null ? null : Math.round(imponibile * value) / 100;
+    const imposta = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imposta']);
+    return value === null || imposta === null ? null : Math.round(imposta * value) / 100;
   }
 
   importoIndetraibileRiga(index: number): number | null {
     const value = this.percentualeDetraibilitaRiga(index);
-    const imponibile = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imponibile']);
-    return value === null || imponibile === null ? null : Math.round(imponibile * (100 - value)) / 100;
+    const imposta = parseImportoEstratto(this.anteprimaImportazione?.riepiloghiIva[index]?.['imposta']);
+    return value === null || imposta === null ? null : Math.round(imposta * (100 - value)) / 100;
   }
 
   async confermaFatturaUnificata(): Promise<void> {
