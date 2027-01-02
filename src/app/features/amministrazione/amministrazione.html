@@ -53,7 +53,7 @@
     <div id="panel-documenti" role="tabpanel" aria-labelledby="tab-documenti">
     <section class="panel import-panel">
       <div class="section-heading">
-        <div><h2>Importazione automatica</h2><p>Importa XML singoli, PDF di atti privati o ZIP scaricati da Agenzia delle Entrate. Ogni fattura viene revisionata singolarmente.</p></div>
+        <div><h2>Carica documenti</h2><p>Carica fatture XML, atti PDF o archivi ZIP. VECTO prepara la coda: controlla e conferma una fattura alla volta.</p></div>
       </div>
       <label class="import-picker">Seleziona XML, PDF o archivio ZIP
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
@@ -69,8 +69,10 @@
             (click)="vediOriginaleImportazione(item)">Vedi originale</button>
           <span>{{ item.nomeFile }}</span>
           <small>{{ item.stato === 'ANALISI' ? 'In analisi' : item.stato === 'PRONTO' ? 'Da verificare' : item.stato === 'ERRORE' ? 'Errore' : item.stato === 'COMPLETATO' ? 'Registrato' : item.stato === 'ARCHIVIATO' ? 'Archiviato' : 'Ignorato' }}</small>
-          <small *ngIf="item.origine || item.batchId">Origine {{ item.origine || 'n.d.' }} · Batch {{ item.batchId || 'storico non classificato' }}</small>
-          <small *ngIf="item.sha256">SHA-256 {{ item.sha256 }}</small>
+          <details class="queue-technical-details" *ngIf="item.origine || item.batchId || item.sha256"><summary>Dettagli tecnici</summary>
+            <small *ngIf="item.origine || item.batchId">Origine {{ item.origine || 'n.d.' }} · Batch {{ item.batchId || 'storico non classificato' }}</small>
+            <small *ngIf="item.sha256">SHA-256 {{ item.sha256 }}</small>
+          </details>
           <small class="queue-error" *ngIf="item.errore">{{ item.errore }}</small>
         </div>
         <details class="advanced-tools">
