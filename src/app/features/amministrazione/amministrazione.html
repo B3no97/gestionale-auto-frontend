@@ -59,7 +59,7 @@
         <input type="file" multiple accept=".xml,.pdf,.zip,application/xml,text/xml,application/pdf,application/zip" (change)="analizzaFileImportazione($event)">
       </label>
       <p class="helper">Ogni originale XML o PDF viene archiviato in modo privato insieme all'anteprima e allo stato della revisione. Negli ZIP viene conservato ogni XML estratto, pronto per la revisione singola.</p>
-      <div class="import-queue" tabindex="-1" *ngIf="codaImportazioni.length">
+      <div class="import-queue" tabindex="-1">
         <strong>Coda importazioni ({{ codaImportazioniVisibili.length }} visualizzate / {{ codaImportazioni.length }} file)</strong>
         <label class="queue-batch-filter">Filtra per batch ZIP
           <input type="search" [(ngModel)]="filtroBatchCoda" placeholder="Batch ID; vuoto = tutti">
