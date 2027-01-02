@@ -1022,7 +1022,7 @@ export class IvaRevisioneComponent implements OnInit {
     }
     if (classificazione.includes('MARGINE')) {
       row.classificazione = classificazione; row.trattamento = 'REGIME_MARGINE';
-      row.percentualeDetraibilita = 0; row.ammessaAlMargine = true;
+      row.percentualeDetraibilita = 0; row.ammessaAlMargine = row.naturaXml?.toUpperCase() !== 'N5';
       if (!row.veicoloId && this.attivo?.veicoloMarginePrevalidatoId) row.veicoloId = this.attivo.veicoloMarginePrevalidatoId;
     }
   }
@@ -1036,7 +1036,7 @@ export class IvaRevisioneComponent implements OnInit {
     } else if (decisione === 'MARGINE') {
       row.classificazione = this.direzione === 'VENDITA' ? 'VENDITA_VEICOLO_MARGINE' : 'ACQUISTO_VEICOLO_MARGINE';
       row.trattamento = 'REGIME_MARGINE'; row.percentualeDetraibilita = 0;
-      row.ammessaAlMargine = true;
+      row.ammessaAlMargine = row.naturaXml?.toUpperCase() !== 'N5';
       if (!row.veicoloId && this.attivo?.veicoloMarginePrevalidatoId) row.veicoloId = this.attivo.veicoloMarginePrevalidatoId;
     } else if (decisione === 'NON_DETRAIBILE') {
       row.classificazione = 'SPESA_INDETRAIBILE'; row.trattamento = 'ORDINARIO';
@@ -1110,6 +1110,15 @@ export class IvaRevisioneComponent implements OnInit {
         this.motivo = saved.motivo || '';
         this.dataRicezione = saved.dataRicezione || this.dataRicezione;
         this.dataCompetenzaDetrazione = saved.dataCompetenzaDetrazione || this.dataCompetenzaDetrazione;
+        if (saved.n5) {
+          this.veicoloIdN5 = saved.n5.veicoloId || '';
+          this.aliquotaMargineN5 = saved.n5.aliquotaMargine ?? this.aliquotaMargineN5;
+          this.motivoN5 = saved.n5.motivo || '';
+          this.tipologiaCedenteN5 = saved.n5.tipologiaCedente || this.tipologiaCedenteN5;
+          this.provenienzaVerificataN5 = !!saved.n5.provenienzaVerificata;
+          this.mancataDetrazioneDocumentataN5 = !!saved.n5.mancataDetrazioneDocumentata;
+          this.riferimentoProvaN5 = saved.n5.riferimentoProva || '';
+        }
         if (Array.isArray(saved.righe)) {
           for (const draftRow of saved.righe) {
             const row = this.righe.find(r => r.numeroRiga === draftRow.numeroRiga);
