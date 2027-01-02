@@ -96,6 +96,15 @@ describe('Amministrazione - flussi documentali', () => {
     expect(component.eventiIva.get(77)?.[0].utente).toBe('operatore-test');
   });
 
+  it('calcola avanzamento della revisione singola senza azioni massive', () => {
+    component.codaImportazioni = [
+      { id: 1, nomeFile: 'a.xml', stato: 'COMPLETATO' } as any,
+      { id: 2, nomeFile: 'b.xml', stato: 'PRONTO' } as any,
+      { id: 3, nomeFile: 'c.xml', stato: 'IGNORATO' } as any
+    ];
+    expect(component.avanzamentoRevisioneCoda).toEqual({ completate: 2, totali: 3, daVerificare: 1 });
+  });
+
   it('non espone conferma massiva nel percorso principale', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
