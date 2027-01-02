@@ -119,7 +119,7 @@
             [name]="'decisione-' + row.numeroRiga"
             [classification]="classificazioneCondivisa(row)"
             [natura]="row.naturaXml"
-            [direction]="direzione"
+            [direction]="direzioneCondivisa"
             (classificationChange)="applicaClassificazioneCondivisa(row, $event)">
           </app-decisione-iva-condivisa>
 
