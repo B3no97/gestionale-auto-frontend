@@ -733,6 +733,7 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   anagraficaInModifica: number | null = null;
   nuovaAnagrafica = this.formAnagraficaVuoto();
   nuovoDocumento = this.formDocumentoVuoto();
+  nuovoDocumentoManuale = this.formDocumentoVuoto();
 
   async ngOnInit(): Promise<void> {
     this.sezione = this.route?.snapshot.data['sezione'] === 'anagrafiche' ? 'anagrafiche' : 'documenti';
@@ -1343,7 +1344,9 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
       this.mostraSuccesso('Bozza fattura salvata.');
       return true;
     } catch (error: any) {
-      this.errore = error?.error?.message || 'Salvataggio bozza non riuscito. Ricaricare la versione corrente.';
+      this.errore = error?.status === 409
+        ? 'La bozza è stata modificata da un’altra sessione. Ricarica la versione corrente prima di riprovare.'
+        : messaggioErroreBackend(error) || 'Salvataggio bozza non riuscito. Verifica la connessione e riprova.';
       return false;
     } finally { this.bozzaFatturaSaving = false; }
   }
@@ -1626,14 +1629,14 @@ export class AmministrazioneComponent implements OnInit, AfterViewChecked {
   }
 
   async salvaDocumento(): Promise<void> {
-    if (!this.nuovoDocumento.dataDocumento) return;
+    if (!this.nuovoDocumentoManuale.dataDocumento) return;
     this.salvataggio = true;
     this.errore = '';
     try {
-      const payload = { ...this.nuovoDocumento, dataScadenza: this.nuovoDocumento.dataScadenza || null, anagraficaId: this.nuovoDocumento.anagraficaId || null };
+      const payload = { ...this.nuovoDocumentoManuale, dataScadenza: this.nuovoDocumentoManuale.dataScadenza || null, anagraficaId: this.nuovoDocumentoManuale.anagraficaId || null };
       await firstValueFrom(this.http.post<Documento>(`${this.baseUrl}/documenti`, payload));
       this.periodoFiscale.notificaModificaDati();
-      this.nuovoDocumento = this.formDocumentoVuoto();
+      this.nuovoDocumentoManuale = this.formDocumentoVuoto();
       await this.caricaTutto();
       this.mostraSuccesso('Documento registrato. Puoi aggiungere il PDF o l’XML dalla riga del documento.');
     } catch {

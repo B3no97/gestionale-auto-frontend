@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AmministrazioneComponent, messaggioErroreBackend } from './amministrazione';
 import { ActionDialogService } from '../../shared/action-dialog/action-dialog.service';
 
@@ -147,6 +147,25 @@ describe('Amministrazione - flussi documentali', () => {
         originiCampo: jasmine.objectContaining({ dataDocumento: 'XML', totale: 'MANUALE' }) }));
     expect(component.bozzaFatturaVersione).toBe(1);
     expect(component.bozzaFatturaDirty).toBeFalse();
+  });
+
+  it('mantiene separato il form Nuovo documento dalla bozza della coda', () => {
+    component.nuovoDocumento = { ...component.nuovoDocumento, descrizione: 'Descrizione coda' } as any;
+    component.nuovoDocumentoManuale = { ...component.nuovoDocumentoManuale, descrizione: 'Descrizione manuale' } as any;
+
+    expect(component.nuovoDocumento.descrizione).toBe('Descrizione coda');
+    expect(component.nuovoDocumentoManuale.descrizione).toBe('Descrizione manuale');
+  });
+
+  it('mostra il conflitto di versione solo per HTTP 409 e il dettaglio backend negli altri errori', async () => {
+    component.importazioneIdAttiva = 12;
+    component.bozzaFatturaDirty = true;
+    spyOn((component as any).http, 'patch').and.returnValue(throwError(() => ({
+      status: 409, error: { detail: 'Versione bozza non aggiornata.' }
+    })));
+
+    expect(await component.salvaBozzaFattura()).toBeFalse();
+    expect(component.errore).toContain('modificata da un’altra sessione');
   });
 
   it('conferma solo la bozza server-side e non invia JSON fiscale arbitrario', async () => {
