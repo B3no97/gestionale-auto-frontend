@@ -317,7 +317,7 @@
               <label>Motivazione verifica N5<textarea name="n5Motivo" [(ngModel)]="n5Motivo" maxlength="1000"></textarea></label>
               <label><input type="checkbox" name="n5ProvenienzaVerificata" [(ngModel)]="n5ProvenienzaVerificata"> Provenienza verificata</label>
               <label><input type="checkbox" name="n5MancataDetrazioneDocumentata" [(ngModel)]="n5MancataDetrazioneDocumentata"> Mancata detrazione IVA a monte documentata</label>
-              <p class="helper">La prevalidazione N5 del documento non sostituisce le sei evidenze del regime IVA del veicolo. Per verificarle e registrarle apri <a routerLink="/admin/fiscale/strumenti-avanzati">Strumenti fiscali avanzati</a>.</p>
+              <p class="helper">La prevalidazione N5 del documento non sostituisce le sei evidenze del regime IVA del veicolo. Per verificarle e registrarle apri <a routerLink="/admin/fiscale/strumenti-tecnici">Strumenti tecnici</a>.</p>
             </section>
             <div class="table-wrap" *ngIf="anteprimaImportazione?.riepiloghiIva?.length">
               <table><thead><tr><th>Riga</th><th>Natura / aliquota XML</th><th>Imponibile</th><th>Imposta</th><th>Classificazione IVA confermata</th><th>Detraibilità</th><th>IVA detraibile</th><th>IVA indetraibile</th></tr></thead>
