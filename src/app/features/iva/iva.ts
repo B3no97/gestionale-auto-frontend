@@ -243,7 +243,7 @@ interface DifferimentoIvaView {
   importoDaVersare: number; stato: string; codiceTributo?: string | null; scadenza?: string | null;
 }
 interface PropostaAccontoAnnualeView {
-  id: number; annoRiferimento: number; codiceTributo: string; importoProposto: number;
+  id: number; annoRiferimento: number; codiceTributo: string; baseCalcolo: number; importoProposto: number;
   importoGiaVersato: number; scadenza: string; metodoCalcolo: string;
 }
 interface RiconciliazioneAnnualeView {
