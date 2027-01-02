@@ -157,6 +157,31 @@ describe('Amministrazione - flussi documentali', () => {
       ]), dataRicezione: '2026-12-02', dataCompetenzaDetrazione: '2026-12-01' }) }));
   });
 
+  it('ricalcola e invia detraibilità parziale modificata per una riga mista', async () => {
+    component.importazioneIdAttiva = 131;
+    component.anteprimaImportazione = { formato: 'XML_FATTURAPA',
+      riepiloghiIva: [{ natura: null, aliquotaIva: '22', imponibile: '200.00', imposta: '44.00' }],
+      righe: [], campiDocumento: {}, avvisi: [] } as any;
+    component.nuovoDocumento = { ...component.nuovoDocumento, tipo: 'FATTURA_ACQUISTO',
+      dataDocumento: '2026-12-01', imponibile: 200, imposta: 44, totale: 244 } as any;
+    component.direzioneDocumento = 'ACQUISTO';
+    component.decisioneIvaClassificazioni = ['SPESA_PARZIALE'];
+    component.decisioneIvaPercentuali = [37.5];
+    component.decisioneIvaMotivo = 'Detraibilità parziale documentata';
+    component.bozzaFatturaVersione = 1;
+    component.bozzaFatturaDirty = false;
+    expect(component.importoDetraibileRiga(0)).toBe(75);
+    expect(component.importoIndetraibileRiga(0)).toBe(125);
+    spyOn(component, 'caricaTutto').and.resolveTo();
+    spyOn(component, 'caricaCodaImportazioni').and.resolveTo();
+    const post = spyOn((component as any).http, 'post').and.returnValue(of({ id: 131 }));
+
+    await component.confermaFatturaUnificata();
+
+    const payload = post.calls.mostRecent().args[1] as any;
+    expect(payload.decisioneIva.righe[0].percentualeDetraibilita).toBe(37.5);
+  });
+
   it('dopo la conferma marca la fattura corrente e apre la successiva pronta', async () => {
     component.importazioneIdAttiva = 13;
     component.indiceImportazioneAttiva = 0;
