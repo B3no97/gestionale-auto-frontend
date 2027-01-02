@@ -72,3 +72,15 @@ describe('AttiManualiComponent', () => {
     expect(c.quadratura?.coerente).toBeFalse();
   });
 });
+
+
+describe('coda atti condivisa', () => {
+  it('in modalità embedded nasconde la seconda lista e mantiene la creazione manuale', () => {
+    const fixture = TestBed.createComponent(AttiManualiComponent);
+    fixture.componentInstance.embedded = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nuovo atto manuale');
+    expect(fixture.nativeElement.textContent).not.toContain('Coda importazioni');
+    expect(fixture.nativeElement.textContent).not.toContain('Nessun atto in coda');
+  });
+});
